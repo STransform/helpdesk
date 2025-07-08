@@ -26,6 +26,8 @@ Key features include:
         'security/ir.model.access.csv',
         'data/hr_pay_grade_config_data.xml',
         'views/hr_pay_grade_config.xml',
+        'views/hr_contract_views.xml',
+        'views/hr_pay_grade_views.xml',
         'views/hr_pay_grade_menu_item.xml',
     ],
     'installable': True,

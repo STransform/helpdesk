@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Contract Form View -->
+    <record id="view_hr_contract_form_pay_grade" model="ir.ui.view">
+        <field name="name">hr.contract.form.pay.grade</field>
+        <field name="model">hr.contract</field>
+        <field name="inherit_id" ref="hr_contract.hr_contract_view_form"/>
+        <field name="arch" type="xml">
+            <field name="contract_type_id" position="before">
+                <field name="pay_grade_id" string="Pay Grade" options="{'no_create': True, 'no_open': True}"/>
+                <field name="is_base" string="Base Salary"/>
+                <field name="is_ceiling" string="Ceiling Salary"/>
+                <field name="increment_level_id" string="Increment Level"
+                       domain="[('pay_grade_id', '=', pay_grade_id)]"
+                       invisible="is_base or is_ceiling"
+                       options="{'no_create': True, 'no_create_edit': True}"/>
+                <field name="is_base_or_ceil" invisible="1"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -13,4 +13,12 @@
         action="action_pay_grade_config"
         parent="pay_grade_menu"
         sequence="10"/>
+    
+    <menuitem 
+        id="menu_hr_pay_grade" 
+        name="Pay Grades" 
+        parent="pay_grade_menu"
+        action="action_hr_pay_grade" 
+        sequence="20"/>
+
 </odoo>

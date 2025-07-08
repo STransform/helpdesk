@@ -19,9 +19,9 @@
         </field>
     </record>
 
-    <!-- Pay Grade Config Tree View -->
-    <record id="view_pay_grade_config_tree" model="ir.ui.view">
-        <field name="name">hr.pay.grade.config.tree</field>
+    <!-- Pay Grade Config List View -->
+    <record id="view_pay_grade_config_list" model="ir.ui.view">
+        <field name="name">hr.pay.grade.config.list</field>
         <field name="model">hr.pay.grade.config</field>
         <field name="arch" type="xml">
             <list string="Pay Grade Configurations">
