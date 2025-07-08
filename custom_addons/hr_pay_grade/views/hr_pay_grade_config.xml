@@ -1,0 +1,41 @@
+<odoo>
+    <!-- Pay Grade Config Form View -->
+    <record id="view_pay_grade_config_form" model="ir.ui.view">
+        <field name="name">hr.pay.grade.config.form</field>
+        <field name="model">hr.pay.grade.config</field>
+        <field name="arch" type="xml">
+            <form string="Pay Grade Configuration">
+                <sheet>
+                    <p class="text-center text-info">
+                        <strong>Note:</strong> Configure the minimum and maximum pay grade levels.
+                        Only one configuration record is allowed.
+                    </p>
+                    <group col="2">
+                        <field name="min_grade" string="Minimum Grade" required="1" />
+                        <field name="max_grade" string="Maximum Grade" required="1" />
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Pay Grade Config Tree View -->
+    <record id="view_pay_grade_config_tree" model="ir.ui.view">
+        <field name="name">hr.pay.grade.config.tree</field>
+        <field name="model">hr.pay.grade.config</field>
+        <field name="arch" type="xml">
+            <list string="Pay Grade Configurations">
+                <field name="min_grade" string="Minimum Grade" />
+                <field name="max_grade" string="Maximum Grade" />
+            </list>
+        </field>
+    </record>
+
+    <!-- Pay Grade Config Action -->
+    <record id="action_pay_grade_config" model="ir.actions.act_window">
+        <field name="name">Pay Grade Configuration</field>
+        <field name="res_model">hr.pay.grade.config</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

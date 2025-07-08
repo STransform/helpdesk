@@ -1,0 +1,6 @@
+<odoo>
+    <record id="default_hr_pay_grade_config" model="hr.pay.grade.config">
+        <field name="min_grade">1</field>
+        <field name="max_grade">16</field>
+    </record>
+</odoo>

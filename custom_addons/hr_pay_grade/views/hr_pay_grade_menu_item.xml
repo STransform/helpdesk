@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    
+    <menuitem
+        id="pay_grade_menu"
+        name="Pay Grade"
+        parent="hr.menu_hr_employee_payroll"
+        sequence="10"/>
+
+    <menuitem
+        id="pay_grade_config_menu"
+        name="Config Pay Grade"
+        action="action_pay_grade_config"
+        parent="pay_grade_menu"
+        sequence="10"/>
+</odoo>
