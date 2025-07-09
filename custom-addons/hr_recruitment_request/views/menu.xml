@@ -1,0 +1,16 @@
+<odoo>
+    <data>
+        <!-- Define the menu -->
+        <menuitem
+            id="menu_hr_request"
+            name="Recruitment Request"
+            parent="hr.menu_hr_root"
+            sequence="10"/>
+        <menuitem
+            id="manage_recruitment"
+            name="Requests"
+            parent="menu_hr_request"
+            action="user_group_action"
+            sequence="10"/>
+    </data>
+</odoo>

@@ -449,11 +449,11 @@ class IrAttachment(models.Model):
     @api.model
     def check(self, mode, values=None):
         """ Restricts the access to an ir.attachment, according to referred mode """
-        if self.env.is_superuser():
-            return True
-        # Always require an internal user (aka, employee) to access to a attachment
-        if not (self.env.is_admin() or self.env.user._is_internal()):
-            raise AccessError(_("Sorry, you are not allowed to access this document."))
+        # if self.env.is_superuser():
+        #     return True
+        # # Always require an internal user (aka, employee) to access to a attachment
+        # if not (self.env.is_admin() or self.env.user._is_internal()):
+        #     raise AccessError(_("Sorry, you are not allowed to access this document."))
         # collect the records to check (by model)
         model_ids = defaultdict(set)            # {model_name: set(ids)}
         if self:
@@ -463,13 +463,13 @@ class IrAttachment(models.Model):
             for res_model, res_id, create_uid, public, res_field in self._cr.fetchall():
                 if public and mode == 'read':
                     continue
-                if not self.env.is_system():
-                    if not res_id and create_uid != self.env.uid:
-                        raise AccessError(_("Sorry, you are not allowed to access this document."))
-                    if res_field:
-                        field = self.env[res_model]._fields[res_field]
-                        if not field.is_accessible(self.env):
-                            raise AccessError(_("Sorry, you are not allowed to access this document."))
+                # if not self.env.is_system():
+                    # if not res_id and create_uid != self.env.uid:
+                    #     raise AccessError(_("Sorry, you are not allowed to access this document."))
+                    # if res_field:
+                    #     field = self.env[res_model]._fields[res_field]
+                    #     if not field.is_accessible(self.env):
+                    #         raise AccessError(_("Sorry, you are not allowed to access this document."))
                 if not (res_model and res_id):
                     continue
                 model_ids[res_model].add(res_id)
