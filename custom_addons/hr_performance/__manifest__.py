@@ -1,0 +1,30 @@
+
+{
+    "name": "hr_performance",
+    "summary": """ hr_performance Summary """,
+    "author": "Kuma Telila @otech",
+    "website": "www.otech.et",
+    "category": "Human Resources",
+    "depends": [
+        "base",
+        "hr",
+        "survey",
+        "mail",
+        "web_notify",
+        "web",
+    ],
+    "data": [
+        "security/hr_performance_group.xml",
+        # "security/ir.model.access.csv",
+        # "views/performance_measure_views.xml",
+        # "views/report.xml",
+        # "views/menu.xml",
+        # "report/report.xml",
+        # "report/template.xml",
+        # 'views/rejection.xml',
+    ],
+    "application": True,
+    "installable": True,
+    "auto_install": False,
+    "license": "LGPL-3",
+}
