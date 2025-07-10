@@ -13,7 +13,7 @@
                     <div class="o-main-components-container">
                         <div class="o-overlay-container">
                             <div class="o-overlay-item">
-                                <div class="o_popover popover mw-100 o-dropdown--menu dropdown-menu mx-0 p-0 o-mail-DiscussSystray" style="position: fixed; top: 45.6px; left: 816.288px;">
+                                <div class="o_popover popover mw-100 o-dropdown--menu dropdown-menu mx-0 p-0 o-mail-DiscussSystray" style="position: fixed; top: 3rem; left: 60rem;">
                                     <div class="d-flex flex-column flex-grow-1 o-mail-MessagingMenu">
                                         <div class="o-mail-MessagingMenu-list d-flex flex-column overflow-auto flex-grow-1 list-group list-group-flush px-2 py-1 gap-1" role="menu">
                                             <t t-if="state.unreadCount">

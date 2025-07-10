@@ -137,7 +137,7 @@ export class Notification extends Component {
     }
 
     onOutsideClick(ev) {
-        const dropdown = document.querySelector('.o_MessagingMenu_dropdownMenu');
+        const dropdown = document.querySelector('.o-main-components-container');
         const toggleButton = document.querySelector('.o_NavbarMenu_toggler');
 
         if (
