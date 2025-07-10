@@ -8,6 +8,7 @@
     'data': [
         "security/ir.model.access.csv",
         "security/groups.xml",
+        "wizard/recruitment_approval_wizard.xml",
         "views/recruitment_request_view.xml",
         "views/menu.xml",
 

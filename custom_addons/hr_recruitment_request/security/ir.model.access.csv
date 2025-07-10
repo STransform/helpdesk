@@ -1,2 +1,11 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_hr_recruitment_request,access_hr_recruitment_request,model_hr_recruitments,,1,1,1,1
+access_hr_recruitments_hr_director,access.hr.recruitments.hr_director,model_hr_recruitments,user_group.group_hr_director,1,1,1,1
+access_hr_recruitments_dceo,access.hr.recruitments.dceo,model_hr_recruitments,user_group.group_admin_dceo,1,1,1,1
+access_hr_recruitments_ceo,access.hr.recruitments.ceo,model_hr_recruitments,user_group.group_ceo,1,1,1,1
+access_hr_recruitments_creator,access.hr.recruitments.creator,model_hr_recruitments,base.group_user,1,1,1,1
+access_recruitment_approval_wizard_hr_director,access.recruitment.approval.wizard.hr_director,model_recruitment_approval_wizard,user_group.group_hr_director,1,1,1,1
+access_recruitment_approval_wizard_dceo,access.recruitment.approval.wizard.dceo,model_recruitment_approval_wizard,user_group.group_admin_dceo,1,1,1,1
+access_recruitment_approval_wizard_ceo,access.recruitment.approval.wizard.ceo,model_recruitment_approval_wizard,user_group.group_ceo,1,1,1,1
+access_recruitment_rejection_wizard_hr_director,access.recruitment.rejection.wizard.hr_director,model_recruitment_rejection_wizard,user_group.group_hr_director,1,1,1,1
+access_recruitment_rejection_wizard_dceo,access.recruitment.rejection.wizard.dceo,model_recruitment_rejection_wizard,user_group.group_admin_dceo,1,1,1,1
+access_recruitment_rejection_wizard_ceo,access.recruitment.rejection.wizard.ceo,model_recruitment_rejection_wizard,user_group.group_ceo,1,1,1,1
