@@ -1,78 +1,99 @@
 <odoo>
     <!-- Form View -->
-    <record id="view_recruitment_requests_form" model="ir.ui.view">
-        <field name="name">hr.recruitments.request.form</field>
-        <field name="model">hr.recruitments</field>
-        <field name="type">form</field>
-        <field name="arch" type="xml">
-            <form string="Recruitment Request">
-                <header>
-                    <!-- Approval by HR Director -->
-                    <button name="action_approve_hr_director" type="object" string="Accept" 
-                            groups="user_group.group_hr_director" 
-                            invisible="state_by_hr_director in ('approved', 'refused')"/>
-                    <button name="action_reject_hr_director" type="object" string="Refuse" 
-                            groups="user_group.group_hr_director" 
-                            invisible="state_by_hr_director in ('approved', 'refused')"/>
-                    <!-- Approval by DCEO -->
-                    <button name="action_approve_dceo" type="object" string="Accept" 
-                            groups="user_group.group_admin_dceo" 
-                            invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'"/>
-                    <button name="action_reject_dceo" type="object" string="Refuse" 
-                            groups="user_group.group_admin_dceo" 
-                            invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'"/>
-                    <!-- Approval by CEO -->
-                    <button name="action_approve_ceo" type="object" string="Accept" 
-                            groups="user_group.group_ceo" 
-                            invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'"/>
-                    <button name="action_reject_ceo" type="object" string="Refuse" 
-                            groups="user_group.group_ceo" 
-                            invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'"/>
-                    <field name="combined_state" widget="statusbar" statusbar_visible="pending,approved,refused"/>
-                </header>
-                <sheet>
+  <record id="view_recruitment_requests_form" model="ir.ui.view">
+    <field name="name">hr.recruitments.request.form</field>
+    <field name="model">hr.recruitments</field>
+    <field name="type">form</field>
+    <field name="arch" type="xml">
+        <form string="Recruitment Request">
+            <header>
+                <!-- Approval by HR Director -->
+                <button name="action_approve_hr_director" type="object" string="Accept" 
+                        groups="user_group.group_hr_director" 
+                        invisible="state_by_hr_director in ('approved', 'refused')"/>
+                <button name="action_reject_hr_director" type="object" string="Refuse" 
+                        groups="user_group.group_hr_director" 
+                        invisible="state_by_hr_director in ('approved', 'refused')"/>
+                <!-- Approval by DCEO -->
+                <button name="action_approve_dceo" type="object" string="Accept" 
+                        groups="user_group.group_admin_dceo" 
+                        invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'"/>
+                <button name="action_reject_dceo" type="object" string="Refuse" 
+                        groups="user_group.group_admin_dceo" 
+                        invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'"/>
+                <!-- Approval by CEO -->
+                <button name="action_approve_ceo" type="object" string="Accept" 
+                        groups="user_group.group_ceo" 
+                        invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'"/>
+                <button name="action_reject_ceo" type="object" string="Refuse" 
+                        groups="user_group.group_ceo" 
+                        invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'"/>
+                <field name="combined_state" widget="statusbar" statusbar_visible="pending,approved,refused"/>
+            </header>
+            <sheet>
+                <group>
                     <group>
-                        <group>
-                            <field name="name" placeholder="Request Name" required="True" readonly="not is_creator"/>
-                            <field name="number_of_recruits" readonly="not is_creator"/>
-                            <field name="job_position_id" readonly="not is_creator" options="{'no_open': True}"/>
-                            <field name="job_description" readonly="not is_creator"/>
-                            <field name="employment_type_id" readonly="not is_creator" options="{'no_open': True}"/>
-                            <field name="duration" readonly="not is_creator"/>
-                            <field name="deadline" readonly="True"/>
-                            <field name="documents" widget="many2many_binary" readonly="not is_creator"/>
-                            <field name="state_by_hr_director" invisible="True"/>
-                            <field name="state_by_dceo" invisible="True"/>
-                            <field name="state_by_ceo" invisible="True"/>
-                            <field name="is_creator" invisible="True"/>
-                        </group>
+                        <field name="name" placeholder="Request Name" required="True" readonly="not is_creator"/>
+                        <field name="number_of_recruits" readonly="not is_creator"/>
+                        <field name="job_position_id" readonly="not is_creator" options="{'no_open': True}"/>
+                        <field name="job_description" readonly="not is_creator"/>
+                        <field name="employment_type_id" readonly="not is_creator" options="{'no_open': True}"/>
+                        <field name="duration" readonly="not is_creator"/>
+                        <field name="deadline" readonly="True"/>
+                        <field name="documents" widget="many2many_binary" readonly="not is_creator"/>
+                        <field name="state_by_hr_director" invisible="True"/>
+                        <field name="state_by_dceo" invisible="True"/>
+                        <field name="state_by_ceo" invisible="True"/>
+                        <field name="is_creator" invisible="True"/>
                     </group>
-                    <notebook>
-                        <page string="HR Officer Comment" invisible="state_by_hr_director not in ('approved', 'refused')">
-                            <group>
-                                <field name="recruitment_type" groups="user_group.group_hr_director"/>
-                                <field name="comment_by_hr_director" groups="user_group.group_hr_director"/>
-                                <field name="recruitment_type" groups="user_group.group_admin_dceo,user_group.group_ceo" readonly="True"/>
-                                <field name="comment_by_hr_director" groups="user_group.group_admin_dceo,user_group.group_ceo" readonly="True"/>
+                </group>
+                <notebook>
+                    <!-- HR Director Section -->
+                    <page string="HR Director" invisible="not state_by_hr_director">
+                        <group>
+                            <!-- Only show these fields when approved -->
+                            <group invisible="state_by_hr_director != 'approved'">
+                                <field name="recruitment_type" readonly="True"
+                                       groups="user_group.group_hr_director,user_group.group_admin_dceo,user_group.group_ceo"/>
+                                <field name="comment_by_hr_director" readonly="True"
+                                       groups="user_group.group_hr_director,user_group.group_admin_dceo,user_group.group_ceo"/>
                             </group>
-                        </page>
-                        <page string="DCEO Comment" invisible="state_by_dceo not in ('approved', 'refused')">
-                            <group>
-                                <field name="comment_by_dceo" groups="user_group.group_admin_dceo"/>
-                                <field name="comment_by_dceo" groups="user_group.group_hr_director,user_group.group_ceo" readonly="True"/>
-                            </group>
-                        </page>
-                        <page string="CEO Comment" invisible="state_by_ceo not in ('approved', 'refused')">
-                            <group>
-                                <field name="comment_by_ceo" groups="user_group.group_ceo"/>
-                                <field name="comment_by_ceo" groups="user_group.group_admin_dceo,user_group.group_hr_director" readonly="True"/>
-                            </group>
-                        </page>
-                    </notebook>
-                </sheet>
-            </form>
-        </field>
-    </record>
+                            <!-- Only show refusal reason when rejected -->
+                            <field name="refusal_reason_by_hr_director" readonly="True" 
+                                   invisible="state_by_hr_director != 'refused'"/>
+                        </group>
+                    </page>
+                    
+                    <!-- DCEO Section -->
+                    <page string="DCEO" invisible="not state_by_dceo">
+                        <group>
+                            <!-- Only show comment when approved -->
+                            <field name="comment_by_dceo" readonly="True"
+                                   invisible="state_by_dceo != 'approved'"
+                                   groups="user_group.group_admin_dceo,user_group.group_hr_director,user_group.group_ceo"/>
+                            <!-- Only show refusal reason when rejected -->
+                            <field name="refusal_reason_by_dceo" readonly="True" 
+                                   invisible="state_by_dceo != 'refused'"/>
+                        </group>
+                    </page>
+                    
+                    <!-- CEO Section -->
+                    <page string="CEO" invisible="not state_by_ceo">
+                        <group>
+                            <!-- Only show comment when approved -->
+                            <field name="comment_by_ceo" readonly="True"
+                                   invisible="state_by_ceo != 'approved'"
+                                   groups="user_group.group_ceo,user_group.group_admin_dceo,user_group.group_hr_director"/>
+                            <!-- Only show refusal reason when rejected -->
+                            <field name="refusal_reason_by_ceo" readonly="True" 
+                                   invisible="state_by_ceo != 'refused'"/>
+                        </group>
+                    </page>
+                </notebook>
+            </sheet>
+        </form>
+    </field>
+</record>
 
     <!-- List View (Minimized for Odoo 18 compatibility) -->
     <record id="view_recruitments_tree" model="ir.ui.view">
