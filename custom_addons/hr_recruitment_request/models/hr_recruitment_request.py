@@ -144,7 +144,15 @@ class RecruitmentRequest(models.Model):
             #     self.send_notification(message, user, title, model=self._name, res_id=self.id)
             #     user.notify_success(title=title, message=message)
             # self.env.user.notify_success("Request Submitted")
-
+    def _open_approval_wizard(self, approver):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Provide Approval Comment',
+            'res_model': 'recruitment.approval.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id, 'approver': approver},
+        }
     def action_reject_dceo(self):
         return self._open_rejection_wizard('dceo')
 

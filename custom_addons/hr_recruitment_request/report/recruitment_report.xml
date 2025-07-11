@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_recruitment_request" model="ir.actions.report">
+        <field name="name">Recruitment Request Report</field>
+        <field name="model">hr.recruitments</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">hr_recruitment_request.report_recruitment</field>
+        <field name="report_file">hr_recruitment_request.report_recruitment</field>
+        <field name="binding_model_id" ref="model_hr_recruitments"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>
