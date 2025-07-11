@@ -11,6 +11,8 @@
         "wizard/recruitment_approval_wizard.xml",
         "views/recruitment_request_view.xml",
         "views/menu.xml",
+        "report/recruitment_report.xml",
+        "report/recruitment_template.xml",
 
         # "security/groups.xml",
     ]
