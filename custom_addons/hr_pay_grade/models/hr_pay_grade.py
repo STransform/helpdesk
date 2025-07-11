@@ -145,12 +145,12 @@ class HrPayGrade(models.Model):
             num_steps = 9
             if base_salary >= ceiling_salary:
                 raise ValidationError("Base salary must be less than ceiling salary.")
-            step_size = (ceiling_salary - base_salary) / (num_steps - 1) if num_steps > 1 else 0
+            step_size = (ceiling_salary - base_salary) / (num_steps+1) if num_steps > 1 else 0
             increment_vals = [
                 {
                     'pay_grade_id': record.id,
                     'increment': str(i),
-                    'salary': round(base_salary + (i - 1) * step_size, 2)
+                    'salary': round(base_salary + (i) * step_size, 2)
                 } for i in range(1, num_steps + 1) if str(i) not in existing_steps
             ]
             self.env['hr.pay.grade.increment'].create(increment_vals)
