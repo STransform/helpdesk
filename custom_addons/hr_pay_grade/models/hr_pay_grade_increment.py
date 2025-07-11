@@ -108,7 +108,9 @@ class HrPayGradeIncrement(models.Model):
                 raise ValidationError("Salary must be greater than the base salary.")
             if current_salary >= pay_grade.ceiling_salary:
                 raise ValidationError("Salary must be less than the ceiling salary.")
-            if increment != '9':
-                next_increment = pay_grade.increment_steps.filtered(lambda x: x.increment == next_step)
-                if next_increment and current_salary >= next_increment.salary:
-                    raise ValidationError(f"Salary for Step {increment} must be less than Step {next_step}.")
+            
+            next_increment = pay_grade.increment_steps._origin.filtered(lambda x: x.increment == next_step)
+            print("next_increment:+=====================>>>>>>>", next_increment,next_increment.salary,next_increment.increment)
+            print("current_salary:+=====================>>>>>>>", current_salary)
+            if next_increment and current_salary >= next_increment.salary:
+                raise ValidationError(f"Salary for Step {increment} must be less than Step {next_step}.")
