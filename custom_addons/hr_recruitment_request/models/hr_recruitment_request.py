@@ -1,10 +1,12 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
-from datetime import timedelta
+from odoo import http
+from odoo.http import request
+from datetime import timedelta  # Import for deadline calculation
 
 class RecruitmentRequest(models.Model):
     _name = 'hr.recruitments'
-    _description = 'Recruitment module main class'
+    _description = 'recruitment module main class'
     _order = 'create_date desc'
 
     name = fields.Char(string='Request name', required=True)
@@ -16,7 +18,7 @@ class RecruitmentRequest(models.Model):
     employment_type_id = fields.Many2one('hr.contract.type', string='Employment/Contract Type')
     recruitment_type = fields.Selection([
         ('promotion', 'Promotion'),
-        ('transfer', 'Transfer'),
+        ('transfer', 'transfer'),
         ('external', 'External'),
     ], string='Recruitment Type')
     comment_by_hr_director = fields.Text(string='Comment by HR Director')
@@ -40,9 +42,11 @@ class RecruitmentRequest(models.Model):
         ('pending', 'Pending'),
         ('approved', 'Approved'),
         ('refused', 'Rejected'),
+        
     ], string="Combined State", compute='_compute_combined_state')
     promotion_created = fields.Boolean(default=False, readonly=True)
     is_creator = fields.Boolean(compute='_check_is_creator', default=True)
+    # New fields for deadline
     duration = fields.Integer(string='Deadline Duration (Days)', default=15, required=True,
                               help="Number of days after CEO approval for the deadline")
     deadline = fields.Date(string='Deadline', readonly=True,
@@ -51,17 +55,18 @@ class RecruitmentRequest(models.Model):
     refusal_reason_by_hr_director = fields.Text(string='Refusal Reason by HR Director')
     refusal_reason_by_dceo = fields.Text(string='Refusal Reason by DCEO')
     refusal_reason_by_ceo = fields.Text(string='Refusal Reason by CEO')
-
+    # Check if it is creator
     def _check_is_creator(self):
         for record in self:
             record.is_creator = record.created_by.id == self.env.user.id
-
+    # Model-level constraint for duration
     @api.constrains('duration')
     def _check_duration(self):
         for record in self:
             if record.duration <= 0:
                 raise ValidationError(_("Deadline duration must be greater than zero."))
 
+    # Add notification function
     @api.model
     def send_notification(self, message, user, title, model, res_id):
         self.env['custom.notification'].create({
@@ -71,14 +76,25 @@ class RecruitmentRequest(models.Model):
             'action_model': model,
             'action_res_id': res_id
         })
-
+    # Make Attachments Public in order to be accessible, by setting the public field to True
     @api.model_create_multi
     def create(self, vals_list):
         records = super(RecruitmentRequest, self).create(vals_list)
         for record in records:
+            # Make documents public
             if record.documents:
                 record.documents.write({'public': True})
+            
+            # Send notification to HR Director
+            hr_directors = self.env.ref("user_group.group_hr_director").users
+            title = "Recruitment Requested"
+            message = f"A new recruitment request '{record.name}' has been created."
+            for user in hr_directors:
+                self.send_notification(message, user, title, model=self._name, res_id=record.id)
+                # user.notify_success(title=title, message=message)
+        
         return records
+
 
     def write(self, vals):
         res = super(RecruitmentRequest, self).write(vals)
@@ -107,32 +123,50 @@ class RecruitmentRequest(models.Model):
 
     def action_approve_hr_director(self):
         return self._open_approval_wizard('hr_director')
+            # dceo = self.env.ref("user_group.group_admin_dceo").users
+            # title = "Recruitment Request Approved"
+            # message = f"Recruitment Request has been approved by the HR Director."
+            # for user in dceo:
+            #     self.send_notification(message, user, title, model=self._name, res_id=self.id)
+            #     user.notify_success(title=title, message=message)
+            # self.env.user.notify_success("Request Submitted")
 
+    
     def action_reject_hr_director(self):
         return self._open_rejection_wizard('hr_director')
 
     def action_approve_dceo(self):
         return self._open_approval_wizard('dceo')
+            # ceo = self.env.ref("user_group.group_ceo").users
+            # title = "Recruitment Request Approved"
+            # message = f"Recruitment Request has been approved by the dceo."
+            # for user in ceo:
+            #     self.send_notification(message, user, title, model=self._name, res_id=self.id)
+            #     user.notify_success(title=title, message=message)
+            # self.env.user.notify_success("Request Submitted")
 
     def action_reject_dceo(self):
         return self._open_rejection_wizard('dceo')
 
     def action_approve_ceo(self):
-        return self._open_approval_wizard('ceo')
+        for record in self:
+            if record.duration <= 0:
+                raise ValidationError(_("Deadline duration must be greater than zero."))
+            approval_date = fields.Datetime.now()
+            deadline_date = (approval_date + timedelta(days=record.duration)).date()
+            record.write({
+                'state_by_ceo': 'approved',
+                'ceo_approved_date': approval_date,
+                'deadline': deadline_date,
+            })
+            # title = "Recruitment Request Approved"
+            # message = f"Recruitment Request has been approved by the CEO. Deadline set to {deadline_date}."
+            # self.send_notification(message, record.created_by, title, model=self._name, res_id=record.id)
+            # record.created_by.notify_success(title=title, message=message)
 
     def action_reject_ceo(self):
         return self._open_rejection_wizard('ceo')
-
-    def _open_approval_wizard(self, approver):
-        return {
-            'type': 'ir.actions.act_window',
-            'name': 'Approval Details',
-            'res_model': 'recruitment.approval.wizard',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {'active_id': self.id, 'active_ids': self.ids, 'approver': approver},
-        }
-
+    
     def _open_rejection_wizard(self, approver):
         return {
             'type': 'ir.actions.act_window',
@@ -144,6 +178,7 @@ class RecruitmentRequest(models.Model):
         }
 
     def _create_or_update_job_position(self):
+        """Create or update an hr.job record when the recruitment request is approved."""
         job_position = self.env['hr.job'].search([('id', '=', self.job_position_id.id)], limit=1)
         if job_position:
             job_position.write({
@@ -151,6 +186,7 @@ class RecruitmentRequest(models.Model):
                 'no_of_recruitment': self.number_of_recruits,
                 'department_id': self.department_id.id,
                 'description': self.job_description,
+                
             })
         else:
             self.env['hr.job'].create({
@@ -163,10 +199,12 @@ class RecruitmentRequest(models.Model):
             })
 
     def update_job_description(self):
+        """This method updates the job description in the recruitment request."""
         if self.job_position_id:
             self.job_description = self.job_position_id.description
 
     def _create_promotion(self):
+        """Automatically create a promotion in the promotion.approved model."""
         requested_by = self.created_by.name
         number_of_recruits = self.number_of_recruits
         if not self.promotion_created:

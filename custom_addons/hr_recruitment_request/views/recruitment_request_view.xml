@@ -10,25 +10,25 @@
                 <!-- Approval by HR Director -->
                 <button name="action_approve_hr_director" type="object" string="Accept" 
                         groups="user_group.group_hr_director" 
-                        invisible="state_by_hr_director in ('approved', 'refused')"/>
+                        invisible="state_by_hr_director in ('approved', 'refused')" class="btn btn-success"/>
                 <button name="action_reject_hr_director" type="object" string="Refuse" 
                         groups="user_group.group_hr_director" 
-                        invisible="state_by_hr_director in ('approved', 'refused')"/>
+                        invisible="state_by_hr_director in ('approved', 'refused')" class="btn btn-danger"/>
                 <!-- Approval by DCEO -->
                 <button name="action_approve_dceo" type="object" string="Accept" 
                         groups="user_group.group_admin_dceo" 
-                        invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'"/>
+                        invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'" class="btn btn-success"/>
                 <button name="action_reject_dceo" type="object" string="Refuse" 
                         groups="user_group.group_admin_dceo" 
-                        invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'"/>
+                        invisible="state_by_dceo in ('approved', 'refused') or state_by_hr_director != 'approved'" class="btn btn-danger"/>
                 <!-- Approval by CEO -->
                 <button name="action_approve_ceo" type="object" string="Accept" 
                         groups="user_group.group_ceo" 
-                        invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'"/>
+                        invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'" class="btn btn-success"/>
                 <button name="action_reject_ceo" type="object" string="Refuse" 
                         groups="user_group.group_ceo" 
-                        invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'"/>
-                <field name="combined_state" widget="statusbar" statusbar_visible="pending,approved,refused"/>
+                        invisible="state_by_ceo in ('approved', 'refused') or state_by_dceo != 'approved'" class="btn btn-danger"/>
+                <field name="combined_state" widget="statusbar" statusbar_visible="pending,approved,refused" />
             </header>
             <sheet>
                 <group>
