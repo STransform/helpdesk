@@ -3,7 +3,7 @@
     'version':'1.0.0', 
     'category': 'Human Resources', 
     'author': "Simon & Yohanes",
-    'depends' : ['hr', 'base', 'web', 'hr_recruitment','user_group' ], 
+    'depends' : ['hr', 'base', 'web', 'hr_recruitment','user_group','custom_notification' ], 
     'installable': True, 
     'data': [
         "security/ir.model.access.csv",
