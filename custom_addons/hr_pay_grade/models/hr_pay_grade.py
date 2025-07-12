@@ -1,4 +1,4 @@
-from odoo import api, fields, models
+from odoo import api, fields, models,_
 from odoo.exceptions import ValidationError
 
 
@@ -64,6 +64,8 @@ class HrPayGrade(models.Model):
             int(grade.name) for grade in self.env['hr.pay.grade'].search([])
         )
         available_grades = sorted(all_grades - used_grades)
+        if not available_grades:
+            raise ValidationError(_("All required Grades are Registered."))
         return str(available_grades[0]) if available_grades else False
 
     title = fields.Char(
