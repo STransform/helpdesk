@@ -1,10 +1,10 @@
 <odoo>
-    <!-- Tree View for Evaluation Schedule -->
-    <record id="view_evaluation_schedule_tree" model="ir.ui.view">
-        <field name="name">hr.evaluation.schedule.tree</field>
+    <!-- list View for Evaluation Schedule -->
+    <record id="view_evaluation_schedule_list" model="ir.ui.view">
+        <field name="name">hr.evaluation.schedule.list</field>
         <field name="model">hr.evaluation.schedule</field>
         <field name="arch" type="xml">
-            <tree default_order="year desc">
+            <list default_order="year desc">
                 <field name="name" />
                 <field name="department_id" />
                 <field name="year" />
@@ -14,7 +14,7 @@
                 <field name="scheduled_date" />
                 <field name="state" />
                 <field name="evaluations_created" />
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -27,37 +27,36 @@
                 <header>
                     <button name="action_activate_schedule" type="object" string="Activate"
                         class="btn-primary"
-                        attrs="{'invisible': [('state', '!=', 'draft')]}" />
+                        invisible="state != 'draft'" />
                     <button name="action_close_schedule" type="object" string="Close"
                         class="btn-secondary"
-                        attrs="{'invisible': [('state', '!=', 'active')]}" />
+                        invisible="state != 'active'" />
                     <field name="state" widget="statusbar" statusbar_visible="draft,active,closed" />
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="Closed" bg_color="bg-danger"
-                        attrs="{'invisible':[('state','!=','closed')]}" />
+                        invisible="state != 'closed'" />
                     <widget name="web_ribbon" title="Active" bg_color="bg-success"
-                        attrs="{'invisible':[('state','!=','active')]}" />
+                        invisible="state != 'active'" />
                     <group col="2">
                         <group>
                             <field name="name" placeholder="2024 1 - 6 month evaulation" />
-                            <field name="year"  />
+                            <field name="year" />
                             <field name="from_date" />
                             <field name="to_date" />
                             <field name="survey_id"
-                            options="{'no_create': True, 'no_create_edit':True}" />
+                                options="{'no_create': True, 'no_create_edit':True}" />
                         </group>
                         <group>
-                            <field name="department_id" required="1" options="{'no_create': True, 'no_create_edit': True}" />
+                            <field name="department_id" required="1"
+                                options="{'no_create': True, 'no_create_edit': True}" />
                             <field name="scheduled_date" />
                             <field name="state" readonly="1" />
                             <field name="evaluations_created" readonly="1" />
                         </group>
                     </group>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_ids" widget="mail_thread" />
-                </div>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -66,19 +65,16 @@
     <record id="action_evaluation_schedule" model="ir.actions.act_window">
         <field name="name">Evaluation Schedules</field>
         <field name="res_model">hr.evaluation.schedule</field>
-        <field name="view_mode">tree,form</field>
-        <field name="view_id" ref="view_evaluation_schedule_tree" /> <!-- Default view -->
-        <field name="domain">[]</field> <!-- Allow HR Directors to view all schedules -->
-        <field name="groups_id" eval="[(4, ref('user_group.group_hr_office'))]" />
-        <field name="context">{'group_by': 'year'}</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_evaluation_schedule_list" />
     </record>
 
-    <!-- Tree View for Performance Evaluations -->
-    <record id="view_performance_evaluation_tree" model="ir.ui.view">
-        <field name="name">hr.performance.evaluation.tree</field>
+    <!-- list View for Performance Evaluations -->
+    <record id="view_performance_evaluation_list" model="ir.ui.view">
+        <field name="name">hr.performance.evaluation.list</field>
         <field name="model">hr.performance.evaluation</field>
         <field name="arch" type="xml">
-            <tree>
+            <list>
                 <field name="schedule_id" />
                 <field name="employee_id" />
                 <field name="department_id" />
@@ -93,7 +89,7 @@
                     decoration-warning="evaluation_status == 'submitted_to_hr'"
                     decoration-success="evaluation_status == 'completed'" />
                 <field name="total_score" decoration-success="total_score > 0" />
-            </tree>
+            </list>
         </field>
     </record>
 
@@ -106,36 +102,34 @@
                 <header>
                     <button name="action_start_evaluation" type="object"
                         string="Start Evaluation" class="btn-primary"
-                        attrs="{'invisible': [('is_manager_start', '=', False)]}"
-                        groups="base.group_user" /> <!-- Accessible by Managers -->
+                        invisible="not is_manager_start" />
                     <button
                         name="action_submit_to_employee" type="object"
                         string="Submit for Review" class="btn-secondary"
-                        attrs="{'invisible': [('is_manager_to_employee', '=', False)]}" />
+                        invisible="not is_manager_to_employee" />
                     <button
                         name="action_manager_review" type="object"
                         string="Approve" class="btn-success"
-                        attrs="{'invisible': [('is_manager_of_manager', '=', False)]}" />
+                        invisible="not is_manager_of_manager" />
                     <button
                         name="action_reject" type="object"
                         string="Reject" class="btn-danger"
-                        attrs="{'invisible': [('is_manager_of_manager', '=', False)]}" />
+                        invisible="not is_manager_of_manager" />
                     <button
                         name="action_reject" type="object" string="Reject"
                         class="btn-danger"
-                        attrs="{'invisible': ['|', ('evaluation_status', '!=', 'employee_review'), ('is_employee', '=', False)]}"
-                        groups="user_group.group_employee"
-                    />
+                        invisible="evaluation_status != 'employee_review' or not is_employee"
+                        groups="user_group.group_employee" />
                     <button
                         name="action_employee_accept" type="object" string="Accept"
                         class="btn-success"
-                        attrs="{'invisible': ['|', ('evaluation_status', '!=', 'employee_review'), ('is_employee', '=', False)]}"
+                        invisible="evaluation_status != 'employee_review' or not is_employee"
                         groups="user_group.group_employee"
                         confirm="Are you sure you want to Accept this evaluation" />
                     <button
                         name="action_mark_completed" type="object"
                         string="Mark as Completed" class="btn-success"
-                        attrs="{'invisible': [('evaluation_status', '!=', 'employee_accepted')]}"
+                        invisible="evaluation_status != 'employee_accepted'"
                         groups="user_group.group_hr_office" />
                     <field
                         name="evaluation_status" widget="statusbar"
@@ -153,10 +147,8 @@
                         <field name="evaluation_status" readonly="1" />
 
                         <field name="employee_comment"
-                            attrs="{
-                            'invisible': [('evaluation_status', '=', 'draft')],
-                            'readonly': [('evaluation_status', '!=', 'employee_review'), ('is_employee', '=', False)]
-                        }" />
+                            invisible="evaluation_status == 'draft'"
+                            readonly="evaluation_status != 'employee_review' or not is_employee" />
                         <field name="is_employee" invisible="1" />
                         <field name="is_manager" invisible="1" />
                         <field name="is_manager_of_manager" invisible="1" />
@@ -166,17 +158,15 @@
                     <notebook>
                         <page string="Evaluation Answers">
                             <field name="answer_ids" nolabel="1" readonly="1">
-                                <tree>
+                                <list>
                                     <field name="question" />
                                     <field name="answer" />
-                                </tree>
+                                </list>
                             </field>
                         </page>
                     </notebook>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_ids" widget="mail_thread" />
-                </div>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -185,8 +175,8 @@
     <record id="action_performance_evaluation" model="ir.actions.act_window">
         <field name="name">Performance Evaluations</field>
         <field name="res_model">hr.performance.evaluation</field>
-        <field name="view_mode">tree,form</field>
-        <field name="view_id" ref="view_performance_evaluation_tree" /> <!-- Default view -->
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_performance_evaluation_list" />
         <field name="context">{'group_by': 'schedule_id'}</field>
     </record>
 </odoo>

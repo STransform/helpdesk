@@ -4,7 +4,7 @@
     <record id="action_hr_performance_evaluation_report" model="ir.actions.act_window">
         <field name="name">Performance Evaluation Report</field>
         <field name="res_model">hr.performance.evaluation</field>
-        <field name="view_mode">graph,pivot,tree</field>
+        <field name="view_mode">graph,pivot,list</field>
         <!-- Removed search_view_id to avoid referencing a non-existent search view -->
         <field name="context">{'group_by': ['score_category']}</field>
         <field name="domain">[('evaluation_status', '=', 'completed')]</field>
@@ -41,16 +41,16 @@
 
     <!-- Tree View: List of Performance Evaluations -->
     <record id="hr_performance_evaluation_view_tree" model="ir.ui.view">
-        <field name="name">hr.performance.evaluation.view.tree</field>
+        <field name="name">hr.performance.evaluation.view.list</field>
         <field name="model">hr.performance.evaluation</field>
         <field name="arch" type="xml">
-            <tree>
+            <list>
                 <field name="employee_id"/>
                 <field name="manager_id"/>
                 <field name="evaluation_status"/>
                 <field name="total_score"/>
                 <field name="score_category" string="Score Category"/>
-            </tree>
+            </list>
         </field>
     </record>
 

@@ -1,14 +1,13 @@
 <odoo>
     <!-- Root Menu for Performance -->
     <menuitem id="menu_hr_performance_root" name="Employees Performance"
-        parent="hr.menu_employee_root" sequence="10" />
+        sequence="10" />
 
     <!-- Submenu for Evaluation Schedules -->
     <menuitem id="menu_hr_evaluation_schedule"
         name="Evaluation Schedules"
         parent="menu_hr_performance_root"
         action="action_evaluation_schedule"
-        groups="user_group.group_hr_office,base.group_system"
         sequence="1" />
 
     <!-- Submenu for Performance Evaluations -->
@@ -23,7 +22,6 @@
         name="Reporting"
         parent="menu_hr_performance_root"
         action="action_hr_performance_evaluation_report"
-        groups="user_group.group_hr_office,base.group_system"
         sequence="3" />
 
     <!-- submenu for reporting -->
@@ -31,6 +29,5 @@
         name="KPIs(Survey)"
         parent="menu_hr_performance_root"
         action="survey.action_survey_form"
-        groups="user_group.group_hr_office,base.group_system"
         sequence="4" />
 </odoo>
