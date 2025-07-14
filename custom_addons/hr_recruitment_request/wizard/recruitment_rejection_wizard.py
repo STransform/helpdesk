@@ -33,7 +33,7 @@ class RecruitmentRejectionWizard(models.TransientModel):
             })
 
         request._compute_combined_state()
-        # title = "Recruitment Request Rejected"
-        # message = f"Your Recruitment Request has been rejected by {approver.replace('_', ' ').title()}."
-        # request.send_notification(message, request.created_by, title, model=request._name, res_id=request.id)
-        # request.created_by.notify_info(title=title, message=message)
+        title = "Recruitment Request Rejected"
+        message = f"Your Recruitment Request has been rejected by {approver.replace('_', ' ').title()}."
+        request.send_notification(message, request.created_by, title, model=request._name, res_id=request.id)
+        request.created_by.notify_info(title=title, message=message)
