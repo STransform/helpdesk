@@ -72,6 +72,18 @@
                             <field name="attendance_overtime_validation" widget="radio"/>
                         </setting>
                     </block>
+
+                    <block title="Attendance Threshold Setting" name="attendance_status_settings">
+                        <setting title="Check In Threshold" string="Checkin Threshold" company_dependent="1"
+                            help="Defin the check in time threshold(Tolerance)">
+                            <field name="attendance_check_in_threshold"  widget="float_time"/>
+                        </setting>
+                        <setting title="Checkout Threshold" string="Checkout Threshold" company_dependent="1"
+                            help="Define the check out time threshold(Tolerance).">
+                            <field name="attendance_check_out_threshold"  widget="float_time"/>
+                        </setting>
+                    </block>
+
                 </app>
             </xpath>
         </field>

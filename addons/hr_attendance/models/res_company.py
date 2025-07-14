@@ -39,6 +39,19 @@ class ResCompany(models.Model):
     auto_check_out_tolerance = fields.Float(default=2, export_string_translation=False)
     absence_management = fields.Boolean(string="Absence Management", default=False)
 
+    # Added by John date 7/14/2025 if you want to remove this code block you need my consent first
+    attendance_check_in_threshold = fields.Float(
+        string="Check-In Threshold Time",
+        help="Time before which employees should check-in (in 24h format).",
+        default=8.5  # 8:30 AM
+    )
+    attendance_check_out_threshold = fields.Float(
+        string="Check-Out Threshold Time",
+        help="Time after which employees can check-out (in 24h format).",
+        default=17.0  # 5:00 PM
+    )
+    # Added by John date 7/14/2025 if you want to remove this code block you need my consent first
+
     @api.depends("attendance_kiosk_key")
     def _compute_attendance_kiosk_url(self):
         for company in self:

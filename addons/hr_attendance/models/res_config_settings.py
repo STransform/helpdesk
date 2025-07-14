@@ -23,6 +23,17 @@ class ResConfigSettings(models.TransientModel):
     auto_check_out_tolerance = fields.Float(related="company_id.auto_check_out_tolerance", readonly=False)
     absence_management = fields.Boolean(related="company_id.absence_management", readonly=False)
 
+    # Added by John date 7/14/2025 if you want to remove this code block you need my consent first
+    attendance_check_in_threshold = fields.Float(
+        related='company_id.attendance_check_in_threshold',
+        readonly=False
+    )
+    attendance_check_out_threshold = fields.Float(
+        related='company_id.attendance_check_out_threshold',
+        readonly=False
+    )
+    # Added by John date 7/14/2025 if you want to remove this code block you need my consent first
+
     @api.model
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()
