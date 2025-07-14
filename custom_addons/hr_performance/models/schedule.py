@@ -21,14 +21,17 @@ class HrEvaluationSchedule(models.Model):
     year = fields.Selection(
         selection=lambda self: self._get_academic_year_selection(),
         string = "Year",
-        default=lambda self: f"{datetime.now().year}-{datetime.now().year + 1}",
+        default=lambda self: f"{datetime.now().year - 1}-{datetime.now().year}",
         required=True,
         tracking=True,
     )
     from_date = fields.Date(string="From", required=True, tracking=True)
     to_date = fields.Date(string="To", required=True, tracking=True)
     survey_id = fields.Many2one(
-        "survey.survey", "Survey Template", required=True, tracking=True
+        "survey.survey", "Manager Survey Template", required=True, tracking=True
+    )
+    director_survey_id = fields.Many2one(
+        "survey.survey", "Director Survey Template", required=True, tracking=True
     )
     scheduled_date = fields.Date("Deadline", required=True, tracking=True)
     department_id = fields.Many2one(
@@ -115,6 +118,8 @@ class HrEvaluationSchedule(models.Model):
                     "schedule_id": self.id,
                     "employee_id": employee.id,
                     "survey_id": self.survey_id.id,
+                    "director_survey_id": self.director_survey_id.id,
+                    
                 }
             )
 
