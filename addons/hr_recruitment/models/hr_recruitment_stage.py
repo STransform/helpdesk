@@ -1,7 +1,12 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
+from random import randint
 from odoo import api, fields, models, _
+from odoo.exceptions import AccessError, ValidationError
+
+import logging
+from lxml import etree
 
 
 class RecruitmentStage(models.Model):
@@ -49,3 +54,483 @@ class RecruitmentStage(models.Model):
                 stage.is_warning_visible = True
             else:
                 stage.is_warning_visible = False
+
+#this class is added for external recruitment 
+class HrRecruitmentStage(models.Model):
+    _inherit = 'hr.recruitment.stage'
+
+    minimum_cgpa = fields.Float(string="Minimum CGPA", help="Minimum CGPA required")
+    minimum_experience = fields.Float(string="Minimum Experience", help="Minimum years of experience ")
+
+class HrApplicant(models.Model):
+    _inherit = 'hr.applicant'
+
+    approve_reason = fields.Text(string="Approve Reason", readonly=True)
+    refuse_reason = fields.Text(string="Refuse Reason", readonly=True)
+    CEO_APPROVAL_STATUS = [
+        ('draft', 'Draft'),
+        ('pending', 'Pending'),
+        ('submitted', 'Submitted'),  # New state
+        ('approve', 'Approved'),
+        ('refuse', 'Refused'),
+    ]
+    
+    ceo_approval_status = fields.Selection(
+        selection=CEO_APPROVAL_STATUS,
+        string='CEO Approval',
+        default='draft',
+    )
+    
+    first_interview_result = fields.Float(
+        string="Exam Result",
+        help="Score or rating from the first interview."
+    )
+    second_interview_result = fields.Float(
+        string="Interview Result",
+        help="Score or rating from the second interview."
+    )
+    total_result = fields.Float(
+        string="Total",
+        compute="_compute_total_result",
+        store=True,
+        help="Total score of first and second interview results out of 100%."
+    )
+    pass_mark = fields.Float(
+        string="Pass Mark",
+        help="Minimum score required to pass the interview stage."
+    )
+    status = fields.Selection(
+        selection=[
+            ('pending', 'Pending'),
+            ('passed', 'Passed'),
+            ('failed', 'Failed'),
+        ],
+        string="Status",
+        compute="_compute_status",
+        store=True,
+        readonly=True,
+        default='pending',
+        help="Status based on total result and pass mark."
+    )
+    medical_forensic_attachment_ids = fields.Many2many(
+        'ir.attachment',
+        relation='hr_applicant_medical_forensic_attachment_rel',
+        column1='applicant_id',
+        column2='attachment_id',
+        required=True,
+        string='Medical and Forensic Results',
+        help="Attachments for medical and forensic results, mandatory in the Medical and Forensic stage."
+    )
+    is_first_interview_stage = fields.Boolean(
+        string="Is Exam Stage",
+        compute="_compute_stage_flags",
+        store=True
+    )
+    is_second_interview_stage = fields.Boolean(
+        string="Is Interview Stage",
+        compute="_compute_stage_flags",
+        store=True
+    )
+    is_medical_forensic_stage = fields.Boolean(
+        string="Is Medical and Forensic Stage",
+        compute="_compute_stage_flags",
+        store=True,
+        help="Indicates if the applicant is in the Medical and Forensic stage."
+    )
+    is_restricted_stage = fields.Boolean(
+        string="Is Restricted Stage",
+        compute="_compute_is_restricted_stage",
+        store=True
+    )
+    minutes = fields.Many2many(
+        'ir.attachment',
+        string='Minutes',
+        required=True,
+        help="Attach meeting minutes or related documents."
+    )
+    is_ceo = fields.Boolean(string="Is CEO", compute="_compute_is_ceo", store=False)
+    is_committee_user = fields.Boolean(
+        string="Is Committee User",
+        compute="_compute_is_committee_user",
+        store=False
+    )
+    cgpa = fields.Float(string="CGPA", store=True)
+    experience = fields.Float(string="Experience", store=True)
+    is_hired_stage = fields.Boolean(string="Is Hired Stage", compute="_compute_is_hired_stage")
+    can_reset_to_draft = fields.Boolean(
+        string="Can Reset to Draft",
+        compute="_compute_can_reset_to_draft",
+        store=False,
+        help="Indicates if the 'Reset to draft' button should be visible to the current user."
+    )
+
+    @api.depends('ceo_approval_status', 'stage_id')
+    def _compute_can_reset_to_draft(self):
+        for applicant in self:
+            if applicant.ceo_approval_status != 'refuse':
+                applicant.can_reset_to_draft = False
+                continue
+            stage_name = applicant.stage_id.name if applicant.stage_id else False
+            user = self.env.user
+            is_committee = user.has_group('user_group.group_recruitment_commitee')
+            is_director = user.has_group('user_group.group_hr_director')
+            if (stage_name == 'Interview' and is_committee) or \
+               (stage_name == 'Medical and Forensic' and is_director):
+                applicant.can_reset_to_draft = True
+            else:
+                applicant.can_reset_to_draft = False
+
+    def action_reset_to_draft(self):
+        for applicant in self:
+            if applicant.ceo_approval_status != 'refuse':
+                raise ValidationError(
+                    _("Can only reset to draft if the CEO approval status is 'Refused'.")
+                )
+            applicant.write({'ceo_approval_status': 'pending'})
+
+    @api.depends('first_interview_result', 'second_interview_result')
+    def _compute_total_result(self):
+        for applicant in self:
+            total = (applicant.first_interview_result or 0.0) + (applicant.second_interview_result or 0.0)
+            if total > 100:
+                raise ValidationError(
+                    _("Total result cannot exceed 100 for applicant %s. Please adjust the exam or interview results.") % applicant.name
+                )
+            applicant.total_result = total
+
+    @api.constrains('first_interview_result', 'second_interview_result', 'total_result')
+    def _check_total_result(self):
+        for applicant in self:
+            if applicant.total_result > 100:
+                raise ValidationError(_("Total result cannot exceed 100. Please adjust the exam or interview results."))
+
+    @api.depends('total_result', 'pass_mark')
+    def _compute_status(self):
+        for applicant in self:
+            if applicant.pass_mark and applicant.total_result >= applicant.pass_mark:
+                applicant.status = 'passed'
+            elif applicant.pass_mark and applicant.total_result < applicant.pass_mark:
+                applicant.status = 'failed'
+            else:
+                applicant.status = 'pending'
+
+    @api.depends('stage_id')
+    def _compute_is_hired_stage(self):
+        for applicant in self:
+            applicant.is_hired_stage = applicant.stage_id.name == 'Hired stage'
+
+    @api.depends('stage_id')
+    def _compute_is_restricted_stage(self):
+        restricted_stages = ['First Interview', 'Second Interview']
+        for applicant in self:
+            applicant.is_restricted_stage = applicant.stage_id.name in restricted_stages
+
+    def _compute_is_ceo(self):
+        for record in self:
+            record.is_ceo = self.env.user.has_group("user_group.group_ceo")
+
+    @api.depends('stage_id')
+    def _compute_is_committee_user(self):
+        committee_group = self.env.ref('user_group.group_recruitment_commitee', raise_if_not_found=False)
+        for applicant in self:
+            applicant.is_committee_user = bool(committee_group and self.env.user in committee_group.users)
+
+    @api.depends('stage_id')
+    def _compute_stage_flags(self):
+        for applicant in self:
+            stage_name = applicant.stage_id.name if applicant.stage_id else False
+            applicant.is_first_interview_stage = stage_name in ['Exam', 'Hired stage', 'Interview', 'First Interview']
+            applicant.is_second_interview_stage = stage_name in ['Interview', 'Hired stage', 'Second Interview']
+            applicant.is_hired_stage = stage_name == 'Hired stage'
+            applicant.is_medical_forensic_stage = stage_name == 'Medical and Forensic'
+
+    @api.constrains('cgpa')
+    def _check_cgpa_range(self):
+        for record in self:
+            if record.cgpa < 2 or record.cgpa > 4:
+                raise ValidationError(_("CGPA must be between 2 and 4."))
+
+    def get_cgpa_filter_domain(self, min_cgpa):
+        return [('cgpa', '>=', min_cgpa)]
+
+    @api.model
+    def filter_applicants(self):
+        initial_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Initial Qualification')], limit=1)
+        if not initial_stage:
+            return
+        applicants = self.search([('stage_id', '=', initial_stage.id)])
+        for applicant in applicants:
+            if (applicant.cgpa < initial_stage.minimum_cgpa or
+                applicant.experience < initial_stage.minimum_experience):
+                rejected_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Rejected')], limit=1)
+                if rejected_stage:
+                    applicant.stage_id = rejected_stage.id
+
+    @api.model
+    def create(self, vals):
+        if 'ceo_approval_status' not in vals:
+            vals['ceo_approval_status'] = 'pending'
+        if 'stage_id' in vals:
+            stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])
+            if stage.name in ['Exam', 'Interview']:
+                if not self.env.user.has_group('user_group.group_recruitment_commitee'):
+                    raise ValidationError(_("You do not have permission to access this stage."))
+        return super(HrApplicant, self).create(vals)
+
+    @api.model
+    def send_notification(self, message, user, title, model, res_id, action_id=None):
+        vals = {
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        }
+        if action_id:
+            vals['action_id'] = action_id
+        self.env['custom.notification'].create(vals)
+
+    def action_submit(self):
+        """Submit the applicant results for CEO approval."""
+        for applicant in self:
+            if applicant.stage_id.name != 'Interview':
+                raise ValidationError(_("Results can only be submitted in the Interview stage."))
+            if not applicant.second_interview_result or not applicant.pass_mark or not applicant.minutes:
+                raise ValidationError(_("Interview result, pass mark, and minutes are required before submission."))
+            if applicant.ceo_approval_status in ['submitted', 'approve', 'refuse']:
+                raise ValidationError(_("Results have already been submitted or processed."))
+
+            applicant.write({'ceo_approval_status': 'submitted'})
+
+            # Notify CEO
+            ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+            action_id = self.env.ref('hr_recruitment.crm_case_categ0_act_job', raise_if_not_found=False)
+            if ceo_group and ceo_group.users:
+                title = "Results Submitted for Review"
+                message = f"Interview results for applicant {applicant.name} have been submitted for your review."
+                for user in ceo_group.users:
+                    if user:
+                        self.send_notification(
+                            message=message,
+                            user=user,
+                            title=title,
+                            model=self._name,
+                            res_id=applicant.id,
+                            action_id=action_id.id if action_id else False
+                        )
+                        user.notify_info(message=message, title=title)
+
+    def write(self, vals):
+        action_id = self.env.ref('hr_recruitment.crm_case_categ0_act_job', raise_if_not_found=False)
+        old_stages = {applicant.id: applicant.stage_id.id for applicant in self}
+
+        # Notify CEO if medical_forensic_attachment_ids is updated
+        if 'medical_forensic_attachment_ids' in vals:
+            ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+            # if ceo_group:
+            #     for applicant in self:
+            #         if applicant.is_medical_forensic_stage:
+            #             new_attachments = vals.get('medical_forensic_attachment_ids')
+            #             if new_attachments and isinstance(new_attachments, (list, tuple)) and new_attachments[0][0] in [4, 6]:
+            #                 title = "Medical and Forensic Results Submitted"
+            #                 message = f"Medical and forensic results have been submitted "
+            #                 for user in ceo_group.users:
+            #                     self.send_notification(
+            #                         message=message,
+            #                         user=user,
+            #                         title=title,
+            #                         model=self._name,
+            #                         res_id=applicant.id,
+            #                         action_id=action_id.id if action_id else False
+            #                     )
+            #                     user.notify_info(message=message, title=title)
+
+        # Handle stage transitions and validations
+        if 'stage_id' in vals:
+            new_stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])
+            initial_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Initial Qualification')], limit=1)
+            if vals['stage_id'] == initial_stage.id:
+                self.filter_applicants()
+
+            hr_director_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+            is_hr_director = hr_director_group and self.env.user in hr_director_group.users
+
+            for applicant in self:
+                current_stage = applicant.stage_id
+                if applicant.ceo_approval_status == 'approve':
+                    is_committee = self.env.user.has_group('user_group.group_recruitment_commitee')
+                    is_ceo = self.env.user.has_group('user_group.group_ceo')
+                    if new_stage.name == 'Hired stage' and is_committee:
+                        raise ValidationError(_("The committee cannot hire this applicant!"))
+                    if new_stage.name == 'Hired stage' and is_ceo:
+                        raise ValidationError(_("Only HR Officer can do that!"))
+
+                if current_stage and current_stage.name == 'Exam' and new_stage.name == 'Interview':
+                    if not applicant.first_interview_result:
+                        raise ValidationError(_("You must fill the Exam Result before moving to the Interview stage."))
+
+                if current_stage and current_stage.name == 'Interview' and new_stage.name == 'Medical and Forensic':
+                    if applicant.status != 'passed':
+                        raise ValidationError(_("Only applicants with 'Passed' status can be moved to 'Medical and Forensic' stage."))
+                    if applicant.ceo_approval_status != 'approve':
+                        raise ValidationError(_("CEO approval is required before moving to 'Medical and Forensic'"))
+                    if not is_hr_director:
+                        raise AccessError(_("Only the HR Director can move the applicant to 'Medical and Forensic'"))
+
+                if current_stage and current_stage.name == 'Medical and Forensic' and new_stage.name == 'Hired stage':
+                    # if applicant.ceo_approval_status != 'approve':
+                    #     raise ValidationError(_("CEO approval is required before moving to 'Hired stage'"))
+                    if not applicant.medical_forensic_attachment_ids:
+                        raise ValidationError(_("Medical and Forensic results attachment is required before moving to 'Hired stage'"))
+                    if not is_hr_director:
+                        raise AccessError(_("Only the HR Director can move the applicant to 'Hired stage'"))
+
+                if current_stage and current_stage.name == 'Interview' and new_stage.name == 'Hired stage':
+                    raise ValidationError(_("Applicants must pass through 'Medical and Forensic' stage before moving to 'Hired stage'"))
+
+                if new_stage.name in ['Exam', 'Interview']:
+                    if not self.env.user.has_group('user_group.group_recruitment_commitee'):
+                        raise ValidationError(_("Only Committee member can do that."))
+
+        res = super(HrApplicant, self).write(vals)
+
+        if 'stage_id' in vals:
+            applicants_to_reset = self.filtered(lambda a: a.stage_id.id != old_stages[a.id])
+            if applicants_to_reset:
+                applicants_to_reset.write({'ceo_approval_status': 'pending'})
+
+        return res
+
+    def action_ceo_approve(self):
+        ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+        if not ceo_group or self.env.user not in ceo_group.users:
+            raise AccessError(_("You do not have the rights to approve this applicant."))
+
+        title = "Applicant's result approved!"
+        message = f"CEO has approved this applicant"
+        hr_director_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+        action_id = self.env.ref('hr_recruitment.crm_case_categ0_act_job', raise_if_not_found=False)
+
+        if hr_director_group:
+            for user in hr_director_group.users:
+                if user:
+                    self.send_notification(
+                        message=message,
+                        user=user,
+                        title=title,
+                        model=self._name,
+                        res_id=self.id,
+                        action_id=action_id.id if action_id else False
+                    )
+                    # user.notify_warning(message=message, title=title)
+                    if self.is_medical_forensic_stage:
+                        medical_title = "Medical and Forensic Results Approved"
+                        medical_message = f"CEO has approved the medical and forensic results for applicant: {self.name}"
+                        self.send_notification(
+                            message=medical_message,
+                            user=user,
+                            title=medical_title,
+                            model=self._name,
+                            res_id=self.id,
+                            action_id=action_id.id if action_id else False
+                        )
+                        user.notify_warning(message=medical_message, title=medical_title)
+
+        return {
+            'name': _('Approve Reason'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'applicant.get.approve.reason',
+            'view_mode': 'form',
+            'view_id': self.env.ref('hr_recruitment.applicant_get_approve_reason_view_form').id,
+            'target': 'new',
+            'context': {'default_applicant_ids': [(6, 0, self.ids)]},
+        }
+
+    def action_ceo_refuse(self):
+        ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+        if not ceo_group or self.env.user not in ceo_group.users:
+            raise AccessError(_("You do not have the rights to refuse this applicant."))
+        title = "Applicant's result rejected!"
+        message = f"CEO has rejected this applicant: {self.name}"
+        
+        hr_director_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+        action_id = self.env.ref('hr_recruitment.crm_case_categ0_act_job', raise_if_not_found=False)
+        if hr_director_group:
+            for user in hr_director_group.users:
+                if user:
+                    self.send_notification(
+                        message=message,
+                        user=user,
+                        title=title,
+                        model=self._name,
+                        res_id=self.id,
+                        action_id=action_id.id if action_id else False
+                    )
+                    user.notify_warning(message=message, title=title)
+
+        return {
+            'name': _('Refuse Reason'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'applicant.refuse.reason.wizard',
+            'view_mode': 'form',
+            'view_id': self.env.ref('hr_recruitment.applicant_get_refuse_reason_view_form').id,
+            'target': 'new',
+            'context': {'default_applicant_ids': [(6, 0, self.ids)]},
+        }
+
+    def action_download_minutes(self):
+        pass
+
+class ApplicantGetApproveReason(models.TransientModel):
+    _name = "applicant.get.approve.reason"
+    _description = "Approve Reason for Applicants"
+    
+    approve_reason = fields.Text(string="Approve Reason", required=True)
+    applicant_ids = fields.Many2many('hr.applicant', string="Applicants", readonly=True)
+
+    def action_approve_reason_apply(self):
+        for wizard in self:
+            for applicant in wizard.applicant_ids:
+                if applicant.ceo_approval_status == 'approve':
+                    raise ValidationError(_("This applicant has already been approved."))
+                applicant.ceo_approval_status = 'approve'
+                applicant.approve_reason = wizard.approve_reason
+        return {'type': 'ir.actions.act_window_close'}
+
+class ApplicantGetRefuseReason(models.TransientModel):
+    _name = "applicant.refuse.reason.wizard"
+    _description = "Refuse Reason for Applicants"
+
+    refuse_reason = fields.Text(string="Refuse Reason", required=True)
+    applicant_ids = fields.Many2many('hr.applicant', string="Applicants", readonly=True)
+
+    def action_refuse_reason_apply(self):
+        for record in self:
+            for applicant in record.applicant_ids:
+                applicant.write({
+                    'refuse_reason': record.refuse_reason,
+                    'ceo_approval_status': 'refuse',
+                })
+        return {'type': 'ir.actions.act_window_close'}
+
+class ApplicantCategory(models.Model):
+    _name = "hr.applicant.category"
+    _description = "Category of applicant"
+
+    def _get_default_color(self):
+        return randint(1, 11)
+
+    name = fields.Char("Tag Name", required=True)
+    color = fields.Integer(string='Color Index', default=_get_default_color)
+
+    _sql_constraints = [
+        ('name_uniq', 'unique (name)', "Tag name already exists !"),
+    ]
+
+class ApplicantRefuseReason(models.Model):
+    _name = "hr.applicant.refuse.reason"
+    _description = 'Refuse Reason of Applicant'
+
+    name = fields.Char('Description', required=True, translate=True)
+    template_id = fields.Many2one('mail.template', string='Email Template', domain="[('model', '=', 'hr.applicant')]")
+    active = fields.Boolean('Active', default=True)

@@ -254,6 +254,35 @@
                                             </div>
                                         </div>
                                     </div>
+
+                                     <div class="col-12 mb-0 py-2 s_website_form_field s_website_form_required"
+                                        data-type="float" data-name="Field">
+                                        <div class="row s_col_no_resize s_col_no_bgcolor">
+                                            <label class="col-4 col-sm-auto s_website_form_label" style="width: 200px">
+                                                <span class="s_website_form_label_content">CGPA</span>
+                                                <span class="s_website_form_mark"> *</span>
+                                            </label>
+                                            <div class="col-sm">
+                                                <input  type="number" class="form-control s_website_form_input"
+                                                    name="cgpa" step="any" 
+                                                     required=""/>
+                                            </div>
+                                        </div>
+                                    </div>
+
+
+                                     <div class="col-12 mb-0 py-2 s_website_form_field">
+                                    <div class="row s_col_no_resize">
+                                        <label class="col-4 col-sm-auto s_website_form_label" style="width: 200px">
+                                            <span class="s_website_form_label_content">Years of Experience</span>
+                                        </label>
+                                        <div class="col-sm">
+                                            <input type="number" step="any" min="0" class="form-control s_website_form_input" name="experience" data-fill-with="experience"/>
+                                              <!--step="any" is to Allow decimals -->
+                                        </div>
+                                    </div>
+                                </div>
+
                                     <div class="col-12 mb-0 py-2 s_website_form_field s_website_form_required"
                                         data-type="char" data-name="Field">
                                         <div class="row s_col_no_resize s_col_no_bgcolor">
