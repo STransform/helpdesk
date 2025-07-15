@@ -41,8 +41,11 @@
         'views/digest_views.xml',
         'wizard/applicant_refuse_reason_views.xml',
         'wizard/applicant_send_mail_views.xml',
+        'wizard/hr_applicant_approve_reason.xml',
         'wizard/candidate_send_mail_views.xml',
         'views/menuitems.xml',
+        'wizard/hr_applicant_approve_reason.xml',
+        'wizard/hr_applicant_refuse_reason.xml',
     ],
     'demo': [
         'data/hr_recruitment_demo.xml',
