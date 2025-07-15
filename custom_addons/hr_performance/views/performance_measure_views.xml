@@ -111,22 +111,22 @@
                         invisible="not is_manager_to_employee"/>
                     <button name="action_start_director_evaluation" type="object"
                         string="Start Director Evaluation" class="btn-primary"
-                        invisible="not is_director"/>
+                        invisible="not is_director_start"/>
                     <button name="action_director_submit" type="object"
                         string="Submit to Employee" class="btn-success"
-                        invisible="not is_director"/>
+                        invisible="not is_director_to_employee"/>
                     <button name="action_reject" type="object"
                         string="Reject" class="btn-danger"
-                        invisible="not is_director"/>
-                    <button name="action_reject" type="object" string="Reject"
-                        class="btn-danger"
-                        invisible="evaluation_status != 'employee_review' or not is_employee"
-                        groups="user_group.group_employee"/>
+                        invisible="not is_director_start"/>
                     <button name="action_employee_accept" type="object" string="Accept"
                         class="btn-success"
                         invisible="evaluation_status != 'employee_review' or not is_employee"
                         groups="user_group.group_employee"
                         confirm="Are you sure you want to Accept this evaluation"/>
+                    <button name="action_reject" type="object" string="Reject"
+                        class="btn-danger"
+                        invisible="evaluation_status != 'employee_review' or not is_employee"
+                        groups="user_group.group_employee"/>
                     <button name="action_mark_completed" type="object"
                         string="Mark as Completed" class="btn-success"
                         invisible="evaluation_status != 'employee_accepted'"
@@ -147,12 +147,14 @@
                         <field name="employee_comment"
                             invisible="evaluation_status == 'draft'"
                             readonly="evaluation_status != 'employee_review' or not is_employee"/>
-                        <field name="is_employee" invisible="1"/>
+                        <field name="is_employee"/>
                         <field name="is_manager" invisible="1"/>
                         <field name="is_manager_of_manager" invisible="1"/>
                         <field name="is_director" invisible="1"/>
                         <field name="is_manager_to_employee" invisible="1"/>
                         <field name="is_manager_start" invisible="1"/>
+                        <field name="is_director_to_employee" />
+                        <field name="is_director_start" />
                     </group>
                     <notebook>
                         <page string="Manager Evaluation Answers">

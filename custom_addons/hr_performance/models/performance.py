@@ -63,6 +63,7 @@ class HrPerformanceEvaluation(models.Model):
         "hr.performance.evaluation.answer",
         "performance_evaluation_id",
         string="Manager Answers",
+        domain=[('is_director_answer', '=', False)],
     )
     director_answer_ids = fields.One2many(
         "hr.performance.evaluation.answer",
@@ -79,7 +80,9 @@ class HrPerformanceEvaluation(models.Model):
     is_manager_of_manager = fields.Boolean(compute="_compute_is_manager_of_manager")
     is_director = fields.Boolean(compute="_compute_is_director")
     is_manager_to_employee = fields.Boolean(compute="_compute_is_manager_to_employee")
+    is_director_to_employee = fields.Boolean(compute="_compute_is_director_to_employee")
     is_manager_start = fields.Boolean(compute="_compute_is_manager_start")
+    is_director_start = fields.Boolean(compute="_compute_is_director_start")
     rejection_reason = fields.Text("Rejection Reason", readonly=True)
 
     score_category = fields.Selection(
@@ -149,6 +152,21 @@ class HrPerformanceEvaluation(models.Model):
                 and record.response_id.state == "done"
             )
 
+    @api.depends("employee_id", "evaluation_status", "director_response_id", "director_response_id.state")
+    def _compute_is_director_to_employee(self):
+        for record in self:
+            # print("Computing is_director_to_employee for record:", record.id, record.director_response_id, record.director_response_id.state, record.evaluation_status)
+            record.is_director_to_employee = (
+                record.employee_id.parent_id.parent_id.user_id.id == self.env.uid
+                and record.evaluation_status == "director_review"
+                and record.director_response_id
+                and record.director_response_id.state == "done"
+            )
+            if record.evaluation_status not in ["draft", "in_progress", "employee_accepted", "employee_rejected", "completed","employee_review"]:
+                if record.employee_id.parent_id.parent_id.user_id.id == self.env.uid:
+                    record.is_director_start = not record.is_director_to_employee 
+           
+
     @api.depends("employee_id", "evaluation_status", "response_id", "response_id.state")
     def _compute_is_manager_start(self):
         for record in self:
@@ -160,6 +178,21 @@ class HrPerformanceEvaluation(models.Model):
                         record.evaluation_status == "in_progress"
                         and record.response_id
                         and record.response_id.state != "done"
+                    )
+                )
+            )
+    @api.depends("employee_id", "evaluation_status", "director_response_id", "director_response_id.state")
+    def _compute_is_director_start(self):
+        for record in self:
+            print("Computing is_director_start for record:", record.employee_id.parent_id.parent_id.user_id.id == self.env.uid,  record.id, record.director_response_id, record.director_response_id.state, record.evaluation_status)
+            record.is_director_start = (
+                record.employee_id.parent_id.parent_id.user_id.id == self.env.uid
+                and (
+                    record.evaluation_status == "director_review"
+                    or (
+                        record.evaluation_status == "director_review"
+                        and record.director_response_id
+                        and record.director_response_id.state != "done"
                     )
                 )
             )
@@ -254,6 +287,7 @@ class HrPerformanceEvaluation(models.Model):
     def action_start_director_evaluation(self):
         """Start or resume the survey for the director."""
         for record in self:
+            # print("action_start_director_evaluation called for record:", record.id, record.evaluation_status, record.director_response_id, record.director_response_id.state, record.director_survey_id)
             if record.evaluation_status != "director_review":
                 raise ValidationError(
                     _("The evaluation is not in the director review state.")
@@ -269,6 +303,23 @@ class HrPerformanceEvaluation(models.Model):
                 raise ValidationError(
                     _("The director does not have a linked user/partner to start the survey.")
                 )
+            if (
+                record.evaluation_status == "director_review"
+                and record.director_response_id
+                and record.director_response_id.state == "done"
+            ):
+                return {
+                    "type": "ir.actions.act_window",
+                    "res_model": self._name,
+                    "res_id": record.id,
+                    "view_mode": "form",
+                    "views": [(self.env.ref("hr_performance.view_performance_evaluation_form").id, "form")],
+                    "target": "current",
+                    "warning": {
+                        "title": _("Survey Already Completed"),
+                        "message": _("The survey is already completed. Please submit it to the Employee.")
+                    }
+                }
             if not record.director_survey_id:
                 raise ValidationError(
                     _("No director survey template assigned.")
