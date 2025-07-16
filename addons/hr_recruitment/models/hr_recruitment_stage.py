@@ -61,6 +61,8 @@ class HrRecruitmentStage(models.Model):
 
     minimum_cgpa = fields.Float(string="Minimum CGPA", help="Minimum CGPA required")
     minimum_experience = fields.Float(string="Minimum Experience", help="Minimum years of experience ")
+    
+    
 
 class HrApplicant(models.Model):
     _inherit = 'hr.applicant'
