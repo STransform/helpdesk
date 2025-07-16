@@ -37,7 +37,11 @@ class HrAttendance(models.Model):
             check_out_time = rec.check_out.time() if rec.check_out else None
 
             late_in = check_in_time > check_in_threshold
-            early_out = check_out_time and check_out_time < check_out_threshold
+            early_out = (
+                check_out_time and
+                rec.check_out.date() == rec.check_in.date() and
+                check_out_time < check_out_threshold
+            )
 
             if late_in and early_out:
                 rec.status = 'late_in_and_early_out'
@@ -47,3 +51,4 @@ class HrAttendance(models.Model):
                 rec.status = 'early_out'
             else:
                 rec.status = 'on_time'
+
