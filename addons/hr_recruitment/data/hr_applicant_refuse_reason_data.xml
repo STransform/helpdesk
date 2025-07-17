@@ -1,0 +1,14 @@
+<odoo>
+    <record id="refuse_reason_insufficient_experience" model="hr.applicant.refuse.reason">
+        <field name="name">Insufficient Experience</field>
+        <field name="active">True</field>
+    </record>
+    <record id="refuse_reason_low_score" model="hr.applicant.refuse.reason">
+        <field name="name">Low Interview Score</field>
+        <field name="active">True</field>
+    </record>
+    <record id="refuse_reason_medical_failure" model="hr.applicant.refuse.reason">
+        <field name="name">Failed Medical/Forensic Requirements</field>
+        <field name="active">True</field>
+    </record>
+</odoo>

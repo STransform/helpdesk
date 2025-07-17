@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Form view for entering the approve reason -->
     <record id="applicant_get_approve_reason_view_form" model="ir.ui.view">
         <field name="name">applicant.get.approve.reason.form</field>
         <field name="model">applicant.get.approve.reason</field>
         <field name="arch" type="xml">
             <form string="Approve Reason">
                 <group col="1">
-                    <field name="approve_reason" placeholder="Provide the reason for approval..." widget="text"/>
+                    <field name="approve_reason_id" widget="many2one" options="{'no_open': true}"/>
+                    <!-- Comment out if not needed -->
+                    <!-- <field name="custom_approve_reason" placeholder="Provide a custom reason if needed..." widget="text"/> -->
                     <field name="applicant_ids" invisible="1"/>
                 </group>
                 <footer>
@@ -24,39 +25,13 @@
             </form>
         </field>
     </record>
-    
-    <record id="view_hr_applicant_tree_with_reason" model="ir.ui.view">
-        <field name="name">hr.applicant.tree.with.reason</field>
-        <field name="model">hr.applicant</field>
-        <field name="arch" type="xml">
-            <list string="Applicants with Approval Reason" sample="1">
-                <field name="partner_name" string="Applicant" optional="show"/>
-                <field name="stage_id" optional="show"/>
-                <field name="approve_reason" optional="show"/>
-                <field name="ceo_approval_status" optional="show"/>
-                <field name="job_id" optional="show"/>
-            </list>
-        </field>
-    </record>
 
-    <!-- <record id="action_approved_applicants" model="ir.actions.act_window">
-        <field name="name">Approved Applicants</field>
-        <field name="res_model">hr.applicant</field>
-        <field name="view_mode">list,form</field>
-        <field name="view_id" ref="view_hr_applicant_tree_with_reason"/>
-        <field name="domain">[('ceo_approval_status', '=', 'approve')]</field>
-    </record> -->
-
-
-    <!-- Action to open the approve reason form -->
     <record id="applicant_get_approve_reason_action" model="ir.actions.act_window">
         <field name="name">Approve Reason</field>
         <field name="type">ir.actions.act_window</field>
         <field name="res_model">applicant.get.approve.reason</field>
         <field name="view_mode">form</field>
-        <field name="view_id" ref="hr_recruitment.applicant_get_approve_reason_view_form"/>
+        <field name="view_id" ref="applicant_get_approve_reason_view_form"/>
         <field name="target">new</field>
     </record>
-
-
 </odoo>

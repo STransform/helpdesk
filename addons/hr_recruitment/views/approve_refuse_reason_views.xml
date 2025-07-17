@@ -1,0 +1,87 @@
+<!-- <?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Approve Reason Tree View -->
+    <record id="view_hr_applicant_approve_reason_tree" model="ir.ui.view">
+        <field name="name">hr.applicant.approve.reason.tree</field>
+        <field name="model">hr.applicant.approve.reason</field>
+        <field name="arch" type="xml">
+            <tree string="Approve Reasons">
+                <field name="name"/>
+                <field name="active"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Approve Reason Form View -->
+    <record id="view_hr_applicant_approve_reason_form" model="ir.ui.view">
+        <field name="name">hr.applicant.approve.reason.form</field>
+        <field name="model">hr.applicant.approve.reason</field>
+        <field name="arch" type="xml">
+            <form string="Approve Reason">
+                <group>
+                    <field name="name" required="1"/>
+                    <field name="active"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Refuse Reason Tree View -->
+    <record id="view_hr_applicant_refuse_reason_tree" model="ir.ui.view">
+        <field name="name">hr.applicant.refuse.reason.tree</field>
+        <field name="model">hr.applicant.refuse.reason</field>
+        <field name="arch" type="xml">
+            <tree string="Refuse Reasons">
+                <field name="name"/>
+                <field name="template_id"/>
+                <field name="active"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Refuse Reason Form View -->
+    <record id="view_hr_applicant_refuse_reason_form" model="ir.ui.view">
+        <field name="name">hr.applicant.refuse.reason.form</field>
+        <field name="model">hr.applicant.refuse.reason</field>
+        <field name="arch" type="xml">
+            <form string="Refuse Reason">
+                <group>
+                    <field name="name" required="1"/>
+                    <field name="template_id"/>
+                    <field name="active"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions for Approve and Refuse Reasons -->
+    <record id="action_hr_applicant_approve_reason" model="ir.actions.act_window">
+        <field name="name">Approve Reasons</field>
+        <field name="res_model">hr.applicant.approve.reason</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_hr_applicant_approve_reason_tree"/>
+    </record>
+
+    <record id="action_hr_applicant_refuse_reason" model="ir.actions.act_window">
+        <field name="name">Refuse Reasons</field>
+        <field name="res_model">hr.applicant.refuse.reason</field>
+        <field name="view_mode">tree,form</field>
+        <field name="view_id" ref="view_hr_applicant_refuse_reason_tree"/>
+    </record>
+
+    <!-- Menu Items -->
+    <menuitem id="menu_hr_recruitment_reasons" 
+              name="Recruitment Reasons" 
+              parent="hr.menu_hr_root" 
+              sequence="20"/>
+    <menuitem id="menu_hr_applicant_approve_reason" 
+              name="Approve Reasons" 
+              parent="menu_hr_recruitment_reasons" 
+              action="action_hr_applicant_approve_reason" 
+              sequence="10"/>
+    <menuitem id="menu_hr_applicant_refuse_reason" 
+              name="Refuse Reasons" 
+              parent="menu_hr_recruitment_reasons" 
+              action="action_hr_applicant_refuse_reason" 
+              sequence="20"/>
+</odoo> -->
