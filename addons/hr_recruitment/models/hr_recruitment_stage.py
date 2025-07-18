@@ -427,7 +427,7 @@ class HrApplicant(models.Model):
                     # user.notify_warning(message=message, title=title)
                     if self.is_medical_forensic_stage:
                         medical_title = "Medical and Forensic Results Approved"
-                        medical_message = f"CEO has approved the medical and forensic results for applicant: {self.name}"
+                        medical_message = f"CEO has approved the medical and forensic results for applicant"
                         self.send_notification(
                             message=medical_message,
                             user=user,
@@ -436,7 +436,7 @@ class HrApplicant(models.Model):
                             res_id=self.id,
                             action_id=action_id.id if action_id else False
                         )
-                        user.notify_warning(message=medical_message, title=medical_title)
+                        # user.notify_warning(message=medical_message, title=medical_title)
 
         return {
             'name': _('Approve Reason'),
@@ -453,7 +453,7 @@ class HrApplicant(models.Model):
         if not ceo_group or self.env.user not in ceo_group.users:
             raise AccessError(_("You do not have the rights to refuse this applicant."))
         title = "Applicant's result rejected!"
-        message = f"CEO has rejected this applicant: {self.name}"
+        message = f"CEO has rejected this applicant:"
         
         hr_director_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
         action_id = self.env.ref('hr_recruitment.crm_case_categ0_act_job', raise_if_not_found=False)
@@ -468,7 +468,7 @@ class HrApplicant(models.Model):
                         res_id=self.id,
                         action_id=action_id.id if action_id else False
                     )
-                    user.notify_warning(message=message, title=title)
+                    # user.notify_warning(message=message, title=title)
 
         return {
             'name': _('Refuse Reason'),
@@ -483,11 +483,20 @@ class HrApplicant(models.Model):
     def action_download_minutes(self):
         pass
 
-class ApplicantGetApproveReason(models.TransientModel):
+class ApplicantGetApproveReason(models.Model):
     _name = "applicant.get.approve.reason"
     _description = "Approve Reason for Applicants"
-    
-    approve_reason = fields.Text(string="Approve Reason", required=True)
+
+    approve_reason_id = fields.Many2one(
+        'hr.applicant.approve.reason',
+        string="Approve Reason",
+        required=True,
+        domain="[('active', '=', True)]"
+    )
+    custom_approve_reason = fields.Text(
+        string="Custom Approve Reason",
+        help="Enter a custom reason if none of the predefined reasons apply."
+    )
     applicant_ids = fields.Many2many('hr.applicant', string="Applicants", readonly=True)
 
     def action_approve_reason_apply(self):
@@ -495,26 +504,63 @@ class ApplicantGetApproveReason(models.TransientModel):
             for applicant in wizard.applicant_ids:
                 if applicant.ceo_approval_status == 'approve':
                     raise ValidationError(_("This applicant has already been approved."))
-                applicant.ceo_approval_status = 'approve'
-                applicant.approve_reason = wizard.approve_reason
-        return {'type': 'ir.actions.act_window_close'}
-
-class ApplicantGetRefuseReason(models.TransientModel):
-    _name = "applicant.refuse.reason.wizard"
-    _description = "Refuse Reason for Applicants"
-
-    refuse_reason = fields.Text(string="Refuse Reason", required=True)
-    applicant_ids = fields.Many2many('hr.applicant', string="Applicants", readonly=True)
-
-    def action_refuse_reason_apply(self):
-        for record in self:
-            for applicant in record.applicant_ids:
+                reason = wizard.custom_approve_reason or wizard.approve_reason_id.name
                 applicant.write({
-                    'refuse_reason': record.refuse_reason,
-                    'ceo_approval_status': 'refuse',
+                    'ceo_approval_status': 'approve',
+                    'approve_reason': reason
                 })
         return {'type': 'ir.actions.act_window_close'}
 
+class ApplicantGetRefuseReason(models.Model):
+    _name = "applicant.refuse.reason.wizard"
+    _description = "Refuse Reason for Applicants"
+
+    refuse_reason_id = fields.Many2one(
+        'hr.applicant.refuse.reason',
+        string="Refuse Reason",
+        required=True,
+        domain="[('active', '=', True)]"
+    )
+    custom_refuse_reason = fields.Text(
+        string="Custom Refuse Reason",
+        help="Enter a custom reason if none of the predefined reasons apply."
+    )
+    send_mail = fields.Boolean(
+        string="Send Email",
+        default=True,
+        help="If checked, an email will be sent to the applicant using the selected template."
+    )
+    template_id = fields.Many2one(
+        'mail.template',
+        string='Email Template',
+        domain="[('model', '=', 'hr.applicant')]"
+    )
+    applicant_ids = fields.Many2many('hr.applicant', string="Applicants", readonly=True)
+    applicant_without_email = fields.Char(
+        compute='_compute_applicant_without_email',
+        string="Applicants Without Email",
+        readonly=True
+    )
+
+    @api.depends('applicant_ids')
+    def _compute_applicant_without_email(self):
+        for wizard in self:
+            applicants_without_email = wizard.applicant_ids.filtered(lambda a: not a.email_from)
+            wizard.applicant_without_email = ", ".join(applicants_without_email.mapped('name')) if applicants_without_email else False
+
+    def action_refuse_reason_apply(self):
+        for wizard in self:
+            for applicant in wizard.applicant_ids:
+                reason = wizard.custom_refuse_reason or wizard.refuse_reason_id.name
+                applicant.write({
+                    'refuse_reason': reason,
+                    'ceo_approval_status': 'refuse',
+                })
+                if wizard.send_mail and applicant.email_from:
+                    template_id = wizard.template_id.id or wizard.refuse_reason_id.template_id.id
+                    if template_id:
+                        applicant.message_post_with_template(template_id)
+        return {'type': 'ir.actions.act_window_close'}
 class ApplicantCategory(models.Model):
     _name = "hr.applicant.category"
     _description = "Category of applicant"
@@ -536,3 +582,14 @@ class ApplicantRefuseReason(models.Model):
     name = fields.Char('Description', required=True, translate=True)
     template_id = fields.Many2one('mail.template', string='Email Template', domain="[('model', '=', 'hr.applicant')]")
     active = fields.Boolean('Active', default=True)
+
+class ApplicantApproveReason(models.Model):
+    _name = "hr.applicant.approve.reason"
+    _description = "Approve Reason for Applicant"
+
+    name = fields.Char('Description', required=True, translate=True)
+    active = fields.Boolean('Active', default=True)
+
+    _sql_constraints = [
+        ('name_uniq', 'unique(name)', "Approve reason name already exists!")
+    ]

@@ -1,0 +1,14 @@
+<odoo>
+    <record id="approve_reason_excellent_performance" model="hr.applicant.approve.reason">
+        <field name="name">Excellent Performance in Interviews</field>
+        <field name="active">True</field>
+    </record>
+    <record id="approve_reason_strong_experience" model="hr.applicant.approve.reason">
+        <field name="name">Strong Relevant Experience</field>
+        <field name="active">True</field>
+    </record>
+    <record id="approve_reason_high_qualifications" model="hr.applicant.approve.reason">
+        <field name="name">High Academic Qualifications</field>
+        <field name="active">True</field>
+    </record>
+</odoo>
