@@ -153,8 +153,10 @@
                         <field name="is_director" invisible="1"/>
                         <field name="is_manager_to_employee" invisible="1"/>
                         <field name="is_manager_start" invisible="1"/>
-                        <field name="is_director_to_employee" />
-                        <field name="is_director_start" />
+                        <field name="is_director_to_employee" invisible="1"/>
+                        <field name="is_director_start" invisible="1"/>
+                        <field name="manager_total_score" />
+                        <field name="director_total_score" />
                     </group>
                     <notebook>
                         <page string="Manager Evaluation Answers">

@@ -71,6 +71,8 @@ class HrPerformanceEvaluation(models.Model):
         string="Director Answers",
         domain=[('is_director_answer', '=', True)],
     )
+    manager_total_score = fields.Float("Manager Total Score", store=True, readonly=True)
+    director_total_score = fields.Float("Director Total Score", store=True, readonly=True)
     year = fields.Char("Year", compute="_compute_year", store=True)
     total_score = fields.Float("Total Score", readonly=True, tracking=True)
     all_answers = fields.Text("Recorded Answers", readonly=True)
@@ -399,6 +401,7 @@ class HrPerformanceEvaluation(models.Model):
                 (manager_score / manager_count * 30 / 100 if manager_count > 0 else 0) +
                 (director_score / director_count * 70 / 100 if director_count > 0 else 0)
             )
+            record.director_total_score = director_score
             record.total_score = total_score
 
             # Submit to employee
@@ -470,6 +473,7 @@ class HrPerformanceEvaluation(models.Model):
                 length += 1
 
             # Store the manager score temporarily
+            record.manager_total_score = total_score
             record.total_score = total_score / length if length > 0 else 0
 
             # Check for director (manager of manager)

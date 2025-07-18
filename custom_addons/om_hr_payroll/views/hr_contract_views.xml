@@ -3,75 +3,142 @@
     <!-- Root Menus -->
 
     <menuitem id="menu_hr_payroll_root"
-              name="Payroll"
-              sequence="186"
-              web_icon="om_hr_payroll,static/description/icon.png"/>
+        name="Payroll"
+        sequence="186"
+        web_icon="om_hr_payroll,static/description/icon.png" />
 
     <menuitem id="menu_hr_payroll_configuration"
-              name="Configuration" parent="menu_hr_payroll_root"
-              sequence="100"
-              groups="om_hr_payroll.group_hr_payroll_manager"/>
+        name="Configuration" parent="menu_hr_payroll_root"
+        sequence="100"
+        groups="om_hr_payroll.group_hr_payroll_manager" />
 
     <!-- Contract View -->
     <record id="hr_contract_form_inherit" model="ir.ui.view">
         <field name="name">hr.contract.view.form.inherit</field>
         <field name="model">hr.contract</field>
-        <field name="inherit_id" ref="hr_contract.hr_contract_view_form"/>
+        <field name="inherit_id" ref="hr_contract.hr_contract_view_form" />
         <field name="arch" type="xml">
             <xpath expr="//field[@name='job_id']" position="after">
-                <field name="struct_id" required="1"/>
-                <field name="type_id" required="1"/>
+                <field name="struct_id" required="1" />
+                <field name="type_id" required="1" />
             </xpath>
             <xpath expr="//field[@name='job_id']" position="before">
-                <field name="company_id" groups="base.group_multi_company"/>
-                <field name="currency_id" invisible="1"/>
+                <field name="company_id" groups="base.group_multi_company" />
+                <field name="currency_id" invisible="1" />
             </xpath>
             <xpath expr="//field[@name='resource_calendar_id']" position="after">
-                <field name="schedule_pay"/>
+                <field name="schedule_pay" />
             </xpath>
 
             <xpath expr="//page[@name='information']" position="after">
-                <page name="other" position="move"/>
+                <page name="other" position="move" />
             </xpath>
 
             <xpath expr="//group[@name='salary_info']" position="after">
-                <group string="Monthly Advantages in Cash" name='allowances'>
-                    <label for="hra"/>
-                    <div class="o_row">
-                        <field name="hra" nolabel="1"/>
-                        <span>/ month</span>
-                    </div>
-                    <label for="da"/>
-                    <div class="o_row">
-                        <field name="da" nolabel="1"/>
-                        <span>/ month</span>
-                    </div>
-                    <label for="travel_allowance"/>
-                    <div class="o_row">
-
-                        <field name="travel_allowance" nolabel="1"/>
-                        <span>/ month</span>
-                    </div>
-                    <label for="meal_allowance"/>
-                    <div class="o_row">
-
-                        <field name="meal_allowance" nolabel="1"/>
-                        <span>/ month</span>
-                    </div>
-                    <label for="medical_allowance"/>
-                    <div class="o_row">
-
-                        <field name="medical_allowance" nolabel="1"/>
-                        <span>/ month</span>
-                    </div>
-                    <label for="other_allowance"/>
-                    <div class="o_row">
-
-                        <field name="other_allowance" nolabel="1"/>
-                        <span>/ month</span>
-                    </div>
+                <group col="2">
+                    <group string="Monthly Allowance" name="allowances">
+                        <label for="house_allowance" />
+                        <div class="o_row">
+                            <field name="house_allowance" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="transport_allowance" />
+                        <div class="o_row">
+                            <field name="transport_allowance" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="hardship_allowance" />
+                        <div class="o_row">
+                            <field name="hardship_allowance" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="responsibility_allowance" />
+                        <div class="o_row">
+                            <field name="responsibility_allowance" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="mobile_allowance" />
+                        <div class="o_row">
+                            <field name="mobile_allowance" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="feul_allowance" />
+                        <div class="o_row">
+                            <field name="feul_allowance" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="other_allowance" />
+                        <div class="o_row">
+                            <field name="other_allowance" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="tax_exmpted" />
+                        <div class="o_row">
+                            <field name="tax_exmpted" nolabel="1" />
+                            <span>/ month</span>
+                        </div>
+                    </group>
+                    <group string="Monthly Deductions" name="deductions">
+                        <label for="busa_gonofa" />
+                        <div class="o_row">
+                            <field name="busa_gonofa" nolabel="1" widget="boolean_toggle" />
+                            <span invisible="busa_gonofa != True">Active</span>
+                        </div>
+                        <label for="pp_membership" />
+                        <div class="o_row">
+                            <field name="pp_membership" nolabel="1" widget="boolean_toggle" />
+                            <span invisible="pp_membership != True">Active</span>
+                        </div>
+                        <label for="credit_association" />
+                        <div class="o_row">
+                            <field name="credit_association" nolabel="1" widget="boolean_toggle" />
+                            <span invisible="credit_association != True">Active</span>
+                        </div>
+                        <label for="is_management" />
+                        <div class="o_row">
+                            <field name="is_management" nolabel="1" widget="boolean_toggle" />
+                            <span invisible="is_management != True">Active</span>
+                        </div>
+                        <label for="cost_sharing_amount" />
+                        <div class="o_row">
+                            <field name="cost_sharing_amount" nolabel="1" />
+                            <span>/month</span>
+                        </div>
+                        <label for="cost_share_start_date" />
+                        <div class="o_row">
+                            <field name="cost_share_start_date" nolabel="1" />
+                        </div>
+                        <label for="cost_share_end_date" />
+                        <div class="o_row">
+                            <field name="cost_share_end_date" nolabel="1" />
+                        </div>
+                        <label for="loan_amount" />
+                        <div class="o_row">
+                            <field name="loan_amount" nolabel="1" />
+                            <span>Total</span>
+                        </div>
+                        <label for="loan_months" />
+                        <div class="o_row">
+                            <field name="loan_months" nolabel="1" />
+                            <span>Months</span>
+                        </div>
+                        <label for="loan_monthly_deduction" />
+                        <div class="o_row">
+                            <field name="loan_monthly_deduction" nolabel="1" readonly="1" />
+                            <span>/ month</span>
+                        </div>
+                        <label for="loan_start_date" />
+                        <div class="o_row">
+                            <field name="loan_start_date" nolabel="1" />
+                        </div>
+                        <label for="loan_end_date" />
+                        <div class="o_row">
+                            <field name="loan_end_date" nolabel="1" readonly="1" />
+                        </div>
+                    </group>
                 </group>
             </xpath>
+
         </field>
     </record>
 
@@ -83,19 +150,19 @@
                 <sheet>
                     <div class="oe_title">
                         <h1>
-                            <field name="name" placeholder="Advantage Name"/>
+                            <field name="name" placeholder="Advantage Name" />
                         </h1>
                     </div>
                     <group>
                         <group>
-                            <field name="code"/>
+                            <field name="code" />
                         </group>
                     </group>
                     <group>
                         <group>
-                            <field name="default_value"/>
-                            <field name="lower_bound"/>
-                            <field name="upper_bound"/>
+                            <field name="default_value" />
+                            <field name="lower_bound" />
+                            <field name="upper_bound" />
                         </group>
                     </group>
                 </sheet>
@@ -108,11 +175,11 @@
         <field name="model">hr.contract.advantage.template</field>
         <field name="arch" type="xml">
             <list>
-                <field name="name"/>
-                <field name="code"/>
-                <field name="lower_bound"/>
-                <field name="upper_bound"/>
-                <field name="default_value"/>
+                <field name="name" />
+                <field name="code" />
+                <field name="lower_bound" />
+                <field name="upper_bound" />
+                <field name="default_value" />
             </list>
         </field>
     </record>
@@ -126,6 +193,5 @@
         id="hr_contract_advantage_template_menu_action"
         action="hr_contract_advantage_template_action"
         parent="menu_hr_payroll_configuration"
-        sequence="50"/>
-
+        sequence="50" />
 </odoo>
