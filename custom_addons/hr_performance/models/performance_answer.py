@@ -8,3 +8,4 @@ class HrPerformanceMeasureAnswer(models.Model):
     question = fields.Char("Rating Factor", required=True)
     answer = fields.Char("Rating", required=True)
     score = fields.Float("Score", required=False)  # Optional, if you want to track scores for each answer
+    is_director_answer = fields.Boolean("Is Director Answer", default=False)

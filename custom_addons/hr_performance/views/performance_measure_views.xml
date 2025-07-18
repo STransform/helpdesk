@@ -11,6 +11,7 @@
                 <field name="from_date" />
                 <field name="to_date" />
                 <field name="survey_id" />
+                <field name="director_survey_id" />
                 <field name="scheduled_date" />
                 <field name="state" />
                 <field name="evaluations_created" />
@@ -45,6 +46,8 @@
                             <field name="from_date" />
                             <field name="to_date" />
                             <field name="survey_id"
+                                options="{'no_create': True, 'no_create_edit':True}" />
+                            <field name="director_survey_id"
                                 options="{'no_create': True, 'no_create_edit':True}" />
                         </group>
                         <group>
@@ -102,65 +105,73 @@
                 <header>
                     <button name="action_start_evaluation" type="object"
                         string="Start Evaluation" class="btn-primary"
-                        invisible="not is_manager_start" />
-                    <button
-                        name="action_submit_to_employee" type="object"
-                        string="Submit for Review" class="btn-secondary"
-                        invisible="not is_manager_to_employee" />
-                    <button
-                        name="action_manager_review" type="object"
-                        string="Approve" class="btn-success"
-                        invisible="not is_manager_of_manager" />
-                    <button
-                        name="action_reject" type="object"
+                        invisible="not is_manager_start"/>
+                    <button name="action_submit_to_employee" type="object"
+                        string="Submit for Director Evaluation" class="btn-secondary"
+                        invisible="not is_manager_to_employee"/>
+                    <button name="action_start_director_evaluation" type="object"
+                        string="Start Director Evaluation" class="btn-primary"
+                        invisible="not is_director_start"/>
+                    <button name="action_director_submit" type="object"
+                        string="Submit to Employee" class="btn-success"
+                        invisible="not is_director_to_employee"/>
+                    <button name="action_reject" type="object"
                         string="Reject" class="btn-danger"
-                        invisible="not is_manager_of_manager" />
-                    <button
-                        name="action_reject" type="object" string="Reject"
-                        class="btn-danger"
-                        invisible="evaluation_status != 'employee_review' or not is_employee"
-                        groups="user_group.group_employee" />
-                    <button
-                        name="action_employee_accept" type="object" string="Accept"
+                        invisible="not is_director_start"/>
+                    <button name="action_employee_accept" type="object" string="Accept"
                         class="btn-success"
                         invisible="evaluation_status != 'employee_review' or not is_employee"
                         groups="user_group.group_employee"
-                        confirm="Are you sure you want to Accept this evaluation" />
-                    <button
-                        name="action_mark_completed" type="object"
+                        confirm="Are you sure you want to Accept this evaluation"/>
+                    <button name="action_reject" type="object" string="Reject"
+                        class="btn-danger"
+                        invisible="evaluation_status != 'employee_review' or not is_employee"
+                        groups="user_group.group_employee"/>
+                    <button name="action_mark_completed" type="object"
                         string="Mark as Completed" class="btn-success"
                         invisible="evaluation_status != 'employee_accepted'"
-                        groups="user_group.group_hr_office" />
-                    <field
-                        name="evaluation_status" widget="statusbar"
-                        statusbar_visible="draft,in_progress,manager_review,employee_review,completed" />
+                        groups="user_group.group_hr_office"/>
+                    <field name="evaluation_status" widget="statusbar"
+                        statusbar_visible="draft,in_progress,director_review,employee_review,completed"/>
                 </header>
                 <sheet>
                     <group>
-                        <field name="schedule_id" readonly="1" options="{'no_open': True}" />
-                        <field name="employee_id" readonly="1" />
-                        <field name="department_id" readonly="1" />
-                        <field name="manager_id" readonly="1" />
-                        <field name="survey_id" readonly="1" options="{'no_open': True}" />
-                        <field name="evaluation_status" readonly="1" />
-                        <field name="total_score" readonly="1" />
-                        <field name="evaluation_status" readonly="1" />
-
+                        <field name="schedule_id" readonly="1" options="{'no_open': True}"/>
+                        <field name="employee_id" readonly="1"/>
+                        <field name="department_id" readonly="1"/>
+                        <field name="manager_id" readonly="1"/>
+                        <field name="survey_id" readonly="1" options="{'no_open': True}"/>
+                        <field name="director_survey_id" readonly="1" options="{'no_open': True}"/>
+                        <field name="evaluation_status" readonly="1"/>
+                        <field name="total_score" readonly="1"/>
                         <field name="employee_comment"
                             invisible="evaluation_status == 'draft'"
-                            readonly="evaluation_status != 'employee_review' or not is_employee" />
-                        <field name="is_employee" invisible="1" />
-                        <field name="is_manager" invisible="1" />
-                        <field name="is_manager_of_manager" invisible="1" />
-                        <field name="is_manager_to_employee" invisible="1" />
-                        <field name="is_manager_start" invisible="1" />
+                            readonly="evaluation_status != 'employee_review' or not is_employee"/>
+                        <field name="is_employee"/>
+                        <field name="is_manager" invisible="1"/>
+                        <field name="is_manager_of_manager" invisible="1"/>
+                        <field name="is_director" invisible="1"/>
+                        <field name="is_manager_to_employee" invisible="1"/>
+                        <field name="is_manager_start" invisible="1"/>
+                        <field name="is_director_to_employee" invisible="1"/>
+                        <field name="is_director_start" invisible="1"/>
+                        <field name="manager_total_score" />
+                        <field name="director_total_score" />
                     </group>
                     <notebook>
-                        <page string="Evaluation Answers">
+                        <page string="Manager Evaluation Answers">
                             <field name="answer_ids" nolabel="1" readonly="1">
                                 <list>
-                                    <field name="question" />
-                                    <field name="answer" />
+                                    <field name="question"/>
+                                    <field name="answer"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Director Evaluation Answers">
+                            <field name="director_answer_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="question"/>
+                                    <field name="answer"/>
                                 </list>
                             </field>
                         </page>
@@ -176,7 +187,7 @@
         <field name="name">Performance Evaluations</field>
         <field name="res_model">hr.performance.evaluation</field>
         <field name="view_mode">list,form</field>
-        <field name="view_id" ref="view_performance_evaluation_list" />
+        <field name="view_id" ref="view_performance_evaluation_list"/>
         <field name="context">{'group_by': 'schedule_id'}</field>
     </record>
 </odoo>
