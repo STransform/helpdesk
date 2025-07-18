@@ -1,21 +1,22 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.http import request
 from datetime import timedelta
 
 class RecruitmentRequest(models.Model):
     _name = 'hr.recruitments'
-    _description = 'Recruitment Request'
+    _description = 'Recruitment Module Main Class'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'create_date desc'
 
-    name = fields.Char(string='Request Name', required=True, tracking=True)
+    name = fields.Char(string='Request Name', required=True, tracking=True,)
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, readonly=True, tracking=True, default=lambda self: self._get_default_employee())
     department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department', store=True, readonly=True)
     job_id = fields.Many2one('hr.job', string='Current Position', compute='_compute_job_id', store=True, readonly=True)
     job_position_id = fields.Many2one('hr.job', string='Job Position', required=True, domain="[('department_id', '=', department_id)]")
     number_of_recruits = fields.Integer(string='Number of Recruits', required=True)
-    job_description = fields.Text(string='Job Description')
-    created_by = fields.Many2one('res.users', string='Created By', default=lambda self: self.env.user, readonly=True)
+    job_description = fields.Text(string='Job Description', store=True, readonly=False)
+    created_by = fields.Many2one('res.users', string='Created By', default=lambda self: self.env.user)
     employment_type_id = fields.Many2one('hr.contract.type', string='Employment/Contract Type')
     recruitment_type = fields.Selection([
         ('promotion', 'Promotion'),
@@ -24,27 +25,27 @@ class RecruitmentRequest(models.Model):
     ], string='Recruitment Type')
     comment_by_hr_director = fields.Text(string='Comment by HR Director')
     comment_by_dceo = fields.Text(string='Comment by DCEO')
-    comment_by_ceo = fields.Text(string='Comment by CEO')
-    documents = fields.Many2many('ir.attachment', string='Attachments', help="Attach documents related to this request")
+    documents = fields.Many2many('ir.attachment', string='Attachments',
+                                 help="Attach documents related to this request session")
     state_by_hr_director = fields.Selection([
         ('approved', 'Approved'),
         ('refused', 'Refused'),
-    ], string='HR Director State', tracking=True)
+    ])
     state_by_dceo = fields.Selection([
         ('approved', 'Approved'),
         ('refused', 'Refused'),
-    ], string='DCEO State', tracking=True)
+    ])
     state_by_ceo = fields.Selection([
         ('approved', 'Approved'),
         ('refused', 'Refused'),
-    ], string='CEO State', tracking=True)
+    ])
     combined_state = fields.Selection([
         ('pending', 'Pending'),
         ('approved', 'Approved'),
         ('refused', 'Rejected'),
-    ], string="Combined State", compute='_compute_combined_state', store=True, tracking=True, default='pending')
+    ], string="Combined State", compute='_compute_combined_state', tracking=True)
     promotion_created = fields.Boolean(default=False, readonly=True)
-    is_creator = fields.Boolean(compute='_compute_is_creator', default=True)
+    is_creator = fields.Boolean(compute='_check_is_creator', default=True)
     duration = fields.Integer(string='Deadline Duration (Days)', help="Number of days for the deadline set by HR Director")
     deadline = fields.Date(string='Deadline', readonly=True, help="Deadline for the recruitment, set after CEO approval")
     ceo_approved_date = fields.Datetime(string='CEO Approved Date', readonly=True)
@@ -54,18 +55,18 @@ class RecruitmentRequest(models.Model):
 
     @api.model
     def _get_default_employee(self):
-        employee = self.env['hr.employee'].search([('user_id', '=', self.env.user.id)], limit=1)
-        return employee
+        user = self.env.user
+        employee = self.env['hr.employee'].search([('user_id', '=', user.id)], limit=1)
+        return employee.id if employee else False
 
-    @api.depends('created_by')
-    def _compute_is_creator(self):
+    def _check_is_creator(self):
         for record in self:
-            record.is_creator = record.created_by == self.env.user
+            record.is_creator = record.created_by.id == self.env.user.id
 
     @api.constrains('duration')
     def _check_duration(self):
         for record in self:
-            if record.duration <= 0:
+            if record.duration and record.duration <= 0:
                 raise ValidationError(_("Deadline duration must be greater than zero."))
 
     @api.model
@@ -88,27 +89,30 @@ class RecruitmentRequest(models.Model):
             if record.documents:
                 record.documents.write({'public': True})
             hr_directors = self.env.ref("user_group.group_hr_director").users
-            title = "Recruitment Request Created"
+            title = "Recruitment Requested"
             message = f"A new recruitment request '{record.name}' has been created by {record.employee_id.name}."
             for user in hr_directors:
-                if user != record.created_by:
-                    self.send_notification(message, user, title, model=self._name, res_id=record.id)
+                self.send_notification(message, user, title, model=self._name, res_id=record.id)
+                # if user != record.created_by:
+                #     user.notify_warning(message=message, title=record._description)
         return records
 
     def write(self, vals):
         res = super(RecruitmentRequest, self).write(vals)
-        if 'documents' in vals and self.documents:
+        if 'documents' in vals:
             self.documents.write({'public': True})
         return res
 
     @api.depends('state_by_hr_director', 'state_by_dceo', 'state_by_ceo')
     def _compute_combined_state(self):
         for record in self:
-            states = [record.state_by_hr_director, record.state_by_dceo, record.state_by_ceo]
-            if any(state == 'refused' for state in states if state):
+            if 'refused' in [record.state_by_hr_director, record.state_by_dceo, record.state_by_ceo]:
                 record.combined_state = 'refused'
-            elif all(state == 'approved' for state in states if state) and record.state_by_ceo == 'approved':
+            elif all(state == 'approved' for state in [record.state_by_hr_director, record.state_by_dceo, record.state_by_ceo]):
                 record.combined_state = 'approved'
+                record._create_or_update_job_position()
+                if record.recruitment_type == 'promotion':
+                    record._create_promotion()
             else:
                 record.combined_state = 'pending'
 
@@ -125,9 +129,10 @@ class RecruitmentRequest(models.Model):
     @api.onchange('employee_id')
     def _onchange_employee_id(self):
         if self.employee_id:
-            self.department_id = self.employee_id.department_id
-            self.job_id = self.employee_id.job_id
-            self.created_by = self.employee_id.user_id if self.employee_id.user_id else False
+            self.department_id = self.employee_id.department_id.id
+            self.job_id = self.employee_id.job_id.id
+            self.created_by = self.employee_id.user_id.id if self.employee_id.user_id else False
+            # Reset job_position_id, number_of_recruits, and employment_type_id to avoid stale values
             self.job_position_id = False
             self.number_of_recruits = 0
             self.employment_type_id = False
@@ -149,7 +154,7 @@ class RecruitmentRequest(models.Model):
         if self.job_position_id:
             self.job_description = self.job_position_id.description
             self.number_of_recruits = self.job_position_id.no_of_recruitment or 0
-            self.employment_type_id = self.job_position_id.contract_type_id
+            self.employment_type_id = self.job_position_id.contract_type_id.id if self.job_position_id.contract_type_id else False
         else:
             self.job_description = False
             self.number_of_recruits = 0
@@ -178,14 +183,11 @@ class RecruitmentRequest(models.Model):
                 'ceo_approved_date': approval_date,
                 'deadline': deadline_date,
             })
-            if record.combined_state == 'approved':
-                record._create_or_update_job_position()
-                if record.recruitment_type == 'promotion':
-                    record._create_promotion()
             title = "Recruitment Request Approved"
             message = f"Recruitment Request '{record.name}' has been approved by the CEO. Deadline set to {deadline_date}."
             record.send_notification(message, record.created_by, title, model=record._name, res_id=record.id)
-        return True
+            # if record.employee_id.user_id:
+            #     record.employee_id.user_id.notify_warning(message=message, title=record._description)
 
     def action_reject_ceo(self):
         return self._open_rejection_wizard('ceo')
@@ -211,41 +213,40 @@ class RecruitmentRequest(models.Model):
         }
 
     def _create_or_update_job_position(self):
-        for record in self:
-            job_position = record.job_position_id
-            if job_position:
-                job_position.write({
-                    'expected_employees': job_position.expected_employees + record.number_of_recruits,
-                    'no_of_recruitment': record.number_of_recruits,
-                    'department_id': record.department_id.id,
-                    'description': record.job_description,
-                    'contract_type_id': record.employment_type_id.id if record.employment_type_id else False,
-                })
-            else:
-                record.job_position_id = self.env['hr.job'].create({
-                    'name': record.name,
-                    'expected_employees': record.number_of_recruits,
-                    'no_of_recruitment': record.number_of_recruits,
-                    'department_id': record.department_id.id,
-                    'contract_type_id': record.employment_type_id.id if record.employment_type_id else False,
-                    'description': record.job_description,
-                })
+        job_position = self.env['hr.job'].search([('id', '=', self.job_position_id.id)], limit=1)
+        if job_position:
+            job_position.write({
+                'expected_employees': job_position.expected_employees + self.number_of_recruits,
+                'no_of_recruitment': self.number_of_recruits,
+                'department_id': self.department_id.id,
+                'description': self.job_description,
+                'contract_type_id': self.employment_type_id.id if self.employment_type_id else False,
+            })
+        else:
+            self.env['hr.job'].create({
+                'name': self.name,
+                'expected_employees': self.number_of_recruits,
+                'no_of_recruitment': self.number_of_recruits,
+                'department_id': self.department_id.id,
+                'contract_type_id': self.employment_type_id.id if self.employment_type_id else False,
+                'description': self.job_description,
+            })
 
     def update_job_description(self):
-        for record in self:
-            if record.job_position_id:
-                record.job_description = record.job_position_id.description
+        if self.job_position_id:
+            self.job_description = self.job_position_id.description
 
     def _create_promotion(self):
-        for record in self:
-            if not record.promotion_created:
-                self.env['promotion.approved'].create({
-                    'request_name': record.name,
-                    'related_recruitment_id': record.id,
-                    'requested_by': record.created_by.name,
-                    'state': 'pending',
-                    'job_position_id': record.job_position_id.id,
-                    'number_of_recruits': record.number_of_recruits,
-                    'description': "Auto-registered promotion upon CEO approval.",
-                })
-                record.promotion_created = True
+        requested_by = self.created_by.name
+        number_of_recruits = self.number_of_recruits
+        if not self.promotion_created:
+            self.env['promotion.approved'].create({
+                'request_name': self.name,
+                'related_recruitment_id': self.id,
+                'requested_by': requested_by,
+                'state': 'pending',
+                'job_position_id': self.job_position_id.id,
+                'number_of_recruits': number_of_recruits,
+                'description': "Auto-registered promotion upon CEO approval.",
+            })
+            self.promotion_created = True

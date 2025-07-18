@@ -15,7 +15,7 @@ class RecruitmentApprovalWizard(models.TransientModel):
         ('external', 'External'),
     ], string='Recruitment Type')
     comment = fields.Text(string='Comment')
-    duration = fields.Integer(string='Deadline Duration (Days)', default=15, help="Number of days for the deadline")
+    duration = fields.Integer(string='Deadline Duration (Days)', default=10, help="Number of days for the deadline")
 
     @api.model
     def default_get(self, fields_list):

@@ -1,68 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Form View for Discipline Case -->
+    <!-- Form View -->
     <record id="view_discipline_case_form" model="ir.ui.view">
         <field name="name">discipline.case.form</field>
         <field name="model">employee.discipline.case</field>
         <field name="arch" type="xml">
-            <form string="Discipline Case">
+            <form string="Discipline Case" create="true" edit="true">
                 <header>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,resolved,escalate_to_committee,escalate_to_ceo,reject,reviewed,approve"/>
-                    <button name="action_submit" type="object" string="Submit" groups="user_group.group_employee" invisible="state != 'draft'"/>
-                    <button name="action_resolve" type="object" string="Resolve" groups="user_group.group_hr_director" invisible="state in ('resolved', 'escalate_to_committee')"/>
-                    <button name="action_escalate_to_committee" type="object" string="Escalate to Committee" groups="user_group.group_hr_director" invisible="state in ('resolved', 'escalate_to_committee')"/>
-                    <button name="action_escalate_to_ceo" type="object" string="Escalate to CEO" groups="user_group.group_discipline_committee" invisible="state != 'escalate_to_committee'"/>
-                    <button name="action_approve" type="object" string="Approve" groups="user_group.group_ceo" invisible="state not in ('escalate_to_ceo', 'reviewed')"/>
-                    <button name="action_reject" type="object" string="Reject" groups="user_group.group_ceo" invisible="state in ('reviewed', 'reject', 'approve')"/>
-                    <button name="action_review" type="object" string="Reviewed" groups="user_group.group_discipline_committee" invisible="state != 'reject'"/>
+                    <button name="action_submit" type="object" string="Submit"
+                            groups="user_group.group_employee"
+                            invisible="combined_state != 'draft' or not is_creator" class="oe_highlight"/>
+                    <button name="action_resolve" type="object" string="Resolve"
+                            groups="user_group.group_hr_director"
+                            invisible="combined_state != 'submitted' or not is_hr" class="btn-success"/>
+                    <button name="action_escalate_to_committee" type="object" string="Escalate to Committee"
+                            groups="user_group.group_hr_director"
+                            invisible="combined_state != 'submitted' or not is_hr" class="btn-warning"/>
+                    <button name="action_escalate_to_ceo" type="object" string="Escalate to CEO"
+                            groups="user_group.group_discipline_committee"
+                            invisible="combined_state != 'pending_committee' or not is_committee" class="btn-warning"/>
+                    <button name="action_approve" type="object" string="Approve"
+                            groups="user_group.group_ceo"
+                            invisible="combined_state != 'pending_ceo' or not is_ceo" class="btn-success"/>
+                    <button name="action_reject" type="object" string="Reject"
+                            groups="user_group.group_ceo"
+                            invisible="combined_state != 'pending_ceo' or not is_ceo" class="btn-danger"/>
+                    <button name="action_review" type="object" string="Review"
+                            groups="user_group.group_discipline_committee"
+                            invisible="combined_state != 'under_review' or not is_committee" class="btn-info"/>
+                    <field name="combined_state" widget="statusbar" statusbar_visible="draft,submitted,resolved,pending_committee,pending_ceo,approved,under_review"/>
                 </header>
                 <sheet>
                     <group>
-                        <group>
-                            <field name="is_creator" invisible="1"/>
-                            <field name="is_hr" invisible="1"/>
-                            <field name="is_committee" invisible="1"/>
-                            <field name="is_ceo" invisible="1"/>
-                            <field name="state" invisible="1"/>
-                            <field name="approve_button_visible" invisible="1"/>
-                            <field name="reason_for_revision_is_visible" invisible="1"/>
-                            <field name="case_revision_is_visible" invisible="1"/>
-                            <field name="approve_after" invisible="1"/>
-                            <field name="rejected_more" invisible="1"/>
-                            <field name="accuser_id" readonly="1"/>
-                            <field name="name" readonly="state != 'draft'" placeholder="Enter Case Reference"/>
-                            <field name="case_description" readonly="state != 'draft'" placeholder="Describe the case"/>
-                            <field name="accused_employee_id" readonly="state != 'draft'" placeholder="Select Accused Employee"/>
-                            <field name="discipline_type" readonly="state != 'draft'" placeholder="Select Discipline Type"/>
+                        <group string="Case Details">
+                            <field name="name" readonly="not is_creator or combined_state != 'draft'" placeholder="Case Reference" required="True"/>
+                            <field name="accuser_id" readonly="True" options="{'no_open': True}"/>
+                            <field name="accused_employee_id" readonly="not is_creator or combined_state != 'draft'" options="{'no_open': True}" required="True"/>
+                            <field name="discipline_type" readonly="not is_creator or combined_state != 'draft'" required="True"/>
+                            <field name="case_description" readonly="not is_creator or combined_state != 'draft'" placeholder="Describe the case" required="True"/>
                         </group>
-                        <group>
-                            <field name="accused_response" readonly="state != 'submitted' or not is_hr"/>
-                            <field name="documents" widget="many2many_binary" readonly="state != 'submitted' or not is_hr"/>
-                            <field name="witness_by_accused" widget="many2many_tags" readonly="state != 'escalate_to_committee' or not is_committee"/>
-                            <field name="penalty_type" readonly="state != 'escalate_to_committee' or not is_committee"/>
-                            <field name="documents_for_committee" widget="many2many_binary" readonly="state != 'escalate_to_committee' or not is_committee"/>
-                            <field name="reason_for_revision" readonly="state not in ('escalate_to_ceo', 'reviewed') or not is_ceo" invisible="state in ('approve', 'draft')"/>
-                            <field name="case_revision" readonly="state != 'reject' or not is_committee" invisible="not case_revision_is_visible or state == 'approve'"/>
+                        <group string="Attachments">
+                            <field name="documents" widget="many2many_binary" readonly="not is_creator or combined_state != 'draft'"/>
+                            <!-- <field name="documents_for_committee" widget="many2many_binary" readonly="combined_state not in ('pending_committee', 'under_review') or not is_committee"/> -->
                         </group>
                     </group>
                     <notebook>
-                        <page string="Communication">
-                            <field name="message_follower_ids" widget="mail_followers" options="{'is_editable': true}"/>
-                            <field name="activity_ids" widget="mail_activity"/>
-                            <field name="message_ids" widget="mail_thread"/>
+                        <page string="HR Director" invisible="not accused_response and not state_by_hr">
+                            <group>
+                                <field name="accused_response" readonly="True" placeholder="Accused response"/>
+                                <field name="state_by_hr" readonly="True" groups="user_group.group_hr_director,user_group.group_discipline_committee,user_group.group_ceo"/>
+                                <field name="comment_by_hr" readonly="True" invisible="not state_by_hr"/>
+                            </group>
+                        </page>
+                        <page string="Committee" invisible="not state_by_committee">
+                            <group>
+                                <field name="state_by_committee" readonly="True" groups="user_group.group_discipline_committee,user_group.group_ceo"/>
+                                <field name="penalty_type" readonly="combined_state not in ('pending_committee', 'under_review') or not is_committee"/>
+                                <field name="witness_by_accused" widget="many2many_tags" readonly="combined_state not in ('pending_committee', 'under_review') or not is_committee"/>
+                                <field name="case_revision" readonly="combined_state != 'under_review' or not is_committee" placeholder="Enter revision details"/>
+                                <field name="comment_by_committee" readonly="True" invisible="not state_by_committee"/>
+                                <field name="documents_for_committee" widget="many2many_binary" readonly="combined_state not in ('pending_committee', 'under_review') or not is_committee"/>
+                            </group>
+                        </page>
+                        <page string="CEO" invisible="not state_by_ceo">
+                            <group>
+                                <field name="state_by_ceo" readonly="True" groups="user_group.group_ceo"/>
+                                <!-- <field name="reason_for_revision" readonly="combined_state != 'under_review'" placeholder="Reason for rejection"/> -->
+                                <field name="comment_by_ceo" readonly="True" invisible="not state_by_ceo"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
 
-    <!-- Kanban View for Discipline Case -->
+    <!-- Resolve Wizard Form -->
+    <record id="view_discipline_resolve_wizard" model="ir.ui.view">
+        <field name="name">discipline.resolve.wizard.form</field>
+        <field name="model">discipline.resolve.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Resolve Discipline Case">
+                <group>
+                    <field name="accused_response" placeholder="Enter accused response" required="True"/>
+                    <field name="comment" placeholder="Enter your comment here"/>
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="oe_highlight"/>
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Escalate to Committee Wizard Form -->
+    <record id="view_discipline_escalate_committee_wizard" model="ir.ui.view">
+        <field name="name">discipline.escalate.committee.wizard.form</field>
+        <field name="model">discipline.escalate.committee.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Escalate to Committee">
+                <group>
+                    <field name="accused_response" placeholder="Enter accused response" required="True"/>
+                    <field name="comment" placeholder="Enter your comment here"/>
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="oe_highlight"/>
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Escalate to CEO Wizard Form -->
+    <record id="view_discipline_escalate_ceo_wizard" model="ir.ui.view">
+        <field name="name">discipline.escalate.ceo.wizard.form</field>
+        <field name="model">discipline.escalate.ceo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Escalate to CEO">
+                <group>
+                    <field name="penalty_type" required="True"/>
+                    <field name="witness_by_accused" widget="many2many_tags" required="True"/>
+                    <field name="documents_for_committee" widget="many2many_binary"/>
+                    <field name="comment" placeholder="Enter your comment here"/>
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="oe_highlight"/>
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Review Wizard Form -->
+    <record id="view_discipline_review_wizard" model="ir.ui.view">
+        <field name="name">discipline.review.wizard.form</field>
+        <field name="model">discipline.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Review Discipline Case">
+                <group>
+                    <field name="case_revision" placeholder="Enter revision details" required="True"/>
+                    <field name="penalty_type"/>
+                    <field name="witness_by_accused" widget="many2many_tags"/>
+                    <field name="documents_for_committee" widget="many2many_binary"/>
+                    <field name="comment" placeholder="Enter your comment here"/>
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="oe_highlight"/>
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Approve Wizard Form -->
+    <record id="view_discipline_approve_wizard" model="ir.ui.view">
+        <field name="name">discipline.approve.wizard.form</field>
+        <field name="model">discipline.approve.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Approve Discipline Case">
+                <group>
+                    <field name="comment" placeholder="Enter your comment here"/>
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="oe_highlight"/>
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Reject Wizard Form -->
+    <record id="view_discipline_reject_wizard" model="ir.ui.view">
+        <field name="name">discipline.reject.wizard.form</field>
+        <field name="model">discipline.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Discipline Case">
+                <group>
+                    <!-- <field name="reason_for_revision" placeholder="Enter reason for rejection" required="True"/> -->
+                    <field name="comment" placeholder="Enter your comment here"/>
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="oe_highlight"/>
+                    <button string="Cancel" class="oe_link" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
     <record id="view_discipline_case_kanban" model="ir.ui.view">
         <field name="name">discipline.case.kanban</field>
         <field name="model">employee.discipline.case</field>
+        <field name="type">kanban</field>
         <field name="arch" type="xml">
-            <kanban default_group_by="state" class="o_kanban_mobile">
-                <field name="state"/>
+            <kanban default_group_by="combined_state" class="o_kanban_mobile">
+                <field name="combined_state"/>
                 <field name="name"/>
                 <field name="accused_employee_id"/>
                 <field name="discipline_type"/>
@@ -70,14 +203,10 @@
                 <templates>
                     <t t-name="kanban-box">
                         <div class="oe_kanban_global_click">
-                            <div class="row">
-                                <div class="col-12">
-                                    <strong><field name="name"/></strong>
-                                </div>
-                            </div>
+                            <div><strong><field name="name"/></strong></div>
                             <div><field name="accused_employee_id"/></div>
                             <div><field name="discipline_type"/></div>
-                            <div><field name="state"/></div>
+                            <div><field name="combined_state"/></div>
                         </div>
                     </t>
                 </templates>
@@ -85,29 +214,30 @@
         </field>
     </record>
 
-    <!-- Tree View for Discipline Case -->
+    <!-- List View -->
     <record id="view_discipline_case_list" model="ir.ui.view">
         <field name="name">discipline.case.list</field>
         <field name="model">employee.discipline.case</field>
+        <field name="type">list</field>
         <field name="arch" type="xml">
-            <tree string="Discipline Cases">
+            <list string="Discipline Cases" create="true" edit="true">
                 <field name="name"/>
                 <field name="accused_employee_id"/>
-                <field name="state"/>
+                <field name="combined_state"/>
                 <field name="discipline_type"/>
-            </tree>
+            </list>
         </field>
     </record>
 
-    <!-- Action to open the list of Discipline Cases -->
+    <!-- Action -->
     <record id="action_discipline_case" model="ir.actions.act_window">
         <field name="name">Discipline Cases</field>
         <field name="res_model">employee.discipline.case</field>
-        <field name="view_mode">kanban,tree,form</field>
-        <field name="context">{}</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'default_combined_state': 'draft', 'default_is_submitted': False}</field>
     </record>
 
-    <!-- Menu Item for Discipline Cases -->
+    <!-- Menu -->
     <menuitem id="menu_employee_discipline_case" name="Discipline Cases"
-              parent="hr.menu_hr_services" action="action_discipline_case"/>
+              parent="hr.menu_hr_root" action="action_discipline_case"/>
 </odoo>

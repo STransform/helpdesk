@@ -1,12 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <data noupdate="1">
+        <!-- Access Rule for General Users -->
+        <record id="access_discipline_case_user" model="ir.model.access">
+            <field name="name">discipline.case.user</field>
+            <field name="model_id" ref="model_employee_discipline_case"/>
+            <field name="group_id" ref="base.group_user"/>
+            <field name="perm_read">1</field>
+            <field name="perm_write">1</field>
+            <field name="perm_create">1</field>
+            <field name="perm_unlink">1</field>
+        </record>
 
-        <!-- Record Rule: Accuser can see only their cases -->
+        <!-- Record Rule: Accuser can see and edit their cases in Draft -->
         <record id="discipline_case_rule_accuser" model="ir.rule">
             <field name="name">Accuser Discipline Cases</field>
             <field name="model_id" ref="model_employee_discipline_case"/>
             <field name="groups" eval="[(4, ref('base.group_user'))]"/>
-            <field name="domain_force">[('accuser_id', '=', user.id)]</field>
+            <field name="domain_force">[('accuser_id', '=', user.id), ('combined_state', '=', 'draft')]"></field>
         </record>
 
         <!-- Record Rule: Accused user can see cases assigned to them -->
@@ -14,32 +25,31 @@
             <field name="name">Accused Discipline Cases</field>
             <field name="model_id" ref="model_employee_discipline_case"/>
             <field name="groups" eval="[(4, ref('base.group_user'))]"/>
-            <field name="domain_force">[('accused_employee_id', '=', user.id)]</field>
+            <field name="domain_force">[('accused_employee_id', '=', user.id)]"></field>
         </record>
 
-        <!-- Record Rule: HR Manager can see relevant cases -->
+        <!-- Record Rule: HR Manager can see and edit relevant cases -->
         <record id="discipline_case_rule_hr_manager" model="ir.rule">
             <field name="name">HR Manager Discipline Cases</field>
             <field name="model_id" ref="model_employee_discipline_case"/>
             <field name="groups" eval="[(4, ref('user_group.group_hr_director'))]"/>
-            <field name="domain_force">[('state', 'in', ['submitted','resolved', 'escalate_to_committee', 'escalate_to_ceo'])]</field>
+            <field name="domain_force">[('combined_state', 'in', ['submitted', 'resolved', 'pending_committee', 'pending_ceo', 'under_review', 'approved', 'rejected'])]"></field>
         </record>
 
-        <!-- Record Rule: Discipline Committee can see relevant cases at different stages -->
+        <!-- Record Rule: Discipline Committee can see relevant cases -->
         <record id="discipline_case_rule_committee" model="ir.rule">
             <field name="name">Committee Discipline Cases</field>
             <field name="model_id" ref="model_employee_discipline_case"/>
             <field name="groups" eval="[(4, ref('user_group.group_discipline_committee'))]"/>
-            <field name="domain_force">[('state', 'in', ['escalate_to_committee', 'escalate_to_ceo', 'reviewed', 'approve', 'reject'])]</field>
+            <field name="domain_force">[('combined_state', 'in', ['pending_committee', 'pending_ceo', 'under_review', 'approved', 'rejected'])]"></field>
         </record>
 
-        <!-- Record Rule: CEO can see cases at different stages including rejection -->
+        <!-- Record Rule: CEO can see relevant cases -->
         <record id="discipline_case_rule_ceo" model="ir.rule">
             <field name="name">CEO Discipline Cases</field>
             <field name="model_id" ref="model_employee_discipline_case"/>
             <field name="groups" eval="[(4, ref('user_group.group_ceo'))]"/>
-            <field name="domain_force">[('state', 'in', ['escalate_to_ceo', 'reject', 'approve'])]</field>
+            <field name="domain_force">[('combined_state', 'in', ['pending_ceo', 'under_review', 'approved', 'rejected'])]"></field>
         </record>
-
     </data>
 </odoo>
