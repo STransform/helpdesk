@@ -220,7 +220,7 @@
             <header>
                 <button string="Approve" name="action_approve" type="object" class="oe_highlight" invisible="not can_approve or state != 'confirm'"/>
                 <button string="Validate" name="action_validate" invisible="state != 'validate1'" type="object" groups="hr_holidays.group_hr_holidays_user" class="oe_highlight"/>
-                <button string="Refuse" name="action_refuse" type="object" invisible="not can_approve or state not in ('confirm', 'validate1', 'validate')"/>
+                <button string="Refuse" name="action_refuse" type="object" invisible="not can_approve or state not in ('confirm', 'validate1')"/>
                 <button string="Cancel" name="action_cancel" type="object" invisible="state == 'cancel' or not can_cancel" />
                 <button string="Reset" name="action_reset_confirm" type="object"
                         invisible="not can_reset or state not in ['cancel', 'refuse']"/>
