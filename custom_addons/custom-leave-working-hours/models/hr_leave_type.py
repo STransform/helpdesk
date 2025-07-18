@@ -1,5 +1,7 @@
-from odoo import fields, models, api
+from odoo import models, api, fields
 from datetime import datetime, time
+import pytz
+
 class HrLeaveType(models.Model):
     _inherit = 'hr.leave.type'
 
@@ -7,42 +9,60 @@ class HrLeaveType(models.Model):
         'resource.calendar',
         string='Custom Working Hours',
         help="Optional working hours calendar for this time off type. "
-             "If set, it will be used for time off computation instead of the employee's contract."
+             "If set, it will override the employee’s default calendar."
     )
 
 class HrLeave(models.Model):
     _inherit = 'hr.leave'
 
-    HOURS_PER_DAY = 8
+    def _get_durations(self, check_leave_type=True, resource_calendar=None, **kwargs):
+        result = {}
 
-    def _get_duration(self, date_from, date_to, employee):
-        """Override to compute duration (in days and hours) using custom or employee calendar."""
-        self.ensure_one()
+        user_tz = self.env.user.tz or 'UTC'
+        tz = pytz.timezone(user_tz)
 
-        calendar = self.holiday_status_id.custom_calendar_id or \
-                   employee.resource_calendar_id or \
-                   self.env.company.resource_calendar_id
+        for leave in self:
+            if not leave.request_date_from or not leave.request_date_to or not leave.employee_id:
+                result[leave.id] = (0.0, 0.0)
+                continue
 
-        # Calculate number of hours
-        hours = calendar.get_work_hours_count(
-            date_from,
-            date_to,
-            compute_leaves=True
-        )
+            # Use custom calendar if defined
+            calendar = (
+                resource_calendar or
+                leave.holiday_status_id.custom_calendar_id or
+                leave.employee_id.resource_calendar_id or
+                leave.employee_id.company_id.resource_calendar_id
+            )
 
-        # Get a full day’s worth of hours to normalize to days
-        full_day_hours = calendar.get_work_hours_count(
-            datetime.combine(date_from.date(), time.min),
-            datetime.combine(date_from.date(), time.max),
-            compute_leaves=False
-        )
+            if not calendar:
+                result[leave.id] = (0.0, 0.0)
+                continue
 
-        # Avoid division by zero
-        hours_per_day = full_day_hours or self.HOURS_PER_DAY
+            dt_from = tz.localize(datetime.combine(leave.request_date_from, time.min))
+            dt_to = tz.localize(datetime.combine(leave.request_date_to, time.max))
 
-        days = 0.5 if self.request_unit_half else hours / hours_per_day
+            # Total hours
+            hours = calendar.get_work_hours_count(
+                dt_from, dt_to,
+                compute_leaves=not leave.holiday_status_id.include_public_holidays_in_duration
+            )
 
-        return {
-            'days': days,
-            'hours': hours
-        }
+            # Get full-day hours for that calendar
+            today_hours = calendar.get_work_hours_count(
+                tz.localize(datetime.combine(leave.request_date_from, time.min)),
+                tz.localize(datetime.combine(leave.request_date_from, time.max)),
+                compute_leaves=False
+            ) or 8.0
+
+            if leave.request_unit_half:
+                days = 0.5
+                hours = today_hours / 2.0
+            elif leave.request_unit_hours:
+                days = hours / 24.0
+            else:
+                days = hours / today_hours if today_hours else 0.0
+
+            # Odoo core expects (days, hours)
+            result[leave.id] = (round(days, 2), round(hours, 2))
+
+        return result
