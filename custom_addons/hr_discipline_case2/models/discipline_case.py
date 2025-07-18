@@ -1,451 +1,393 @@
-from odoo import models, fields, api,_
-from odoo.exceptions import  ValidationError
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
+import logging
+
+_logger = logging.getLogger(__name__)
+
 class DisciplineCase(models.Model):
     _name = 'employee.discipline.case'
     _description = 'Employee Discipline Case Management'
     _inherit = ['mail.thread', 'mail.activity.mixin']
-    _order = "create_date desc"
-    # Existing fields
-    name = fields.Char('Case Reference', required=True, copy=False)
-    accuser_id = fields.Many2one('res.users', string='Accuser',readonly=True, default=lambda self: self.env.user, tracking=True )
-    accused_employee_id = fields.Many2one('res.users', string='Accused',required=True)
-    case_description = fields.Text('Case Description', required=True)
-    case_revision = fields.Text('Revision', required=True, default='revised')
-    discipline_type = fields.Selection([('misconduct', 'Misconduct'), ('poor_performance', 'Poor Performance'),
-                                        ('violence', 'Violence'), ('harassment', 'Harassment'),
-                                        ('theft', 'Theft'), ('other', 'Other')], 
-                                       string='Discipline Type', required=True, default='misconduct')
+    _order = 'create_date desc'
+
+    # Core Fields
+    name = fields.Char('Case Reference', required=True, copy=False, default=lambda self: self.env['ir.sequence'].next_by_code('discipline.case') or _('New'), tracking=True)
+    accuser_id = fields.Many2one('res.users', string='Accuser', readonly=True, default=lambda self: self.env.user, tracking=True)
+    accused_employee_id = fields.Many2one('res.users', string='Accused', required=True, tracking=True)
+    case_description = fields.Text('Case Description', required=True, tracking=True)
+    discipline_type = fields.Selection([
+        ('misconduct', 'Misconduct'),
+        ('poor_performance', 'Poor Performance'),
+        ('violence', 'Violence'),
+        ('harassment', 'Harassment'),
+        ('theft', 'Theft'),
+        ('other', 'Other')
+    ], string='Discipline Type', required=True, default='misconduct', tracking=True)
+    documents = fields.Many2many('ir.attachment', relation='employee_discipline_case_documents_rel', string='Attachments', help="Documents submitted by accuser")
+
+    # HR Fields
+    accused_response = fields.Text('Accused Response', help="Response filled by HR via wizard", tracking=True, readonly=True)
+    comment_by_hr = fields.Text('Comment by HR Director', tracking=True)
+    state_by_hr = fields.Selection([
+        ('resolved', 'Resolved'),
+        ('escalated', 'Escalated to Committee'),
+    ], string='HR Decision', tracking=True)
+
+    # Committee Fields
     penalty_type = fields.Selection([
-        ('salary', 'Salary deduction'),
+        ('salary', 'Salary Deduction'),
         ('warning_oral', 'Oral Warning'),
-        ('first_written_warning_', '1st written Warning'),
-        ('second_written_warning_', '2nd written Warning'),
-        ('third_written_warning_', '3rd written Warning'),
+        ('first_written_warning', '1st Written Warning'),
+        ('second_written_warning', '2nd Written Warning'),
+        ('third_written_warning', '3rd Written Warning'),
         ('dismiss', 'Dismissal'),
         ('demotion', 'Demotion'),
-    ], string='Penalty Type',default='salary')
-    documents = fields.Many2many('ir.attachment', relation='employee_discipline_case_documents_rel', string='Attachments', help="Attach documents related to discipline case")
+    ], string='Penalty Type', tracking=True)
+    witness_by_accused = fields.Many2many('res.users', relation='employee_discipline_case_witness_rel', string='Witnesses', help="Witnesses selected by committee", tracking=True)
+    documents_for_committee = fields.Many2many('ir.attachment', relation='employee_discipline_case_committee_documents_rel', string='Committee Documents', help="Documents added by committee")
+    comment_by_committee = fields.Text('Comment by Committee', tracking=True)
+    case_revision = fields.Text('Revision', help="Committee’s revision after rejection", tracking=True)
+    state_by_committee = fields.Selection([
+        ('escalated', 'Escalated to CEO'),
+        ('reviewed', 'Reviewed Post-Rejection'),
+    ], string='Committee Decision', tracking=True)
 
-    hr_decision = fields.Selection([('resolve', 'Resolved by HR'), 
-                                    ('escalate_to_committee', 'Escalate to Committee')],
-                                   string='HR Decision')
-    
-    committee_decision = fields.Selection([('escalate_to_ceo', 'Escalate to CEO'), 
-                                           ('reviewed', 'Reviewed')], 
-                                          string='Committee Decision')
-    
-    ceo_decision = fields.Selection([('approved', 'Approved'), ('rejected', 'Returned to Committee'),
-                                     ('reviewed', 'Reviewed')], string='CEO Decision')
-    
-    assigned_to_committee = fields.Many2one('res.users', string='Assigned Committee Member', readonly=True, tracking=True )
-    assigned_to_ceo = fields.Many2one('res.users', string='Assigned CEO', readonly=True, tracking=True )
-    
-    accused_response = fields.Text('Accused Response', help="Response from the accused (only for HR to fill)", tracking=True )
-    witness_by_accused = fields.Many2many('res.users', string='Witnesses', help="Witnesses selected by the committee for the case", tracking=True )
-    reason_for_revision = fields.Text('Reason for Revision', help="Reason revision (only for CEO to fill)")
-    
+    # CEO Fields
+    comment_by_ceo = fields.Text('Comment by CEO', tracking=True)
+    reason_for_revision = fields.Text('Reason for Rejection', help="Reason for rejection by CEO", tracking=True)
+    state_by_ceo = fields.Selection([
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ], string='CEO Decision', tracking=True)
 
-    state = fields.Selection([
-            ('draft', 'Draft'),
-            ('submitted', 'Submitted'),
-            ('resolved', 'Resolved by Hr'),
-            ('escalate_to_committee', 'Escalated to Committee'),
-            ('escalate_to_ceo', 'Escalated to ceo'),
-            ('reviewed', 'Reviewed'),
-            ('approve', 'Approved'),
-            ('reject', 'Returned')
-        ], default='draft', string='Status', tracking=True)
+    # Computed Fields
+    combined_state = fields.Selection([
+        ('draft', 'Draft'),
+        ('submitted', 'Submitted to HR'),
+        ('resolved', 'Resolved by HR'),
+        ('pending_committee', 'Escalated to Committee'),
+        ('pending_ceo', 'Sent to CEO'),
+        ('under_review', 'Returned to Committee'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ], string='Status', compute='_compute_combined_state', store=True, tracking=True, default='draft')
+    is_creator = fields.Boolean(compute='_compute_is_creator', store=False)
+    is_hr = fields.Boolean(compute='_compute_is_hr', store=False)
+    is_committee = fields.Boolean(compute='_compute_is_committee', store=False)
+    is_ceo = fields.Boolean(compute='_compute_is_ceo', store=False)
+    is_submitted = fields.Boolean('Is Submitted', default=False, tracking=True)
 
-    approve_after = fields.Boolean(string="Approved After", default=False )
-    rejected_more = fields.Boolean(string="Rejected more", default=False)
-    is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
-    is_hr = fields.Boolean(string="Is Hr", compute="_compute_is_hr", store=False)
-    is_committee = fields.Boolean(string="Is Committee", compute="_compute_is_committee", store=False)
-    is_ceo = fields.Boolean(string="Is CEO", compute="_compute_is_ceo", store=False)
-    reason_for_revision_is_visible = fields.Boolean(string="Reason Visibility", compute="_compute_reason_for_revision_is_visible", store=False)
-    case_revision_is_visible = fields.Boolean(string="Reason Visibility", compute="_compute_case_revision_is_visible", store=False)
-    documents_for_committee = fields.Many2many('ir.attachment',relation='employee_discipline_case_documents_for_committee_rel', string='Documents by committee', help="Attach documents by committee decision")
+    # Compute Methods
+    @api.depends('state_by_hr', 'state_by_committee', 'state_by_ceo', 'is_submitted')
+    def _compute_combined_state(self):
+        for record in self:
+            _logger.debug(f"Computing state for case {record.name}: is_submitted={record.is_submitted}, state_by_hr={record.state_by_hr}")
+            if not record.is_submitted:
+                record.combined_state = 'draft'
+            elif not record.state_by_hr:
+                record.combined_state = 'submitted'
+            elif record.state_by_hr == 'resolved':
+                record.combined_state = 'resolved'
+            elif record.state_by_hr == 'escalated':
+                if not record.state_by_committee:
+                    record.combined_state = 'pending_committee'
+                elif record.state_by_committee == 'escalated':
+                    if not record.state_by_ceo:
+                        record.combined_state = 'pending_ceo'
+                    elif record.state_by_ceo == 'approved':
+                        record.combined_state = 'approved'
+                    elif record.state_by_ceo == 'rejected':
+                        record.combined_state = 'under_review'
+                elif record.state_by_committee == 'reviewed':
+                    if not record.state_by_ceo or record.state_by_ceo == 'rejected':
+                        record.combined_state = 'pending_ceo'
+                    elif record.state_by_ceo == 'approved':
+                        record.combined_state = 'approved'
 
-
-    @api.model
-    def _compute_reason_for_revision_is_visible(self):
-        if self.env.user.has_group("user_group.group_ceo"):
-            self.reason_for_revision_is_visible = self.state in ['escalate_to_ceo','reject','reviewed'] or self.approve_after
-        else:
-            self.reason_for_revision_is_visible = self.state in ['reject','reviewed'] or self.approve_after
-
-    @api.model
-    def _compute_case_revision_is_visible(self):
-        if self.env.user.has_group('user_group.group_discipline_committee'):
-            self.case_revision_is_visible = self.state in ['reject','reviewed'] or self.approve_after
-        else:
-            self.case_revision_is_visible = self.state == 'reviewed' or self.approve_after or self.rejected_more
-
-    @api.model
+    @api.depends('accuser_id')
     def _compute_is_creator(self):
-        if self.accuser_id:
-            self.is_creator = self.accuser_id.user_id.id == self.env.user.id
-    
-    @api.model
+        for record in self:
+            record.is_creator = record.accuser_id == self.env.user
+            _logger.debug(f"User {self.env.user.name} is_creator={record.is_creator} for case {record.name}")
+
+    @api.depends_context('uid')
     def _compute_is_hr(self):
-        self.is_hr = self.env.user.has_group("user_group.group_hr_director")
+        for record in self:
+            record.is_hr = self.env.user.has_group('user_group.group_hr_director')
+            _logger.debug(f"User {self.env.user.name} is_hr={record.is_hr} for case {record.name}")
 
-    @api.model
+    @api.depends_context('uid')
     def _compute_is_committee(self):
-        self.is_committee = self.env.user.has_group("user_group.group_discipline_committee")
-    @api.model
+        for record in self:
+            record.is_committee = self.env.user.has_group('user_group.group_discipline_committee')
+
+    @api.depends_context('uid')
     def _compute_is_ceo(self):
-        self.is_ceo = self.env.user.has_group("user_group.group_ceo")
-    approve_button_visible = fields.Boolean(compute='_compute_approve_button', store=True)
-    # for notification feature
-    @api.model
-    def send_notification(self, message, user, title, model,res_id):
-        self.env['custom.notification'].create({
-            'title': title,
-            'message': message,
-            'user_id': user.id,
-            'action_model': model,
-            'action_res_id': res_id
-        })
-    
-    def write(self, values):
-        if 'state' in values:
-            current_state = self.state
-            new_state = values['state']
-            user = self.env.user
+        for record in self:
+            record.is_ceo = self.env.user.has_group('user_group.group_ceo')
 
-            # State transition rules
-            if current_state == 'draft' and new_state == 'submitted' and user.has_group('base.group_user'):
-                pass
-            elif current_state == 'submitted' and new_state == 'resolved' and user.has_group('user_group.group_hr_director'):
-                pass
-            elif current_state == 'submitted' and new_state == 'escalate_to_committee' and user.has_group('user_group.group_hr_director'):
-                pass
-            elif current_state == 'escalate_to_committee' and new_state == 'escalate_to_ceo' and user.has_group('user_group.group_discipline_committee'):
-                pass
-            elif current_state == 'escalate_to_ceo' and new_state == 'approve' and user.has_group('user_group.group_ceo'):
-                pass
-            elif current_state == 'escalate_to_ceo' and new_state == 'reject' and user.has_group('user_group.group_ceo'):
-                pass
-            elif current_state == 'reject' and new_state == 'reviewed' and user.has_group('user_group.group_discipline_committee'):
-                pass
-            elif current_state == 'reviewed' and (new_state == 'approve' or new_state == 'reject') and user.has_group('user_group.group_ceo'):
-                pass
-            else:
-                raise ValidationError(_("You do not have the rights to perform this state transition or the transition is invalid."))
-
-        return super(DisciplineCase, self).write(values)
-    
-    # Action Buttons
-    def _check_access(self, allowed_groups):
-        """Check if the current user belongs to one of the allowed groups."""
-        if not self.env.user.has_group(allowed_groups):
-            raise ValidationError(_("You do not have the access rights to perform this action."))
-
-    def action_submit(self):
-        self._check_access('base.group_user')  # Only users in base.group_user can submit
-        if self.state != 'draft':
-            raise ValidationError(_("Only cases in the 'Draft' state can be submitted."))
-        self.write({'state': 'submitted'})
-         # Prepare the message to notify the department group
-        message = f"Dear Department Team, a new discipline case has been submitted by {self.accuser_id.name}. Please review it."
-
-        # Get the users in the group "group_department_approval"
-        department_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
-        if department_group:
-            for user in department_group.users:
-                # Send notification to each user in the department approval group
-                self.send_notification(message=message, user=user, title=self._description, model=self._name, res_id=self.id)
-                user.notify_warning(message=message, title=self._description)
-        
-        return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': ' I have successfully submitted the case!',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
-        
-
-    def action_resolve(self):
-        self._check_access('user_group.group_hr_director')  # Only HR can resolve
-        if self.state != 'submitted':
-            raise ValidationError(_("Only cases in the 'Submitted' state can be resolved."))
-        self.write({'state': 'resolved'})
-        # Notification Messages
-        accuser_message = "Your discipline case has been resolved by HR. Please review the outcome."
-        accused_message = "A discipline case involving you has been resolved by HR. Please review the outcome."
-
-        # Notify the accuser
-        if self.accuser_id:
-            self.send_notification(message=accuser_message, user=self.accuser_id, title=self._description , model=self._name, res_id=self.id)
-            self.accuser_id.notify_warning(message=accuser_message, title=self._description)
-
-        # Notify the accused
-        if self.accused_employee_id:
-            self.send_notification(message=accused_message, user=self.accused_employee_id, title=self._description ,model=self._name, res_id=self.id)
-            self.accuser_id.notify_warning(message=accuser_message, title=self._description)
-        
-        return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': ' I have successfully resolved the case!',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
-
-    def action_escalate_to_committee(self):
-        self._check_access('user_group.group_hr_director')  # Only HR can escalate to committee
-        if self.state != 'submitted':
-            raise ValidationError(_("Only cases in the 'Submitted' state can be escalated to the committee."))
-        self.write({'state': 'escalate_to_committee'})
-         # Prepare the message
-        message = f"This case has been scalated to you!,Pls kindly resolve it ASAP!"
-        # Get the users in the group "group_department_approval"
-        committee_group = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
-        if committee_group:
-            for user in committee_group.users:
-                # Send notification to each user in the department approval group
-                self.send_notification(message=message, user=user, title=self._description , model=self._name, res_id=self.id)
-                user.notify_warning(message=message, title=self._description)
-        
-        return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': ' I have successfully escalated the case to committee!',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
-        
-
-    def action_escalate_to_ceo(self):
-        self._check_access('user_group.group_discipline_committee')  # Only committee can escalate to CEO
-        if self.state != 'escalate_to_committee':
-            raise ValidationError(_("Only cases in the 'Escalate to Committee' state can be escalated to the CEO."))
-        self.write({'state': 'escalate_to_ceo'})
-         # Prepare the message
-        message = f"This case has been scalated to you!,Pls kindly resolve it ASAP!"
-        # Get the users in the group "group_department_approval"
-        ceo = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
-        if ceo:
-            for user in ceo.users:
-                # Send notification to each user in the department approval group
-                self.send_notification(message=message, user=user, title=self._description , model=self._name, res_id=self.id)
-                user.notify_warning(message=message, title=self._description)
-
-        return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': ' I have successfully escalated the case to ceo',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
-        
-        
-
-    def action_approve(self):
-        self._check_access('user_group.group_ceo')  # Only CEO can approve
-        if self.state not in ['escalate_to_ceo','reviewed']:
-            raise ValidationError(_("Only cases in the 'Escalate to CEO' or 'Reviewed' state can be approved."))
-        if self.state == 'reviewed':
-            self.write({'approve_after': True})
-        self.write({'state': 'approve'})
-
-        # Notification Messages
-        accuser_message = "Your discipline case has been approved by CEO. Please review the outcome."
-        accused_message = "A discipline case involving you has been approved by CEO. Please review the outcome."
-
-        # Notify the accuser
-        if self.accuser_id:
-            self.send_notification(message=accuser_message, user=self.accuser_id, title=self._description , model=self._name, res_id=self.id)
-            self.accuser_id.notify_warning(message=accuser_message, title=self._description)
-
-        # Notify the accused
-        if self.accused_employee_id:
-            self.send_notification(message=accused_message, user=self.accused_employee_id, title=self._description ,model=self._name, res_id=self.id)
-            self.accuser_id.notify_warning(message=accuser_message, title=self._description)
-        
-        return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': ' I have successfully approved!',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
-        
-        
-        
-
-
-    def action_reject(self):
-        self._check_access('user_group.group_ceo')  # Only CEO can reject
-        if self.state not in ["escalate_to_ceo","reviewed"]:
-            raise ValidationError(_("Only cases in the 'Escalate to CEO' state can be rejected."))
-        if not self.reason_for_revision:
-            raise ValidationError("You need Reason to reject the Request")
-        if self.state == 'reviewed':
-            self.write({'rejected_more':True})
-        self.write({'state': 'reject'})
-          # Prepare the message
-        message = f"This case has been returned to you!,Pls kindly review it and send it back to me ASAP!"
-        # Get the users in the group "group_department_approval"
-        returned_to_committee = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
-        if returned_to_committee:
-            for user in returned_to_committee.users:
-                # Send notification to each user in the department approval group
-                self.send_notification(message=message, user=user, title=self._description,model=self._name, res_id=self.id)
-                user.notify_warning(message=message, title=self._description)
-        
-        return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': ' I have successfully returned the case!',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
-
-    def action_review(self):
-        self._check_access('user_group.group_discipline_committee')  # Only committee can review
-        if self.state != 'reject':
-            raise ValidationError(_("Only cases in the 'Rejected' state can be reviewed."))
-        self.write({'state': 'reviewed'})
-         # Prepare the message
-        message = f"I reviewed the case and sent it back to you,Pls kindly review it and approve it!"
-        # Get the users in the group "group_department_approval"
-        to_ceo = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
-        if to_ceo:
-            for user in to_ceo.users:
-                # Send notification to each user in the department approval group
-                self.send_notification(message=message, user=user, title=self._description , model=self._name, res_id=self.id)
-                user.notify_warning(message=message, title=self._description )
-        
-        return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': ' I have successfully reviewed!',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
-        
-
-    
-# Add SQL constraint for unique name
+    # Constraints
     _sql_constraints = [
         ('unique_case_reference', 'unique(name)', 'The Case Reference must be unique.')
     ]
-    def action_save_discipline_case(self):
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('name'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('discipline.case') or _('New')
+            vals['combined_state'] = 'draft'
+            vals['is_submitted'] = False
+        records = super(DisciplineCase, self).create(vals_list)
+        for record in records:
+            _logger.debug(f"Created case {record.name} with state Draft by {record.accuser_id.name}")
+            if record.documents:
+                record.documents.write({'public': True})
+            record.message_post(body=_("Case created by %s.") % record.accuser_id.name)
+            hr_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+            if hr_group:
+                message = f"A new discipline case '{record.name}' has been created by {record.accuser_id.name}."
+                record.message_post(body=message, partner_ids=hr_group.users.mapped('partner_id').ids)
+        return records
+
+    def write(self, vals):
+        res = super(DisciplineCase, self).write(vals)
+        if 'documents' in vals or 'documents_for_committee' in vals:
             for record in self:
-                # Saving the record 
-                record.write({
-                    'name': record.name,
-                    'accuser_id': record.accuser_id.id,
-                    'accused_employee_id': record.accused_employee_id.id,
-                    'case_description': record.case_description,
-                    'discipline_type': record.discipline_type,
-                    'penalty_type': record.penalty_type,
-                    'hr_decision': record.hr_decision,
-                    'committee_decision': record.committee_decision,
-                    'ceo_decision': record.ceo_decision,
-                    'assigned_to_committee': record.assigned_to_committee.id,
-                    'assigned_to_ceo': record.assigned_to_ceo.id,
-                    'documents': [(6, 0, record.documents.ids)],
-                    'accused_response': record.accused_response,
-                    'witness_by_accused': [(6, 0, record.witness_by_accused.ids)],
-                    'reason_for_revision': record.reason_for_revision,
-                })
-            
-            return {
-                'type': 'ir.actions.act_window',
-                'name': 'Discipline case',
-                'res_model': 'employee.discipline.case',
-                'view_mode': 'tree,form', 
-                'view_id': False,     
-                'views': [(False, 'tree'), (False, 'form')],  
-                'target': 'current',
-                'context': {},      
-                'domain': [],            
-                'res_id': False,   
-                'params': {
-                    'title': 'Success',
-                    'message': 'You have successfully saved the case!',
-                    'type': 'success',
-                    'sticky': False,  # It will disappear after a few seconds
-                }
-            }
+                if record.documents:
+                    record.documents.write({'public': True})
+                if record.documents_for_committee:
+                    record.documents_for_committee.write({'public': True})
+        return res
+
+    # Action Methods
+    def action_submit(self):
+        if not self.is_creator:
+            raise ValidationError(_("Only the case creator can submit it."))
+        if self.combined_state != 'draft':
+            raise ValidationError(_("Only draft cases can be submitted."))
+        self.write({
+            'combined_state': 'submitted',
+            'is_submitted': True
+        })
+        _logger.debug(f"Case {self.name} submitted by {self.env.user.name}, state changed to Submitted to HR")
+        self.message_post(body=_("Submitted to HR"))
+        hr_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+        if hr_group:
+            message = f"Discipline case '{self.name}' requires your review."
+            self.message_post(body=message, partner_ids=hr_group.users.mapped('partner_id').ids)
+        return True
+
+    def action_resolve(self):
+        return self._open_wizard('resolve')
+
+    def action_escalate_to_committee(self):
+        return self._open_wizard('escalate_to_committee')
+
+    def action_escalate_to_ceo(self):
+        return self._open_wizard('escalate_to_ceo')
+
+    def action_review(self):
+        return self._open_wizard('review')
+
+    def action_approve(self):
+        return self._open_wizard('approve')
+
+    def action_reject(self):
+        return self._open_wizard('reject')
+
+    def _open_wizard(self, wizard_type):
+        wizard_model_map = {
+            'resolve': 'discipline.resolve.wizard',
+            'escalate_to_committee': 'discipline.escalate.committee.wizard',
+            'escalate_to_ceo': 'discipline.escalate.ceo.wizard',
+            'review': 'discipline.review.wizard',
+            'approve': 'discipline.approve.wizard',
+            'reject': 'discipline.reject.wizard',
+        }
+        wizard_model = wizard_model_map[wizard_type]
+        return {
+            'type': 'ir.actions.act_window',
+            'name': f'{wizard_type.replace("_", " ").title()} Discipline Case',
+            'res_model': wizard_model,
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id, 'wizard_type': wizard_type},
+        }
+
+# Wizard Models
+class DisciplineResolveWizard(models.TransientModel):
+    _name = 'discipline.resolve.wizard'
+    _description = 'Resolve Discipline Case Wizard'
+
+    accused_response = fields.Text('Accused Response', required=True)
+    comment = fields.Text('Comment')
+
+    def action_confirm(self):
+        case = self.env['employee.discipline.case'].browse(self._context.get('active_id'))
+        if not case.is_hr:
+            raise ValidationError(_("Only HR Directors can resolve cases."))
+        if case.combined_state != 'submitted':
+            raise ValidationError(_("Only submitted cases can be resolved."))
+        case.write({
+            'accused_response': self.accused_response,
+            'comment_by_hr': self.comment,
+            'state_by_hr': 'resolved',
+        })
+        _logger.debug(f"Case {case.name} resolved by {self.env.user.name}")
+        case.message_post(body=_("Case resolved by HR: %s") % (self.comment or 'No comment provided'))
+        message = f"Discipline case '{case.name}' has been resolved by HR."
+        case.message_post(body=message, partner_ids=[case.accuser_id.partner_id.id, case.accused_employee_id.partner_id.id])
+        return {'type': 'ir.actions.act_window_close'}
+
+class DisciplineEscalateCommitteeWizard(models.TransientModel):
+    _name = 'discipline.escalate.committee.wizard'
+    _description = 'Escalate to Committee Wizard'
+
+    accused_response = fields.Text('Accused Response', required=True)
+    comment = fields.Text('Comment')
+
+    def action_confirm(self):
+        case = self.env['employee.discipline.case'].browse(self._context.get('active_id'))
+        if not case.is_hr:
+            raise ValidationError(_("Only HR Directors can escalate to the committee."))
+        if case.combined_state != 'submitted':
+            raise ValidationError(_("Only submitted cases can be escalated to the committee."))
+        case.write({
+            'accused_response': self.accused_response,
+            'comment_by_hr': self.comment,
+            'state_by_hr': 'escalated',
+        })
+        _logger.debug(f"Case {case.name} escalated to committee by {self.env.user.name}")
+        case.message_post(body=_("Case escalated to committee: %s") % (self.comment or 'No comment provided'))
+        committee_group = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
+        if committee_group:
+            message = f"Discipline case '{case.name}' escalated to committee for review."
+            case.message_post(body=message, partner_ids=committee_group.users.mapped('partner_id').ids)
+        return {'type': 'ir.actions.act_window_close'}
+
+class DisciplineEscalateCEOWizard(models.TransientModel):
+    _name = 'discipline.escalate.ceo.wizard'
+    _description = 'Escalate to CEO Wizard'
+
+    penalty_type = fields.Selection([
+        ('salary', 'Salary Deduction'),
+        ('warning_oral', 'Oral Warning'),
+        ('first_written_warning', '1st Written Warning'),
+        ('second_written_warning', '2nd Written Warning'),
+        ('third_written_warning', '3rd Written Warning'),
+        ('dismiss', 'Dismissal'),
+        ('demotion', 'Demotion'),
+    ], string='Penalty Type', required=True)
+    witness_by_accused = fields.Many2many('res.users', relation='employee_discipline_case_witness_wizard_rel', string='Witnesses', required=True)
+    documents_for_committee = fields.Many2many('ir.attachment', relation='employee_discipline_case_committee_documents_wizard_rel', string='Committee Documents')
+    comment = fields.Text('Comment')
+
+    def action_confirm(self):
+        case = self.env['employee.discipline.case'].browse(self._context.get('active_id'))
+        if not case.is_committee:
+            raise ValidationError(_("Only committee members can escalate to CEO."))
+        if case.combined_state != 'pending_committee':
+            raise ValidationError(_("Only cases pending committee review can be escalated to CEO."))
+        case.write({
+            'penalty_type': self.penalty_type,
+            'witness_by_accused': [(6, 0, self.witness_by_accused.ids)],
+            'documents_for_committee': [(6, 0, self.documents_for_committee.ids)],
+            'comment_by_committee': self.comment,
+            'state_by_committee': 'escalated',
+        })
+        _logger.debug(f"Case {case.name} escalated to CEO by {self.env.user.name}")
+        case.message_post(body=_("Case escalated to CEO: %s") % (self.comment or 'No comment provided'))
+        ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+        if ceo_group:
+            message = f"Discipline case '{case.name}' escalated to CEO for review."
+            case.message_post(body=message, partner_ids=ceo_group.users.mapped('partner_id').ids)
+        return {'type': 'ir.actions.act_window_close'}
+
+class DisciplineReviewWizard(models.TransientModel):
+    _name = 'discipline.review.wizard'
+    _description = 'Review Discipline Case Wizard'
+
+    case_revision = fields.Text('Revision', required=True)
+    penalty_type = fields.Selection([
+        ('salary', 'Salary Deduction'),
+        ('warning_oral', 'Oral Warning'),
+        ('first_written_warning', '1st Written Warning'),
+        ('second_written_warning', '2nd Written Warning'),
+        ('third_written_warning', '3rd Written Warning'),
+        ('dismiss', 'Dismissal'),
+        ('demotion', 'Demotion'),
+    ], string='Penalty Type')
+    witness_by_accused = fields.Many2many('res.users', relation='employee_discipline_case_witness_review_wizard_rel', string='Witnesses')
+    documents_for_committee = fields.Many2many('ir.attachment', relation='employee_discipline_case_committee_documents_review_wizard_rel', string='Committee Documents')
+    comment = fields.Text('Comment')
+
+    def action_confirm(self):
+        case = self.env['employee.discipline.case'].browse(self._context.get('active_id'))
+        if not case.is_committee:
+            raise ValidationError(_("Only committee members can review cases."))
+        if case.combined_state != 'under_review':
+            raise ValidationError(_("Only rejected cases can be reviewed by the committee."))
+        case.write({
+            'case_revision': self.case_revision,
+            'penalty_type': self.penalty_type or case.penalty_type,
+            'witness_by_accused': [(6, 0, self.witness_by_accused.ids)] if self.witness_by_accused else case.witness_by_accused,
+            'documents_for_committee': [(6, 0, self.documents_for_committee.ids)] if self.documents_for_committee else case.documents_for_committee,
+            'comment_by_committee': self.comment,
+            'state_by_committee': 'reviewed',
+        })
+        _logger.debug(f"Case {case.name} reviewed by committee by {self.env.user.name}")
+        case.message_post(body=_("Case reviewed by committee: %s") % (self.comment or 'No comment provided'))
+        ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+        if ceo_group:
+            message = f"Discipline case '{case.name}' reviewed and resubmitted to CEO."
+            case.message_post(body=message, partner_ids=ceo_group.users.mapped('partner_id').ids)
+        return {'type': 'ir.actions.act_window_close'}
+
+class DisciplineApproveWizard(models.TransientModel):
+    _name = 'discipline.approve.wizard'
+    _description = 'Approve Discipline Case Wizard'
+
+    comment = fields.Text('Comment')
+
+    def action_confirm(self):
+        case = self.env['employee.discipline.case'].browse(self._context.get('active_id'))
+        if not case.is_ceo:
+            raise ValidationError(_("Only the CEO can approve cases."))
+        if case.combined_state not in ['pending_ceo']:
+            raise ValidationError(_("Only cases pending CEO review can be approved."))
+        case.write({
+            'comment_by_ceo': self.comment,
+            'state_by_ceo': 'approved',
+        })
+        _logger.debug(f"Case {case.name} approved by CEO {self.env.user.name}")
+        case.message_post(body=_("Case approved by CEO: %s") % (self.comment or 'No comment provided'))
+        message = f"Discipline case '{case.name}' has been approved by CEO."
+        case.message_post(body=message, partner_ids=[case.accuser_id.partner_id.id, case.accused_employee_id.partner_id.id])
+        return {'type': 'ir.actions.act_window_close'}
+
+class DisciplineRejectWizard(models.TransientModel):
+    _name = 'discipline.reject.wizard'
+    _description = 'Reject Discipline Case Wizard'
+
+    reason_for_revision = fields.Text('Reason for Rejection')
+    comment = fields.Text('Comment',required=True)
+
+    def action_confirm(self):
+        case = self.env['employee.discipline.case'].browse(self._context.get('active_id'))
+        if not case.is_ceo:
+            raise ValidationError(_("Only the CEO can reject cases."))
+        if case.combined_state not in ['pending_ceo']:
+            raise ValidationError(_("Only cases pending CEO review can be rejected."))
+        case.write({
+            'reason_for_revision': self.reason_for_revision,
+            'comment_by_ceo': self.comment,
+            'state_by_ceo': 'rejected',
+        })
+        _logger.debug(f"Case {case.name} rejected by CEO {self.env.user.name}")
+        case.message_post(body=_("Case rejected by CEO: %s") % (self.comment or 'No comment provided'))
+        committee_group = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
+        if committee_group:
+            message = f"Discipline case '{case.name}' rejected by CEO with reason: {self.reason_for_revision}. Please review and resubmit."
+            case.message_post(body=message, partner_ids=committee_group.users.mapped('partner_id').ids)
+        return {'type': 'ir.actions.act_window_close'}
