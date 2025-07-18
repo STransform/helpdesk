@@ -1,0 +1,12 @@
+<odoo>
+    <record id="view_hr_leave_type_form_custom_calendar" model="ir.ui.view">
+        <field name="name">hr.leave.type.form.custom.calendar</field>
+        <field name="model">hr.leave.type</field>
+        <field name="inherit_id" ref="hr_holidays.edit_holiday_status_form"/>
+        <field name="arch" type="xml">
+                <xpath expr="//field[@name='company_id']" position="after">
+                    <field name="custom_calendar_id"/>
+                </xpath>
+            </field>
+    </record>
+</odoo>
