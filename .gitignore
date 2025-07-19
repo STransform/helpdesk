@@ -53,3 +53,6 @@ package.json
 
 # conf file
 /conf
+
+# Windows zone identifier files
+*:Zone.Identifier
