@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_hr_employee_transfer_manager,hr.employee.transfer.manager,model_hr_employee_transfer,,1,1,1,1
+access_hr_department_transfer_admin,hr.department.transfer.admin,model_hr_department_transfer,,1,1,1,1
+access_reject_reason_wizard,reject.reason.wizard,model_reject_reason_wizard,,1,1,1,1
