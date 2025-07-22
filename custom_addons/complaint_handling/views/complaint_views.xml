@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Form View for Employee Complaint -->
+    <record id="view_employee_complaint_form" model="ir.ui.view">
+        <field name="name">employee.complaint.form</field>
+        <field name="model">employee.complaint</field>
+        <field name="arch" type="xml">
+            <form string="Employee Complaint">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,legal_reviewed,accept_legal_review,reject_legal_review,ceo_reviewed,accept_ceo_review,reject_ceo_review"/>
+                    <button name="action_submit" type="object" string="Submit" class="btn-success me-2" icon="fa-check" invisible="state != 'draft' or is_creator == False"/>
+                    <button name="action_legal_review" type="object" string="Review" class="btn-success me-2" icon="fa-check" invisible="state != 'submitted' or is_legal_service == False" groups="user_group.group_legal_servicedepartment"/>
+                    <button name="action_ceo_review" type="object" string="Review" class="btn-success me-2" icon="fa-check" invisible="state != 'reject_legal_review' or is_ceo == False" groups="user_group.group_ceo" />
+                    <button name="action_accept_legal_review" type="object" string="Accept" class="btn-success me-2" icon="fa-check" invisible="state != 'legal_reviewed' or is_creator == False" />
+                    <button name="action_reject_legal_review" type="object" string="Reject" class="btn-primary" icon="fa-times" invisible="state != 'legal_reviewed' or is_creator == False"/>
+                    <button name="action_accept_ceo_review" type="object" string="Accept" class="btn-success me-2" icon="fa-check" invisible="state != 'ceo_reviewed' or is_creator == False" />
+                    <button name="action_reject_ceo_review" type="object" string="Reject" class="btn-primary" icon="fa-times" invisible="state != 'ceo_reviewed' or is_creator == False"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="is_creator" invisible="1"/>
+                            <field name="is_ceo" invisible="1"/>
+                            <field name="is_legal_service" invisible="1"/>
+                            <field name="state" invisible="1"/>
+                            <field name="employee_id" readonly="1"/>
+                            <field name="name" readonly="state not in ('draft')"/>
+                            <field name="issue_type" readonly="state not in ('draft')"/>
+                        </group>
+                        <group>
+                            <field name="description" readonly="state not in ('draft')"/>
+                            <field name="documents" widget="many2many_binary" readonly="state not in ('draft')"/>
+                            <field name="created_on" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Decision by Legal Service Department" invisible="state in ('draft', 'submitted')">
+                            <group>
+                                <field name="decision_by_legalservice" readonly="1"/>
+                                <field name="documents_by_legal_service" widget="many2many_binary" readonly="1"/>
+                                <field name="comment_accept_legal" readonly="1" invisible="state != 'accept_legal_review'"/>
+                                <field name="comment_reject_legal" readonly="1" invisible="state not in ('reject_legal_review', 'ceo_reviewed', 'accept_ceo_review', 'reject_ceo_review')"/>
+                            </group>
+                        </page>
+                        <page string="Decision by CEO" invisible="state not in ('ceo_reviewed', 'accept_ceo_review', 'reject_ceo_review')">
+                            <group>
+                                <field name="decision_by_ceo" readonly="1"/>
+                                <field name="comment_accept_ceo" readonly="1" invisible="state != 'accept_ceo_review'"/>
+                                <field name="comment_reject_ceo" readonly="1" invisible="state != 'reject_ceo_review'"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- List View -->
+    <record id="view_employee_complaint_list" model="ir.ui.view">
+        <field name="name">employee.complaint.list</field>
+        <field name="model">employee.complaint</field>
+        <field name="arch" type="xml">
+            <list string="Employee Complaints">
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="issue_type"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_employee_complaint_kanban" model="ir.ui.view">
+        <field name="name">employee.complaint.kanban</field>
+        <field name="model">employee.complaint</field>
+        <field name="arch" type="xml">
+            <kanban string="Employee Complaints" default_group_by="state">
+                <field name="state"/>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="issue_type"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div><strong><field name="name"/></strong></div>
+                            <div><field name="employee_id"/></div>
+                            <div><field name="issue_type"/></div>
+                            <div><field name="state"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_employee_complaint" model="ir.actions.act_window">
+        <field name="name">Employee Complaints</field>
+        <field name="res_model">employee.complaint</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_employee_complaint_kanban')}),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_employee_complaint_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_employee_complaint_form')})]"/>
+        <field name="context">{'default_state': 'draft'}</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_employee_complaint_root" name="Employee Complaints" action="action_employee_complaint" sequence="10"/>
+
+    <!-- Wizard Views -->
+    <record id="view_employee_complaint_submit_wizard" model="ir.ui.view">
+        <field name="name">employee.complaint.submit.wizard.form</field>
+        <field name="model">employee.complaint.submit.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <p>Are u sure you want to submit?:</p>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Submit" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_employee_complaint_legal_review_wizard" model="ir.ui.view">
+        <field name="name">employee.complaint.legal.review.wizard.form</field>
+        <field name="model">employee.complaint.legal.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Legal Review">
+                <group>
+                    <field name="decision_by_legalservice" required="1" placeholder="Enter legal service decision"/>
+                    <field name="documents_by_legal_service" widget="many2many_binary" required="1"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_employee_complaint_accept_legal_wizard" model="ir.ui.view">
+        <field name="name">employee.complaint.accept.legal.wizard.form</field>
+        <field name="model">employee.complaint.accept.legal.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Accept Legal Review">
+                <group>
+                    <field name="comment" placeholder="Enter any comments (optional)"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_employee_complaint_reject_legal_wizard" model="ir.ui.view">
+        <field name="name">employee.complaint.reject.legal.wizard.form</field>
+        <field name="model">employee.complaint.reject.legal.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Legal Review">
+                <group>
+                    <field name="comment" required="1" placeholder="Enter reason for rejection"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_employee_complaint_ceo_review_wizard" model="ir.ui.view">
+        <field name="name">employee.complaint.ceo.review.wizard.form</field>
+        <field name="model">employee.complaint.ceo.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="CEO Review">
+                <group>
+                    <field name="decision_by_ceo" required="1" placeholder="Enter CEO decision"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_employee_complaint_accept_ceo_wizard" model="ir.ui.view">
+        <field name="name">employee.complaint.accept.ceo.wizard.form</field>
+        <field name="model">employee.complaint.accept.ceo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Accept CEO Review">
+                <group>
+                    <field name="comment" placeholder="Enter any comments (optional)"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_employee_complaint_reject_ceo_wizard" model="ir.ui.view">
+        <field name="name">employee.complaint.reject.ceo.wizard.form</field>
+        <field name="model">employee.complaint.reject.ceo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject CEO Review">
+                <group>
+                    <field name="comment" required="1" placeholder="Enter reason for rejection"/>
+                </group>
+                <footer>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

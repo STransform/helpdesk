@@ -237,7 +237,5 @@
         <field name="context">{'default_combined_state': 'draft', 'default_is_submitted': False}</field>
     </record>
 
-    <!-- Menu -->
-    <menuitem id="menu_employee_discipline_case" name="Discipline Cases"
-              parent="hr.menu_hr_root" action="action_discipline_case"/>
+   
 </odoo>
