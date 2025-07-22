@@ -1,0 +1,21 @@
+{
+    'name': 'Performance Evaluation',
+    'version': '1.0',
+    'category': 'Human Resources',
+    'summary': 'Employee Performance Evaluation for OTech',
+    'description': """
+        Employee performance evaluation module with task-based (70%) and characteristics-based (30%) assessments,
+        configurable criteria, approval workflow, and integration with payroll for bonuses/increments.
+    """,
+    'depends': ['base', 'hr', 'mail'],
+    'data': [
+        'security/ir.model.access.csv',
+        'data/evaluation_config_data.xml',
+        # 'data/cron_data.xml',
+        'views/evaluation_views.xml',
+        # 'views/config_views.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'license': 'LGPL-3',
+}

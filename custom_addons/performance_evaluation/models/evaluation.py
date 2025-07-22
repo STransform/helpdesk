@@ -1,0 +1,630 @@
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
+from datetime import datetime
+
+
+class PerformanceEvaluationSchedule(models.Model):
+    _name = 'performance.evaluation.schedule'
+    _description = 'Performance Evaluation Schedule'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'create_date desc'
+
+    def _get_academic_year_selection(self):
+        current_year = datetime.now().year
+        return [
+            (f"{y}-{y+1}", f"{y}-{y+1}") for y in range(current_year - 4, current_year + 1)
+        ]
+
+    name = fields.Char(
+        string='Schedule Name',
+        compute='_compute_name',
+        store=True,
+        help='Name of the evaluation schedule'
+    )
+    year = fields.Selection(
+        selection='_get_academic_year_selection',
+        string='Year',
+        default=lambda self: f"{datetime.now().year - 1}-{datetime.now().year}",
+        required=True,
+        tracking=True,
+        help='Academic year for the evaluation schedule'
+    )
+    start_date = fields.Date(
+        string='Start Date',
+        required=True,
+        tracking=True,
+        help='Start date of the evaluation period'
+    )
+    end_date = fields.Date(
+        string='End Date',
+        required=True,
+        tracking=True,
+        help='End date of the evaluation period'
+    )
+    deadline = fields.Date(
+        string='Submission Deadline',
+        required=True,
+        tracking=True,
+        help='Deadline for submitting evaluations'
+    )
+    department_id = fields.Many2one(
+        'hr.department',
+        string='Department',
+        required=True,
+        tracking=True,
+        help='Department for which the evaluation is scheduled'
+    )
+    state = fields.Selection(
+        [
+            ('draft', 'Draft'),
+            ('active', 'Active'),
+            ('closed', 'Closed'),
+        ],
+        string='Status',
+        default='draft',
+        tracking=True,
+        help='Current state of the evaluation schedule'
+    )
+    evaluations_created = fields.Boolean(
+        string='Evaluations Created',
+        default=False,
+        help='Indicates if evaluations have been created for this schedule'
+    )
+
+    @api.depends('start_date', 'end_date', 'department_id')
+    def _compute_name(self):
+        for record in self:
+            if record.start_date and record.end_date and record.department_id:
+                months = self._diff_month(record.start_date, record.end_date)
+                record.name = (
+                    f"Performance Evaluation from {record.start_date.month}/{record.start_date.year} "
+                    f"to {record.end_date.month}/{record.end_date.year} ({months} months) "
+                    f"for {record.department_id.name}"
+                )
+            else:
+                record.name = "Performance Evaluation"
+
+    def _diff_month(self, date1, date2):
+        return (date2.year - date1.year) * 12 + date2.month - date1.month
+
+    @api.constrains('year', 'department_id')
+    def _check_max_two_schedules_per_dept_per_year(self):
+        for record in self:
+            existing = self.search_count([
+                ('year', '=', record.year),
+                ('department_id', '=', record.department_id.id),
+                ('id', '!=', record.id),
+            ])
+            if existing >= 2:
+                raise ValidationError(
+                    _(
+                        "Only two evaluation schedules are allowed for department '%s' in the year %s."
+                    ) % (record.department_id.name, record.year)
+                )
+
+    @api.constrains('start_date', 'end_date')
+    def _check_dates(self):
+        for record in self:
+            if record.end_date and record.start_date and record.end_date < record.start_date:
+                raise ValidationError(_("'End Date' cannot be earlier than 'Start Date'."))
+            if record.end_date and record.start_date and self._diff_month(record.start_date, record.end_date) > 12:
+                raise ValidationError(_("Evaluation period cannot exceed 1 year."))
+
+    @api.model
+    def send_notification(self, message, user, title, model, res_id, action_id=None):
+        vals = {
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id,
+        }
+        if action_id:
+            vals['action_id'] = action_id
+        self.env['custom.notification'].create(vals)
+
+
+    def action_schedule(self):
+        """Activate the schedule and create evaluation records for employees."""
+        if not self.env['hr.employee'].search([('department_id', '=', self.department_id.id)]):
+            raise ValidationError(_("No employees available to evaluate in the selected department."))
+
+        employees = self.env['hr.employee'].search([('department_id', '=', self.department_id.id)])
+        action_id = self.env.ref('your_module_name.action_performance_evaluation').id  # Replace with your module's action
+
+        for employee in employees:
+            evaluation = self.env['performance.evaluation'].create({
+                'schedule_id': self.id,
+                'employee_id': employee.id,
+                'start_date': self.start_date,
+                'end_date': self.end_date,
+            })
+
+            if employee.parent_id.user_id:
+                message = f"New Performance Evaluation to be submitted for Employee {employee.name}"
+                title = "New Performance Evaluation to be submitted"
+                self.send_notification(
+                    message=message,
+                    user=employee.parent_id.user_id,
+                    title=title,
+                    model='performance.evaluation',
+                    res_id=evaluation.id,
+                    action_id=action_id,
+                )
+                employee.parent_id.user_id.notify_success(title=title, message=message)
+
+        self.env.user.notify_success("Evaluations have been created successfully.")
+        self.state = 'active'
+        self.evaluations_created = True
+
+    def action_close(self):
+        """Close the schedule when evaluations are completed."""
+        self.state = 'closed'
+
+
+
+
+class PerformanceEvaluation(models.Model):
+    _name = 'performance.evaluation'
+    _description = 'Performance Evaluation'
+    _rec_name = 'employee_id'
+    _order = 'create_date desc'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    employee_id = fields.Many2one(
+        'hr.employee',
+        string='Employee',
+        required=True,
+        help='The employee being evaluated',
+        tracking=True
+    )
+    department_id = fields.Many2one(
+        'hr.department',
+        string='Department',
+        related='employee_id.department_id',
+        store=True,
+        help='Department of the employee',
+        tracking=True
+    )
+    job_id = fields.Many2one(
+        'hr.job',
+        string='Job Position',
+        related='employee_id.job_id',
+        store=True,
+        help='Job position of the employee',
+        tracking=True
+    )
+    start_date = fields.Date(
+        string='Start Date',
+        required=True,
+        help='Start of the evaluation period',
+        tracking=True
+    )
+    end_date = fields.Date(
+        string='End Date',
+        required=True,
+        help='End of the evaluation period',
+        tracking=True
+    )
+    state = fields.Selection(
+        [
+            ('draft', 'Draft'),
+            ('submitted', 'Submitted'),
+            ('evaluated', 'Evaluated'),
+            ('approved', 'Approved'),
+            ('rejected', 'Rejected')
+        ],
+        string='Status',
+        default='draft',
+        help='Current state of the evaluation',
+        tracking=True
+    )
+    task_evaluations = fields.One2many(
+        'performance.task.evaluation',
+        'evaluation_id',
+        string='Task Evaluations',
+        help='List of task evaluations associated with this performance evaluation',
+        tracking=True
+    )
+    characteristic_evaluations = fields.One2many(
+        'performance.characteristic.evaluation',
+        'evaluation_id',
+        string='Characteristic Evaluations',
+        help='List of characteristic evaluations associated with this performance evaluation',
+        tracking=True
+    )
+    total_score = fields.Float(
+        string='Total Score',
+        compute='_compute_total_score',
+        store=True,
+        help='Total score (70% tasks + 30% characteristics)',
+        tracking=True
+    )
+    total_task_score = fields.Float(
+        string='Total Task Score',
+        compute='_compute_total_task_score',
+        store=True,
+        help='Total score from task evaluations (70%)',
+        tracking=True
+    )
+    total_characteristic_score = fields.Float(
+        string='Total Characteristic Score',
+        compute='_compute_total_characteristic_score',
+        store=True,
+        help='Total score from characteristic evaluations (30%)',
+        tracking=True
+    )
+    manager_id = fields.Many2one(
+        'hr.employee',
+        related='employee_id.parent_id',
+        string='Manager',
+        required=True,
+        help='Immediate manager of the employee being evaluated',
+        tracking=True
+    )
+    manager_comments = fields.Text(
+        string='Manager Comments',
+        help='Comments provided by the immediate manager',
+        tracking=True
+    )
+    ceo_comments = fields.Text(
+        string='CEO/Director Comments',
+        help='Comments provided by the CEO or Director during approval/rejection',
+        tracking=True
+    )
+    
+    @api.depends('task_evaluations.total')
+    def _compute_total_task_score(self):
+        for record in self:
+            record.total_task_score = sum(
+                task.total for task in record.task_evaluations
+            )/len(record.task_evaluations) if record.task_evaluations else 0
+
+    @api.depends('characteristic_evaluations.score')
+    def _compute_total_characteristic_score(self):
+        for record in self:
+            record.total_characteristic_score = sum(
+                char.score
+                for char in record.characteristic_evaluations)*0.3
+
+    @api.depends('total_task_score', 'total_characteristic_score')
+    def _compute_total_score(self):
+        for record in self:
+            record.total_score = record.total_task_score + record.total_characteristic_score
+            
+            
+    @api.model
+    def create(self, vals):
+        evualation = super(PerformanceEvaluation, self).create(vals)
+        
+        # fetch characteristics from performance.evaluation.config
+        department_id = evualation.department_id.id if evualation.department_id else False
+        characteristics = self.env['performance.evaluation.config'].search([
+            ('type', '=', 'characteristic'),
+            '|', ('department_id', '=', department_id), ('department_id', '=', False)
+        ])
+        if not characteristics:
+            raise ValidationError("No characteristics defined for the evaluation.")
+        # Calculate total configured weight
+        total_config_weight = sum(char.weight for char in characteristics)  
+        # Adjust weights to sum to 30% if necessary
+        weight_factor = 30.0 / total_config_weight if total_config_weight != 0 else 1.0
+        characteristic_vals = [
+            {
+                'evaluation_id': evualation.id,
+                'config_id': char.id,
+                'description': char.description,
+                'weight': char.weight,
+                'score': 0.0,
+                'comments': False,
+            } for char in characteristics
+        ]
+        self.env['performance.characteristic.evaluation'].create(characteristic_vals)
+        return evualation
+
+
+    @api.constrains('task_evaluations', 'state')
+    def _check_task_evaluations(self):
+        if self.state == 'submitted' and not self.task_evaluations:
+            raise ValidationError("At least one task must be submitted.")
+
+    # @api.constrains('task_evaluations', 'characteristic_evaluations', 'state')
+    # def _check_comments(self):
+    #     if self.state == 'evaluated':
+    #         for task in self.task_evaluations:
+    #             if not task.comments or not all(criterion.comments for criterion in task.criterion_evaluations):
+    #                 raise ValidationError("Comments are required for all tasks and their criteria.")
+    #         if not all(self.characteristic_evaluations.mapped('comments')):
+    #             raise ValidationError("Comments are required for all characteristics.")
+
+    @api.constrains('ceo_comments', 'state')
+    def _check_ceo_comments(self):
+        if self.state == 'rejected' and not self.ceo_comments:
+            raise ValidationError("Rejection reason is required.")
+
+    def action_submit(self):
+        self._check_task_evaluations()
+        self.state = 'submitted'
+
+    def action_evaluate(self):
+        # self._check_comments()
+        self.state = 'evaluated'
+
+    def action_approve(self):
+        self.state = 'approved'
+
+    def action_reject(self):
+        # self._check_ceo_comments()
+        self.state = 'rejected'
+        
+    
+    def action_reset(self):
+        """ Reset the evaluation to draft state. """
+        if self.state in ['approved', 'rejected']:
+            self.state = 'draft'
+
+class PerformanceTaskEvaluation(models.Model):
+    _name = 'performance.task.evaluation'
+    _description = 'Task Evaluation'
+
+    evaluation_id = fields.Many2one(
+        'performance.evaluation',
+        string='Evaluation',
+        required=True,
+        ondelete='cascade'
+    )
+    name = fields.Char(
+        string='Task Name',
+        required=True,
+        help='Description of the task performed'
+    )
+    description = fields.Html(
+        string='Task Description',
+        help='Detailed description of the task'
+    )
+
+    result  = fields.Html(
+        string='Result',
+        help='Outcome of the task'
+    )
+    criterion_evaluations = fields.One2many(
+        'performance.task.criterion.evaluation',
+        'task_id',
+        string='Criterion Evaluations'
+    )
+    comments = fields.Text(
+        string='Comments',
+        help='Manager’s overall comments on the task'
+    )
+    total = fields.Float(
+        String="Total",
+        default = 0,
+        compute = "_compute_total"
+    )
+    state = fields.Char(
+        string='State',
+        default='draft',
+        compute='_compute_state',
+        store=True,
+        help='State of the task evaluation')
+    
+    
+    @api.depends('criterion_evaluations.score')
+    def _compute_total(self):
+        for record in self:
+            score = 0
+            for val in record.criterion_evaluations:
+                if val.score:
+                    score += val.score
+            record.total = score
+            
+    
+    @api.depends('evaluation_id.state')
+    def _compute_state(self):
+        for record in self:
+            record.state = record.evaluation_id.state
+
+    @api.model
+    def create(self, vals):
+        # Create the task evaluation record
+        task = super(PerformanceTaskEvaluation, self).create(vals)
+        
+        # Get the parent evaluation to determine the department
+        evaluation = task.evaluation_id
+        department_id = evaluation.department_id.id if evaluation.department_id else False
+        
+        # Fetch task criteria from performance.evaluation.config
+        criteria = self.env['performance.evaluation.config'].search([
+            ('type', '=', 'task'),
+            '|', ('department_id', '=', department_id), ('department_id', '=', False)
+        ])
+        
+        # If no criteria found, skip population (or raise an error if required)
+        if not criteria:
+            return task  # Or raise ValidationError("No task criteria defined.")
+        
+        # Calculate total configured weight
+        total_config_weight = sum(criterion.weight for criterion in criteria)
+        
+        # Adjust weights to sum to 70% if necessary
+        weight_factor = 70.0 / total_config_weight if total_config_weight != 0 else 1.0
+        criterion_vals = [
+            {
+                'task_id': task.id,
+                'config_id': criterion.id,
+                'weight': criterion.weight,
+                'score': 0.0,
+                'comments': False,
+            } for criterion in criteria
+        ]
+        
+        # Create criterion evaluations
+        if task.state != 'draft':
+            raise ValidationError("Task evaluations can only be created in draft state.")
+        self.env['performance.task.criterion.evaluation'].create(criterion_vals)
+        
+        return task
+
+class PerformanceTaskCriterionEvaluation(models.Model):
+    _name = 'performance.task.criterion.evaluation'
+    _description = 'Task Criterion Evaluation'
+
+    task_id = fields.Many2one(
+        'performance.task.evaluation',
+        string='Task',
+        required=True,
+        ondelete='cascade'
+    )
+    config_id = fields.Many2one(
+        'performance.evaluation.config',
+        string='Criterion',
+        required=True,
+        domain=[('type', '=', 'task')],
+        help='Task criterion from configuration'
+    )
+    name = fields.Char(
+        string='Criterion Name',
+        related='config_id.name',
+        store=True
+    )
+    weight = fields.Float(
+        string='Weight (%)',
+        required=True,
+        help='Weight of the criterion (%)'
+    )
+    score = fields.Float(
+        string='Score',
+        help='Score for the criterion (0-100)'
+    )
+    comments = fields.Text(
+        string='Comments',
+        help='Manager’s comments on the criterion'
+    )
+    state = fields.Char(
+        string='State',
+        default='draft',
+        compute='_compute_state',
+        store=True,
+        help='State of the criterion evaluation'   
+    )
+    
+    @api.depends('task_id.evaluation_id.state')
+    def _compute_state(self):
+        for record in self:
+            record.state = record.task_id.evaluation_id.state
+
+    @api.onchange('score')
+    def _check_score(self):
+        for record in self:
+            if record.score < 0 or record.score > record.weight:
+                raise ValidationError("Score must be between 0 and its weight.")
+
+class PerformanceCharacteristicEvaluation(models.Model):
+    _name = 'performance.characteristic.evaluation'
+    _description = 'Characteristic Evaluation'
+
+    evaluation_id = fields.Many2one(
+        'performance.evaluation',
+        string='Evaluation',
+        required=True,
+        ondelete='cascade'
+    )
+    config_id = fields.Many2one(
+        'performance.evaluation.config',
+        string='Characteristic',
+        required=True,
+        domain=[('type', '=', 'characteristic')],
+        help='Characteristic from configuration'
+    )
+    name = fields.Char(
+        string='Characteristic Name',
+        related='config_id.name',
+        store=True
+    )
+    description = fields.Html(
+        string='Characteristic Description',
+        store=True,
+        help='Description of the characteristic'
+    )
+    weight = fields.Float(
+        string='Weight (%)',
+        required=True,
+        help='Weight of the characteristic (%)'
+    )
+    score = fields.Float(
+        string='Score',
+        help='Score for the characteristic (0-100)'
+    )
+    comments = fields.Text(
+        string='Comments',
+        help='Manager’s comments on the characteristic'
+    )
+    state = fields.Char(
+        string='State',
+        default='draft',
+        compute='_compute_state',
+        store=True,
+        help='State of the characteristic evaluation'
+    )
+
+    @api.depends('evaluation_id.state')
+    def _compute_state(self):
+        for record in self:
+            record.state = record.evaluation_id.state
+
+    @api.constrains('score')
+    def _check_score(self):
+        for record in self:
+            if record.score < 0 or record.score > 100:
+                raise ValidationError("Characteristic scores must be between 0 and 100.")
+    
+    @api.onchange('score')
+    def _onchange_score(self):
+        for record in self:
+            if record.score < 0 or record.score > record.weight:
+                raise ValidationError("Characteristic score must be between 0 and its weight.")
+
+    @api.constrains('weight')
+    def _check_weight(self):
+        for record in self:
+            if record.weight <= 0:
+                raise ValidationError("Characteristic weight must be greater than 0.")
+
+class PerformanceEvaluationConfig(models.Model):
+    _name = 'performance.evaluation.config'
+    _description = 'Evaluation Configuration'
+
+    name = fields.Char(
+        string='Name',
+        required=True,
+        help='Name of the criterion or characteristic (e.g., Quality, Reliability)'
+    )
+    type = fields.Selection(
+        [
+            ('task', 'Task Criterion'),
+            ('characteristic', 'Characteristic')
+        ],
+        string='Type',
+        required=True,
+        help='Type of configuration (task criterion or characteristic)'
+    )
+    weight = fields.Float(
+        string='Default Weight (%)',
+        required=True,
+        help='Default weight for the criterion or characteristic'
+    )
+    description = fields.Html(
+        string='Description',
+        help='Description of the criterion or characteristic'
+    )
+    department_id = fields.Many2one(
+        'hr.department',
+        string='Department',
+        help='Leave empty for company-wide configuration'
+    )
+
+    @api.constrains('weight')
+    def _check_weight(self):
+        for record in self:
+            if record.weight <= 0:
+                raise ValidationError("Configuration weight must be greater than 0.")
