@@ -6,11 +6,20 @@ class TrainingNeed(models.Model):
     _description = 'Training Need Assessment'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'create_date desc'
+    
+    def _get_default_deparment(self):
+        if not self.env.user.employee_id:
+            raise ValidationError("The current user does not have an associated employee record.")
+        if not self.env.user.employee_id.department_id:
+            raise ValidationError("The current user's employee record does not have an associated department.")
+        if self.env.user.employee_id.department_id.manager_id.user_id != self.env.user:
+                raise ValidationError("The current user is not the manager of the department.")
+        return self.env.user.employee_id.department_id
 
     name = fields.Char(string='Document No.', default='New', readonly=True)
     date = fields.Date(string='Date', default=fields.Date.today, tracking=True)
     year = fields.Char(string='Year', required=True, default=lambda self: fields.Date.today().strftime('%Y'), tracking=True)
-    department_id = fields.Many2one('hr.department', string='Department', required=True, compute='_compute_department', store=True, tracking=True)
+    department_id = fields.Many2one('hr.department', string='Department', required=True, default = lambda self: self._get_default_deparment(), store=True, tracking=True)
     employee_count = fields.Integer(string='Total Number of Employees', compute='_compute_employee_counts', store=True)
     male_count = fields.Integer(string='Male Employees', compute='_compute_employee_counts', store=True)
     female_count = fields.Integer(string='Female Employees', compute='_compute_employee_counts', store=True)
@@ -24,23 +33,14 @@ class TrainingNeed(models.Model):
 
     
     _sql_constraints = [ ('unique_year_department', 'unique(year, department_id)', 'The combination of year and department must be unique.')]
-    @api.model
+    
+    @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('training.need') or 'New'
         return super(TrainingNeed, self).create(vals_list)
-
-    @api.depends('create_uid')
-    def _compute_department(self):
-        for record in self:
-            if not self.env.user.employee_id:
-                raise ValidationError("The current user does not have an associated employee record.")
-            if not self.env.user.employee_id.department_id:
-                raise ValidationError("The current user's employee record does not have an associated department.")
-            if self.env.user.employee_id.department_id.manager_id.user_id != self.env.user:
-                raise ValidationError("The current user is not the manager of the department.")
-            record.department_id = record.create_uid.employee_id.department_id.id
+          
             
     @api.depends('training_line_ids.trainee_count_male', 'training_line_ids.trainee_count_female')
     def _compute_employee_counts(self):
@@ -54,7 +54,7 @@ class TrainingNeed(models.Model):
 
     def action_approve(self):
         self.state = 'approved'
-
+str
 class TrainingNeedLine(models.Model):
     _name = 'training.need.line'
     _description = 'Training Need Line'
@@ -66,12 +66,7 @@ class TrainingNeedLine(models.Model):
     trainee_count_female = fields.Integer(string='Female Trainees')
     trainee_count_male = fields.Integer(string='Male Trainees')
     total_employee_count = fields.Integer(string='Total Employees', compute='_total_employee_count', store=True)
-    term = fields.Selection([
-        ('short', 'Short Term (Up to 3 months)'),
-        ('medium', 'Medium Term (3-6 months)'),
-        ('long', 'Long Term (6 months-1 year)'),
-        ('very_long', 'Very Long Term (More than 1 year)'),
-    ], string='Term of Training')
+    term = fields.Many2one('term.of.training', string="Training Term")
     
     quarter_1st = fields.Boolean(string='1st Quarter')
     quarter_2nd = fields.Boolean(string='2nd Quarter')
@@ -94,3 +89,18 @@ class TrainingNeedLine(models.Model):
             priorities = [line.priority for line in record.training_id.training_line_ids if line.id != record.id]
             if record.priority in priorities:
                 raise ValidationError("Each priority must be unique within the same Training Need.")
+            
+class TermOfTraining(models.Model):
+    _name = 'term.of.training'
+    _description = 'Term of Training'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    
+    name = fields.Char(string='Name', required=True, tracking=True)
+    description = fields.Text(string='Description', tracking=True)
+    training_length = fields.Integer(string='Training Length (in months)', required=True, tracking=True)
+    
+    @api.constrains('training_length')
+    def _check_training_length(self):
+        for record in self:
+            if record.training_length <= 0:
+                raise ValidationError("Training length must be a positive integer.")

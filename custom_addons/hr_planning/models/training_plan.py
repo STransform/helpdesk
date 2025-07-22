@@ -52,7 +52,7 @@ class TrainingPlan(models.Model):
             if record.start_date:
                 record.end_date = fields.Date.to_date(record.start_date) + timedelta(days=365) - timedelta(days=1)
 
-    @api.model
+    @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
@@ -92,12 +92,7 @@ class TrainingPlanLine(models.Model):
     trainee_count_male = fields.Integer(string='Male Trainees')
     trainee_count_female = fields.Integer(string='Female Trainees')
     total_employee_count = fields.Integer(string='Total Employees', compute='_compute_total_employees', store=True)
-    term = fields.Selection([
-        ('short', 'Short Term (Up to 3 months)'),
-        ('medium', 'Medium Term (3-6 months)'),
-        ('long', 'Long Term (6 months - 1 year)'),
-        ('very_long', 'Very Long Term (More than 1 year)'),
-    ], string='Training Term', related='training_need_line_id.term', store=True, readonly=True)
+    term = fields.Many2one('term.of.training', string="Training Term", related='training_need_line_id.term', store=True, readonly=True)
     quarter_1st = fields.Boolean(string='1st Quarter', related='training_need_line_id.quarter_1st', store=True, readonly=True)
     quarter_2nd = fields.Boolean(string='2nd Quarter', related='training_need_line_id.quarter_2nd', store=True, readonly=True)
     quarter_3rd = fields.Boolean(string='3rd Quarter', related='training_need_line_id.quarter_3rd', store=True, readonly=True)

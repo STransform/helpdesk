@@ -47,7 +47,7 @@ class HrEmployeeTransfer(models.Model):
             'action_res_id': res_id
         })
         
-    @api.model
+    @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):

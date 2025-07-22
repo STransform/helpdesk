@@ -83,7 +83,7 @@ class HrPayGradeIncrement(models.Model):
                     f"({record.pay_grade_id.ceiling_salary}) of Grade {record.pay_grade_id.name}."
                 )
 
-    @api.model
+    @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if not vals.get("increment") and vals.get("pay_grade_id"):
