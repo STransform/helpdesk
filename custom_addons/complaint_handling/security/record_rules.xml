@@ -1,0 +1,48 @@
+<odoo>
+    <!-- Record rule to allow users to only see their own complaints -->
+    <record id="employee_complaint_rule_user" model="ir.rule">
+        <field name="name">Employee can only see their own complaints</field>
+        <field name="model_id" ref="model_employee_complaint"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('user_group.group_employee'))]"/> <!-- Regular employee group -->
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="0"/>
+        <field name="perm_create" eval="0"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- Record rule for legal service to access all complaints -->
+    <record id="employee_complaint_rule_legal_service" model="ir.rule">
+        <field name="name">Legal Service can access all complaints</field>
+        <field name="model_id" ref="model_employee_complaint"/>
+        <field name="domain_force">[]</field> <!-- No filter, can access all complaints -->
+        <field name="groups" eval="[(4, ref('user_group.group_legal_servicedepartment'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+
+    <!-- Record rule for CEO to access all complaints -->
+    <record id="employee_complaint_rule_ceo" model="ir.rule">
+        <field name="name">CEO can access all complaints</field>
+        <field name="model_id" ref="model_employee_complaint"/>
+        <field name="domain_force">[]</field> <!-- No filter, can access all complaints -->
+        <field name="groups" eval="[(4, ref('user_group.group_ceo'))]"/>
+        <field name="perm_read" eval="1"/>
+        <field name="perm_write" eval="1"/>
+        <field name="perm_create" eval="1"/>
+        <field name="perm_unlink" eval="0"/>
+    </record>
+    <record id="rule_ir_attachment_employee_complaint" model="ir.rule">
+        <field name="name">Employee Complaint Attachments: Read for Employees</field>
+        <field name="model_id" ref="base.model_ir_attachment"/>
+        <field name="domain_force">[('res_model', '=', 'employee.complaint')]</field>
+        <field name="groups" eval="[(4, ref('user_group.group_employee'))]"/>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="False"/>
+        <field name="perm_create" eval="False"/>
+        <field name="perm_unlink" eval="False"/>
+        <field name="global" eval="True"/>
+    </record>
+</odoo>
