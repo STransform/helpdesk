@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 from datetime import datetime
 
@@ -130,7 +130,7 @@ class PerformanceEvaluationSchedule(models.Model):
             raise ValidationError(_("No employees available to evaluate in the selected department."))
 
         employees = self.env['hr.employee'].search([('department_id', '=', self.department_id.id)])
-        action_id = self.env.ref('your_module_name.action_performance_evaluation').id  # Replace with your module's action
+        action_id = self.env.ref('performance_evaluation.action_performance_evaluation').id  # Replace with your module's action
 
         for employee in employees:
             evaluation = self.env['performance.evaluation'].create({
@@ -171,6 +171,14 @@ class PerformanceEvaluation(models.Model):
     _order = 'create_date desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
+    
+    schedule_id = fields.Many2one(
+        'performance.evaluation.schedule',
+        string="Schedule",
+        tracking=True,
+        ondelete="cascade",
+        help='The evaluation schedule this evaluation belongs to'
+    )
     employee_id = fields.Many2one(
         'hr.employee',
         string='Employee',
