@@ -83,5 +83,4 @@
         </field>
     </record>
 
-    <menuitem id="menu_hr_employee_transfer" name="Employee Transfers" parent="hr.menu_hr_root" action="action_hr_employee_transfer" sequence="10"/>
 </odoo>

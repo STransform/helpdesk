@@ -11,6 +11,7 @@
         'views/hr_employee_transfer_views.xml',
         'views/reject_reason_wizard_views.xml',
         'data/sequence_data.xml',
+        'views/menu_item_view.xml',
     ],
     'installable': True,
     'application': True,

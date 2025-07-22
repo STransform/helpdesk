@@ -9,11 +9,11 @@ class HrDepartmentTransfer(models.Model):
     name = fields.Char(string='Reference', readonly=True, default=lambda self: _('New'))
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
     current_department_id = fields.Many2one('hr.department', string='Current Department', compute='_compute_requested_employee_info', store=True)
-    current_job_id = fields.Many2one('hr.job', string='Current Job', compute='_compute_requested_employee_info')
+    current_job_id = fields.Many2one('hr.job', string='Current Job', compute='_compute_requested_employee_info', store=True)
     requested_job_id = fields.Many2one('hr.job', string='Requested Job')
     reason = fields.Text(string='Reason for Transfer', required=True)
-    initiator_id = fields.Many2one('hr.employee', string='Initiator', required=True, default=lambda self: self.env.user.employee_id)
-    requested_department_id = fields.Many2one('hr.department', string='Requested Department', default=lambda self: self.env.user.employee_id.department_id, required=True)
+    initiator_id = fields.Many2one('hr.employee', string='Initiator', required=True, default=lambda self: self.env.user.employee_id, readonly=True)
+    requested_department_id = fields.Many2one('hr.department', string='Requested Department', default=lambda self: self.env.user.employee_id.department_id, required=True, readonly=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('submitted', 'Submitted'),
@@ -69,10 +69,11 @@ class HrDepartmentTransfer(models.Model):
         })
 
     @api.model
-    def create(self, vals):
-        if vals.get('name', _('New')) == _('New'):
-            vals['name'] = self.env['ir.sequence'].next_by_code('hr.department.transfer') or _('New')
-        return super(HrDepartmentTransfer, self).create(vals)
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('hr.department.transfer') or _('New')
+        return super(HrDepartmentTransfer, self).create(vals_list)
 
     def action_submit(self):
         self.ensure_one()

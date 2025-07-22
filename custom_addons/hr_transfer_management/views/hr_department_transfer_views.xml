@@ -62,9 +62,9 @@
                         <field name="is_requested_employee" invisible="1"/>
                         <field name="name" readonly="1"/>
                         <field name="employee_id" readonly="state != 'draft'" options="{'no_create': True}"/>
-                        <field name="initiator_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                        <field name="initiator_id" readonly="1" options="{'no_create': True}"/>
                         <field name="current_department_id" readonly="1"/>
-                        <field name="requested_department_id" readonly="state != 'draft'"/>
+                        <field name="requested_department_id" readonly="1"/>
                     </group>
                     <group>
                         <field name="current_job_id" readonly="1"/>
@@ -88,5 +88,4 @@
         </field>
     </record>
 
-    <menuitem id="menu_hr_department_transfer" name="Department Transfers" parent="hr.menu_hr_root" action="action_hr_department_transfer" sequence="20"/>
 </odoo>

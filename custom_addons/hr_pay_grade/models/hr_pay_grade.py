@@ -146,15 +146,18 @@ class HrPayGrade(models.Model):
             record.assigned_job_ids = all_assigned_jobs - record.job_ids
 
     @api.model
-    def create(self, vals):
-        if not isinstance(vals, dict):
-            raise ValidationError("Invalid input: Expected a dictionary of values.")
-        if not vals.get("name"):
-            next_grade = self._get_next_grade()
-            if not next_grade:
-                raise ValidationError("No available pay grades left (1-16).")
+    def create(self, vals_list):
+        if not isinstance(vals_list, list):
+            raise ValidationError("Invalid input: Expected a list of dictionaries.")
+        for vals in vals_list:
+            if not isinstance(vals, dict):
+                raise ValidationError("Invalid input: Expected a dictionary of values.")
+            if not vals.get("name"):
+                next_grade = self._get_next_grade()
+                if not next_grade:
+                    raise ValidationError("No available pay grades left (1-16).")
             vals["name"] = next_grade
-        return super(HrPayGrade, self).create(vals)
+        return super(HrPayGrade, self).create(vals_list)
 
     def action_create_steps(self):
         for record in self:
