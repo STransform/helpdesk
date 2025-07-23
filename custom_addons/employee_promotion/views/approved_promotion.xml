@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_approved_promotion_tree" model="ir.ui.view">
+        <field name="name">approved.promotion.tree</field>
+        <field name="model">promotion.approved</field>
+        <field name="arch" type="xml" >
+            <list string="Approved Promotions"  create="false">
+                <field name="job_position_id"/>
+                <field name="number_of_recruits"/>
+                <field name="requested_by"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View for Approved Promotions -->
+    <record id="view_approved_promotion_form" model="ir.ui.view">
+        <field name="name">approved.promotion.form</field>
+        <field name="model">promotion.approved</field>
+        <field name="arch" type="xml">
+            <form string="Approved Promotion" create="false">
+                <header>
+                    <!-- You can add buttons here if needed -->
+                    <button name="action_post_promotion" type="object" string="Post"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="request_name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="job_position_id" readonly="1"/>
+                            <field name="number_of_recruits" readonly="1"/>
+                            <field name="requested_by" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="related_recruitment_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description">
+                            <field name="description" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action Window -->
+    <record id="action_approved_promotion" model="ir.actions.act_window">
+        <field name="name">Approved Promotions</field>
+        <field name="res_model">promotion.approved</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No approved promotions found.
+            </p>
+        </field>
+    </record>
+
+
+    <!-- Menu Item -->
+    <menuitem
+        id="promotion_menu"
+        name="Promotions"
+        sequence="10"/>
+    <menuitem
+        id="menu_approved_promotion"
+        name="Approved Promotions"
+        action="action_approved_promotion"
+        parent="promotion_menu"
+        sequence="15"
+        groups="user_group.group_hr_director" />
+
+    <menuitem
+        id="internal_vacancy_sub_menu"
+        name="Internal Vacancies"
+        parent="promotion_menu"
+        action="internal_vacancy_action"
+        sequence="10"/>
+
+    
+    
+</odoo>
+
+

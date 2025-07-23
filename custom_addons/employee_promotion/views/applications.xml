@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!--Action of employee.promotion model-->
+    <record id="internal_appilications_action" model="ir.actions.act_window">
+        <field name="name">Appilications</field>
+        <field name="res_model">internal.appilication</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'group_by': 'position'}</field>
+    </record>
+
+
+    <!--Form view employee.promotion model-->
+    <record id='internal_appilications_view_form' model='ir.ui.view'>
+        <field name="name">approved.promotion.view.form</field>
+        <field name="model">internal.appilication</field>
+        <field name="arch" type="xml">  
+                
+            <form string="Internal Appilications">
+             <header>
+                    <button name="action_shortlist" groups="user_group.promotion_committee" type="object" string="Short List" invisible="shortListed == True"/>
+                    <button name="action_approve" type="object" string="Approve" groups="user_group.group_ceo"  invisible="state in ['refused', 'approved']" />
+                    <button name="action_refuse" type="object" string="Refuse" groups="user_group.group_ceo" invisible="state in ['refused', 'approved']"/>
+                    <field name="state" widget="statusbar" statusbar_colors='{"shortlisted": "orange", "approved": "green", "refused": "red"}' readonly="1"/>
+                </header>
+                <sheet>
+            
+                    <div class="oe_title">
+                        <h5>
+                            <field class="text-break" name="position" />
+                        </h5>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name_of_employees"/>
+                            <field name="job_position_id"/>                    
+                            <!-- <field name="shortListed" invisible="1"/> -->
+                            <field name="state" invisible="1"/>  
+
+                            
+                        </group>
+                    </group>
+                </sheet>
+                <!-- <sheet groups="user_group.promotion_committee"> -->
+                <sheet groups="user_group.promotion_committee,user_group.group_hr_director,user_group.group_ceo">
+                        <group>
+                            <separator string="Employee Evaluation Details"/>
+                            <field name="assesment" readonly="is_promotion_committee == False"/>
+                            <field name="experience" readonly="is_promotion_committee == False"/>
+                            <field name="interview" readonly="is_promotion_committee == False"/>
+                            <field name="other" readonly="is_promotion_committee == False"/>
+                            <field name="total"/>
+                             <field name="attachment_ids" widget="many2many_binary" />
+                        </group>
+                </sheet>
+
+            </form>
+        </field>
+    </record>
+    <!--Tree view employee.promotion model-->
+    <record id="internal_appilications_view_tree" model="ir.ui.view">
+        <field name="name">internal.appilication.view.tree</field>
+        <field name="model">internal.appilication</field>
+        <field name="arch" type="xml">
+            <list string="promotion_fields">
+                <field name="name_of_employees"/>
+                <field name="total"/>
+            </list>
+        </field>
+    </record>
+    
+
+    <!--Menu view in employee form-->
+    <menuitem id="internal_appiliactions_sub_menu" name="Appilications" parent="promotion_menu" action="internal_appilications_action"  groups="user_group.group_hr_director,user_group.promotion_committee"/>
+</odoo>
