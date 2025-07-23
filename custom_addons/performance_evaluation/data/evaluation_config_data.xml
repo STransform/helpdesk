@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="config_quality" model="performance.evaluation.config">
+        <field name="name">Quality</field>
+        <field name="type">task</field>
+        <field name="weight">30.0</field>
+    </record>
+    <record id="config_quantity" model="performance.evaluation.config">
+        <field name="name">Quantity</field>
+        <field name="type">task</field>
+        <field name="weight">20.0</field>
+    </record>
+    <record id="config_time" model="performance.evaluation.config">
+        <field name="name">Time</field>
+        <field name="type">task</field>
+        <field name="weight">10.0</field>
+    </record>
+    <record id="config_effort" model="performance.evaluation.config">
+        <field name="name">Effort</field>
+        <field name="type">task</field>
+        <field name="weight">10.0</field>
+    </record>
+    <record id="config_reliability" model="performance.evaluation.config">
+        <field name="name">Reliability and Knowledge</field>
+        <field name="type">characteristic</field>
+        <field name="weight">8.0</field>
+    </record>
+    <record id="config_customer_interaction" model="performance.evaluation.config">
+        <field name="name">Customer/Stakeholder Interaction</field>
+        <field name="type">characteristic</field>
+        <field name="weight">10.0</field>
+    </record>
+    <record id="config_role_model" model="performance.evaluation.config">
+        <field name="name">Role Model</field>
+        <field name="type">characteristic</field>
+        <field name="weight">8.0</field>
+    </record>
+    <record id="config_effectiveness" model="performance.evaluation.config">
+        <field name="name">Effectiveness</field>
+        <field name="type">characteristic</field>
+        <field name="weight">10.0</field>
+    </record>
+    <record id="config_patience" model="performance.evaluation.config">
+        <field name="name">Patience</field>
+        <field name="type">characteristic</field>
+        <field name="weight">5.0</field>
+    </record>
+    <record id="config_productivity" model="performance.evaluation.config">
+        <field name="name">Productivity</field>
+        <field name="type">characteristic</field>
+        <field name="weight">12.0</field>
+    </record>
+    <record id="config_adaptability" model="performance.evaluation.config">
+        <field name="name">Adaptability</field>
+        <field name="type">characteristic</field>
+        <field name="weight">10.0</field>
+    </record>
+    <record id="config_punctuality" model="performance.evaluation.config">
+        <field name="name">Punctuality</field>
+        <field name="type">characteristic</field>
+        <field name="weight">10.0</field>
+    </record>
+    <record id="config_confidentiality" model="performance.evaluation.config">
+        <field name="name">Confidentiality</field>
+        <field name="type">characteristic</field>
+        <field name="weight">10.0</field>
+    </record>
+    <record id="config_teamwork" model="performance.evaluation.config">
+        <field name="name">Teamwork</field>
+        <field name="type">characteristic</field>
+        <field name="weight">12.0</field>
+    </record>
+    <record id="config_feedback" model="performance.evaluation.config">
+        <field name="name">Feedback Acceptance</field>
+        <field name="type">characteristic</field>
+        <field name="weight">5.0</field>
+    </record>
+</odoo>
