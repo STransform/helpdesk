@@ -220,6 +220,7 @@ class PerformanceEvaluation(models.Model):
             ('submitted', 'Submitted'),
             ('evaluated', 'Evaluated'),
             ('approved', 'Approved'),
+            ('employee_accepted', 'Employee Accepted'),
             ('rejected', 'Rejected')
         ],
         string='Status',
@@ -280,7 +281,44 @@ class PerformanceEvaluation(models.Model):
         help='Comments provided by the CEO or Director during approval/rejection',
         tracking=True
     )
+    employee_comments = fields.Text(
+        string='Employee Comments',
+        help='Comments provided by the employee being evaluated',
+        tracking=True
+    )
+    rejection_reason = fields.Text(
+        string='Rejection Reason',
+        help='Reason for rejecting the evaluation',
+        tracking=True
+    )
+    is_employee = fields.Boolean(
+        string='Is Employee',
+        compute='_compute_is_employee',
+        store=False,
+        help='Indicates if the user is an employee',
+        tracking=True
+    )
+    is_manager = fields.Boolean(
+        string='Is Manager',
+        compute='_compute_is_manager',
+        store=False,
+        help='Indicates if the user is a manager',
+        tracking=True
+    )
+    rejected_by = fields.Char(string="Rejected By", tracking=True)
     
+    
+    @api.depends('employee_id.user_id', 'state')
+    def _compute_is_employee(self):
+        for record in self:
+            record.is_employee = record.employee_id.user_id == self.env.user
+            
+    @api.depends('manager_id.user_id', 'state')
+    def _compute_is_manager(self):
+        for record in self:
+            record.is_manager = record.manager_id.user_id == self.env.user
+            
+
     @api.depends('task_evaluations.total')
     def _compute_total_task_score(self):
         for record in self:
@@ -336,36 +374,51 @@ class PerformanceEvaluation(models.Model):
         if self.state == 'submitted' and not self.task_evaluations:
             raise ValidationError("At least one task must be submitted.")
 
-    # @api.constrains('task_evaluations', 'characteristic_evaluations', 'state')
-    # def _check_comments(self):
-    #     if self.state == 'evaluated':
-    #         for task in self.task_evaluations:
-    #             if not task.comments or not all(criterion.comments for criterion in task.criterion_evaluations):
-    #                 raise ValidationError("Comments are required for all tasks and their criteria.")
-    #         if not all(self.characteristic_evaluations.mapped('comments')):
-    #             raise ValidationError("Comments are required for all characteristics.")
-
     @api.constrains('ceo_comments', 'state')
     def _check_ceo_comments(self):
         if self.state == 'rejected' and not self.ceo_comments:
             raise ValidationError("Rejection reason is required.")
+        
+    # functions to open comment wizard
+    def action_open_comment_wizard(self, comment=""):
+        """Open the comment wizard for the evaluation."""
+        return {
+            'name': "Place Your Comments",
+            'type': 'ir.actions.act_window',
+            'res_model': 'performance.evaluation.comment.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            "context": {"default_comment": comment},
+        }
+        
+    def action_open_rejection_wizard(self):
+        """Open the rejection wizard for the evaluation."""
+        return {
+            'name': "Rejection Reason",
+            'type': 'ir.actions.act_window',
+            'res_model': 'performance.evaluation.rejection.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            "context": {"default_rejection_reason": self.rejection_reason},
+        }
 
     def action_submit(self):
         self._check_task_evaluations()
         self.state = 'submitted'
 
     def action_evaluate(self):
-        # self._check_comments()
-        self.state = 'evaluated'
+        return self.action_open_comment_wizard(self.manager_comments)
 
     def action_approve(self):
-        self.state = 'approved'
+        return self.action_open_comment_wizard(self.ceo_comments)
 
-    def action_reject(self):
-        # self._check_ceo_comments()
-        self.state = 'rejected'
+    def action_employee_accept(self):
+        return self.action_open_comment_wizard(self.employee_comments)
         
-    
+    def action_reject(self):
+        return self.action_open_rejection_wizard()
+
+
     def action_reset(self):
         """ Reset the evaluation to draft state. """
         if self.state in ['approved', 'rejected']:
@@ -416,7 +469,32 @@ class PerformanceTaskEvaluation(models.Model):
         store=True,
         help='State of the task evaluation')
     
+    is_employee = fields.Boolean(
+        string='Is Employee',
+        compute='_compute_is_employee',
+        store=False,
+        help='Indicates if the user is an employee',
+        default=False
+    )
+
+    is_manager = fields.Boolean(
+        string='Is Manager',
+        compute='_compute_is_manager',
+        store=False,
+        help='Indicates if the user is a manager',
+        default=False
+    )
     
+    @api.depends('evaluation_id.employee_id.user_id', 'evaluation_id.state')
+    def _compute_is_employee(self):
+        for record in self:
+            record.is_employee = record.evaluation_id.employee_id.user_id == self.env.user
+            
+    @api.depends('evaluation_id.manager_id.user_id', 'evaluation_id.state')
+    def _compute_is_manager(self):
+        for record in self:
+            record.is_manager = record.evaluation_id.manager_id.user_id == self.env.user
+
     @api.depends('criterion_evaluations.score')
     def _compute_total(self):
         for record in self:
@@ -636,3 +714,72 @@ class PerformanceEvaluationConfig(models.Model):
         for record in self:
             if record.weight <= 0:
                 raise ValidationError("Configuration weight must be greater than 0.")
+            
+            
+
+
+class RejectionWizard(models.TransientModel):
+    _name = 'performance.evaluation.rejection.wizard'
+    _description = 'Rejection Wizard'
+    
+    rejection_reason = fields.Text(string="Rejection Reason", required=True)
+
+    def confirm_rejection(self):
+        """Confirm rejection with a reason."""
+        context = dict(self._context or {})
+        evaluation_id = context.get('active_id')
+        if not evaluation_id:
+            raise ValidationError("No Performance Evaluation found to reject.")
+
+        evaluation = self.env['performance.evaluation'].browse(evaluation_id)
+        if evaluation.state == 'evaluated':
+            evaluation.write({
+                'state': 'rejected',
+                'rejection_reason': self.rejection_reason,
+                'rejected_by': "CEO/Director",
+            })
+        elif evaluation.state == 'approved':
+            evaluation.write({
+                'state': 'employee_rejected',
+                'rejection_reason': self.rejection_reason,
+                'rejected_by': "Employee",
+            })
+        else:
+            raise ValidationError("Rejection can only be done in 'Evaluated' or 'Approved' state.")
+            
+
+        
+        
+class CommentWizard(models.TransientModel):
+    _name = 'performance.evaluation.comment.wizard'
+    _description = 'Comment Wizard'
+    
+    comment = fields.Text(string="Comment")
+
+    def confirm_comment(self):
+        """Confirm comment for the evaluation."""
+        print("Confirming comment for the evaluation...")
+        context = dict(self._context or {})
+        evaluation_id = context.get('active_id')
+        if not evaluation_id:
+            raise ValidationError("No Performance Evaluation found to comment on.")
+
+        evaluation = self.env['performance.evaluation'].browse(evaluation_id)
+        if evaluation.state == 'submitted':
+            evaluation.write({
+                'manager_comments': self.comment,
+                'state': 'evaluated',
+            })
+        elif evaluation.state == 'evaluated':
+            evaluation.write({
+                'ceo_comments': self.comment,
+                'state': 'approved',
+            })
+        elif evaluation.state == 'approved':
+            evaluation.write({
+                'employee_comments': self.comment,
+                'state': 'employee_accepted',
+            })
+        else:
+            raise ValidationError("Comments can only be added in 'Submitted' or 'Evaluated' state.")
+    

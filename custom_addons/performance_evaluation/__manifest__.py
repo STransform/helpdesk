@@ -7,13 +7,14 @@
         Employee performance evaluation module with task-based (70%) and characteristics-based (30%) assessments,
         configurable criteria, approval workflow, and integration with payroll for bonuses/increments.
     """,
-    'depends': ['base', 'hr', 'mail'],
+    'depends': ['base', 'hr', 'mail', 'user_group'],
     'data': [
         'security/ir.model.access.csv',
         'data/evaluation_config_data.xml',
         # 'data/cron_data.xml',
         'views/evaluation_views.xml',
         # 'views/config_views.xml',
+        'wizards/wizard.xml',
     ],
     'installable': True,
     'application': True,

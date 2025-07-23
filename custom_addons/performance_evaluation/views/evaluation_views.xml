@@ -82,21 +82,25 @@
         <field name="arch" type="xml">
             <form string="Performance Evaluation">
                 <header>
-                    <button name="action_submit" type="object" string="Submit" class="btn-primary" confirm="Are you sure you want to submit this evaluation?" groups="base.group_user" invisible="state != 'draft'"/>
-                    <button name="action_evaluate" type="object" string="Submit Evaluation" class="btn-primary" confirm="Are you sure you want to evaluate this evaluation?" groups="base.group_user" invisible="state != 'submitted'"/>
-                    <button name="action_approve" type="object" string="Approve" class="btn-success" confirm="Are you sure you want to approve this evaluation?" groups="base.group_user" invisible="state != 'evaluated'"/>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" confirm="Are you sure you want to submit this evaluation?" groups="base.group_user" invisible="state != 'draft' or is_employee == False"/>
+                    <button name="action_evaluate" type="object" string="Submit Evaluation" class="btn-primary"  groups="base.group_user" invisible="state != 'submitted' or is_manager == False"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn-success"  groups="base.group_user" invisible="state != 'evaluated'"/>
                     <button name="action_reject" type="object" string="Reject" class="btn-danger" groups="base.group_user" invisible="state != 'evaluated'"/>
+                    <button name="action_employee_accept" type="object" string="Accept" class="btn-success" groups="base.group_user" invisible="state != 'approved'  or is_employee == False"/>
+                    <button name="action_reject" type="object" string="Reject" class="btn-danger" groups="base.group_user" invisible="state != 'approved'  or is_employee == False"/>
                     <button name="action_reset" type="object" string="Reset to Draft" class="btn-secondary" confirm="Are you sure you want to reset this evaluation to draft?" groups="base.group_user" invisible="state != 'rejected'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,evaluated,approved,rejected"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,evaluated,approved,employee_accepted,rejected"/>
                 </header>
                 <sheet>
                     <group >
                         <field name="state" invisible="1"/>
+                        <field name="is_employee" invisible="1"/>
                     </group>
                     <group col="2">
                         <group>
                             <field name="schedule_id" string="Evaluation Schedule" readonly="1"/>
                             <field name="employee_id"  readonly = "state != 'draft'"/>
+        
                             <field name="department_id" readonly="1"/>
                             <field name="job_id" readonly="1"/>
                             <field name="start_date" readonly="state != 'draft'"/>
@@ -123,7 +127,7 @@
                             </field>
                         </page>
                         <page string="Characteristic Evaluations (30%)">
-                            <field name="characteristic_evaluations" invisible="state in ['draft']">
+                            <field name="characteristic_evaluations" invisible="state in ['draft']" readonly="is_manager == False">
                                 <list editable="bottom" create="0" delete="0">
                                     <field name="config_id" string="Characteristic Name" readonly="1" />
                                     <field name="description" string="Description" readonly="1"/>
@@ -134,8 +138,10 @@
                         </page>
                         <page string="Comments">
                             <group>
-                                <field name="manager_comments" placeholder="Comments from the immediate manager" readonly="state != 'evaluated'"/>
-                                <field name="ceo_comments" placeholder="Comments from the CEO/Director" readonly="state != 'approved'"/>
+                                <field name="manager_comments" placeholder="Comments from the immediate manager" readonly="1"/>
+                                <field name="ceo_comments" placeholder="Comments from the CEO/Director" readonly="1"/>
+                                <field name="employee_comments" placeholder="Comments from the Employee" readonly="1"/>
+                                <field name="rejection_reason" placeholder="Reason for Rejection" readonly="1" invisible="state != 'rejected'"/>
                             </group>
                         </page>
                     </notebook>
@@ -160,12 +166,11 @@
                     </group>
                     <notebook>
                         <page string="Criterion Evaluations (70%)">
-                            <field name="criterion_evaluations" invisible="state in ['draft']">
+                            <field name="criterion_evaluations" invisible="state in ['draft']" readonly="is_manager == False">
                                 <list editable="bottom" create="0" delete="0">
-                                    <field name="config_id" string="Characteristic" readonly="1"/>
-                                    <field name="name" string="Characteristic Name" readonly="1"/>
+                                    <field name="config_id" string="KPI Name " readonly="1"/>
                                     <field name="weight" string="Weight (%)" readonly="1"/>
-                                    <field name="score" string="Score" readonly="state not in ['submitted']"/>
+                                    <field name="score" string="Score" readonly="state != 'submitted'"/>
                                 </list>
                             </field>
                         </page>
@@ -243,11 +248,24 @@
         <field name="domain">[('employee_id.parent_id.user_id', '=', uid)]</field>
     </record>
 
+    <!-- Action for Approve Evaluation -->
+    <record id="action_performance_evaluation_approve" model="ir.actions.act_window">
+        <field name="name">Approve Evaluation</field>
+        <field name="res_model">performance.evaluation</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_performance_evaluation_list"/>
+        <field name="domain">[('state', '=', 'evaluated')]</field>
+    </record>
+
     <!-- Menu Structure -->
-    <menuitem id="menu_performance_evaluation_root" name="Performance Evaluations" parent="hr.menu_hr_root"/>
-    <menuitem id="menu_performance_evaluation" name="Evaluations" parent="menu_performance_evaluation_root" action="action_performance_evaluation"/>
-    <menuitem id="menu_performance_evaluation_config" name="Configuration" parent="menu_performance_evaluation_root" action="action_performance_evaluation_config"/>
-    <menuitem id="menu_performance_evaluation_schedule" name="Evaluation Schedule" parent="menu_performance_evaluation_root" action="action_performance_evaluation_schedule"/>
-    <menuitem id="menu_performance_evaluation_submit" name="Submit Task for Evaluation" parent="menu_performance_evaluation_root" action="action_performance_evaluation_submit"/>
-    <menuitem id="menu_performance_evaluation_evaluate" name="Evaulate Subordinate" parent="menu_performance_evaluation_root" action="action_performance_evaluation_evaluate"/>
+    <menuitem id="menu_performance_evaluation_root"  name="Performance Evaluations" parent="hr.menu_hr_root"/>
+    <menuitem id="menu_performance_evaluation_approve" name="Approve Evaluation" parent="menu_performance_evaluation_root" groups="user_group.group_ceo" action="action_performance_evaluation_approve" sequence="1"/>
+    <menuitem id="menu_performance_evaluation" name="Evaluations" parent="menu_performance_evaluation_root" groups="user_group.group_ceo,user_group.group_hr_director,user_group.group_hr_office" action="action_performance_evaluation" sequence="2"/>
+    <menuitem id="menu_performance_evaluation_config" name="Configuration" parent="menu_performance_evaluation_root" groups="user_group.group_hr_director,user_group.group_hr_office" action="action_performance_evaluation_config" sequence="10"/>
+    <menuitem id="menu_performance_evaluation_schedule" name="Evaluation Schedule" parent="menu_performance_evaluation_root" groups="user_group.group_hr_director,user_group.group_hr_office" action="action_performance_evaluation_schedule" sequence="9"/>
+    <menuitem id="menu_performance_evaluation_submit" name="Your Evaluation" parent="menu_performance_evaluation_root" groups="user_group.group_employee" action="action_performance_evaluation_submit" sequence="3"/>
+    <menuitem id="menu_performance_evaluation_evaluate" name="Evaluate Subordinate" parent="menu_performance_evaluation_root" groups="user_group.group_department_manager" action="action_performance_evaluation_evaluate" sequence="4"/>
+
+
+
 </odoo>

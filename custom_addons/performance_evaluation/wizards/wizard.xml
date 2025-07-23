@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- rejection confirmation view -->
+    <record id="view_performance_evaluation_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">performance.evaluation.rejection.wizard.form</field>
+        <field name="model">performance.evaluation.rejection.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Evaluation">
+                <sheet>
+                    <group>
+                        <field name="rejection_reason" />
+                    </group>
+                    <footer>
+                        <button string="Confirm" type="object" name="confirm_rejection" class="btn-primary" />
+                        <button string="Cancel" class="btn-secondary" special="cancel" />
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- for comments -->
+    <record id="view_performance_evaluation_comment_wizard_form" model="ir.ui.view">
+        <field name="name">performance.evaluation.comment.wizard.form</field>
+        <field name="model">performance.evaluation.comment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Comment">
+                <sheet>
+                    <group>
+                        <field name="comment" />
+                    </group>
+                    <footer>
+                        <button string="Confirm" type="object" name="confirm_comment" class="btn-primary" />
+                        <button string="Cancel" class="btn-secondary" special="cancel" />
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>
