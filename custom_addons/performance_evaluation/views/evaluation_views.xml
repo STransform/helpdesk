@@ -95,6 +95,7 @@
                     <group >
                         <field name="state" invisible="1"/>
                         <field name="is_employee" invisible="1"/>
+                        <field name="is_manager" />
                     </group>
                     <group col="2">
                         <group>
@@ -116,7 +117,7 @@
                     </group>
                     <notebook>
                         <page string="Task Evaluations (70%)">
-                            <field name="task_evaluations" create="false" modifiers="{'create': [('state', '=', 'draft')]}">
+                            <field name="task_evaluations" modifiers="{'create': [('state', '=', 'draft'), ('is_employee', '=', True)]}" >
                                 <list>
                                     <field name="name" string="Task Name"/>
                                     <field name="description" string="Description"/>
@@ -156,9 +157,12 @@
         <field name="name">performance.task.evaluation.form</field>
         <field name="model">performance.task.evaluation</field>
         <field name="arch" type="xml">
-            <form string="Task Evaluation" create="state in ['draft']">
+            <form string="Task Evaluation">
                 <sheet>
                     <group>
+                        <field name="state" invisible="1"/>
+                        <field name="is_employee" invisible="1"/>
+                        <field name="is_manager" invisible="1"/>
                         <field name="name" placeholder="e.g., Project X" readonly="state != 'draft'"/>
                         <field name = "description" placeholder="Description of the task" readonly="state != 'draft'"/>
                         <field name="result" placeholder="Outcome of the task" readonly="state != 'draft'"/>
