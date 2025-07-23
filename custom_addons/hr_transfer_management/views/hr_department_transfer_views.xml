@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_department_transfer_list" model="ir.ui.view">
+        <field name="name">hr.department.transfer.list</field>
+        <field name="model">hr.department.transfer</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="initiator_id"/>
+                <field name="current_department_id"/>
+                <field name="requested_department_id"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_department_transfer_kanban" model="ir.ui.view">
+        <field name="name">hr.department.transfer.kanban</field>
+        <field name="model">hr.department.transfer</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="initiator_id"/>
+                <field name="current_department_id"/>
+                <field name="requested_department_id"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_card">
+                            <div><strong>Ref:</strong> <field name="name"/></div>
+                            <div><strong>Employee:</strong> <field name="employee_id"/></div>
+                            <div><strong>Initiator:</strong> <field name="initiator_id"/></div>
+                            <div><strong>From:</strong> <field name="current_department_id"/></div>
+                            <div><strong>To:</strong> <field name="requested_department_id"/></div>
+                            <div><strong>Status:</strong> <field name="state"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_hr_department_transfer_form" model="ir.ui.view">
+        <field name="name">hr.department.transfer.form</field>
+        <field name="model">hr.department.transfer</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit" string="Submit" type="object" class="btn-success" invisible="state != 'draft'"/>
+                    <button name="action_current_dept_approve" string="Approve" type="object" class="btn-success" invisible="state != 'current_dept_review' or is_current_manager == False"/>
+                    <button name="action_employee_approve" string="Accept" type="object" class="btn-success" invisible="state != 'employee_review' or is_requested_employee == False"/>
+                    <button name="action_hr_confirm" string="Confirm Transfer" type="object" class="btn-success" invisible="state != 'hr_review'" groups="user_group.group_hr_director"/>
+                    <button name="action_reject" string="Reject" type="object" class="btn-danger" invisible="state not in ['current_dept_review', 'submitted'] or is_current_manager == False and is_requested_employee == False"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,current_dept_review,employee_review,hr_review,completed,rejected"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="is_current_manager" invisible="1"/>
+                        <field name="is_target_manager" invisible="1"/>
+                        <field name="is_requested_employee" invisible="1"/>
+                        <field name="name" readonly="1"/>
+                        <field name="employee_id" readonly="state != 'draft'" options="{'no_create': True}"/>
+                        <field name="initiator_id" readonly="1" options="{'no_create': True}"/>
+                        <field name="current_department_id" readonly="1"/>
+                        <field name="requested_department_id" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="current_job_id" readonly="1"/>
+                        <field name="requested_job_id" readonly="state != 'draft'"/>
+                        <field name="reason" readonly="state != 'draft'"/>
+                        <field name="rejection_reason" readonly="1" invisible="state != 'rejected'"/>
+                        <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_hr_department_transfer" model="ir.actions.act_window">
+        <field name="name">Department Transfer Requests</field>
+        <field name="res_model">hr.department.transfer</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+            <p class="oe_view_nocontent_create">Create a new department transfer request.</p>
+        </field>
+    </record>
+
+</odoo>

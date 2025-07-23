@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <menuitem
+        id="hr_planning_menu"
+        name="HR Planning"
+        parent="hr.menu_hr_root"
+        sequence="10"/>
+
+    <menuitem
+        id="hr_training_menu"
+        name="Training and Education"
+        parent="hr_planning_menu"
+        sequence="10"/>
+    <menuitem 
+        id="menu_training_plan" name="Training Plans"
+        action="action_training_plan"
+        parent="hr_training_menu"
+        groups="hr.group_hr_manager"/>
+
+    <menuitem 
+        id="menu_training_need" 
+        name="Training Needs" 
+        action="action_training_need" 
+        parent="hr_training_menu"/>
+    
+    <menuitem
+        id="training_term_menu"
+        name="Terms of Training"
+        action="action_term_of_training"
+        groups="user_group.group_hr_director,user_group.group_hr_office"
+        parent="hr_planning_menu"
+        sequence="10"/>
+
+</odoo>
