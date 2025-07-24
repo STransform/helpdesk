@@ -95,7 +95,7 @@
                     <group >
                         <field name="state" invisible="1"/>
                         <field name="is_employee" invisible="1"/>
-                        <field name="is_manager" />
+                        <field name="is_manager" invisible="1"/>
                     </group>
                     <group col="2">
                         <group>

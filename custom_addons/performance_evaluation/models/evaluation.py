@@ -374,10 +374,6 @@ class PerformanceEvaluation(models.Model):
         if self.state == 'submitted' and not self.task_evaluations:
             raise ValidationError("At least one task must be submitted.")
 
-    @api.constrains('ceo_comments', 'state')
-    def _check_ceo_comments(self):
-        if self.state == 'rejected' and not self.ceo_comments:
-            raise ValidationError("Rejection reason is required.")
         
     # functions to open comment wizard
     def action_open_comment_wizard(self, comment=""):
@@ -737,7 +733,7 @@ class RejectionWizard(models.TransientModel):
         evaluation = self.env['performance.evaluation'].browse(evaluation_id)
         if evaluation.state == 'evaluated':
             evaluation.write({
-                'state': 'rejected',
+                'state': 'submitted',
                 'rejection_reason': self.rejection_reason,
                 'rejected_by': "CEO/Director",
             })

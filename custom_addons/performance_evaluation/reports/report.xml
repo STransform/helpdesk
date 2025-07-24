@@ -15,7 +15,7 @@
 
          <!-- Performance Evaluation Report Action -->
         <record id="action_report_performance_evaluation_english" model="ir.actions.report">
-            <field name="name">print(English)</field>
+            <field name="name">print(English) </field>
             <field name="model">performance.evaluation</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">performance_evaluation.report_performance_evaluation_template_english</field>
@@ -85,10 +85,10 @@
                                     <tr>
                                         <td style="padding: 10px; border: 1px solid #ddd;">Hojii Gaggessaa Olanaa (%100)</td>
                                         <td style="padding: 10px; border: 1px solid #ddd;">
-               %70 Keessaa = <t t-esc="doc.total_task_score or 'N/A'"/>
+               %70 Keessaa = <t t-esc="doc.total_task_score or 'N/A'" t-options='{"widget": "float", "precision": 2}'/>
                                         </td>
                                         <td style="padding: 10px; border: 1px solid #ddd;">
-               %30 Keessaa = <t t-esc="doc.total_characteristic_score or 'N/A'"/>
+               %30 Keessaa = <t t-esc="doc.total_characteristic_score or 'N/A'" t-options='{"widget": "float", "precision": 2}'/>
                                         </td>
                                     </tr>
                                     <tr>
@@ -96,7 +96,7 @@
                                             <strong>Ida’ama</strong>
                                         </td>
                                         <td colspan="2" style="padding: 10px; border: 1px solid #ddd; text-align: center;">
-                                            <strong>%100 Keessa = <t t-esc="doc.total_score or 'N/A'"/>
+                                            <strong>%100 Keessaa = <t t-esc="doc.total_score or 'N/A'" t-options='{"widget": "float", "precision": 2}'/>
                                             </strong>
                                         </td>
                                     </tr>
@@ -193,10 +193,10 @@
                                     <tr>
                                         <td style="padding: 10px; border: 1px solid #ddd;">Immidate Manager (%100)</td>
                                         <td style="padding: 10px; border: 1px solid #ddd;">
-                Out of 70 = <t t-esc="doc.total_task_score or 'N/A'"/>
+                Out of 70 = <t t-esc="doc.total_task_score or 'N/A'" t-options='{"widget": "float", "precision": 2}'/>
                                         </td>
                                         <td style="padding: 10px; border: 1px solid #ddd;">
-                Out of 30 = <t t-esc="doc.total_characteristic_score or 'N/A'"/>
+                Out of 30 = <t t-esc="doc.total_characteristic_score or 'N/A'" t-options='{"widget": "float", "precision": 2}'/>
                                         </td>
                                     </tr>
                                     <tr>
@@ -204,7 +204,7 @@
                                             <strong>Total</strong>
                                         </td>
                                         <td colspan="2" style="padding: 10px; border: 1px solid #ddd; text-align: center;">
-                                            <strong>Out of 100 = <t t-esc="doc.total_score or 'N/A'"/>
+                                            <strong>Out of 100 = <t t-esc="doc.total_score or 'N/A'" t-options='{"widget": "float", "precision": 2}'/>
                                             </strong>
                                         </td>
                                     </tr>
