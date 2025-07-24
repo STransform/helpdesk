@@ -127,7 +127,5 @@
         <field name="res_model">training.plan</field>
         <field name="view_mode">list,form</field>
     </record>
-
-    <!-- Menu -->
    
 </odoo>
