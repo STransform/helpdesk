@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Rule for Employees: See only their own clearance requests -->
+    <!-- Rule for Employees: See their own clearance requests in all states -->
     <record id="rule_employee_clearance_self" model="ir.rule">
         <field name="name">Employee: See Own Clearance Requests</field>
         <field name="model_id" ref="clearance_request.model_employee_clearance"/>
@@ -12,72 +12,72 @@
         <field name="perm_unlink" eval="False"/>
     </record>
 
-    <!-- Rule for Department Managers: See clearance requests for their department -->
+    <!-- Rule for Managers: See requests in 'in_progress' and later states -->
     <record id="rule_employee_clearance_manager" model="ir.rule">
         <field name="name">Department Manager: See Department Clearance Requests</field>
         <field name="model_id" ref="clearance_request.model_employee_clearance"/>
         <field name="groups" eval="[(4, ref('user_group.group_employee'))]"/>
-        <field name="domain_force">[('manager_id.user_id', '=', user.id), ('state', '=', 'pending'), ('manager_approval', '=', 'pending')]</field>
+        <field name="domain_force">[('manager_id.user_id', '=', user.id), ('state', 'in', ['in_progress', 'manager_approved', 'property_approved', 'finance_approved', 'hr_approved', 'dceo_approved', 'approved', 'rejected'])]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
 
-    <!-- Rule for Property Team: See clearance requests in manager_approved state -->
+    <!-- Rule for Property Team: See requests in 'manager_approved' and later states -->
     <record id="rule_employee_clearance_property" model="ir.rule">
         <field name="name">Property Team: See Clearance Requests</field>
         <field name="model_id" ref="clearance_request.model_employee_clearance"/>
         <field name="groups" eval="[(4, ref('user_group.group_property_approval'))]"/>
-        <field name="domain_force">[('state', '=', 'manager_approved'), ('property_approval', '=', 'pending')]</field>
+        <field name="domain_force">[('state', 'in', ['manager_approved', 'property_approved', 'finance_approved', 'hr_approved', 'dceo_approved', 'approved', 'rejected'])]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
 
-    <!-- Rule for Finance Team: See clearance requests in finance state -->
+    <!-- Rule for Finance Team: See requests in 'property_approved' and later states -->
     <record id="rule_employee_clearance_finance" model="ir.rule">
         <field name="name">Finance Team: See Clearance Requests</field>
         <field name="model_id" ref="clearance_request.model_employee_clearance"/>
         <field name="groups" eval="[(4, ref('user_group.group_finance_approval'))]"/>
-        <field name="domain_force">[('state', '=', 'finance'), ('finance_approval', '=', 'pending')]</field>
+        <field name="domain_force">[('state', 'in', ['property_approved', 'finance_approved', 'hr_approved', 'dceo_approved', 'approved', 'rejected'])]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
 
-    <!-- Rule for HR Team: See clearance requests in HR state -->
+    <!-- Rule for HR Team: See requests in 'finance_approved' and later states -->
     <record id="rule_employee_clearance_hr" model="ir.rule">
         <field name="name">HR Team: See Clearance Requests</field>
         <field name="model_id" ref="clearance_request.model_employee_clearance"/>
         <field name="groups" eval="[(4, ref('user_group.group_hr_director'))]"/>
-        <field name="domain_force">[('state', '=', 'hr'), ('hr_approval', '=', 'pending')]</field>
+        <field name="domain_force">[('state', 'in', ['finance_approved', 'hr_approved', 'dceo_approved', 'approved', 'rejected'])]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
 
-    <!-- Rule for DCEO: See clearance requests in DCEO state -->
+    <!-- Rule for DCEO: See requests in 'hr_approved' and later states -->
     <record id="rule_employee_clearance_dceo" model="ir.rule">
         <field name="name">DCEO: See Clearance Requests</field>
         <field name="model_id" ref="clearance_request.model_employee_clearance"/>
         <field name="groups" eval="[(4, ref('user_group.group_dceo'))]"/>
-        <field name="domain_force">[('state', '=', 'dceo'), ('dceo_approval', '=', 'pending')]</field>
+        <field name="domain_force">[('state', 'in', ['hr_approved', 'dceo_approved', 'approved', 'rejected'])]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="False"/>
         <field name="perm_unlink" eval="False"/>
     </record>
 
-    <!-- Rule for CEO: See clearance requests in CEO state -->
+    <!-- Rule for CEO: See requests in 'dceo_approved' and later states -->
     <record id="rule_employee_clearance_ceo" model="ir.rule">
         <field name="name">CEO: See Clearance Requests</field>
         <field name="model_id" ref="clearance_request.model_employee_clearance"/>
         <field name="groups" eval="[(4, ref('user_group.group_ceo'))]"/>
-        <field name="domain_force">[('state', '=', 'dceo'), ('ceo_approval', '=', 'pending')]</field>
+        <field name="domain_force">[('state', 'in', ['dceo_approved', 'approved', 'rejected'])]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="False"/>
@@ -95,7 +95,4 @@
         <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="True"/>
     </record>
-
-    <!-- Global Rule to Restrict Access for Non-Specific Groups -->
-   
 </odoo>
