@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_employee_clearance,access_employee_clearance,clearance_request.model_employee_clearance,user_group.group_employee,1,1,1,1
+access_employee_clearance_manager,employee.clearance.manager,clearance_request.model_employee_clearance,user_group.group_employee,1,1,1,1
+access_employee_clearance_department,employee.clearance.department,clearance_request.model_employee_clearance,user_group.group_department_manager,1,1,1,1
+access_employee_clearance_property,employee.clearance.property,clearance_request.model_employee_clearance,user_group.group_property_approval,1,1,1,1
+access_employee_clearance_finance,employee.clearance.finance,clearance_request.model_employee_clearance,user_group.group_finance_approval,1,1,1,1
+access_employee_clearance_hr,employee.clearance.hr,clearance_request.model_employee_clearance,user_group.group_hr_director,1,1,1,1
+access_employee_clearance_dceo,employee.clearance.dceo,clearance_request.model_employee_clearance,user_group.group_dceo,1,1,1,1
+access_employee_clearance_ceo,employee.clearance.ceo,clearance_request.model_employee_clearance,user_group.group_ceo,1,1,1,1
