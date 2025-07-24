@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Performance Evaluation Report Action -->
+        <record id="action_report_performance_evaluation" model="ir.actions.report">
+            <field name="name">Print(Afaan Oromoo)</field>
+            <field name="model">performance.evaluation</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">performance_evaluation.report_performance_evaluation_template</field>
+            <field name="report_file">performance_evaluation.report_performance_evaluation_template</field>
+            <field name="paperformat_id" ref="base.paperformat_euro"/>
+            <field name="binding_model_id" ref="model_performance_evaluation"/>
+            <field name="binding_type">report</field>
+        </record>
+
+         <!-- Performance Evaluation Report Action -->
+        <record id="action_report_performance_evaluation_english" model="ir.actions.report">
+            <field name="name">print(English)</field>
+            <field name="model">performance.evaluation</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">performance_evaluation.report_performance_evaluation_template_english</field>
+            <field name="report_file">performance_evaluation.report_performance_evaluation_template_english</field>
+            <field name="paperformat_id" ref="base.paperformat_euro"/>
+            <field name="binding_model_id" ref="model_performance_evaluation"/>
+            <field name="binding_type">report</field>
+        </record>
+
+
+       
+
+        <!-- Performance Evaluation Template -->
+        <template id="report_performance_evaluation_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            <!-- Report Header -->
+                            <div style="text-align: center; margin-bottom: 20px;">
+                                <h2 style="color: #2c3e50;"> Cuunfaa Qaphxii Madaallii Hojjetoota</h2>
+                                <p style="font-style: italic; color: #7f8c8d;">Generated on: <span t-esc="time.strftime('%Y-%m-%d %H:%M:%S')"/>
+                                </p>
+                            </div>
+
+                            <!-- Employee Details -->
+                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Maqaa hojetaa/ madaalamuu</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.employee_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Kutaa </td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.department_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Itti gaafatamumaa/Gita hojii</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.job_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Yeroo madaalliicha </td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.start_date"/> to <span t-field="doc.end_date"/>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                                <thead>
+                                    <tr style="background-color: #f7f7f7;">
+                                        <th style="padding: 10px; border: 1px solid #ddd; width: 30%;">Abbaa Madaale</th>
+                                        <th colspan="2" style="padding: 10px; border: 1px solid #ddd; text-align: center;">Qaphxiiwwan Ittiin Madaalamu</th>
+                                    </tr>
+                                    <tr style="background-color: #f0f0f0;">
+                                        <th></th>
+                                        <th style="padding: 10px; border: 1px solid #ddd;">Hojiiwwan karoorfamanii Hojjetaman (%70)</th>
+                                        <th style="padding: 10px; border: 1px solid #ddd;">Raawwii dandeettii (competency) (%30)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">Hojii Gaggessaa Olanaa (%100)</td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+               %70 Keessaa = <t t-esc="doc.total_task_score or 'N/A'"/>
+                                        </td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+               %30 Keessaa = <t t-esc="doc.total_characteristic_score or 'N/A'"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+                                            <strong>Ida’ama</strong>
+                                        </td>
+                                        <td colspan="2" style="padding: 10px; border: 1px solid #ddd; text-align: center;">
+                                            <strong>%100 Keessa = <t t-esc="doc.total_score or 'N/A'"/>
+                                            </strong>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <!-- Comments -->
+                            <h3 style="color: #2c3e50; margin-top: 10px;">Yaada</h3>
+                            <div>
+                                <h4>Yaada Itti Gaafatama:</h4>
+                                <p>
+                                    <t t-esc="doc.manager_comments or 'N/A'"/>
+                                </p>
+                                <h4>Yaada CEO/Gaggessaa Olanaa:</h4>
+                                <p>
+                                    <t t-esc="doc.ceo_comments or 'N/A'"/>
+                                </p>
+                            </div>
+
+                            <!-- Employee Feedback -->
+                            <h3 style="color: #2c3e50; margin-top: 10px;">Yaada Hojetaa</h3>
+                            <p>
+                                <t t-esc="doc.employee_comments or 'N/A'"/>
+                            </p>
+
+                            <!-- Footer -->
+                            <div style="margin-top: 30px; text-align: center;">
+                                <p style="font-size: 12px; color: #7f8c8d;">
+                                        This report is auto-generated by the Performance Evaluation system. For any discrepancies, please contact HR.
+                                </p>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+
+         <!-- Performance Evaluation Template english-->
+        <template id="report_performance_evaluation_template_english">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            <!-- Report Header -->
+                            <div style="text-align: center; margin-bottom: 20px;">
+                                <h2 style="color: #2c3e50;">Performance Evaluation Report</h2>
+                                <p style="font-style: italic; color: #7f8c8d;">Generated on: <span t-esc="time.strftime('%Y-%m-%d %H:%M:%S')"/>
+                                </p>
+                            </div>
+
+                            <!-- Employee Details -->
+                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Employee Name</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.employee_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Department</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.department_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Job Position</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.job_id.name"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Evaluation Period</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="doc.start_date"/> to <span t-field="doc.end_date"/>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Evaluation Summary -->
+                            <h3 style="color: #2c3e50; margin-top: 20px;">Evaluation Summary</h3>
+                            <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                                <thead>
+                                    <tr style="background-color: #f7f7f7;">
+                                        <th style="padding: 10px; border: 1px solid #ddd; width: 30%;">Evaluator</th>
+                                        <th colspan="2" style="padding: 10px; border: 1px solid #ddd; text-align: center;">Evaluation Criteria</th>
+                                    </tr>
+                                    <tr style="background-color: #f0f0f0;">
+                                        <th></th>
+                                        <th style="padding: 10px; border: 1px solid #ddd;">Planned vs Actual Work (%70)</th>
+                                        <th style="padding: 10px; border: 1px solid #ddd;">Competency (%30)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">Immidate Manager (%100)</td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+                Out of 70 = <t t-esc="doc.total_task_score or 'N/A'"/>
+                                        </td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+                Out of 30 = <t t-esc="doc.total_characteristic_score or 'N/A'"/>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+                                            <strong>Total</strong>
+                                        </td>
+                                        <td colspan="2" style="padding: 10px; border: 1px solid #ddd; text-align: center;">
+                                            <strong>Out of 100 = <t t-esc="doc.total_score or 'N/A'"/>
+                                            </strong>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <!-- Comments -->
+                            <h3 style="color: #2c3e50; margin-top: 10px;">Comments</h3>
+                            <div>
+                                <h4>Manager Comments:</h4>
+                                <p>
+                                    <t t-esc="doc.manager_comments or 'N/A'"/>
+                                </p>
+                                <h4>CEO/Director Comments:</h4>
+                                <p>
+                                    <t t-esc="doc.ceo_comments or 'N/A'"/>
+                                </p>
+                            </div>
+
+                            <!-- Employee Feedback -->
+                            <h3 style="color: #2c3e50; margin-top: 10px;">Employee Feedback</h3>
+                            <p>
+                                <t t-esc="doc.employee_comments or 'N/A'"/>
+                            </p>
+
+                            <!-- Footer -->
+                            <div style="margin-top: 30px; text-align: center;">
+                                <p style="font-size: 12px; color: #7f8c8d;">
+                                        This report is auto-generated by the Performance Evaluation system. For any discrepancies, please contact HR.
+                                </p>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+    </data>
+</odoo>

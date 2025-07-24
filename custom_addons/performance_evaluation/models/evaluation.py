@@ -743,7 +743,7 @@ class RejectionWizard(models.TransientModel):
             })
         elif evaluation.state == 'approved':
             evaluation.write({
-                'state': 'employee_rejected',
+                'state': 'rejected',
                 'rejection_reason': self.rejection_reason,
                 'rejected_by': "Employee",
             })

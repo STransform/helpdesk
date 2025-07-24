@@ -15,6 +15,8 @@
         'views/evaluation_views.xml',
         # 'views/config_views.xml',
         'wizards/wizard.xml',
+        'views/cumulative_summary_view.xml',
+        'reports/report.xml',
     ],
     'installable': True,
     'application': True,
