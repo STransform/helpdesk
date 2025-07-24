@@ -60,8 +60,13 @@ class HrEmployee(models.Model):
             self.retirement_date = None
 
 
-def update_near_retirement_post_install(cr, registry):
+# def update_near_retirement_post_install(cr, registry):
+#     """Update the near retirement status for all employees after the module is installed."""
+#     env = api.Environment(cr, SUPERUSER_ID, {})
+#     employees =  env['hr.employee'].search([])
+#     employees._compute_near_retirement() 
+
+def update_near_retirement_post_install(env):
     """Update the near retirement status for all employees after the module is installed."""
-    env = api.Environment(cr, SUPERUSER_ID, {})
-    employees =  env['hr.employee'].search([])
-    employees._compute_near_retirement() 
+    employees = env['hr.employee'].search([])
+    employees._compute_near_retirement()
