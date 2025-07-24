@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_yearly_summary_tree" model="ir.ui.view">
+            <field name="name">performance.evaluation.yearly.summary.tree</field>
+            <field name="model">performance.evaluation.yearly.summary</field>
+            <field name="arch" type="xml">
+                <list string="Yearly Performance Summary">
+                    <field name="employee_id"/>
+                    <field name="department_id"/>
+                    <field name="year"/>
+                    <field name="total_evaluations"/>
+                    <field name="average_score"/>
+                    <field name="max_score"/>
+                    <field name="min_score"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- graph view -->
+        <record id="view_yearly_summary_graph" model="ir.ui.view">
+            <field name="name">performance.evaluation.yearly.summary.graph</field>
+            <field name="model">performance.evaluation.yearly.summary</field>
+            <field name="arch" type="xml">
+                <graph string="Yearly Performance Summary" type="bar">
+                    <field name="year" type="row"/>
+                    <field name="average_score" type="measure"/>
+                </graph>
+            </field>
+        </record>
+
+        <record id="action_yearly_summary" model="ir.actions.act_window">
+            <field name="name">Yearly Evaluation Summary</field>
+            <field name="res_model">performance.evaluation.yearly.summary</field>
+            <field name="view_mode">graph,list</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+            No summary yet. It will be generated from approved evaluations.
+                </p>
+            </field>
+        </record>
+        <menuitem id="menu_performance_evaluation_report" name="Report" parent="menu_performance_evaluation_root" groups="user_group.group_ceo,user_group.group_hr_director,user_group.group_hr_office" action="action_yearly_summary" sequence="21"/>
+    </data>
+</odoo>

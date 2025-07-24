@@ -547,6 +547,9 @@ class PerformanceTaskEvaluation(models.Model):
         # Create criterion evaluations
         if task.state != 'draft':
             raise ValidationError("Task evaluations can only be created in draft state.")
+        
+        if not task.is_employee:
+            raise ValidationError("Only employees can create task evaluations.")
         self.env['performance.task.criterion.evaluation'].create(criterion_vals)
         
         return task
@@ -740,7 +743,7 @@ class RejectionWizard(models.TransientModel):
             })
         elif evaluation.state == 'approved':
             evaluation.write({
-                'state': 'employee_rejected',
+                'state': 'rejected',
                 'rejection_reason': self.rejection_reason,
                 'rejected_by': "Employee",
             })
