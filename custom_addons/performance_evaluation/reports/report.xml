@@ -107,18 +107,18 @@
                             <div>
                                 <h4>Yaada Itti Gaafatama:</h4>
                                 <p>
-                                    <t t-esc="doc.manager_comment"/>
+                                    <t t-esc="doc.manager_comments"/>
                                 </p>
                                 <h4>Yaada CEO/Gaggessaa Olanaa:</h4>
                                 <p>
-                                    <t t-esc="doc.ceo_comment"/>
+                                    <t t-esc="doc.ceo_comments"/>
                                 </p>
                             </div>
 
                             <!-- Employee Feedback -->
                             <h3 style="color: #2c3e50; margin-top: 10px;">Yaada Hojetaa</h3>
                             <p>
-                                <t t-esc="doc.employee_comment"/>
+                                <t t-esc="doc.employee_comments"/>
                             </p>
 
                             <!-- Footer -->
