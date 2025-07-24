@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+   
+    <!-- Submenu for Complaint -->
+    <menuitem id="menu_clearance_request" name="Clearance request" parent="hr_recruitment_request.menu_hr_request" action="action_clearance_request" sequence="20"/>
+</odoo>
