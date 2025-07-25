@@ -47,17 +47,17 @@
                 <sheet>
                     <widget name="web_ribbon" title="Approved" bg_color="bg-success" invisible="state != 'approved'" />
                     <widget name="web_ribbon" title="Rejected" bg_color="bg-danger" invisible="state != 'rejected'" />
-                    <group col="4">
+                    <group col="3">
                         <group>
                             <field name="show_filter_button" invisible="1" />
                             <field name="name" />
+                            <field name="appear_on_payroll" widget="boolean_toggle" readonly="state != 'draft'" />
+                            <field name="payment_date" readonly="state != 'draft'" />
                         </group>
                         <group>
                             <field name="is_fixed" widget="boolean_toggle" readonly="state != 'draft'" />
                             <field name="fixed_amount" readonly="state != 'draft'" invisible="is_fixed == False" />
                             <field name="months" readonly="state != 'draft'" invisible="is_fixed == True"/>
-                        </group>
-                        <group>
                             <field name="performance" readonly="state != 'draft'" />
                         </group>
                         <div>

@@ -9,7 +9,7 @@ class HrBonusmanagementBatch(models.Model):
     _order = "create_date desc"
 
     name = fields.Char(
-        string="Bonus Name", compute="_compute_name", required=True, tracking=True
+        string="Bonus Name", compute="_compute_name", required=True, tracking=True,
     )
     show_filter_button = fields.Boolean(
         string="Show Filter Button",
@@ -18,12 +18,17 @@ class HrBonusmanagementBatch(models.Model):
     is_fixed = fields.Boolean(string="Is Fixed", required=True)
     fixed_amount = fields.Float(string="Fixed Amount", tracking=True)
     months = fields.Selection(
-        [("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"), ("6", "6")],
+        [("1", "1"), ("2", "2"), ("3", "3"), ("4", "4"), ("5", "5"), ("6", "6"), ("7", "7"), ("8", "8"), ("9", "9"), ("10", "10"), ("11", "11"), ("12", "12")],
         string="How much Month",
         tracking=True,
     )
     performance = fields.Selection(
         [
+            ("50", ">= 50"),
+            ("55", ">= 55"),
+            ("60", ">= 60"),
+            ("65", ">= 65"),
+            ("70", ">= 70"),
             ("75", ">= 75"),
             ("80", ">= 80"),
             ("85", ">= 85"),
@@ -33,6 +38,7 @@ class HrBonusmanagementBatch(models.Model):
         string="Performance criteria",
         required=True,
         tracking=True,
+        default="75",  # Default to >= 75
     )
     bonus_management_line = fields.One2many(
         "hr.bonus.management.line",
@@ -50,7 +56,27 @@ class HrBonusmanagementBatch(models.Model):
         default="draft",
         tracking=True,
     )
+    appear_on_payroll = fields.Boolean(
+        string="Appear on Payroll",
+        default=True,
+        help="If checked, the bonus will appear on the payroll.",
+    )
+    
+    payment_date = fields.Date(
+        string="Payment Date",
+        help="The date when the bonus will be paid.",
+        default=fields.Date.today(),
+    )
+    
     rejection_reason = fields.Text(string="Rejection Reason", help="Reason.")
+    
+    
+    @api.onchange("fixed_amount")
+    def _onchange_fixed_amount(self):
+        """Ensure fixed amount is positive."""
+        if self.fixed_amount < 0:
+            raise ValidationError(("Fixed amount must be a positive value."))
+    
 
     # add notification function
     @api.model
@@ -65,12 +91,6 @@ class HrBonusmanagementBatch(models.Model):
             }
         )
 
-    # is fixed
-
-    def diff_month(self, date1, date2):
-        return (date2.year - date1.year) * 12 + date2.month - date1.month
-
-    # Comment Validation
     @api.depends("months")
     def _compute_name(self):
         for record in self:
