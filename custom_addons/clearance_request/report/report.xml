@@ -1,15 +1,13 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <record id="action_report_clearance_request" model="ir.actions.report">
-        <field name="name">Clearance Report</field>
+        
         <field name="model">employee.clearance</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">clearance_request.report_clearance</field> <!-- Must match
-        template -->
-        <field name="report_file">clearance_request.report_clearance</field> <!-- Must match
-        template -->
-        <field name="binding_model_id" ref="model_employee_clearance" />
+        <field name="report_name">clearance_request.report_clearance</field>
+        <field name="report_file">clearance_request.report_clearance</field>
+        <field name="binding_model_id" ref="model_employee_clearance"/>
         <field name="binding_type">report</field>
+        <field name="groups_id" eval="[(4, ref('user_group.group_employee')), (4, ref('user_group.group_property_approval')), (4, ref('user_group.group_finance_approval')), (4, ref('user_group.group_hr_director')), (4, ref('user_group.group_dceo')), (4, ref('user_group.group_ceo')), (4, ref('base.group_system'))]"/>
     </record>
-
 </odoo>
