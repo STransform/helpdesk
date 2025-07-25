@@ -243,10 +243,21 @@ class RecruitmentRequest(models.Model):
             self.env['promotion.approved'].create({
                 'request_name': self.name,
                 'related_recruitment_id': self.id,
-                'requested_by': requested_by,
+                'requested_by': self.created_by.id,
                 'state': 'pending',
                 'job_position_id': self.job_position_id.id,
                 'number_of_recruits': number_of_recruits,
                 'description': "Auto-registered promotion upon CEO approval.",
             })
             self.promotion_created = True
+
+        # notify HR Director  about the promotion creation
+        hr_directors = self.env.ref("user_group.group_hr_director").users
+        title = "Promotion Created"
+        message = f"A new promotion request '{self.name}' has been created by {requested_by}."
+        for user in hr_directors:
+            self.send_notification(message, user, title, model='promotion.approved', res_id=self.id)
+            # if user != self.created_by:
+            #     user.notify_warning(message=message, title=self._description) 
+
+        

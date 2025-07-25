@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+<record id="termination_request_rule_creator" model="ir.rule">
+    <field name="name">Termination: Created by User</field>
+    <field name="model_id" ref="model_termination_request"/>
+    <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+<record id="termination_request_rule_director" model="ir.rule">
+    <field name="name">Termination Request: Director</field>
+    <field name="model_id" ref="model_termination_request"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('user_group.group_hr_director'))]"/>
+</record>
+
+<record id="termination_request_rule_dceo" model="ir.rule">
+    <field name="name">Termination Request: DCEO</field>
+    <field name="model_id" ref="model_termination_request"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('user_group.group_admin_dceo'))]"/>
+</record>
+
+<record id="termination_request_rule_ceo" model="ir.rule">
+    <field name="name">Termination Request: CEO</field>
+    <field name="model_id" ref="model_termination_request"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('user_group.group_ceo'))]"/>
+</record>
+
+<record id="rule_termination_request_by_manager" model="ir.rule">
+    <field name="name">Termination Request: Only Manager Access</field>
+    <field name="model_id" ref="model_termination_request"/>
+    <field name="domain_force">[('manager_id.user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+<record id="termination_request_draft_rule" model="ir.rule">
+    <field name="name">Draft Termination Request Rule</field>
+    <field name="model_id" ref="model_termination_request" />
+    <field name="domain_force">[('state', '!=', 'draft'), ('create_uid', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]" />
+    <field name="perm_read" eval="True" />
+    <field name="perm_write" eval="True" />
+    <field name="perm_create" eval="True" />
+    <field name="perm_unlink" eval="True" />
+</record>
+
+</odoo>
+
+

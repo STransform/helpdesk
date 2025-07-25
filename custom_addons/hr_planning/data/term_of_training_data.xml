@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="three_month_training" model="term.of.training">
+            <field name="name">Short Term</field>
+            <field name="description">the is a short term training up to 3 month</field>
+            <field name="training_length">3</field>
+        </record>
+
+        <record id="six_month_training" model="term.of.training">
+            <field name="name">Medium Term</field>
+            <field name="description">the is a medium term training up to 6 month</field>
+            <field name="training_length">6</field>        
+        </record>
+
+        <record id="one_year_training" model="term.of.training">
+            <field name="name">Long Term</field>
+            <field name="description">the is a long term training that takes from 6 month to 1 year</field>
+            <field name="training_length">12</field>        
+        </record>
+
+        <record id="two_year_training" model="term.of.training">
+            <field name="name">Very Long Term</field>
+            <field name="description">the is a very long term training that takes more than 1 year</field>
+            <field name="training_length">24</field>
+        </record>
+
+    </data>
+    
+</odoo>

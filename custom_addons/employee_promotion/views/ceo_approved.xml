@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!--Action of employee.promotion model-->
+    <record id="ceo_approved_action" model="ir.actions.act_window">
+        <field name="name">CEO Approved Promotions</field>
+        <field name="res_model">ceo.approved</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'group_by': 'position'}</field>
+    </record>
+
+
+    <!--Form view employee.promotion model-->
+    <record id='ceo_approved_view_form' model='ir.ui.view'>
+        <field name="name">ceo.approved.promition.view.form</field>
+        <field name="model">ceo.approved</field>
+        <field name="arch" type="xml">
+            <form string="ShorListed Appilications"  create="0">
+                <header>
+                    <button name="action_start_hiring" type="object" string="Start Hiring" class="btn-primary"/>
+                    <button name="mark_as_done" type="object" string="Mark as Done" class="btn-secondary"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field class="text-break" name="position" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="employee_id"/>
+                            <field name="job_position_id"/>    
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!--Tree view employee.promotion model-->
+    <record id="ceo_approved_view_tree" model="ir.ui.view">
+        <field name="name">ceo.approved.promotion.view.tree</field>
+        <field name="model">ceo.approved</field>
+        <field name="arch" type="xml">
+            <list string="promotion_fields" create="0">
+                <field name="employee_id"/>
+                <field name="job_position_id"/>
+            </list>
+        </field>
+    </record>
+    <!--Menu view in employee form-->
+    <menuitem id="ceo_approved_sub_menu" name="CEO Approved" parent="promotion_menu" action="ceo_approved_action"  groups="user_group.group_hr_director"/>
+</odoo>

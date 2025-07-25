@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- list View -->
+    <record id="hr_retirement_request_view_list" model="ir.ui.view">
+        <field name="name">hr_retirement_request.view.list</field>
+        <field name="model">hr.retirement.request</field>
+        <field name="arch" type="xml">
+            <list string="Retirement Request">
+                <field name="employee_id" />
+                <field name="department" />
+                <field name="proposed_retirement_date" />
+                <field name="request_date" />
+                <field name="state" />
+                <field name="comment" />
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="hr_retirement_request_view_form" model="ir.ui.view">
+        <field name="name">hr_retirement_request.view.form</field>
+        <field name="model">hr.retirement.request</field>
+        <field name="arch" type="xml">
+            <form string="Retirement Request">
+                <header class="mb-2">
+                    <button string="Submit" 
+                            name="action_submit" 
+                            type="object" class="btn-success" 
+                            invisible="state != 'draft'"
+                            confirm="Are you sure you want to submit this request?"
+                    />
+                    <button string="Approve" 
+                            name="action_approve" 
+                            type="object" 
+                            class="btn-success" 
+                            groups="user_group.group_ceo" 
+                            invisible="state != 'submitted'"
+                            confirm="Are you sure you want to approve this request?"
+                    />
+                    <button string="Reject" 
+                            name="action_reject" 
+                            type="object" 
+                            class="btn-danger" 
+                            groups="user_group.group_ceo" 
+                            invisible="state != 'submitted'"
+                    />
+                    <field name="state" 
+                            widget="statusbar" 
+                            statusbar_visible="draft,submitted,approved,rejected" 
+                    />
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Approved" bg_color="bg-success"
+                            invisible="state != 'approved'" />
+                    <widget name="web_ribbon" title="Rejected" bg_color="bg-danger"
+                            invisible="state != 'rejected'" />
+                    <group>
+                        <field name="user_can_comment" invisible="1"/>
+                    </group>
+                    <group>
+                        <field name="employee_id" readonly="1" options="{'no_open':True}"/>
+                        <field name="department" readonly="1"/>
+                        <field name="proposed_retirement_date" readonly="1"/>
+                        <field name="request_date" readonly="1"/>
+                        <field name="state" readonly="1"/>
+                        <field name="comment" readonly="1"/>
+                    </group>
+                    <separator/>
+                    <div class="oe_chatter">
+                        <field name="message_follower_ids" widget="mail_followers"/>
+                        <field name="message_ids" widget="mail_thread"/>
+                    </div>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_retirement_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">hr.retirement.rejection.wizard.form</field>
+        <field name="model">hr.retirement.rejection.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Retirement Request">
+                <sheet>
+                    <group>
+                        <field name="rejection_reason" placeholder="Enter detailed rejection reason..." class="mb16"/>
+                    </group>
+                    <footer>
+                        <button name="action_confirm_rejection" string="Confirm Rejection" type="object" class="btn-danger"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- Action -->
+    <record id="hr_retirement_request_action" model="ir.actions.act_window">
+        <field name="name">Retirement Request</field>
+        <field name="res_model">hr.retirement.request</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+             <p class="o_view_nocontent_smiling_face">
+                Submit and track requests for retirement request.
+            </p>
+        </field>
+    </record>
+</odoo>

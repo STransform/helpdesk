@@ -3,12 +3,12 @@
         <!-- Define the menu -->
         <menuitem
             id="menu_hr_request"
-            name="Recruitment Request"
+            name="Request"
             parent="hr.menu_hr_root"
             sequence="10"/>
         <menuitem
             id="manage_recruitment"
-            name="Requests"
+            name="Recruitment Request"
             parent="menu_hr_request"
             action="user_group_action"
             sequence="10"/>

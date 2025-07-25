@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_training_need,training.need,model_training_need,,1,1,1,1
+access_training_need_line,training.need.line,model_training_need_line,,1,1,1,1
+access_training_plan,training.plan,model_training_plan,,1,1,1,1
+access_training_plan_line,training.plan.line,model_training_plan_line,,1,1,1,1
+access_training_term,training.term,model_term_of_training,user_group.group_hr_office,1,1,1,1
+access_training_term_line_director,training.term.director,model_term_of_training,user_group.group_hr_director,1,1,1,1

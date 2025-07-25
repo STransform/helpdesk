@@ -32,11 +32,12 @@ class HRPayGradeConfig(models.Model):
             if record.min_grade >= record.max_grade:
                 raise ValidationError("Minimum grade must be less than maximum grade.")
 
-    @api.model
-    def create(self, vals):
-        if self.search_count([]) > 0:
-            raise ValidationError("Only one pay grade configuration record is allowed.")
-        return super(HRPayGradeConfig, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if self.search_count([]) > 0:
+                raise ValidationError("Only one pay grade configuration record is allowed.")
+        return super(HRPayGradeConfig, self).create(vals_list)
 
 
 class HrPayGrade(models.Model):
@@ -145,16 +146,17 @@ class HrPayGrade(models.Model):
         for record in self:
             record.assigned_job_ids = all_assigned_jobs - record.job_ids
 
-    @api.model
-    def create(self, vals):
-        if not isinstance(vals, dict):
-            raise ValidationError("Invalid input: Expected a dictionary of values.")
-        if not vals.get("name"):
-            next_grade = self._get_next_grade()
-            if not next_grade:
-                raise ValidationError("No available pay grades left (1-16).")
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not isinstance(vals, dict):
+                raise ValidationError("Invalid input: Expected a dictionary of values.")
+            if not vals.get("name"):
+                next_grade = self._get_next_grade()
+                if not next_grade:
+                    raise ValidationError("No available pay grades left (1-16).")
             vals["name"] = next_grade
-        return super(HrPayGrade, self).create(vals)
+        return super(HrPayGrade, self).create(vals_list)
 
     def action_create_steps(self):
         for record in self:

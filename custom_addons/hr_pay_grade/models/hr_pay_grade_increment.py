@@ -83,16 +83,17 @@ class HrPayGradeIncrement(models.Model):
                     f"({record.pay_grade_id.ceiling_salary}) of Grade {record.pay_grade_id.name}."
                 )
 
-    @api.model
-    def create(self, vals):
-        if not vals.get("increment") and vals.get("pay_grade_id"):
-            next_increment = self._get_next_increment(vals["pay_grade_id"])
-            if not next_increment:
-                raise ValidationError(
-                    "No available steps left (1-9) for this pay grade."
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("increment") and vals.get("pay_grade_id"):
+                next_increment = self._get_next_increment(vals["pay_grade_id"])
+                if not next_increment:
+                    raise ValidationError(
+                        "No available steps left (1-9) for this pay grade."
                 )
             vals["increment"] = next_increment
-        return super(HrPayGradeIncrement, self).create(vals)
+        return super(HrPayGradeIncrement, self).create(vals_list)
 
     @api.onchange('salary')
     def _onchange_salary(self):

@@ -1,0 +1,53 @@
+<odoo>
+    <!-- list View for Employees Near Retirement -->
+    <record id="view_hr_employee_near_retirement_list" model="ir.ui.view">
+        <field name="name">hr.employee.near.retirement.list</field>
+        <field name="model">hr.employee</field>
+        <field name="arch" type="xml">
+            <list string="Employees Near Retirement">
+                <field name="name"/>
+                <field name="job_id"/>
+                <field name="department"/>
+                <field name="birthday"/>
+                <field name="retirement_date"/>
+            </list>
+        </field>
+    </record>
+
+   
+    <record id="view_hr_employee_kanban_near_retirement" model="ir.ui.view">
+        <field name="name">hr.employee.kanban.near_retirement</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.hr_kanban_view_employees"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban/templates/t[@t-name='card']/main/footer/div" position="before">
+                <!-- Load fields (required for QWeb use) -->
+                <field name="near_retirement" invisible="1"/>
+                <field name="has_birthday" invisible="1"/>
+                <field name="is_retired" invisible="1"/>
+
+                <div class="o_field_tags d-inline-flex flex-wrap gap-1 mw-100" invisible="near_retirement == False">
+                    <span class="o_tag position-relative d-inline-flex align-items-center user-select-none mw-100 o_badge badge rounded-pill lh-1 o_tag_color_5">Near Retirement</span>
+                </div>
+                <div class="o_field_tags d-inline-flex flex-wrap gap-1 mw-100" invisible="has_birthday == True">
+                    <span class="o_tag position-relative d-inline-flex align-items-center user-select-none mw-100 o_badge badge rounded-pill lh-1 o_tag_color_6">Add Birthday</span>
+                </div>
+                <div class="o_field_tags d-inline-flex flex-wrap gap-1 mw-100" invisible="is_retired == False">
+                    <span class="o_tag position-relative d-inline-flex align-items-center user-select-none mw-100 o_badge badge rounded-pill lh-1 o_tag_color_7">Retired</span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+
+
+
+   
+    <!-- Action for Employees Near Retirement -->
+    <record id="action_hr_employee_near_retirement" model="ir.actions.act_window">
+        <field name="name">Employees Near Retirement</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('near_retirement', '=', True)]</field>
+    </record>
+</odoo>

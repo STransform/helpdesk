@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+   
+    <menuitem id="menu_cases_root" name="Cases" parent="hr.menu_hr_root" sequence="10"/>
+
+    <!-- Submenu for Discipline -->
+    <menuitem id="menu_discipline_case" name="Discipline" parent="menu_cases_root" action="action_discipline_case" sequence="10"/>
+
+</odoo>
