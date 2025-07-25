@@ -13,6 +13,7 @@
     'depends': ['mail', 'hr_contract', 'hr_recruitment_request'],
     'data': [
         'security/ir.model.access.csv',
+        'data/cron_job.xml',
         'views/employee_promotion_views.xml',
         'views/promotion_type_views.xml',
         'views/hr_employee_views.xml',
