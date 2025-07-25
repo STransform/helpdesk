@@ -347,7 +347,9 @@ class HrPayslip(models.Model):
 
         for contract in contracts:
             employee = contract.employee_id
-            localdict = dict(baselocaldict, employee=employee, contract=contract)
+            bonus = employee.bonus_history_ids[0] if  employee.bonus_history_ids else False
+            contract_type = contract.contract_type_id if contract.contract_type_id else False
+            localdict = dict(baselocaldict, employee=employee, contract=contract, bonus=bonus, contract_type=contract_type)
             for rule in sorted_rules:
                 key = rule.code + '-' + str(contract.id)
                 localdict['result'] = None
