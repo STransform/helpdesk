@@ -80,7 +80,7 @@ class TerminationRequest(models.Model):
 
 
 
-    @api.model_create_multi
+    @api.model
     def create(self, vals):
         if vals.get('name', 'New') == 'New':
             employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
@@ -179,11 +179,10 @@ class TerminationRequest(models.Model):
             message = f"The CEO has approved this employee's termination request. Please review and approve the clearance process."
             
             # Get the users in the group "group_department_approval"
-            department_group = self.env.ref('user_group.group_department_manager').users
-            if department_group:
-                for user in department_group:
+
+            manager = self.manager_id.user_id
                     # Send notification to each user in the department approval group
-                    self.send_notification(message=message, user=user, title=self._description, model='employee.clearance', res_id=clerance_id)
+            self.send_notification(message=message, user=manager, title=self._description, model='employee.clearance', res_id=clerance_id)
                     
             
             # Notify the employee (optional, if you still want to notify the employee as well)

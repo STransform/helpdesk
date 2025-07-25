@@ -13,6 +13,7 @@
         'mail',
         'hr_contract',
         'hr_holidays',
+        'hr_bonus_management',
     ],
     'data': [
         'security/hr_payroll_security.xml',
