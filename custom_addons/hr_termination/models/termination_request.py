@@ -80,7 +80,7 @@ class TerminationRequest(models.Model):
 
 
 
-    @api.model_create_multi
+    @api.model
     def create(self, vals):
         if vals.get('name', 'New') == 'New':
             employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)

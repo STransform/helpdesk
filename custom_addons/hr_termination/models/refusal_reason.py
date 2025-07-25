@@ -12,7 +12,7 @@ class RefusalWizard(models.TransientModel):
         res = super(RefusalWizard, self).default_get(fields_list)
         return res  # No need to add res_model and res_id here
 
-    @api.model_create_multi
+    @api.model 
     def create(self, vals):
         """Override create to apply the refusal logic before saving"""
         record = super(RefusalWizard, self).create(vals)
