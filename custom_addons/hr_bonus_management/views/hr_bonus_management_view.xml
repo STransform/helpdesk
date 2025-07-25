@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- action for bonus management -->
+    <record id="action_bonus_management" model="ir.actions.act_window">
+        <field name="name">Bonus management</field>
+        <field name="res_model">hr.bonus.management</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- action for approve menu -->
+    <record id="action_bonus_management_approve" model="ir.actions.act_window">
+        <field name="name">Approve Bonus Request</field>
+        <field name="res_model">hr.bonus.management</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="hr_bonus_management_view_list" />
+        <field name="domain">[('state', '=', 'submitted')]</field>
+    </record>
+
+    <!-- list view for bonus management -->
+    <record id="hr_bonus_management_view_list" model="ir.ui.view">
+        <field name="name">hr_bonus_management.view.list</field>
+        <field name="model">hr.bonus.management</field>
+        <field name="arch" type="xml">
+            <list string="">
+                <field name="name" />
+                <field name="months" />
+                <field name="performance" />
+                <field name="state" />
+            </list>
+        </field>
+    </record>
+
+    <!-- form view for bonus management -->
+    <record id="hr_bonus_management_view_form" model="ir.ui.view">
+        <field name="name">hr_bonus_management.view.form</field>
+        <field name="model">hr.bonus.management</field>
+        <field name="arch" type="xml">
+            <form string="Bonus management batch line">
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn-primary" invisible="state != 'draft'" groups="user_group.group_hr_office,user_group.group_hr_director,base.group_system" confirm="Are you sure you want to process this? Plaese double check it" />
+                    <button name="action_approve" type="object" string="Approve" class="btn-success" invisible="state != 'submitted'" groups="user_group.group_ceo,base.group_system" confirm="Are you sure you want to process this? Plaese double check it" />
+                    <button name="action_reject" type="object" string="Reject" class="btn-danger" invisible="state != 'submitted'" groups="user_group.group_ceo,base.group_system" />
+                    <button name="action_reset" type="object" string="Reset to Draft" class="btn-secondary" invisible="state != 'rejected'" groups="user_group.group_hr_office,user_group.group_hr_director,base.group_system" />
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected" />
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Approved" bg_color="bg-success" invisible="state != 'approved'" />
+                    <widget name="web_ribbon" title="Rejected" bg_color="bg-danger" invisible="state != 'rejected'" />
+                    <group col="4">
+                        <group>
+                            <field name="show_filter_button" invisible="1" />
+                            <field name="name" />
+                        </group>
+                        <group>
+                            <field name="is_fixed" widget="boolean_toggle" readonly="state != 'draft'" />
+                            <field name="fixed_amount" readonly="state != 'draft'" invisible="is_fixed == False" />
+                            <field name="months" readonly="state != 'draft'" invisible="is_fixed == True"/>
+                        </group>
+                        <group>
+                            <field name="performance" readonly="state != 'draft'" />
+                        </group>
+                        <div>
+                            <button name="action_populate_batch" type="object" string="Filter Employees" class="btn-primary" invisible="state != 'draft'" />
+                        </div>
+                    </group>
+                    <notebook>
+                        <page string="Bonus management Line">
+                            <field name="bonus_management_line" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="employee_id" />
+                                    <field name="employee_department" />
+                                    <field name="current_wage" />
+                                    <field name="performance" />
+                                    <field name="bonus_amount" sum="Total Bonus Amount"/>
+                                    <field name="is_eligible" widget="boolean_toggle" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <group>
+                        <field name="rejection_reason" readonly="1" invisible="state != 'rejected'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- rejection confirmation view -->
+    <record id="view_hr_bonus_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">hr.bonus.rejection.wizard.form</field>
+        <field name="model">hr.bonus.rejection.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Bonus Batch">
+                <group>
+                    <field name="rejection_reason" />
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="confirm_rejection" class="btn-primary" />
+                    <button string="Cancel" class="btn-secondary" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>

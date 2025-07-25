@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_termination_refusal_wizard" model="ir.ui.view">
+        <field name="name">termination.refusal.wizard.form</field>
+        <field name="model">hr.termination.refusal.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Provide Refusal Reason">
+                <group>
+                    <field name="refusal_reason" placeholder="Enter the reason for refusal"/>
+                </group>
+            </form>
+        </field>
+    </record>
+</odoo>

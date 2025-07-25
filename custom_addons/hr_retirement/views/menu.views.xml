@@ -2,7 +2,7 @@
     <menuitem
         id="retirement_root_menu"
         name="Retirement"
-        parent="hr.menu_hr_services"
+        parent="hr.menu_hr_root"
         sequence="10"
     />
     <menuitem

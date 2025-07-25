@@ -1,0 +1,9 @@
+<odoo>
+    <!-- Root Menu Item -->
+    <!-- <menuitem parent='hr.menu_hr_services' id="termination_menu_root" name="Termination"/> -->
+
+    <!-- Terminatiosn Submenu -->
+    <menuitem id="termination_request_parent" name="Terminations"/>
+    <menuitem id="termination_requests" parent="termination_request_parent" name="Terminination Requests" action="employee_termination_action"/>
+
+</odoo>
