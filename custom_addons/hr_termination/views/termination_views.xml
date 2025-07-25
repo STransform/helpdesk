@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!--Action of employee.promotion model-->
+    <record id="employee_termination_action" model="ir.actions.act_window">
+        <field name="name">Termination</field>
+        <field name="res_model">termination.request</field>
+        <field name="view_mode">kanban,list,form</field>
+    </record>
+    <!--Form view employee.promotion model-->
+    <record id='employee_termination_request_view_form' model='ir.ui.view'>
+        <field name="name">employee.promotion.view.form</field>
+        <field name="model">termination.request</field>
+        <field name="arch" type="xml">
+            <form string="Termination">
+                <header>
+                    <!-- Approval by Department service director -->
+                    <button name="action_request_termination" string="Request Termination" type="object" class="btn-primary" invisible="is_creator == False or state not in  ['draft', 'refused']" confirm="Are you sure! Do you wish to proceed?" />
+
+                    <button name="action_by_service_request_approval" type="object" string="Approve" invisible="is_manager == False or state not in  ['requested']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" invisible="is_manager == False or state not in  ['requested']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    
+                    <!-- Approval by CEO -->
+                    <button name="action_by_ceo_request_approval" type="object" string="Accept" groups="user_group.group_ceo" invisible="state not in ['manager']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="user_group.group_ceo" invisible="state not in ['manager']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    <!-- Approval by HR director -->
+                    <button name="action_by_director_request_approval"
+                            type="object"
+                            string="Accept"
+                            groups="user_group.group_hr_director"
+                            invisible="state not in ['ceo_approved']"
+                            confirm="Are you sure! Do you wish to proceed ?" />
+
+                    <button name="action_by_ceo_refuse_request"
+                            type="object"
+                            string="Refuse"
+                            groups="user_group.group_hr_director"
+                            invisible="state not in ['ceo_approved']"
+                            confirm="Are you sure! Do you wish to proceed ?" />
+
+
+                    <field name="state" widget="statusbar" readonly="1"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field class="text-break" name="name" />
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="employee_id"/>
+                            <field name="department_id"/>
+                            <field name="manager_id"/>
+                            <field name="termination_date" readonly="is_creator == False and id != False"  />
+                            <field name="reason" placeholder="Enter your reason precisely" readonly="is_creator == False and id != False" />
+                            <field name="refusal_reason" invisible="state not in ['refused']"/>
+                            <field name="is_manager" invisible="1"/>
+                            <field name="is_creator" invisible="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page name="Manager's Comment" invisible="manager_approved == False" >
+                            <field name="manager_comment" placeholder="Enter your comment here"  />
+                        </page>
+
+                        <page name="CEO's Comment" invisible="ceo_approved == False" >
+                        <field name="ceo_comment" placeholder="Enter your comment here" />
+                        </page>
+                    </notebook>
+                </sheet>
+
+            </form>
+        </field>
+    </record>
+
+    <record id="view_termination_request_kanban" model="ir.ui.view">
+        <field name="name">termination.request.kanban</field>
+        <field name="model">termination.request</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" quick_create="false" class="o_kanban_view" default_order="create_date desc">
+                <field name="employee_id" />
+                <field name="manager_id" />
+                <field name="state" invisible="1" />
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_card shadow-lg rounded p-3 bg-light text-dark" t-attf-class="oe_kanban_global_click">
+                            <!-- Header with Title -->
+                            <div class="card-header bg-warning text-white text-center rounded-top" invisible="state in ['approved', 'refused', 'draft']">
+                                <strong>
+                                    <field name="name" />
+                                </strong>
+                            </div>
+
+                            <div class="card-header bg-success text-white text-center rounded-top" invisible="state not in ['approved']">
+                                <strong>
+                                    <field name="name" />
+                                </strong>
+                            </div>
+
+                            <div class="card-header bg-danger text-white text-center rounded-top" invisible="state not in ['refused']">
+                                <strong>
+                                    <field name="name" />
+                                </strong>
+                            </div>
+
+                            <div class="card-header bg-info text-white text-center rounded-top" invisible = "state not in ['draft']">
+                                <strong>
+                                    <field name="name" />
+                                </strong>
+                            </div>
+
+
+                            <!-- Content Section -->
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <span class="font-weight-bold">Employee: </span>
+                                    <span class="text-info">
+                                        <field name="employee_id" />
+                                    </span>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="font-weight-bold">Manager: </span>
+                                    <span class="text-success">
+                                        <field name="manager_id" />
+                                    </span>
+                                </div>
+
+                                <div class="mb-2">
+                                    <span class="font-weight-bold">Request Date: </span>
+                                    <span class="text-success">
+                                        <field name="create_date" widget="date" />
+                                    </span>
+                                </div>
+
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!--Tree view employee.promotion model-->
+    <record id="employee_termination_view_tree" model="ir.ui.view">
+        <field name="name">employee.termination.view.tree</field>
+        <field name="model">termination.request</field>
+        <field name="arch" type="xml">
+            <list string="termination_fields">
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="termination_date"/>
+                <field name="create_date" widget="date" />
+            </list>
+        </field>
+    </record>
+</odoo>
