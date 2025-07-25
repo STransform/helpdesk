@@ -7,3 +7,4 @@ access_employee_clearance_hr,employee.clearance.hr,model_employee_clearance,user
 access_employee_clearance_dceo,employee.clearance.dceo,model_employee_clearance,user_group.group_dceo,1,1,0,0
 access_employee_clearance_ceo,employee.clearance.ceo,model_employee_clearance,user_group.group_ceo,1,1,0,0
 access_employee_clearance_admin,employee.clearance.admin,model_employee_clearance,base.group_system,1,1,1,1
+clearance_request.access_clearance_rejection_wizard,access_clearance_rejection_wizard,clearance_request.model_clearance_rejection_wizard,base.group_user,1,1,1,0
