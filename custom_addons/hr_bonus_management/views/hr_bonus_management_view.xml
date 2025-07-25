@@ -13,7 +13,6 @@
         <field name="name">Approve Bonus Request</field>
         <field name="res_model">hr.bonus.management</field>
         <field name="view_mode">list,form</field>
-        <field name="view_id" ref="hr_bonus_management_view_list" />
         <field name="domain">[('state', '=', 'submitted')]</field>
     </record>
 
