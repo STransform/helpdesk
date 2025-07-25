@@ -135,27 +135,6 @@ class HrRetirementRequest(models.Model):
         }
     
 
-    def update_retired_employee(self):
-        """
-        Update all retirement requests.
-        Calls retire_employee() on all records.
-        """
-        employees = self.search([])
-        employees.retire_employee()  
-
-    def retire_employee(self):
-        """
-        Process retirement for approved employees.
-        Deactivates employee and user accounts if retirement date has passed.
-        """
-        for record in self:
-            if record.state == 'approved' and record.employee_id.retirement_date and record.employee_id.retirement_date <= datetime.now().date():
-                record.employee_id.near_retirement = False
-                record.employee_id.is_retired = True
-                if record.employee_id.user_id:
-                    record.employee_id.user_id.active = False 
-                record.employee_id.active = False
-
 
 class RetirementRejectionWizard(models.TransientModel):
     _name = 'hr.retirement.rejection.wizard'
