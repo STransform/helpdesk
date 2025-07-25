@@ -19,7 +19,7 @@ Employee Clearance Workflow:
         "views/menu.xml",
         "report/report.xml",
         "report/template.xml",
-        
+        "wizards/clearance_rejection_wizard.xml",
     ],
     "installable": True,
     "application": False,

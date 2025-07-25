@@ -53,6 +53,9 @@
                             <field name="dceo_approval" readonly="1"/>
                             <field name="ceo_approval" readonly="1"/>
                         </group>
+                        <group>
+                            <field name="rejection_reason" readonly="1" invisible="state != 'rejected'"/>
+                        </group>
                     </group>
                 </sheet>
                 <chatter/>

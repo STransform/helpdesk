@@ -31,6 +31,7 @@ class Clearance(models.Model):
                                     string="DCEO Approval", default='pending', tracking=True)
     ceo_approval = fields.Selection([('pending', 'Pending'), ('approved', 'Approved'), ('rejected', 'Rejected')],
                                    string="CEO Approval", default='pending', tracking=True)
+    rejection_reason = fields.Text(string="Rejection Reason")
     state = fields.Selection([
         ('draft', 'Draft'),
         ('in_progress', 'In Progress'),
@@ -147,22 +148,22 @@ class Clearance(models.Model):
                 'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
             }
 
-    def _handle_rejection(self, approval_field):
-        for record in self:
-            if record[approval_field] != 'pending':
-                raise ValidationError(_(f"{approval_field.replace('_', ' ').title()} has already been processed."))
-            record.write({
-                approval_field: 'rejected',
-                'state': 'rejected'
-            })
-            _logger.info("Clearance %s: %s rejected, state changed to rejected", record.name, approval_field)
-            return {
-                'type': 'ir.actions.act_window',
-                'res_model': 'employee.clearance',
-                'view_mode': 'form',
-                'res_id': record.id,
-                'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
-            }
+    # def _handle_rejection(self, approval_field):
+    #     for record in self:
+    #         if record[approval_field] != 'pending':
+    #             raise ValidationError(_(f"{approval_field.replace('_', ' ').title()} has already been processed."))
+    #         record.write({
+    #             approval_field: 'rejected',
+    #             'state': 'rejected'
+    #         })
+    #         _logger.info("Clearance %s: %s rejected, state changed to rejected", record.name, approval_field)
+    #         return {
+    #             'type': 'ir.actions.act_window',
+    #             'res_model': 'employee.clearance',
+    #             'view_mode': 'form',
+    #             'res_id': record.id,
+    #             'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
+    #         }
 
     # Action Methods
     def action_submit(self):
@@ -200,7 +201,16 @@ class Clearance(models.Model):
         for record in self:
             if not record.is_manager:
                 raise ValidationError(_("Only the department manager can reject."))
-            return record._handle_rejection('manager_approval')
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'clearance.rejection.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_clearance_id': record.id,
+                    'default_approval_field': 'manager_approval'
+                }
+            }
 
     def action_property_approve(self):
         for record in self:
@@ -214,7 +224,16 @@ class Clearance(models.Model):
         for record in self:
             if not record.is_property_approve:
                 raise ValidationError(_("Only the property team can reject."))
-            return record._handle_rejection('property_approval')
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'clearance.rejection.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_clearance_id': record.id,
+                    'default_approval_field': 'property_approval'
+                }
+            }
 
     def action_finance_approve(self):
         for record in self:
@@ -228,7 +247,16 @@ class Clearance(models.Model):
         for record in self:
             if not record.is_finance_approve:
                 raise ValidationError(_("Only the finance team can reject."))
-            return record._handle_rejection('finance_approval')
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'clearance.rejection.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_clearance_id': record.id,
+                    'default_approval_field': 'finance_approval'
+                }
+            }
 
     def action_hr_approve(self):
         for record in self:
@@ -242,7 +270,17 @@ class Clearance(models.Model):
         for record in self:
             if not record.is_hr_approve:
                 raise ValidationError(_("Only the HR team can reject."))
-            return record._handle_rejection('hr_approval')
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'clearance.rejection.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_clearance_id': record.id,
+                    'default_approval_field': 'hr_approval'
+                }
+            }
+
 
     def action_dceo_approve(self):
         for record in self:
@@ -256,7 +294,16 @@ class Clearance(models.Model):
         for record in self:
             if not record.is_dceo_approve:
                 raise ValidationError(_("Only the DCEO can reject."))
-            return record._handle_rejection('dceo_approval')
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'clearance.rejection.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_clearance_id': record.id,
+                    'default_approval_field': 'dceo_approval'
+                }
+            }
 
     def action_ceo_approve(self):
         for record in self:
@@ -283,4 +330,45 @@ class Clearance(models.Model):
         for record in self:
             if not record.is_ceo_approve:
                 raise ValidationError(_("Only the CEO can reject."))
-            return record._handle_rejection('ceo_approval')
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'clearance.rejection.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_clearance_id': record.id,
+                    'default_approval_field': 'ceo_approval'
+                }
+            }
+#clearance rejection wizard
+class ClearanceRejectionWizard(models.TransientModel):
+    _name = 'clearance.rejection.wizard'
+    _description = 'Clearance Rejection Reason'
+
+    clearance_id = fields.Many2one('employee.clearance', string='Clearance Request', required=True)
+    approval_field = fields.Char(string='Approval Field', required=True)
+    rejection_reason = fields.Text(string='Rejection Reason', required=True)
+
+    def action_confirm_rejection(self):
+        """Handle the confirmation of rejection with the provided reason."""
+        self.ensure_one()
+        clearance = self.clearance_id
+        approval_field = self.approval_field
+        if clearance[approval_field] != 'pending':
+            raise ValidationError(_(f"{approval_field.replace('_', ' ').title()} has already been processed."))
+        clearance.write({
+            approval_field: 'rejected',
+            'state': 'rejected',
+            'rejection_reason': self.rejection_reason
+        })
+        stage_name = approval_field.replace('_approval', '').title()
+        clearance.message_post(body=_("Rejected at %s stage by %s with reason: %s") % (
+            stage_name, self.env.user.name, self.rejection_reason))
+        _logger.info("Clearance %s: %s rejected with reason: %s", clearance.name, approval_field, self.rejection_reason)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'employee.clearance',
+            'view_mode': 'form',
+            'res_id': clearance.id,
+            'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
+        }
