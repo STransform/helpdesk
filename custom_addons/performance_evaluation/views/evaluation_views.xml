@@ -132,8 +132,8 @@
                                 <list editable="bottom" create="0" delete="0">
                                     <field name="config_id" string="Characteristic Name" readonly="1" />
                                     <field name="description" string="Description" readonly="1"/>
-                                    <field name="weight" string="Weight (%)" readonly="1"/>
-                                    <field name="score" string="Score" readonly="state not in ['submitted']"/>
+                                    <field name="weight" string="Weight (%)" readonly="1" sum="Total Weight"/>
+                                    <field name="score" string="Score" readonly="state not in ['submitted']" sum="Total Score"/>
                                 </list>
                             </field>
                         </page>
@@ -174,8 +174,8 @@
                             <field name="criterion_evaluations" invisible="state in ['draft']" readonly="is_manager == False">
                                 <list editable="bottom" create="0" delete="0">
                                     <field name="config_id" string="KPI Name " readonly="1"/>
-                                    <field name="weight" string="Weight (%)" readonly="1"/>
-                                    <field name="score" string="Score" readonly="state != 'submitted'"/>
+                                    <field name="weight" string="Weight (%)" readonly="1" sum="Total Weight"/>
+                                    <field name="score" string="Score" readonly="state != 'submitted'" sum="Total Score"/>
                                 </list>
                             </field>
                         </page>

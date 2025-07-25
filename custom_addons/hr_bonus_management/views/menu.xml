@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Main Menu -->
+    <menuitem id="hr_bonus_management_menu" name="Bonus management" parent="hr.menu_hr_root" sequence="20" />
+
+    <!-- sub menu for bonus Request -->
+    <menuitem id="hr_bonus_management_menu_request" name="Bonus Request" parent="hr_bonus_management_menu" groups="user_group.group_hr_office,user_group.group_hr_director,base.group_system" action="action_bonus_management" sequence="2" />
+    <menuitem id="hr_bonus_management_menu_approve" name="Approve Request" parent="hr_bonus_management_menu" groups="user_group.group_ceo,base.group_system" action="action_bonus_management_approve" sequence="1" />
+
+</odoo>
