@@ -74,14 +74,8 @@ class HrDepartmentTransfer(models.Model):
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('hr.department.transfer') or _('New')
                 
-            if vals.get('attachment_ids'):
-                vals['attachment_ids'] = [(6, 0, vals['attachment_ids'])]
         return super(HrDepartmentTransfer, self).create(vals_list)
 
-    def write(self, vals):
-        if 'attachment_ids' in vals:
-            vals['attachment_ids'] = [(6, 0, vals['attachment_ids'])]
-        return super(HrDepartmentTransfer, self).write(vals)
 
     def action_submit(self):
         self.ensure_one()
