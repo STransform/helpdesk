@@ -73,7 +73,9 @@ class HrDepartmentTransfer(models.Model):
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('hr.department.transfer') or _('New')
+                
         return super(HrDepartmentTransfer, self).create(vals_list)
+
 
     def action_submit(self):
         self.ensure_one()
