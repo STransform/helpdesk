@@ -184,7 +184,7 @@ class RecruitmentRequest(models.Model):
                 'deadline': deadline_date,
             })
             title = "Recruitment Request Approved"
-            message = f"Recruitment Request '{record.name}' has been approved by the CEO. Deadline set to {deadline_date}."
+            message = f"Recruitment Request  has been approved by the CEO."
             record.send_notification(message, record.created_by, title, model=record._name, res_id=record.id)
             # if record.employee_id.user_id:
             #     record.employee_id.user_id.notify_warning(message=message, title=record._description)
