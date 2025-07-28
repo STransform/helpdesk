@@ -52,7 +52,27 @@ class HrEmployeeTransfer(models.Model):
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('hr.employee.transfer') or _('New')
+            if vals.get('attachment_ids'):
+                for command in vals['attachment_ids']:
+                    if isinstance(command, (list, tuple)) and command[0] == 4:
+                        attachment_id = command[1]
+                        attachment = self.env['ir.attachment'].browse(attachment_id)
+                        if attachment.exists():
+                            attachment.write({'public': True})
         return super(HrEmployeeTransfer, self).create(vals_list)
+
+    
+    def write(self, vals):
+        if 'attachment_ids' in vals and isinstance(vals['attachment_ids'], list):
+            for command in vals['attachment_ids']:
+                if isinstance(command, (list, tuple)) and command[0] == 4 and isinstance(command[1], int):
+                    # This is a "link to existing record" command
+                    attachment_id = command[1]
+                    attachment = self.env['ir.attachment'].browse(attachment_id)
+                    if attachment.exists():
+                        attachment.write({'public': True})
+        return super(HrEmployeeTransfer, self).write(vals)
+
 
     def action_submit(self):
         self.ensure_one()
