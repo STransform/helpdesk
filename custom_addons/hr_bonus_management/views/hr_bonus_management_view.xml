@@ -13,7 +13,6 @@
         <field name="name">Approve Bonus Request</field>
         <field name="res_model">hr.bonus.management</field>
         <field name="view_mode">list,form</field>
-        <field name="view_id" ref="hr_bonus_management_view_list" />
         <field name="domain">[('state', '=', 'submitted')]</field>
     </record>
 
@@ -55,6 +54,7 @@
                             <field name="payment_date" readonly="state != 'draft'" />
                         </group>
                         <group>
+                            <field name="company_performance" readonly="state != 'draft'" >
                             <field name="is_fixed" widget="boolean_toggle" readonly="state != 'draft'" />
                             <field name="fixed_amount" readonly="state != 'draft'" invisible="is_fixed == False" />
                             <field name="months" readonly="state != 'draft'" invisible="is_fixed == True"/>

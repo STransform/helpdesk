@@ -142,8 +142,8 @@
                                 <field name="manager_comments" placeholder="Comments from the immediate manager" readonly="1"/>
                                 <field name="ceo_comments" placeholder="Comments from the CEO/Director" readonly="1"/>
                                 <field name="employee_comments" placeholder="Comments from the Employee" readonly="1"/>
-                                <field name="rejection_reason" placeholder="Reason for Rejection" readonly="1" invisible="state != 'rejected'"/>
-                                <field name="rejected_by" placeholder="Rejected By" readonly="1" invisible="state != 'rejected'"/>
+                                <field name="rejection_reason" placeholder="Reason for Rejection" readonly="1"/>
+                                <field name="rejected_by" placeholder="Rejected By" readonly="1"/>
                             </group>
                         </page>
                     </notebook>
