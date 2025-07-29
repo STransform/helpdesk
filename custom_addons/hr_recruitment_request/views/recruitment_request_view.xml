@@ -40,7 +40,7 @@
                             <field name="job_description" readonly="not is_creator"/>
                             <field name="employment_type_id" readonly="not is_creator" options="{'no_open': True}"/>
                             <field name="deadline" readonly="True"/>
-                            <field name="documents" widget="many2many_binary" readonly="not is_creator"/>
+                            <!-- <field name="documents" widget="many2many_binary" readonly="not is_creator"/> -->
                             <field name="state_by_hr_director" invisible="True"/>
                             <field name="state_by_dceo" invisible="True"/>
                             <field name="state_by_ceo" invisible="True"/>
@@ -135,7 +135,7 @@
         <field name="model">hr.recruitments</field>
         <field name="type">list</field>
         <field name="arch" type="xml">
-            <list string="Recruitment Management" create="false" edit="false">
+            <list string="Recruitment Management" create="true" edit="false">
                 <field name="name" string="Request Name"/>
                 <field name="employee_id" string="Employee"/>
                 <field name="department_id" string="Department"/>

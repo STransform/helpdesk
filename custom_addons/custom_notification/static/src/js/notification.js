@@ -113,28 +113,37 @@ export class Notification extends Component {
 
     async onClickNotification(notification) {
         try {
-            await this.markAsRead(notification.id);
             this.state.showDropdown = false;
-
-            if (notification.action_model && notification.action_res_id && notification.action_id && notification.action_view_mode && notification.action_company_id) {
-                await this.actionService.doAction(notification.action_id, {
-                    additionalContext: {
+            if (
+                notification.action_model &&
+                notification.action_res_id &&
+                notification.action_id &&
+                notification.action_view_mode
+            ) {
+                await this.actionService.doAction({
+                    type: 'ir.actions.act_window',
+                    res_model: notification.action_model,
+                    res_id: notification.action_res_id,
+                    views: [[false, notification.action_view_mode]],
+                    target: 'current',
+                    context: {
                         active_id: notification.action_res_id,
                         active_ids: [notification.action_res_id],
                         active_model: notification.action_model,
-                    },
-                    props: {
-                        resId47: notification.action_res_id,
-                        resModel: notification.action_model,
-                        viewMode: notification.action_view_mode,
                         allowed_company_ids: [notification.action_company_id],
                     },
                 });
+                console.log('Action performed successfully');
+            } else {
+                console.warn('Incomplete action metadata in notification:', notification);
             }
         } catch (error) {
             console.error('Failed to handle notification click:', error);
         }
     }
+
+
+
 
     onOutsideClick(ev) {
         const dropdown = document.querySelector('.o-main-components-container');

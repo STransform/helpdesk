@@ -47,9 +47,13 @@
                 <header>
                     <button name="action_submit" string="Submit" type="object" class="btn-success" invisible="state != 'draft'"/>
                     <button name="action_current_dept_approve" string="Approve" type="object" class="btn-success" invisible="state != 'submitted' or is_current_manager == False"/>
+                    <button name="action_reject" string="Reject" type="object" class="btn-danger" invisible="state != 'submitted' or is_current_manager == False"/>
+
                     <button name="action_target_dept_approve" string="Approve" type="object" class="btn-success" invisible="state != 'current_dept_review' or is_target_manager == False"/>
+                    <button name="action_reject" string="Reject" type="object" class="btn-danger" invisible="state != 'current_dept_review' or is_target_manager == False"/>
+
                     <button name="action_hr_confirm" string="Confirm Transfer" type="object" class="btn-success" invisible="state != 'target_dept_review'" groups='user_group.group_hr_director'/>
-                    <button name="action_reject" string="Reject" type="object" class="btn-danger" invisible="state not in ['current_dept_review', 'submitted'] or is_current_manager == False and is_target_manager == False"/>
+
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,current_dept_review,target_dept_review,completed,rejected"/>
                 </header>
                 <sheet>

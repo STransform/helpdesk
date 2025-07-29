@@ -339,7 +339,7 @@ class PerformanceEvaluation(models.Model):
             record.total_score = record.total_task_score + record.total_characteristic_score
             
             
-    @api.model_create_multi
+    @api.model
     def create(self, vals):
         evualation = super(PerformanceEvaluation, self).create(vals)
         
@@ -506,7 +506,7 @@ class PerformanceTaskEvaluation(models.Model):
         for record in self:
             record.state = record.evaluation_id.state
 
-    @api.model_create_multi
+    @api.model
     def create(self, vals):
         # Create the task evaluation record
         task = super(PerformanceTaskEvaluation, self).create(vals)
