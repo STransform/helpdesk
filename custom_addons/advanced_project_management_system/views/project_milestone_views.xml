@@ -5,7 +5,7 @@
         <field name="name">project.milestone.view.tree</field>
         <field name="model">project.milestone</field>
         <field name="arch" type="xml">
-            <tree>
+            <list>
                 <field name="name"/>
                 <field name="deadline"/>
                 <field name="project_id"/>
@@ -16,7 +16,7 @@
                         class="btn btn-link float-end"
                         invisible="task_count == 0"
                         groups="project.group_project_milestone"/>
-            </tree>
+            </list>
         </field>
     </record>
     <!-- Project milestone form view -->
@@ -58,10 +58,10 @@
     <record id="project_milestone_action" model="ir.actions.act_window">
         <field name="name">Project Milestone</field>
         <field name="res_model">project.milestone</field>
-        <field name="view_mode">tree,form</field>
+        <field name="view_mode">list,form</field>
         <field name="context">{"search_default_group_by_project":1}</field>
         <field name="view_ids" eval="[(5, 0, 0),
-                (0, 0, {'view_mode': 'tree', 'view_id': ref('project_milestone_view_tree')}),
+                (0, 0, {'view_mode': 'list', 'view_id': ref('project_milestone_view_tree')}),
                 (0, 0, {'view_mode': 'form', 'view_id': ref('project_milestone_view_form')})]"
         />
         <field name="help" type="html">

@@ -48,7 +48,7 @@
                         </group>
                     </group>
                     <field name="checklist_info_ids">
-                        <tree editable="bottom">
+                        <list editable="bottom">
                             <field name="checklist_id"/>
                             <field name="description"/>
                             <field name="date"/>
@@ -63,7 +63,7 @@
                                     class="btn text-warning"
                                     invisible="('state', '=', 'done') or ('state', '=', 'cancel')"
                                     icon="fa-times"/>
-                        </tree>
+                        </list>
                     </field>
                 </page>
             </xpath>
