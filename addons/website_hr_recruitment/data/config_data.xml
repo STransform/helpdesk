@@ -29,6 +29,8 @@
                 'email_from',
                 'partner_name',
                 'partner_phone',
+                'cgpa_requirement',
+                'experience',
                 'job_id',
                 'department_id',
                 'linkedin_profile',

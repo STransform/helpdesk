@@ -89,7 +89,7 @@
                                 </group>
                                 <group string="Job">
                                     <field name="department_id"/>
-                                    <field name="cgpa"/>
+                                    <field name="cgpa_requirement"/>
                                     <field name="experience"/>
                                     <field name="company_id" groups="base.group_multi_company" options="{'no_open': True}"/>
                                 </group>
@@ -365,8 +365,8 @@
             <field name="arch" type="xml">
                 <xpath expr="//filter[@name='stage']" position="after">
                     <!-- Custom CGPA filters -->
-                    <filter name="cgpa_2_5" string="CGPA >= 2.5" domain="[('cgpa', '>=', 2.5)]"/>
-                    <filter name="cgpa_3_0" string="CGPA >= 3.0" domain="[('cgpa', '>=', 3.0)]"/>
+                    <filter name="cgpa_requirement" string="CGPA >= 2.5" domain="[('cgpa_requirement', '>=', 3.5)]"/>
+                    <filter name="cgpa_requirement" string="CGPA >= 3.0" domain="[('cgpa_requirement', '>=', 3.0)]"/>
 
                     <!-- Custom Experience filters -->
                     <filter name="experience_0" string="Experience >= 0" domain="[('experience', '>=', 0)]"/>
