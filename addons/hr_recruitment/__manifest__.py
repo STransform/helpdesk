@@ -15,6 +15,8 @@
         'attachment_indexation',
         'web_tour',
         'digest',
+        'user_group',
+        'custom_notification',
     ],
     'data': [
         'security/hr_recruitment_security.xml',

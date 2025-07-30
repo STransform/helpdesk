@@ -9,13 +9,14 @@ class RecruitmentRequest(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'create_date desc'
 
-    name = fields.Char(string='Request Name', required=True, tracking=True,)
+    name = fields.Char(string='Request Name', required=True, tracking=True)
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, readonly=True, tracking=True, default=lambda self: self._get_default_employee())
     department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department', store=True, readonly=True)
     job_id = fields.Many2one('hr.job', string='Current Position', compute='_compute_job_id', store=True, readonly=True)
     job_position_id = fields.Many2one('hr.job', string='Job Position', required=True, domain="[('department_id', '=', department_id)]")
     number_of_recruits = fields.Integer(string='Number of Recruits', required=True)
     job_description = fields.Text(string='Job Description', store=True, readonly=False)
+    cgpa_requirement = fields.Float(string='Minimum CGPA Requirement', digits=(3, 2), default=2.0,)
     created_by = fields.Many2one('res.users', string='Created By', default=lambda self: self.env.user)
     employment_type_id = fields.Many2one('hr.contract.type', string='Employment/Contract Type')
     recruitment_type = fields.Selection([
@@ -69,6 +70,14 @@ class RecruitmentRequest(models.Model):
             if record.duration and record.duration <= 0:
                 raise ValidationError(_("Deadline duration must be greater than zero."))
 
+    @api.constrains('cgpa_requirement')
+    def _check_cgpa_requirement(self):
+        for record in self:
+            if record.recruitment_type == 'external' and record.cgpa_requirement <= 0:
+                raise ValidationError(_("For recruitment, a CGPA requirement greater than 0 must be specified."))
+            if record.cgpa_requirement < 0 or record.cgpa_requirement > 4.0:
+                raise ValidationError(_("CGPA requirement must be between 0.0 and 4.0."))
+
     @api.model
     def send_notification(self, message, user, title, model, res_id):
         self.env['custom.notification'].create({
@@ -93,8 +102,6 @@ class RecruitmentRequest(models.Model):
             message = f"A new recruitment request '{record.name}' has been created by {record.employee_id.name}."
             for user in hr_directors:
                 self.send_notification(message, user, title, model=self._name, res_id=record.id)
-                # if user != record.created_by:
-                #     user.notify_warning(message=message, title=record._description)
         return records
 
     def write(self, vals):
@@ -132,10 +139,10 @@ class RecruitmentRequest(models.Model):
             self.department_id = self.employee_id.department_id.id
             self.job_id = self.employee_id.job_id.id
             self.created_by = self.employee_id.user_id.id if self.employee_id.user_id else False
-            # Reset job_position_id, number_of_recruits, and employment_type_id to avoid stale values
             self.job_position_id = False
             self.number_of_recruits = 0
             self.employment_type_id = False
+            self.cgpa_requirement = 0.0
         else:
             self.department_id = False
             self.job_id = False
@@ -143,6 +150,7 @@ class RecruitmentRequest(models.Model):
             self.job_position_id = False
             self.number_of_recruits = 0
             self.employment_type_id = False
+            self.cgpa_requirement = 0.0
         return {
             'domain': {
                 'job_position_id': [('department_id', '=', self.department_id.id)] if self.department_id else []
@@ -155,10 +163,12 @@ class RecruitmentRequest(models.Model):
             self.job_description = self.job_position_id.description
             self.number_of_recruits = self.job_position_id.no_of_recruitment or 0
             self.employment_type_id = self.job_position_id.contract_type_id.id if self.job_position_id.contract_type_id else False
+            self.cgpa_requirement = self.job_position_id.cgpa_requirement or 0.0  # Updated: Removed hasattr check
         else:
             self.job_description = False
             self.number_of_recruits = 0
             self.employment_type_id = False
+            self.cgpa_requirement = 0.0
 
     def action_approve_hr_director(self):
         return self._open_approval_wizard('hr_director')
@@ -184,10 +194,8 @@ class RecruitmentRequest(models.Model):
                 'deadline': deadline_date,
             })
             title = "Recruitment Request Approved"
-            message = f"Recruitment Request  has been approved by the CEO."
+            message = f"Recruitment Request has been approved by the CEO."
             record.send_notification(message, record.created_by, title, model=record._name, res_id=record.id)
-            # if record.employee_id.user_id:
-            #     record.employee_id.user_id.notify_warning(message=message, title=record._description)
 
     def action_reject_ceo(self):
         return self._open_rejection_wizard('ceo')
@@ -221,20 +229,28 @@ class RecruitmentRequest(models.Model):
                 'department_id': self.department_id.id,
                 'description': self.job_description,
                 'contract_type_id': self.employment_type_id.id if self.employment_type_id else False,
+                'cgpa_requirement': self.cgpa_requirement,
+                'recruitment_request_id': self.id,
+                'website_published': True,
             })
         else:
-            self.env['hr.job'].create({
+            job_position = self.env['hr.job'].create({
                 'name': self.name,
                 'expected_employees': self.number_of_recruits,
                 'no_of_recruitment': self.number_of_recruits,
                 'department_id': self.department_id.id,
                 'contract_type_id': self.employment_type_id.id if self.employment_type_id else False,
                 'description': self.job_description,
+                'cgpa_requirement': self.cgpa_requirement,
+                'recruitment_request_id': self.id,
+                'website_published': True,
             })
+        return job_position
 
     def update_job_description(self):
         if self.job_position_id:
             self.job_description = self.job_position_id.description
+            self.cgpa_requirement = self.job_position_id.cgpa_requirement or 0.0  # Updated: Removed hasattr check
 
     def _create_promotion(self):
         requested_by = self.created_by.name
@@ -251,13 +267,15 @@ class RecruitmentRequest(models.Model):
             })
             self.promotion_created = True
 
-        # notify HR Director  about the promotion creation
         hr_directors = self.env.ref("user_group.group_hr_director").users
         title = "Promotion Created"
         message = f"A new promotion request '{self.name}' has been created by {requested_by}."
         for user in hr_directors:
             self.send_notification(message, user, title, model='promotion.approved', res_id=self.id)
-            # if user != self.created_by:
-            #     user.notify_warning(message=message, title=self._description) 
 
-        
+    def get_website_description(self):
+        self.ensure_one()
+        description = self.job_description or ""
+        if self.cgpa_requirement > 0:
+            description += f"\n\n**Minimum CGPA Requirement**: {self.cgpa_requirement:.2f} or above"
+        return description
