@@ -26,6 +26,10 @@ class ProjectTask(models.Model):
     """ Added checklist and document details"""
     _inherit = 'project.task'
 
+    
+    user_skill_ids = fields.One2many('hr.employee.skill', related='user_ids.employee_skill_ids')
+
+
     document_count = fields.Integer(string='Documents',
                                     compute='_compute_document_count',
                                     help="For getting document count")

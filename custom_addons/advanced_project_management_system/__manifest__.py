@@ -48,7 +48,7 @@
             'advanced_project_management_system/static/src/js/burnup_chart_model.js',
             'advanced_project_management_system/static/src/js/burnup_chart_view.js',
             'advanced_project_management_system/static/src/xml/burnup_chart_view.xml',
-            'advanced_project_management_system/static/src/xml/chatter_templates.xml',
+            # 'advanced_project_management_system/static/src/xml/chatter_templates.xml',
             'advanced_project_management_system/static/src/js/composer_patch.js',
             'advanced_project_management_system/static/src/js/velocity_chart_model.js',
             'advanced_project_management_system/static/src/js/velocity_chart_search_model.js',
