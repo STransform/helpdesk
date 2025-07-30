@@ -13,7 +13,21 @@ class Job(models.Model):
     _name = "hr.job"
     _inherit = ["mail.alias.mixin", "hr.job"]
     _order = "sequence, name asc"
-
+    
+    cgpa_requirement = fields.Float(
+        string='Minimum CGPA Requirement',
+        digits=(3, 2),
+       
+    )
+    recruitment_request_id = fields.Many2one(
+        comodel_name='hr.recruitments',  # Correct model name from hr.recruitments
+        string="Recruitment Request",
+        help="The recruitment request associated with this job position."
+    )
+    # @api.depends('recruitment_request_id.cgpa_requirement')
+    # def _compute_cgpa_requirement(self):
+    #     for job in self:
+    #         job.cgpa_requirement = job.recruitment_request_id.cgpa_requirement or 0.0
     @api.model
     def _default_address_id(self):
         last_used_address = self.env['hr.job'].search([('company_id', 'in', self.env.companies.ids)], order='id desc', limit=1)

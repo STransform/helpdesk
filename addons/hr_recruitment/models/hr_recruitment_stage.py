@@ -59,7 +59,7 @@ class RecruitmentStage(models.Model):
 class HrRecruitmentStage(models.Model):
     _inherit = 'hr.recruitment.stage'
 
-    minimum_cgpa = fields.Float(string="Minimum CGPA", help="Minimum CGPA required")
+    cgpa_requirement = fields.Float(string="Minimum CGPA")
     minimum_experience = fields.Float(string="Minimum Experience", help="Minimum years of experience ")
     
     
@@ -156,7 +156,11 @@ class HrApplicant(models.Model):
         compute="_compute_is_committee_user",
         store=False
     )
-    cgpa = fields.Float(string="CGPA", store=True)
+    cgpa_requirement = fields.Float(
+        string="CGPA",
+        digits=(3, 2),
+    )
+    
     experience = fields.Float(string="Experience", store=True)
     is_hired_stage = fields.Boolean(string="Is Hired Stage", compute="_compute_is_hired_stage")
     can_reset_to_draft = fields.Boolean(
@@ -246,14 +250,7 @@ class HrApplicant(models.Model):
             applicant.is_hired_stage = stage_name == 'Hired stage'
             applicant.is_medical_forensic_stage = stage_name == 'Medical and Forensic'
 
-    @api.constrains('cgpa')
-    def _check_cgpa_range(self):
-        for record in self:
-            if record.cgpa < 2 or record.cgpa > 4:
-                raise ValidationError(_("CGPA must be between 2 and 4."))
 
-    def get_cgpa_filter_domain(self, min_cgpa):
-        return [('cgpa', '>=', min_cgpa)]
 
     @api.model
     def filter_applicants(self):
@@ -262,7 +259,7 @@ class HrApplicant(models.Model):
             return
         applicants = self.search([('stage_id', '=', initial_stage.id)])
         for applicant in applicants:
-            if (applicant.cgpa < initial_stage.minimum_cgpa or
+            if (applicant.cgpa < initial_stage.cgpa_requirement or
                 applicant.experience < initial_stage.minimum_experience):
                 rejected_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Rejected')], limit=1)
                 if rejected_stage:
@@ -270,13 +267,35 @@ class HrApplicant(models.Model):
 
     @api.model
     def create(self, vals):
+        # Set default CEO approval status
         if 'ceo_approval_status' not in vals:
             vals['ceo_approval_status'] = 'pending'
+
+        # Stage restriction
         if 'stage_id' in vals:
             stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])
             if stage.name in ['Exam', 'Interview']:
                 if not self.env.user.has_group('user_group.group_recruitment_commitee'):
                     raise ValidationError(_("You do not have permission to access this stage."))
+
+        # CGPA validation
+        job_id = vals.get('job_id')
+        applicant_cgpa = vals.get('cgpa_requirement', 0.0)
+        if job_id:
+            job = self.env['hr.job'].sudo().browse(job_id)
+            if not job.exists():
+                raise ValidationError(_("The specified job position does not exist."))
+            if job.cgpa_requirement > 0:
+                if not isinstance(applicant_cgpa, (int, float)):
+                    raise ValidationError(_("CGPA must be a numeric value."))
+                if applicant_cgpa < 0.0 or applicant_cgpa > 4.0:
+                    raise ValidationError(_("CGPA must be between 0.0 and 4.0."))
+                if applicant_cgpa <= job.cgpa_requirement:
+                    raise ValidationError(
+                        _("Your CGPA (%.2f) does not meet the minimum requirement of %.2f for the position '%s'.") % 
+                        (applicant_cgpa, job.cgpa_requirement, job.name)
+                    )
+
         return super(HrApplicant, self).create(vals)
 
     @api.model
@@ -329,24 +348,6 @@ class HrApplicant(models.Model):
         # Notify CEO if medical_forensic_attachment_ids is updated
         if 'medical_forensic_attachment_ids' in vals:
             ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
-            # if ceo_group:
-            #     for applicant in self:
-            #         if applicant.is_medical_forensic_stage:
-            #             new_attachments = vals.get('medical_forensic_attachment_ids')
-            #             if new_attachments and isinstance(new_attachments, (list, tuple)) and new_attachments[0][0] in [4, 6]:
-            #                 title = "Medical and Forensic Results Submitted"
-            #                 message = f"Medical and forensic results have been submitted "
-            #                 for user in ceo_group.users:
-            #                     self.send_notification(
-            #                         message=message,
-            #                         user=user,
-            #                         title=title,
-            #                         model=self._name,
-            #                         res_id=applicant.id,
-            #                         action_id=action_id.id if action_id else False
-            #                     )
-            #                     user.notify_info(message=message, title=title)
-
         # Handle stage transitions and validations
         if 'stage_id' in vals:
             new_stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])

@@ -21,7 +21,12 @@ FormEditorRegistry.add('apply_job', {
         required: true,
         fillWith: 'phone',
         name: 'partner_phone',
-        string: _t('Phone Number'),
+        string: _t('Your Phone Number'),
+    }, {
+        type: 'float',
+        required: true, // Set to true since CGPA is mandatory in the form
+        name: 'cgpa_requirement',
+        string: _t('CGPA'),
     }, {
         type: 'char',
         name: 'linkedin_profile',

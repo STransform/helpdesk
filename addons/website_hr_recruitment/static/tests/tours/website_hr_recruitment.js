@@ -27,7 +27,14 @@ function applyForAJob(jobName, application) {
         content: "Complete Email",
         trigger: "input[name=email_from]",
         run: `edit ${application.email}`,
-    }, {
+    }, 
+    {
+        content: "Complete CGPA",
+        trigger: "input[name=cgpa_requirement]",
+        run: `edit ${application.cgpa_requirement}`,
+    },
+    
+    {
         content: "Complete phone number",
         trigger: "input[name=partner_phone]",
         run: `edit ${application.phone}`,
