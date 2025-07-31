@@ -7,7 +7,7 @@
     'author': 'Simon Temesgen',
     'depends': ['base', 'hr', 'user_group', 'custom_notification', 'hr_discipline_case2'], 
     'data': [
-        'security/record_rules.xml',
+        # 'security/record_rules.xml',
         'security/ir.model.access.csv',
         'views/complaint_views.xml',
         'views/menu.xml',
