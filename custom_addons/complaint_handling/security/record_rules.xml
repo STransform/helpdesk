@@ -16,7 +16,7 @@
         <field name="name">Legal Service can access all complaints</field>
         <field name="model_id" ref="model_employee_complaint"/>
         <field name="domain_force">[]</field> <!-- No filter, can access all complaints -->
-        <field name="groups" eval="[(4, ref('user_group.group_legal_servicedepartment'))]"/>
+        <field name="groups" eval="[(4, ref('user_group.group_complainer_committee'))]"/>
         <field name="perm_read" eval="1"/>
         <field name="perm_write" eval="1"/>
         <field name="perm_create" eval="1"/>
@@ -60,7 +60,7 @@
 <record id="complaint_Case_legalservice_department_write_rule" model="ir.rule">
     <field name="name">Complaint Case Attachments: Write Access for Committee</field>
     <field name="model_id" ref="base.model_ir_attachment"/>
-    <field name="groups" eval="[(4, ref('user_group.group_legal_servicedepartment'))]"/>
+    <field name="groups" eval="[(4, ref('user_group.group_complainer_committee'))]"/>
     <field name="domain_force">[('res_model', '=', 'employee.complaint.legal.review.wizard')]</field>
     <field name="perm_read">1</field>
     <field name="perm_write">1</field>

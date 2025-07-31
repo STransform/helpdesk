@@ -52,8 +52,8 @@
         <field name="name">Employee</field>
         <field name="category_id" ref="hr_user_group" />
     </record> 
-     <record id="user_group.group_legal_servicedepartment" model="res.groups">
-        <field name="name">Legal Service Department</field>
+     <record id="user_group.group_complainer_committee" model="res.groups">
+        <field name="name">Complaint Committee</field>
         <field name="category_id" ref="hr_user_group"/>
     </record>
 

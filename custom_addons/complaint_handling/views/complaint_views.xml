@@ -9,7 +9,7 @@
                 <header>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,legal_reviewed,accept_legal_review,reject_legal_review,ceo_reviewed,accept_ceo_review,reject_ceo_review"/>
                     <button name="action_submit" type="object" string="Submit" class="btn-success me-2" icon="fa-check" invisible="state != 'draft' or is_creator == False"/>
-                    <button name="action_legal_review" type="object" string="Review" class="btn-success me-2" icon="fa-check" invisible="state != 'submitted' or is_legal_service == False" groups="user_group.group_legal_servicedepartment"/>
+                    <button name="action_legal_review" type="object" string="Review" class="btn-success me-2" icon="fa-check" invisible="state != 'submitted' or is_legal_service == False" groups="user_group.group_complainer_committee"/>
                     <button name="action_ceo_review" type="object" string="Review" class="btn-success me-2" icon="fa-check" invisible="state != 'reject_legal_review' or is_ceo == False" groups="user_group.group_ceo" />
                     <button name="action_accept_legal_review" type="object" string="Accept" class="btn-success me-2" icon="fa-check" invisible="state != 'legal_reviewed' or is_creator == False" />
                     <button name="action_reject_legal_review" type="object" string="Reject" class="btn-primary" icon="fa-times" invisible="state != 'legal_reviewed' or is_creator == False"/>
@@ -34,7 +34,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Decision by Legal Service Department" invisible="state in ('draft', 'submitted')">
+                        <page string="Decision by Committee" invisible="state in ('draft', 'submitted')">
                             <group>
                                 <field name="decision_by_legalservice" readonly="1"/>
                                 <field name="documents_by_legal_service" widget="many2many_binary" readonly="1"/>
@@ -132,7 +132,7 @@
         <field name="arch" type="xml">
             <form string="Legal Review">
                 <group>
-                    <field name="decision_by_legalservice" required="1" placeholder="Enter legal service decision"/>
+                    <field name="decision_by_legalservice" required="1" placeholder="Enter Committee decision"/>
                     <field name="documents_by_legal_service" widget="many2many_binary" required="1"/>
                 </group>
                 <footer>
@@ -149,7 +149,7 @@
         <field name="arch" type="xml">
             <form string="Accept Legal Review">
                 <group>
-                    <field name="comment" placeholder="Enter any comments (optional)"/>
+                    <field name="comment" placeholder="Enter any comments "/>
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
@@ -197,7 +197,7 @@
         <field name="arch" type="xml">
             <form string="Accept CEO Review">
                 <group>
-                    <field name="comment" placeholder="Enter any comments (optional)"/>
+                    <field name="comment" placeholder="Enter any comments"/>
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>

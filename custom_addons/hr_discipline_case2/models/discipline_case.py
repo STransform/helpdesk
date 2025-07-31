@@ -1,8 +1,5 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
-import logging
-
-_logger = logging.getLogger(__name__)
 
 class DisciplineCase(models.Model):
     _name = 'employee.discipline.case'
@@ -81,7 +78,6 @@ class DisciplineCase(models.Model):
     @api.depends('state_by_hr', 'state_by_committee', 'state_by_ceo', 'is_submitted')
     def _compute_combined_state(self):
         for record in self:
-            _logger.debug(f"Computing state for case {record.name}: is_submitted={record.is_submitted}, state_by_hr={record.state_by_hr}")
             if not record.is_submitted:
                 record.combined_state = 'draft'
             elif not record.state_by_hr:
@@ -108,13 +104,11 @@ class DisciplineCase(models.Model):
     def _compute_is_creator(self):
         for record in self:
             record.is_creator = record.accuser_id == self.env.user
-            _logger.debug(f"User {self.env.user.name} is_creator={record.is_creator} for case {record.name}")
 
     @api.depends_context('uid')
     def _compute_is_hr(self):
         for record in self:
             record.is_hr = self.env.user.has_group('user_group.group_hr_director')
-            _logger.debug(f"User {self.env.user.name} is_hr={record.is_hr} for case {record.name}")
 
     @api.depends_context('uid')
     def _compute_is_committee(self):
@@ -140,14 +134,16 @@ class DisciplineCase(models.Model):
             vals['is_submitted'] = False
         records = super(DisciplineCase, self).create(vals_list)
         for record in records:
-            _logger.debug(f"Created case {record.name} with state Draft by {record.accuser_id.name}")
             if record.documents:
                 record.documents.write({'public': True})
             record.message_post(body=_("Case created by %s.") % record.accuser_id.name)
             hr_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
-            if hr_group:
-                message = f"A new discipline case '{record.name}' has been created by {record.accuser_id.name}."
-                record.message_post(body=message, partner_ids=hr_group.users.mapped('partner_id').ids)
+            if hr_group and hr_group.users:
+                for user in hr_group.users:
+                    if user.partner_id:
+                        title = "New Discipline Case Created"
+                        message = f"A new discipline case '{record.name}' has been created by {record.accuser_id.name}."
+                        record.send_notification(message, user, title, model=record._name, res_id=record.id)
         return records
 
     def write(self, vals):
@@ -162,20 +158,31 @@ class DisciplineCase(models.Model):
 
     # Action Methods
     def action_submit(self):
+        self.ensure_one()
         if not self.is_creator:
             raise ValidationError(_("Only the case creator can submit it."))
         if self.combined_state != 'draft':
             raise ValidationError(_("Only draft cases can be submitted."))
+        
+        # Update case state
         self.write({
             'combined_state': 'submitted',
             'is_submitted': True
         })
-        _logger.debug(f"Case {self.name} submitted by {self.env.user.name}, state changed to Submitted to HR")
-        self.message_post(body=_("Submitted to HR"))
+        
+        # Post message to chatter
+        self.message_post(body=_("Case submitted to HR by %s.") % self.env.user.name)
+        
+        # Notify HR Director
         hr_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
-        if hr_group:
-            message = f"Discipline case '{self.name}' requires your review."
-            self.message_post(body=message, partner_ids=hr_group.users.mapped('partner_id').ids)
+        if not hr_group:
+            raise ValidationError(_("HR Director group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+        for user in hr_group.users:
+            if user.partner_id:
+                title = "New Discipline Case Submitted"
+                message = f"Discipline case '{self.name}' requires your review."
+                self.send_notification(message, user, title, model=self._name, res_id=self.id)
+        
         return True
 
     def action_resolve(self):
@@ -195,6 +202,16 @@ class DisciplineCase(models.Model):
 
     def action_reject(self):
         return self._open_wizard('reject')
+
+    @api.model
+    def send_notification(self, message, user, title, model, res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
 
     def _open_wizard(self, wizard_type):
         wizard_model_map = {
@@ -234,10 +251,13 @@ class DisciplineResolveWizard(models.TransientModel):
             'comment_by_hr': self.comment,
             'state_by_hr': 'resolved',
         })
-        _logger.debug(f"Case {case.name} resolved by {self.env.user.name}")
         case.message_post(body=_("Case resolved by HR: %s") % (self.comment or 'No comment provided'))
-        message = f"Discipline case '{case.name}' has been resolved by HR."
-        case.message_post(body=message, partner_ids=[case.accuser_id.partner_id.id, case.accused_employee_id.partner_id.id])
+        # Notify accuser and accused
+        for user in [case.accuser_id, case.accused_employee_id]:
+            if user and user.partner_id:
+                title = "Discipline Case Resolved"
+                message = f"Discipline case '{case.name}' has been resolved by HR."
+                case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
 class DisciplineEscalateCommitteeWizard(models.TransientModel):
@@ -258,12 +278,16 @@ class DisciplineEscalateCommitteeWizard(models.TransientModel):
             'comment_by_hr': self.comment,
             'state_by_hr': 'escalated',
         })
-        _logger.debug(f"Case {case.name} escalated to committee by {self.env.user.name}")
         case.message_post(body=_("Case escalated to committee: %s") % (self.comment or 'No comment provided'))
+        # Notify Discipline Committee
         committee_group = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
-        if committee_group:
-            message = f"Discipline case '{case.name}' escalated to committee for review."
-            case.message_post(body=message, partner_ids=committee_group.users.mapped('partner_id').ids)
+        if not committee_group:
+            raise ValidationError(_("Discipline Committee group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+        for user in committee_group.users:
+            if user.partner_id:
+                title = "Discipline Case Escalated to Committee"
+                message = f"Discipline case '{case.name}' has been escalated to the committee for review."
+                case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
 class DisciplineEscalateCEOWizard(models.TransientModel):
@@ -296,12 +320,16 @@ class DisciplineEscalateCEOWizard(models.TransientModel):
             'comment_by_committee': self.comment,
             'state_by_committee': 'escalated',
         })
-        _logger.debug(f"Case {case.name} escalated to CEO by {self.env.user.name}")
         case.message_post(body=_("Case escalated to CEO: %s") % (self.comment or 'No comment provided'))
+        # Notify CEO
         ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
-        if ceo_group:
-            message = f"Discipline case '{case.name}' escalated to CEO for review."
-            case.message_post(body=message, partner_ids=ceo_group.users.mapped('partner_id').ids)
+        if not ceo_group:
+            raise ValidationError(_("CEO group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+        for user in ceo_group.users:
+            if user.partner_id:
+                title = "Discipline Case Escalated to CEO"
+                message = f"Discipline case '{case.name}' has been escalated to you for review."
+                case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
 class DisciplineReviewWizard(models.TransientModel):
@@ -336,12 +364,16 @@ class DisciplineReviewWizard(models.TransientModel):
             'comment_by_committee': self.comment,
             'state_by_committee': 'reviewed',
         })
-        _logger.debug(f"Case {case.name} reviewed by committee by {self.env.user.name}")
         case.message_post(body=_("Case reviewed by committee: %s") % (self.comment or 'No comment provided'))
+        # Notify CEO
         ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
-        if ceo_group:
-            message = f"Discipline case '{case.name}' reviewed and resubmitted to CEO."
-            case.message_post(body=message, partner_ids=ceo_group.users.mapped('partner_id').ids)
+        if not ceo_group:
+            raise ValidationError(_("CEO group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+        for user in ceo_group.users:
+            if user.partner_id:
+                title = "Discipline Case Reviewed by Committee"
+                message = f"Discipline case '{case.name}' has been reviewed and resubmitted to you for approval."
+                case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
 class DisciplineApproveWizard(models.TransientModel):
@@ -360,10 +392,13 @@ class DisciplineApproveWizard(models.TransientModel):
             'comment_by_ceo': self.comment,
             'state_by_ceo': 'approved',
         })
-        _logger.debug(f"Case {case.name} approved by CEO {self.env.user.name}")
         case.message_post(body=_("Case approved by CEO: %s") % (self.comment or 'No comment provided'))
-        message = f"Discipline case '{case.name}' has been approved by CEO."
-        case.message_post(body=message, partner_ids=[case.accuser_id.partner_id.id, case.accused_employee_id.partner_id.id])
+        # Notify accuser and accused
+        for user in [case.accuser_id, case.accused_employee_id]:
+            if user and user.partner_id:
+                title = "Discipline Case Approved"
+                message = f"Discipline case '{case.name}' has been approved by the CEO."
+                case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
 class DisciplineRejectWizard(models.TransientModel):
@@ -371,7 +406,7 @@ class DisciplineRejectWizard(models.TransientModel):
     _description = 'Reject Discipline Case Wizard'
 
     reason_for_revision = fields.Text('Reason for Rejection')
-    comment = fields.Text('Comment',required=True)
+    comment = fields.Text('Comment', required=True)
 
     def action_confirm(self):
         case = self.env['employee.discipline.case'].browse(self._context.get('active_id'))
@@ -384,10 +419,14 @@ class DisciplineRejectWizard(models.TransientModel):
             'comment_by_ceo': self.comment,
             'state_by_ceo': 'rejected',
         })
-        _logger.debug(f"Case {case.name} rejected by CEO {self.env.user.name}")
         case.message_post(body=_("Case rejected by CEO: %s") % (self.comment or 'No comment provided'))
+        # Notify Discipline Committee
         committee_group = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
-        if committee_group:
-            message = f"Discipline case '{case.name}' rejected by CEO with reason: {self.reason_for_revision}. Please review and resubmit."
-            case.message_post(body=message, partner_ids=committee_group.users.mapped('partner_id').ids)
+        if not committee_group:
+            raise ValidationError(_("Discipline Committee group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+        for user in committee_group.users:
+            if user.partner_id:
+                title = "Discipline Case Rejected by CEO"
+                message = f"Discipline case '{case.name}' has been rejected by the CEO with reason: {self.reason_for_revision or 'No reason provided'}. Please review and resubmit."
+                case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
