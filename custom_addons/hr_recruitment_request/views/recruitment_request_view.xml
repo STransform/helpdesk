@@ -37,18 +37,23 @@
                             <field name="job_id" readonly="True" string="Current Position" invisible="1"/>
                             <field name="job_position_id" readonly="not is_creator" options="{'no_open': True}"/>
                             <field name="number_of_recruits" readonly="not is_creator"/>
-                            <field name="job_description" readonly="not is_creator"/>
-                            <field name="employment_type_id" readonly="not is_creator" options="{'no_open': True}"/>
-                            <field name="cgpa_requirement" widget="float" readonly="not is_creator" 
-                                placeholder="Enter minimum CGPA (e.g., 3.50)" 
-                                string="Minimum CGPA Requirement"/>
-                            <field name="deadline" readonly="True"/>
+                            
+                            
                             <!-- <field name="documents" widget="many2many_binary" readonly="not is_creator"/> -->
                             <field name="state_by_hr_director" invisible="True"/>
                             <field name="state_by_dceo" invisible="True"/>
                             <field name="state_by_ceo" invisible="True"/>
                             <field name="is_creator" invisible="True"/>
                             <field name="created_by" invisible="True"/>
+                        </group>
+                        <group>
+                        <field name="job_description" readonly="not is_creator"/>
+                        <field name="career_level" readonly="not is_creator"/>
+                        <field name="employment_type_id" readonly="not is_creator" options="{'no_open': True}"/>
+                        <field name="cgpa_requirement" widget="float" readonly="not is_creator" 
+                                placeholder="Enter minimum CGPA (e.g., 3.50)" 
+                                string="Minimum CGPA Requirement"/>
+                        <field name="deadline" readonly="True"/>
                         </group>
                     </group>
                     <notebook>

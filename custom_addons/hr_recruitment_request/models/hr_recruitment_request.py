@@ -24,6 +24,11 @@ class RecruitmentRequest(models.Model):
         ('transfer', 'Transfer'),
         ('external', 'External'),
     ], string='Recruitment Type')
+    career_level = fields.Selection([
+        ('junior_level', 'Junior Level '),
+        ('middle_level', 'Middle Level'),
+        ('senior_level', 'Senior Level'),
+    ], string='Career Level', default='junior_level')
     comment_by_hr_director = fields.Text(string='Comment by HR Director')
     comment_by_dceo = fields.Text(string='Comment by DCEO')
     documents = fields.Many2many('ir.attachment', string='Attachments',
@@ -164,11 +169,13 @@ class RecruitmentRequest(models.Model):
             self.number_of_recruits = self.job_position_id.no_of_recruitment or 0
             self.employment_type_id = self.job_position_id.contract_type_id.id if self.job_position_id.contract_type_id else False
             self.cgpa_requirement = self.job_position_id.cgpa_requirement or 0.0  # Updated: Removed hasattr check
+            self.career_level = self.job_position_id.career_level
         else:
             self.job_description = False
             self.number_of_recruits = 0
             self.employment_type_id = False
             self.cgpa_requirement = 0.0
+            self.career_level = False 
 
     def action_approve_hr_director(self):
         return self._open_approval_wizard('hr_director')
@@ -230,6 +237,7 @@ class RecruitmentRequest(models.Model):
                 'description': self.job_description,
                 'contract_type_id': self.employment_type_id.id if self.employment_type_id else False,
                 'cgpa_requirement': self.cgpa_requirement,
+                'career_level': self.career_level,
                 'recruitment_request_id': self.id,
                 'website_published': True,
             })
@@ -242,6 +250,7 @@ class RecruitmentRequest(models.Model):
                 'contract_type_id': self.employment_type_id.id if self.employment_type_id else False,
                 'description': self.job_description,
                 'cgpa_requirement': self.cgpa_requirement,
+                'career_level': self.career_level,
                 'recruitment_request_id': self.id,
                 'website_published': True,
             })

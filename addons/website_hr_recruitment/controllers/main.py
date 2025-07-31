@@ -232,6 +232,7 @@ class WebsiteHrRecruitment(WebsiteForm):
             'job': job,
             'main_object': job,
             'job_description': recruitment_request.job_description if recruitment_request else job.description or 'No description available',
+            'career_level': recruitment_request.career_level if recruitment_request else job.career_level or 'No Career Level',
             'cgpa_requirement': recruitment_request.cgpa_requirement if recruitment_request else job.cgpa_requirement or 0.0,
         })
     @http.route('''/jobs/<model("hr.job"):job>''', type='http', auth="public", website=True, sitemap=True)

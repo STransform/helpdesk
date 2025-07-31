@@ -6,7 +6,6 @@
     'website': 'OTech',
     'depends': ['base', 'hr','mail','user_group','custom_notification',],  
     'data': [
-        'security/record_rule.xml',
         'security/ir.model.access.csv',
         'data/discipline_case_data.xml',
         'views/discipline_case_views.xml',

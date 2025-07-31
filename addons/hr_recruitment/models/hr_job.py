@@ -19,6 +19,12 @@ class Job(models.Model):
         digits=(3, 2),
        
     )
+    career_level = fields.Selection([
+        ('junior_level', 'Junior Level'),
+        ('middle_level', 'Middle Level'),
+        ('senior_level', 'Senior Level'),
+    ], string='Career Level', default='junior_level')
+
     recruitment_request_id = fields.Many2one(
         comodel_name='hr.recruitments',  # Correct model name from hr.recruitments
         string="Recruitment Request",

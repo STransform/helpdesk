@@ -83,6 +83,9 @@
                                                         class="d-inline-flex align-items-center">
                                                     <i class="fa fa-suitcase fa-fw" title="Employment type" role="img" aria-label="Employment type"/><span t-field="job.contract_type_id" class="fw-light"/>
                                                 </div>
+                                                <div t-if="job.career_level" class="d-inline-flex align-items-center">
+                                                    <i class="fa fa-level-up fa-fw" title="Career Level" role="img" aria-label="Career Level"/><span t-field="job.career_level" class="fw-light" t-options='{"widget": "selection"}'/>
+                                                </div>
                                             </div>
                                         </div>
                                     </a>
@@ -176,7 +179,7 @@
                                 <t t-else="">
                                     <div class="text-muted">No description available</div>
                                 </t>
-                                <h3 class="mt16">Minimum CGPA Requirement</h3>
+                                <!-- <h3 class="mt16">Minimum CGPA Requirement</h3> -->
                                 <p t-if="job.cgpa_requirement > 0" t-attf-content="Minimum CGPA required: #{job.cgpa_requirement}"/>
                                 <p t-else="" class="text-muted">No CGPA requirement specified</p>
                             </div>
@@ -361,6 +364,14 @@
                                                 <input id="recruitment8" type="hidden"
                                                     class="form-control s_website_form_input"
                                                     name="department_id" t-att-value="job.department_id.id"/>
+                                            </div>
+                                            <div t-if="job.contract_type_id" class="d-flex flex-column align-items-baseline">
+                                                <span class="text-muted small">Employment Type</span>
+                                                <h6 t-field="job.contract_type_id"/>
+                                            </div>
+                                            <div t-if="job.career_level" class="d-flex flex-column align-items-baseline">
+                                                <span class="text-muted small">Career Level</span>
+                                                <h6 t-field="job.career_level" t-options='{"widget": "selection"}'/>
                                             </div>
                                         </div>
                                     </div>
