@@ -31,15 +31,7 @@ class DisciplineCase(models.Model):
     ], string='HR Decision', tracking=True)
 
     # Committee Fields
-    penalty_type = fields.Selection([
-        ('salary', 'Salary Deduction'),
-        ('warning_oral', 'Oral Warning'),
-        ('first_written_warning', '1st Written Warning'),
-        ('second_written_warning', '2nd Written Warning'),
-        ('third_written_warning', '3rd Written Warning'),
-        ('dismiss', 'Dismissal'),
-        ('demotion', 'Demotion'),
-    ], string='Penalty Type', tracking=True)
+    penalty_line_ids = fields.One2many('employee.discipline.penalty.line', 'case_id', string='Penalties', tracking=True)
     witness_by_accused = fields.Many2many('res.users', relation='employee_discipline_case_witness_rel', string='Witnesses', help="Witnesses selected by committee", tracking=True)
     documents_for_committee = fields.Many2many('ir.attachment', relation='employee_discipline_case_committee_documents_rel', string='Committee Documents', help="Documents added by committee")
     comment_by_committee = fields.Text('Comment by Committee', tracking=True)
@@ -164,16 +156,13 @@ class DisciplineCase(models.Model):
         if self.combined_state != 'draft':
             raise ValidationError(_("Only draft cases can be submitted."))
         
-        # Update case state
         self.write({
             'combined_state': 'submitted',
             'is_submitted': True
         })
         
-        # Post message to chatter
         self.message_post(body=_("Case submitted to HR by %s.") % self.env.user.name)
         
-        # Notify HR Director
         hr_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
         if not hr_group:
             raise ValidationError(_("HR Director group not found. Please ensure the 'user_group' module is installed and configured correctly."))
@@ -232,8 +221,15 @@ class DisciplineCase(models.Model):
             'context': {'active_id': self.id, 'wizard_type': wizard_type},
         }
 
-# Wizard Models
-class DisciplineResolveWizard(models.TransientModel):
+class PenaltyLine(models.Model):
+    _name = 'employee.discipline.penalty.line'
+    _description = 'Employee Discipline Penalty Line'
+
+    case_id = fields.Many2one('employee.discipline.case', string='Discipline Case', required=True, ondelete='cascade')
+    penalty_name = fields.Char('Penalty Name', required=True)
+    penalty_type = fields.Char('Penalty Type', required=True)
+
+class DisciplineResolveWizard(models.Model):
     _name = 'discipline.resolve.wizard'
     _description = 'Resolve Discipline Case Wizard'
 
@@ -252,7 +248,6 @@ class DisciplineResolveWizard(models.TransientModel):
             'state_by_hr': 'resolved',
         })
         case.message_post(body=_("Case resolved by HR: %s") % (self.comment or 'No comment provided'))
-        # Notify accuser and accused
         for user in [case.accuser_id, case.accused_employee_id]:
             if user and user.partner_id:
                 title = "Discipline Case Resolved"
@@ -260,7 +255,7 @@ class DisciplineResolveWizard(models.TransientModel):
                 case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
-class DisciplineEscalateCommitteeWizard(models.TransientModel):
+class DisciplineEscalateCommitteeWizard(models.Model):
     _name = 'discipline.escalate.committee.wizard'
     _description = 'Escalate to Committee Wizard'
 
@@ -279,7 +274,6 @@ class DisciplineEscalateCommitteeWizard(models.TransientModel):
             'state_by_hr': 'escalated',
         })
         case.message_post(body=_("Case escalated to committee: %s") % (self.comment or 'No comment provided'))
-        # Notify Discipline Committee
         committee_group = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
         if not committee_group:
             raise ValidationError(_("Discipline Committee group not found. Please ensure the 'user_group' module is installed and configured correctly."))
@@ -290,19 +284,11 @@ class DisciplineEscalateCommitteeWizard(models.TransientModel):
                 case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
-class DisciplineEscalateCEOWizard(models.TransientModel):
+class DisciplineEscalateCEOWizard(models.Model):
     _name = 'discipline.escalate.ceo.wizard'
     _description = 'Escalate to CEO Wizard'
 
-    penalty_type = fields.Selection([
-        ('salary', 'Salary Deduction'),
-        ('warning_oral', 'Oral Warning'),
-        ('first_written_warning', '1st Written Warning'),
-        ('second_written_warning', '2nd Written Warning'),
-        ('third_written_warning', '3rd Written Warning'),
-        ('dismiss', 'Dismissal'),
-        ('demotion', 'Demotion'),
-    ], string='Penalty Type', required=True)
+    penalty_line_ids = fields.One2many('employee.discipline.penalty.line.wizard', 'wizard_id', string='Penalties', required=True)
     witness_by_accused = fields.Many2many('res.users', relation='employee_discipline_case_witness_wizard_rel', string='Witnesses', required=True)
     documents_for_committee = fields.Many2many('ir.attachment', relation='employee_discipline_case_committee_documents_wizard_rel', string='Committee Documents')
     comment = fields.Text('Comment')
@@ -313,15 +299,20 @@ class DisciplineEscalateCEOWizard(models.TransientModel):
             raise ValidationError(_("Only committee members can escalate to CEO."))
         if case.combined_state != 'pending_committee':
             raise ValidationError(_("Only cases pending committee review can be escalated to CEO."))
+        penalty_lines = [(5, 0, 0)]  # Clear existing penalty lines
+        for line in self.penalty_line_ids:
+            penalty_lines.append((0, 0, {
+                'penalty_name': line.penalty_name,
+                'penalty_type': line.penalty_type,
+            }))
         case.write({
-            'penalty_type': self.penalty_type,
+            'penalty_line_ids': penalty_lines,
             'witness_by_accused': [(6, 0, self.witness_by_accused.ids)],
             'documents_for_committee': [(6, 0, self.documents_for_committee.ids)],
             'comment_by_committee': self.comment,
             'state_by_committee': 'escalated',
         })
         case.message_post(body=_("Case escalated to CEO: %s") % (self.comment or 'No comment provided'))
-        # Notify CEO
         ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
         if not ceo_group:
             raise ValidationError(_("CEO group not found. Please ensure the 'user_group' module is installed and configured correctly."))
@@ -332,20 +323,12 @@ class DisciplineEscalateCEOWizard(models.TransientModel):
                 case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
-class DisciplineReviewWizard(models.TransientModel):
+class DisciplineReviewWizard(models.Model):
     _name = 'discipline.review.wizard'
     _description = 'Review Discipline Case Wizard'
 
     case_revision = fields.Text('Revision', required=True)
-    penalty_type = fields.Selection([
-        ('salary', 'Salary Deduction'),
-        ('warning_oral', 'Oral Warning'),
-        ('first_written_warning', '1st Written Warning'),
-        ('second_written_warning', '2nd Written Warning'),
-        ('third_written_warning', '3rd Written Warning'),
-        ('dismiss', 'Dismissal'),
-        ('demotion', 'Demotion'),
-    ], string='Penalty Type')
+    penalty_line_ids = fields.One2many('employee.discipline.penalty.line.wizard', 'wizard_id', string='Penalties')
     witness_by_accused = fields.Many2many('res.users', relation='employee_discipline_case_witness_review_wizard_rel', string='Witnesses')
     documents_for_committee = fields.Many2many('ir.attachment', relation='employee_discipline_case_committee_documents_review_wizard_rel', string='Committee Documents')
     comment = fields.Text('Comment')
@@ -356,16 +339,21 @@ class DisciplineReviewWizard(models.TransientModel):
             raise ValidationError(_("Only committee members can review cases."))
         if case.combined_state != 'under_review':
             raise ValidationError(_("Only rejected cases can be reviewed by the committee."))
+        penalty_lines = [(5, 0, 0)]  # Clear existing penalty lines
+        for line in self.penalty_line_ids:
+            penalty_lines.append((0, 0, {
+                'penalty_name': line.penalty_name,
+                'penalty_type': line.penalty_type,
+            }))
         case.write({
             'case_revision': self.case_revision,
-            'penalty_type': self.penalty_type or case.penalty_type,
+            'penalty_line_ids': penalty_lines if self.penalty_line_ids else case.penalty_line_ids,
             'witness_by_accused': [(6, 0, self.witness_by_accused.ids)] if self.witness_by_accused else case.witness_by_accused,
             'documents_for_committee': [(6, 0, self.documents_for_committee.ids)] if self.documents_for_committee else case.documents_for_committee,
             'comment_by_committee': self.comment,
             'state_by_committee': 'reviewed',
         })
         case.message_post(body=_("Case reviewed by committee: %s") % (self.comment or 'No comment provided'))
-        # Notify CEO
         ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
         if not ceo_group:
             raise ValidationError(_("CEO group not found. Please ensure the 'user_group' module is installed and configured correctly."))
@@ -376,7 +364,7 @@ class DisciplineReviewWizard(models.TransientModel):
                 case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
-class DisciplineApproveWizard(models.TransientModel):
+class DisciplineApproveWizard(models.Model):
     _name = 'discipline.approve.wizard'
     _description = 'Approve Discipline Case Wizard'
 
@@ -393,7 +381,6 @@ class DisciplineApproveWizard(models.TransientModel):
             'state_by_ceo': 'approved',
         })
         case.message_post(body=_("Case approved by CEO: %s") % (self.comment or 'No comment provided'))
-        # Notify accuser and accused
         for user in [case.accuser_id, case.accused_employee_id]:
             if user and user.partner_id:
                 title = "Discipline Case Approved"
@@ -401,7 +388,7 @@ class DisciplineApproveWizard(models.TransientModel):
                 case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
 
-class DisciplineRejectWizard(models.TransientModel):
+class DisciplineRejectWizard(models.Model):
     _name = 'discipline.reject.wizard'
     _description = 'Reject Discipline Case Wizard'
 
@@ -420,7 +407,6 @@ class DisciplineRejectWizard(models.TransientModel):
             'state_by_ceo': 'rejected',
         })
         case.message_post(body=_("Case rejected by CEO: %s") % (self.comment or 'No comment provided'))
-        # Notify Discipline Committee
         committee_group = self.env.ref('user_group.group_discipline_committee', raise_if_not_found=False)
         if not committee_group:
             raise ValidationError(_("Discipline Committee group not found. Please ensure the 'user_group' module is installed and configured correctly."))
@@ -430,3 +416,12 @@ class DisciplineRejectWizard(models.TransientModel):
                 message = f"Discipline case '{case.name}' has been rejected by the CEO with reason: {self.reason_for_revision or 'No reason provided'}. Please review and resubmit."
                 case.send_notification(message, user, title, model=case._name, res_id=case.id)
         return {'type': 'ir.actions.act_window_close'}
+
+class PenaltyLineWizard(models.Model):
+    _name = 'employee.discipline.penalty.line.wizard'
+    _description = 'Employee Discipline Penalty Line Wizard'
+
+    wizard_id = fields.Many2one('discipline.escalate.ceo.wizard', ondelete='cascade')
+    # review_wizard_id = fields.Many2one('discipline.review.wizard', string='Review Wizard', ondelete='cascade')
+    penalty_name = fields.Char('Penalty Name', required=True)
+    penalty_type = fields.Char('Penalty Type', required=True)
