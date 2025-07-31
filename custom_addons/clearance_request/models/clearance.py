@@ -1,8 +1,5 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
-import logging
-
-_logger = logging.getLogger(__name__)
 
 class Clearance(models.Model):
     _name = 'employee.clearance'
@@ -111,13 +108,29 @@ class Clearance(models.Model):
             raise ValidationError(_("Department %s has no manager assigned.") % employee.department_id.name)
         return employee
 
+    @api.model
+    def send_notification(self, message, user, title, model, res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if not vals.get('employee_id'):
                 vals['employee_id'] = self._get_default_employee().id
         records = super(Clearance, self).create(vals_list)
-        records._onchange_employee_id()
+        for record in records:
+            record._onchange_employee_id()
+            record.message_post(body=_("Clearance request created by %s.") % record.employee_id.name)
+            if record.manager_id and record.manager_id.user_id and record.manager_id.user_id.partner_id:
+                title = "New Clearance Request Created"
+                message = f"A new clearance request '{record.name}' has been created by {record.employee_id.name}."
+                record.send_notification(message, record.manager_id.user_id, title, model=record._name, res_id=record.id)
         return records
 
     @api.onchange('employee_id')
@@ -139,7 +152,60 @@ class Clearance(models.Model):
                 approval_field: 'approved',
                 'state': next_state
             })
-            _logger.info("Clearance %s: %s approved, state changed to %s", record.name, approval_field, next_state)
+            stage_name = approval_field.replace('_approval', '').title()
+            record.message_post(body=_("Approved at %s stage by %s.") % (stage_name, self.env.user.name))
+            # Notify the employee
+            if record.employee_id.user_id and record.employee_id.user_id.partner_id:
+                title = f"Clearance Request {stage_name} Approved"
+                message = f"Clearance request '{record.name}' has been approved at the {stage_name} stage."
+                record.send_notification(message, record.employee_id.user_id, title, model=record._name, res_id=record.id)
+            # Notify the next approver
+            next_approver = False
+            if approval_field == 'manager_approval':
+                property_group = self.env.ref('user_group.group_property_approval', raise_if_not_found=False)
+                if not property_group:
+                    raise ValidationError(_("Property Approval group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+                for user in property_group.users:
+                    if user.partner_id:
+                        title = "Clearance Request Awaiting Property Approval"
+                        message = f"Clearance request '{record.name}' requires your review for property approval."
+                        record.send_notification(message, user, title, model=record._name, res_id=record.id)
+            elif approval_field == 'property_approval':
+                finance_group = self.env.ref('user_group.group_finance_approval', raise_if_not_found=False)
+                if not finance_group:
+                    raise ValidationError(_("Finance Approval group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+                for user in finance_group.users:
+                    if user.partner_id:
+                        title = "Clearance Request Awaiting Finance Approval"
+                        message = f"Clearance request '{record.name}' requires your review for finance approval."
+                        record.send_notification(message, user, title, model=record._name, res_id=record.id)
+            elif approval_field == 'finance_approval':
+                hr_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+                if not hr_group:
+                    raise ValidationError(_("HR Director group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+                for user in hr_group.users:
+                    if user.partner_id:
+                        title = "Clearance Request Awaiting HR Approval"
+                        message = f"Clearance request '{record.name}' requires your review for HR approval."
+                        record.send_notification(message, user, title, model=record._name, res_id=record.id)
+            elif approval_field == 'hr_approval':
+                dceo_group = self.env.ref('user_group.group_dceo', raise_if_not_found=False)
+                if not dceo_group:
+                    raise ValidationError(_("DCEO group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+                for user in dceo_group.users:
+                    if user.partner_id:
+                        title = "Clearance Request Awaiting DCEO Approval"
+                        message = f"Clearance request '{record.name}' requires your review for DCEO approval."
+                        record.send_notification(message, user, title, model=record._name, res_id=record.id)
+            elif approval_field == 'dceo_approval':
+                ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+                if not ceo_group:
+                    raise ValidationError(_("CEO group not found. Please ensure the 'user_group' module is installed and configured correctly."))
+                for user in ceo_group.users:
+                    if user.partner_id:
+                        title = "Clearance Request Awaiting CEO Approval"
+                        message = f"Clearance request '{record.name}' requires your review for CEO approval."
+                        record.send_notification(message, user, title, model=record._name, res_id=record.id)
             return {
                 'type': 'ir.actions.act_window',
                 'res_model': 'employee.clearance',
@@ -147,23 +213,6 @@ class Clearance(models.Model):
                 'res_id': record.id,
                 'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
             }
-
-    # def _handle_rejection(self, approval_field):
-    #     for record in self:
-    #         if record[approval_field] != 'pending':
-    #             raise ValidationError(_(f"{approval_field.replace('_', ' ').title()} has already been processed."))
-    #         record.write({
-    #             approval_field: 'rejected',
-    #             'state': 'rejected'
-    #         })
-    #         _logger.info("Clearance %s: %s rejected, state changed to rejected", record.name, approval_field)
-    #         return {
-    #             'type': 'ir.actions.act_window',
-    #             'res_model': 'employee.clearance',
-    #             'view_mode': 'form',
-    #             'res_id': record.id,
-    #             'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
-    #         }
 
     # Action Methods
     def action_submit(self):
@@ -182,14 +231,18 @@ class Clearance(models.Model):
                 'employee_reason': record.employee_reason or False,
                 'state': 'in_progress',
             })
-            _logger.info("Clearance %s: Submitted, state changed to in_progress", record.name)
-            return {
-                'type': 'ir.actions.act_window',
-                'res_model': 'employee.clearance',
-                'view_mode': 'form',
-                'res_id': record.id,
-                'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
-            }
+            record.message_post(body=_("Clearance request submitted by %s.") % record.employee_id.name)
+            if record.manager_id and record.manager_id.user_id and record.manager_id.user_id.partner_id:
+                title = "Clearance Request Awaiting Manager Approval"
+                message = f"Clearance request '{record.name}' requires your review for manager approval."
+                record.send_notification(message, record.manager_id.user_id, title, model=record._name, res_id=record.id)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'employee.clearance',
+            'view_mode': 'form',
+            'res_id': record.id,
+            'views': [(self.env.ref('clearance_request.view_clearance_form').id, 'form')],
+        }
 
     def action_manager_approve(self):
         for record in self:
@@ -281,7 +334,6 @@ class Clearance(models.Model):
                 }
             }
 
-
     def action_dceo_approve(self):
         for record in self:
             if not record.is_dceo_approve:
@@ -315,9 +367,13 @@ class Clearance(models.Model):
                 'ceo_approval': 'approved',
                 'state': 'approved'
             })
+            record.message_post(body=_("Approved at CEO stage by %s.") % self.env.user.name)
             if record.employee_id:
                 record.employee_id.write({'active': False})
-                _logger.info("Clearance %s: Employee %s archived", record.name, record.employee_id.name)
+            if record.employee_id.user_id and record.employee_id.user_id.partner_id:
+                title = "Clearance Request Approved"
+                message = f"Clearance request '{record.name}' has been approved by the CEO."
+                record.send_notification(message, record.employee_id.user_id, title, model=record._name, res_id=record.id)
             return {
                 'type': 'ir.actions.act_window',
                 'res_model': 'employee.clearance',
@@ -340,7 +396,7 @@ class Clearance(models.Model):
                     'default_approval_field': 'ceo_approval'
                 }
             }
-#clearance rejection wizard
+
 class ClearanceRejectionWizard(models.TransientModel):
     _name = 'clearance.rejection.wizard'
     _description = 'Clearance Rejection Reason'
@@ -350,7 +406,6 @@ class ClearanceRejectionWizard(models.TransientModel):
     rejection_reason = fields.Text(string='Rejection Reason', required=True)
 
     def action_confirm_rejection(self):
-        """Handle the confirmation of rejection with the provided reason."""
         self.ensure_one()
         clearance = self.clearance_id
         approval_field = self.approval_field
@@ -364,7 +419,10 @@ class ClearanceRejectionWizard(models.TransientModel):
         stage_name = approval_field.replace('_approval', '').title()
         clearance.message_post(body=_("Rejected at %s stage by %s with reason: %s") % (
             stage_name, self.env.user.name, self.rejection_reason))
-        _logger.info("Clearance %s: %s rejected with reason: %s", clearance.name, approval_field, self.rejection_reason)
+        if clearance.employee_id.user_id and clearance.employee_id.user_id.partner_id:
+            title = f"Clearance Request Rejected at {stage_name} Stage"
+            message = f"Clearance request '{clearance.name}' has been rejected at the {stage_name} stage with reason: {self.rejection_reason or 'No reason provided'}."
+            clearance.send_notification(message, clearance.employee_id.user_id, title, model=clearance._name, res_id=clearance.id)
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'employee.clearance',
