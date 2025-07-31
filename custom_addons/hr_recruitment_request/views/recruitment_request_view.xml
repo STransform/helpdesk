@@ -39,6 +39,9 @@
                             <field name="number_of_recruits" readonly="not is_creator"/>
                             <field name="job_description" readonly="not is_creator"/>
                             <field name="employment_type_id" readonly="not is_creator" options="{'no_open': True}"/>
+                            <field name="cgpa_requirement" widget="float" readonly="not is_creator" 
+                                placeholder="Enter minimum CGPA (e.g., 3.50)" 
+                                string="Minimum CGPA Requirement"/>
                             <field name="deadline" readonly="True"/>
                             <!-- <field name="documents" widget="many2many_binary" readonly="not is_creator"/> -->
                             <field name="state_by_hr_director" invisible="True"/>
@@ -72,7 +75,7 @@
                                        invisible="state_by_dceo != 'refused'"/>
                             </group>
                         </page>
-                        <page string="CEO" invisible="not state_by_ceo">
+                        <page invisible="not state_by_ceo">
                             <group>
                                 <field name="refusal_reason_by_ceo" readonly="True" 
                                        invisible="state_by_ceo != 'refused'"/>

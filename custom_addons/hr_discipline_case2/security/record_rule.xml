@@ -31,5 +31,4 @@
     <field name="perm_create">1</field>
     <field name="perm_unlink">0</field>
 </record>
-        
 </odoo>

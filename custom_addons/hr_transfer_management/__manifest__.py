@@ -4,7 +4,7 @@
     'summary': 'Manage employee transfer requests',
     'description': 'Module to handle employee transfers initiated by employees or departments.',
     'category': 'Human Resources',
-    'depends': ['base','hr', 'mail','custom_notification','user_group'],
+    'depends': ['base','hr', 'mail','custom_notification','user_group','attachment_public_override'],
     'data': [
         'security/ir.model.access.csv',
         'security/attachment_rules.xml',
