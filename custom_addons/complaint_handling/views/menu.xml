@@ -2,5 +2,5 @@
 <odoo>
    
     <!-- Submenu for Complaint -->
-    <menuitem id="menu_complaint_management" name="Complaint" parent="hr_discipline_case2.menu_cases_root" action="action_employee_complaint" sequence="20"/>
+    <menuitem id="menu_complaint_management" name="Complaint" parent="hr_discipline_case2.menu_cases_root" action="action_employee_complaint" sequence="26"/>
 </odoo>
