@@ -11,7 +11,7 @@ class EmployeeComplaint(models.Model):
     _order = 'create_date desc'
 
     # Fields
-    name = fields.Char(string='Complaint Reference', required=True, copy=False)
+    name = fields.Char(string='Complaint Reference',  required=True, copy=False, default=lambda self: self.env['ir.sequence'].next_by_code('employee.complaint') or _('New'))
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, tracking=True, default=lambda self: self._get_default_employee())
     issue_type = fields.Selection([
         ('rules', 'Rule Interpretation'),

@@ -130,7 +130,7 @@
         <field name="name">employee.complaint.legal.review.wizard.form</field>
         <field name="model">employee.complaint.legal.review.wizard</field>
         <field name="arch" type="xml">
-            <form string="Legal Review">
+            <form string="Committee Review">
                 <group>
                     <field name="decision_by_legalservice" required="1" placeholder="Enter Committee decision"/>
                     <field name="documents_by_legal_service" widget="many2many_binary" required="1"/>
@@ -163,7 +163,7 @@
         <field name="name">employee.complaint.reject.legal.wizard.form</field>
         <field name="model">employee.complaint.reject.legal.wizard</field>
         <field name="arch" type="xml">
-            <form string="Reject Legal Review">
+            <form string="Reject Committee Review">
                 <group>
                     <field name="comment" required="1" placeholder="Enter reason for rejection"/>
                 </group>
