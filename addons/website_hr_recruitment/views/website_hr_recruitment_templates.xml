@@ -217,7 +217,7 @@
                 <div class="row">
                     <section id="forms" class="col-12 col-md-9 s_website_form" data-vcss="001" data-snippet="s_website_form">
                         <div class="container">
-                            <form id="hr_recruitment_form" action="/jobs/apply/submit" method="post"
+                            <form id="hr_recruitment_form" action="/website/form/" method="post"
                                 enctype="multipart/form-data" class="o_mark_required row"
                                 data-mark="*" data-model_name="hr.applicant"
                                 data-success-mode="redirect" data-success-page="/job-thank-you"
