@@ -12,9 +12,9 @@
                     <button name="action_legal_review" type="object" string="Review" class="btn-success me-2" icon="fa-check" invisible="state != 'submitted' or is_legal_service == False" groups="user_group.group_complainer_committee"/>
                     <button name="action_ceo_review" type="object" string="Review" class="btn-success me-2" icon="fa-check" invisible="state != 'reject_legal_review' or is_ceo == False" groups="user_group.group_ceo" />
                     <button name="action_accept_legal_review" type="object" string="Accept" class="btn-success me-2" icon="fa-check" invisible="state != 'legal_reviewed' or is_creator == False" />
-                    <button name="action_reject_legal_review" type="object" string="Reject" class="btn-primary" icon="fa-times" invisible="state != 'legal_reviewed' or is_creator == False"/>
+                    <button name="action_reject_legal_review" type="object" string="Reject" class="btn-danger" icon="fa-times" invisible="state != 'legal_reviewed' or is_creator == False"/>
                     <button name="action_accept_ceo_review" type="object" string="Accept" class="btn-success me-2" icon="fa-check" invisible="state != 'ceo_reviewed' or is_creator == False" />
-                    <button name="action_reject_ceo_review" type="object" string="Reject" class="btn-primary" icon="fa-times" invisible="state != 'ceo_reviewed' or is_creator == False"/>
+                    <button name="action_reject_ceo_review" type="object" string="Reject" class="btn-danger" icon="fa-times" invisible="state != 'ceo_reviewed' or is_creator == False"/>
                 </header>
                 <sheet>
                     <group>
@@ -55,7 +55,15 @@
             </form>
         </field>
     </record>
-
+<!-- sequence and autoincrement name in the model complaint -->
+<record id="seq_employee_complaint" model="ir.sequence">
+    <field name="name">Employee Complaint</field>
+    <field name="code">employee.complaint</field>
+    <field name="prefix">CMP-</field>
+    <field name="padding">5</field>
+    <field name="number_next">1</field>
+    <field name="number_increment">1</field>
+</record>
     <!-- List View -->
     <record id="view_employee_complaint_list" model="ir.ui.view">
         <field name="name">employee.complaint.list</field>
@@ -120,7 +128,7 @@
                 </group>
                 <footer>
                     <button name="action_confirm" string="Submit" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
                 </footer>
             </form>
         </field>
@@ -137,7 +145,7 @@
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
                 </footer>
             </form>
         </field>
@@ -147,13 +155,13 @@
         <field name="name">employee.complaint.accept.legal.wizard.form</field>
         <field name="model">employee.complaint.accept.legal.wizard</field>
         <field name="arch" type="xml">
-            <form string="Accept Legal Review">
+            <form string="Accept Committee Review">
                 <group>
                     <field name="comment" placeholder="Enter any comments "/>
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
                 </footer>
             </form>
         </field>
@@ -169,7 +177,7 @@
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
                 </footer>
             </form>
         </field>
@@ -185,7 +193,7 @@
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
                 </footer>
             </form>
         </field>
@@ -201,7 +209,7 @@
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
                 </footer>
             </form>
         </field>
@@ -217,7 +225,7 @@
                 </group>
                 <footer>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
                 </footer>
             </form>
         </field>

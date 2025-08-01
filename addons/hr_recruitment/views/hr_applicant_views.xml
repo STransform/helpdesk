@@ -16,12 +16,12 @@
                 <header>
                     <button string="Create Employee" name="create_employee_from_applicant" type="object" data-hotkey="q" groups="hr.group_hr_user"
                             invisible="employee_id or not active or not date_closed"/>
-                    <button string="Refuse" name="archive_applicant" type="object" invisible="not active" data-hotkey="d"/>
+                    <!-- <button string="Refuse" name="archive_applicant" type="object" invisible="not active" data-hotkey="d"/> -->
                     <button string="Restore" name="toggle_active" type="object" invisible="active" data-hotkey="x"/>
                     <field name="stage_id" widget="statusbar_duration" options="{'clickable': '1', 'fold_field': 'fold'}" invisible="not active and not employee_id"/>
                     <button name="action_submit" string="Submit" type="object" invisible="is_committee_user == False or is_second_interview_stage == False or ceo_approval_status not in ('draft', 'pending')"/>
                     <button name="action_ceo_approve" string="Approve" type="object" class="btn-success me-2" icon="fa-check" invisible="is_ceo == False or ceo_approval_status in ('approve', 'refuse')"/>
-                    <button name="action_ceo_refuse" string="Refuse" type="object" class="btn-primary" icon="fa-times" invisible="is_ceo == False or ceo_approval_status in ('approve', 'refuse')"/>
+                    <button name="action_ceo_refuse" string="Refuse" type="object" class="btn-danger" icon="fa-times" invisible="is_ceo == False or ceo_approval_status in ('approve', 'refuse')"/>
                     <field name="ceo_approval_status" widget="statusbar" statusbar_visible="draft,pending,submitted,approve,refuse"/>
                 </header>
                 <sheet>

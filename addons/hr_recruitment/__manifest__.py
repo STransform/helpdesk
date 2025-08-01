@@ -5,6 +5,7 @@
     'name': 'Recruitment',
     'version': '1.1',
     'category': 'Human Resources/Recruitment',
+    'Developer': 'Simon Temesgen',
     'sequence': 90,
     'summary': 'Track your recruitment pipeline',
     'website': 'https://www.odoo.com/app/recruitment',

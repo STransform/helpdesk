@@ -11,7 +11,7 @@ class EmployeeComplaint(models.Model):
     _order = 'create_date desc'
 
     # Fields
-    name = fields.Char(string='Complaint Reference',  required=True, copy=False, default=lambda self: self.env['ir.sequence'].next_by_code('employee.complaint') or _('New'))
+    name = fields.Char('Complaint reference', required=True, copy=False, default=lambda self: self.env['ir.sequence'].next_by_code('employee.complaint') or _('New'), tracking=True)
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, tracking=True, default=lambda self: self._get_default_employee())
     issue_type = fields.Selection([
         ('rules', 'Rule Interpretation'),
@@ -28,8 +28,8 @@ class EmployeeComplaint(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('submitted', 'Submitted'),
-        ('legal_reviewed', 'Legal Reviewed'),
-        ('accept_legal_review', 'Accepted Legal Decision'),
+        ('legal_reviewed', 'Committee Reviewed'),
+        ('accept_legal_review', 'Accepted Committee Decision'),
         ('reject_legal_review', 'Escalated to CEO'),
         ('ceo_reviewed', 'CEO Reviewed'),
         ('accept_ceo_review', 'Accepted CEO Decision'),
@@ -39,8 +39,8 @@ class EmployeeComplaint(models.Model):
     decision_by_ceo = fields.Text(string='CEO Decision', readonly=True)
     created_on = fields.Datetime(string='Created On', default=fields.Datetime.now)
     documents_by_legal_service = fields.Many2many('ir.attachment', relation='employee_complaint_for_legal_service_rel', string='Documents by Committee', readonly=True)
-    comment_accept_legal = fields.Text('Comment on Accept Legal Review', readonly=True)
-    comment_reject_legal = fields.Text('Comment on Reject Legal Review', readonly=True)
+    comment_accept_legal = fields.Text('Comment on Accept Committee Review', readonly=True)
+    comment_reject_legal = fields.Text('Comment on Reject Committee Review', readonly=True)
     comment_accept_ceo = fields.Text('Comment on Accept CEO Review', readonly=True)
     comment_reject_ceo = fields.Text('Comment on Reject CEO Review', readonly=True)
 
@@ -87,6 +87,9 @@ class EmployeeComplaint(models.Model):
     # Create Method
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('name'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('employee.complaint') or _('New')
         records = super().create(vals_list)
         for record in records:
             if record.documents:
@@ -96,6 +99,7 @@ class EmployeeComplaint(models.Model):
                     'public': True,
                 })
         return records
+
 
     # Write Method
     def write(self, vals):
@@ -145,23 +149,23 @@ class EmployeeComplaint(models.Model):
     def action_accept_legal_review(self):
         self.ensure_one()
         if self.state != 'legal_reviewed':
-            raise ValidationError(_("Only legal reviewed complaints can be accepted."))
+            raise ValidationError(_("Only Committee reviewd complaints can be accepted."))
         if not self.is_creator:
-            raise ValidationError(_("Only the creator can accept the legal review."))
+            raise ValidationError(_("Only the creator can accept the committee review."))
         return self._open_wizard('accept_legal_review')
 
     def action_reject_legal_review(self):
         self.ensure_one()
         if self.state != 'legal_reviewed':
-            raise ValidationError(_("Only legal reviewed complaints can be rejected."))
+            raise ValidationError(_("Only Committee reviewedcomplaints can be rejected."))
         if not self.is_creator:
-            raise ValidationError(_("Only the creator can reject the legal review."))
+            raise ValidationError(_("Only the creator can reject the committee review."))
         return self._open_wizard('reject_legal_review')
 
     def action_ceo_review(self):
         self.ensure_one()
         if self.state != 'reject_legal_review':
-            raise ValidationError(_("Only rejected legal reviews can be reviewed by CEO."))
+            raise ValidationError(_("Only rejected committee reviews can be reviewed by CEO."))
         if not self.is_ceo:
             raise ValidationError(_("Only the CEO can review the complaint."))
         return self._open_wizard('ceo_review')
@@ -227,7 +231,7 @@ class EmployeeComplaintSubmitWizard(models.TransientModel):
 
 class EmployeeComplaintLegalReviewWizard(models.TransientModel):
     _name = 'employee.complaint.legal.review.wizard'
-    _description = 'Legal Review Employee Complaint Wizard'
+    _description = 'Committee Review Employee Complaint Wizard'
 
     decision_by_legalservice = fields.Text('Committee Decision', required=True)
     documents_by_legal_service = fields.Many2many('ir.attachment', relation='employee_complaint_legal_wizard_documents_rel', string='Documents by Committee', required=True)
@@ -254,55 +258,55 @@ class EmployeeComplaintLegalReviewWizard(models.TransientModel):
 
 class EmployeeComplaintAcceptLegalWizard(models.TransientModel):
     _name = 'employee.complaint.accept.legal.wizard'
-    _description = 'Accept Legal Review Wizard'
+    _description = 'Accept Committee Review Wizard'
 
     comment = fields.Text('Comment')
 
     def action_confirm(self):
         complaint = self.env['employee.complaint'].browse(self._context.get('active_id'))
         if not complaint.is_creator:
-            raise ValidationError(_("Only the creator can accept the legal review."))
+            raise ValidationError(_("Only the creator can accept the committee review."))
         if complaint.state != 'legal_reviewed':
-            raise ValidationError(_("Only legal reviewed complaints can be accepted."))
+            raise ValidationError(_("Only committee reviewed complaints can be accepted."))
         complaint.write({
             'state': 'accept_legal_review',
             'comment_accept_legal': self.comment,
         })
-        complaint.message_post(body=_("Complaint accepted (legal review): %s") % (self.comment or 'No comment provided'))
+        complaint.message_post(body=_("Complaint accepted (committee review): %s") % (self.comment or 'No comment provided'))
         
         # Notify the committee
         legal_group = self.env.ref('user_group.group_complainer_committee', raise_if_not_found=False)
         if legal_group:
             for user in legal_group.users:
-                title = "Legal Decision Accepted"
+                title = "Committee Decision Accepted"
                 message = f"The creator has accepted the legal decision for complaint '{complaint.name}'."
                 complaint.send_notification(message, user, title, model=complaint._name, res_id=complaint.id)
         return {'type': 'ir.actions.act_window_close'}
 
 class EmployeeComplaintRejectLegalWizard(models.TransientModel):
     _name = 'employee.complaint.reject.legal.wizard'
-    _description = 'Reject Legal Review Wizard'
+    _description = 'Reject Committee Review Wizard'
 
     comment = fields.Text('Comment', required=True)
 
     def action_confirm(self):
         complaint = self.env['employee.complaint'].browse(self._context.get('active_id'))
         if not complaint.is_creator:
-            raise ValidationError(_("Only the creator can reject the legal review."))
+            raise ValidationError(_("Only the creator can reject the committee review."))
         if complaint.state != 'legal_reviewed':
-            raise ValidationError(_("Only legal reviewed complaints can be rejected."))
+            raise ValidationError(_("Only committee reviewed complaints can be rejected."))
         complaint.write({
             'state': 'reject_legal_review',
             'comment_reject_legal': self.comment,
         })
-        complaint.message_post(body=_("Complaint rejected (legal review): %s") % self.comment)
+        complaint.message_post(body=_("Complaint rejected (committee review): %s") % self.comment)
         
         # Notify the CEO
         ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
         if ceo_group:
             for user in ceo_group.users:
                 title = "Complaint Escalated to CEO"
-                message = f"Complaint '{complaint.name}' has been escalated to you for review after legal rejection."
+                message = f"Complaint '{complaint.name}' has been escalated to you for review after committee rejection."
                 complaint.send_notification(message, user, title, model=complaint._name, res_id=complaint.id)
         return {'type': 'ir.actions.act_window_close'}
 
@@ -317,7 +321,7 @@ class EmployeeComplaintCEOWizard(models.TransientModel):
         if not complaint.is_ceo:
             raise ValidationError(_("Only the CEO can review the complaint."))
         if complaint.state != 'reject_legal_review':
-            raise ValidationError(_("Only rejected legal reviews can be reviewed by CEO."))
+            raise ValidationError(_("Only rejected committee reviews can be reviewed by CEO."))
         complaint.write({
             'state': 'ceo_reviewed',
             'decision_by_ceo': self.decision_by_ceo,
