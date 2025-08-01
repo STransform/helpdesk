@@ -30,18 +30,18 @@
         <sheet>
           <group>
             <field name="name" readonly="1"/>
-            <field name="department_id" readonly="1"/>
-            <field name="date"/>
-            <field name="year"/>
-            <field name="state" readonly="1"/>
-            <field name="note"/>
+            <field name="department_id"/>
+            <field name="manager_id" />
+            <field name="date" readonly="state != 'draft'"/>
+            <field name="year" readonly="state != 'draft'"/>
+            <field name="note" readonly="state != 'draft'"/>
           </group>
           
         
           <notebook>
             <!-- Procurement Needs -->
             <page string="Procurement Needs">
-              <field name="procurement_need_ids">
+              <field name="procurement_need_ids" readonly="state != 'draft'">
                 <list>
                   <field name="product_id"/>
                   <field name="quantity"/>
@@ -57,7 +57,7 @@
 
             <!-- HR Needs -->
             <page string="HR Needs">
-              <field name="hr_need_ids">
+              <field name="hr_need_ids" readonly="state != 'draft'">
                 <list>
                   <field name="job_position_id"/>
                   <field name="quantity"/>
@@ -85,7 +85,7 @@
         <sheet>
           <group>
             <group>
-              <field name="job_position_id" />
+              <field name="job_position_id" options="{'no_create': True, 'no_open':True}"/>
               <field name="gender_preference" />
             </group>
             <group>
@@ -96,7 +96,7 @@
           <group>
               <field name="employment_type" 
               widget="many2many_tags"
-              
+              options="{'no_create': True, 'no_open':True}"
               />
           </group>
           
@@ -122,13 +122,13 @@
       <form string="Procurement Need Assessment">
         <sheet>
           <group>
-            <field name="department_id"/>
+            <field name="department_id" options="{'no_create': True, 'no_open':True}"/>
           </group>
           <group>
             <group>
-              <field name="product_id"/>
+              <field name="product_id" />
               <field name="quantity"/>
-              <field name="unit_of_measure"/>
+              <field name="unit_of_measure" options="{'no_create': True, 'no_open':True}"/>
               <field name="estimated_unit_price"/>
             </group>
             <group>

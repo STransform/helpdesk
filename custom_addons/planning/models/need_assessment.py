@@ -25,18 +25,18 @@ class NeedAssessment(models.Model):
         return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
     
     name = fields.Char(string="Reference", required=True, copy=False, readonly=True, default='New')
-    department_id = fields.Many2one('hr.department', string="Department", required=True, tracking=True, default= lambda self: self._get_department())
+    department_id = fields.Many2one('hr.department', string="Department", required=True, tracking=True, default= lambda self: self._get_department(), readonly=True)
     date = fields.Date(string="Request Date", default=fields.Date.today)
     year = fields.Selection(_get_list_of_year, string="Year", required=True, default=lambda self: str(fields.Date.today().year))
     note = fields.Text(string="Remarks")
     state = fields.Selection([
         ('draft', 'Draft'),
-        ('confirm', 'Confirm')
+        ('confirm', 'Confirmed')
     ], default='draft', tracking=True)
     
     hr_need_ids = fields.One2many('hr.need.assessment', 'assessment_id', string="HR Needs")
     procurement_need_ids = fields.One2many('procurement.need.assessment', 'assessment_id', string="Procurement Needs")
-    
+    manager_id = fields.Many2one('hr.employee', string="Manager", related='department_id.manager_id', store=True, readonly=True)
     _sql_constraints = [('unique_year_department', "UNIQUE(year, department_id)", "A need assessment for this year and department already exists.")]
 
     
