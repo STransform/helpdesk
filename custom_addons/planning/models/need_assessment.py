@@ -133,7 +133,7 @@ class ProcurementNeed(models.Model):
     @api.depends('quantity', 'estimated_unit_price')
     def _compute_total_estimated_price(self):
         for record in self:
-            if record.quantity < 0 or record.estimated_unit_price < 0:
+            if record.quantity <= 0 or record.estimated_unit_price <= 0:
                 raise ValidationError("Quantity and Estimated Unit Price must be non-negative.")
             
             record.total_estimated_price = record.quantity * record.estimated_unit_price if record.quantity and record.estimated_unit_price else 0.0
@@ -176,7 +176,7 @@ class TrainingNeed(models.Model):
     @api.constrains('priority')
     def _check_unique_priority(self):
         for record in self:
-            priorities = [line.priority for line in record.training_id.training_line_ids if line.id != record.id]
+            priorities = [line.priority for line in record.assessment_id.training_need_ids if line.id != record.id]
             if record.priority in priorities:
                 raise ValidationError("Each priority must be unique within the same Training Need.")
             
