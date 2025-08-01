@@ -36,6 +36,7 @@ class NeedAssessment(models.Model):
     
     hr_need_ids = fields.One2many('hr.need.assessment', 'assessment_id', string="HR Needs")
     procurement_need_ids = fields.One2many('procurement.need.assessment', 'assessment_id', string="Procurement Needs")
+    training_need_ids = fields.One2many('training.need.assessment', 'assessment_id', string="Training Needs")
     manager_id = fields.Many2one('hr.employee', string="Manager", related='department_id.manager_id', store=True, readonly=True)
     _sql_constraints = [('unique_year_department', "UNIQUE(year, department_id)", "A need assessment for this year and department already exists.")]
 
@@ -143,3 +144,39 @@ class ProcurementNeed(models.Model):
         if self.estimated_time and self.estimated_delivery_time:
             if int(self.estimated_time) > int(self.estimated_delivery_time):
                 raise ValidationError("Estimated Delivery Time must be greater than or equal to Estimated Time.")
+            
+class TrainingNeed(models.Model):
+    _name = 'training.need.assessment'
+    _description = 'Training Need Assessment'
+    _rec_name = 'topic'
+
+    assessment_id = fields.Many2one('need.assessment', string="Need Assessment", required=True, ondelete='cascade')
+    priority = fields.Integer(string='Priority', required=True)
+    topic = fields.Char(string='Topic', required=True)
+    trainee_count_female = fields.Integer(string='Female Trainees')
+    trainee_count_male = fields.Integer(string='Male Trainees')
+    total_employee_count = fields.Integer(string='Total Employees', compute='_total_employee_count', store=True)
+    term = fields.Many2one('term.of.training', string="Training Term")
+    
+    quarter_1st = fields.Boolean(string='1st Quarter')
+    quarter_2nd = fields.Boolean(string='2nd Quarter')
+    quarter_3rd = fields.Boolean(string='3rd Quarter')
+    quarter_4th = fields.Boolean(string='4th Quarter')
+    vision_description = fields.Text(string='Vision Alignment Description')
+
+    @api.depends('trainee_count_male', 'trainee_count_female')
+    def _total_employee_count(self):
+        for line in self:
+            if line.trainee_count_female < 0:
+                raise ValidationError("Female trainee count cannot be negative.")
+            if line.trainee_count_male < 0:
+                raise ValidationError("Male trainee count cannot be negative.")
+            line.total_employee_count = line.trainee_count_male + line.trainee_count_female
+
+    @api.constrains('priority')
+    def _check_unique_priority(self):
+        for record in self:
+            priorities = [line.priority for line in record.training_id.training_line_ids if line.id != record.id]
+            if record.priority in priorities:
+                raise ValidationError("Each priority must be unique within the same Training Need.")
+            
