@@ -2,3 +2,6 @@ id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_need_assessment,access_need_assessment,model_need_assessment,,1,1,1,1
 access_hr_need,access_hr_need,model_hr_need_assessment,,1,1,1,1
 access_procurement_need,access_procurement_need,model_procurement_need_assessment,,1,1,1,1
+access_training_term,training.term,model_term_of_training,,1,0,0,0
+access_training_term_line_director,training.term.director,model_term_of_training,user_group.group_hr_director,1,1,1,1
+access_training_need,access.training.need,model_training_need_assessment,,1,1,1,1

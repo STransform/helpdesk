@@ -7,7 +7,6 @@
     'depends': ['base','hr', 'mail','custom_notification','user_group','attachment_public_override'],
     'data': [
         'security/ir.model.access.csv',
-        'security/attachment_rules.xml',
         'views/hr_department_transfer_views.xml',
         'views/hr_employee_transfer_views.xml',
         'views/reject_reason_wizard_views.xml',

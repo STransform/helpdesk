@@ -30,18 +30,18 @@
         <sheet>
           <group>
             <field name="name" readonly="1"/>
-            <field name="department_id" readonly="1"/>
-            <field name="date"/>
-            <field name="year"/>
-            <field name="state" readonly="1"/>
-            <field name="note"/>
+            <field name="department_id"/>
+            <field name="manager_id" />
+            <field name="date" readonly="state != 'draft'"/>
+            <field name="year" readonly="state != 'draft'"/>
+            <field name="note" readonly="state != 'draft'"/>
           </group>
           
         
           <notebook>
             <!-- Procurement Needs -->
-            <page string="Procurement Needs">
-              <field name="procurement_need_ids">
+            <page name="procurement_need" string="Procurement Needs">
+              <field name="procurement_need_ids" readonly="state != 'draft'">
                 <list>
                   <field name="product_id"/>
                   <field name="quantity"/>
@@ -56,8 +56,8 @@
             </page>
 
             <!-- HR Needs -->
-            <page string="HR Needs">
-              <field name="hr_need_ids">
+            <page name="hr_need" string="HR Needs">
+              <field name="hr_need_ids" readonly="state != 'draft'">
                 <list>
                   <field name="job_position_id"/>
                   <field name="quantity"/>
@@ -66,6 +66,24 @@
                   <field name="experience_required"/>
                   <field name="qualification"/>
                   <field name="description"/>
+                </list>
+              </field>
+            </page>
+
+            <!-- Training Need  -->
+            <page name="training_need" string="Training Need">
+              <field name="training_need_ids" readonly="state != 'draft'">
+                <list >
+                    <field name="priority"/>
+                    <field name="topic"/>
+                    <field name="trainee_count_female"/>
+                    <field name="trainee_count_male"/>
+                    <field name="term"/>
+                    <field name="quarter_1st"/>
+                    <field name="quarter_2nd"/>
+                    <field name="quarter_3rd"/>
+                    <field name="quarter_4th"/>
+                    <field name="vision_description"/>
                 </list>
               </field>
             </page>
@@ -85,7 +103,7 @@
         <sheet>
           <group>
             <group>
-              <field name="job_position_id" />
+              <field name="job_position_id" options="{'no_create': True, 'no_open':True}"/>
               <field name="gender_preference" />
             </group>
             <group>
@@ -96,7 +114,7 @@
           <group>
               <field name="employment_type" 
               widget="many2many_tags"
-              
+              options="{'no_create': True, 'no_open':True}"
               />
           </group>
           
@@ -122,13 +140,13 @@
       <form string="Procurement Need Assessment">
         <sheet>
           <group>
-            <field name="department_id"/>
+            <field name="department_id" options="{'no_create': True, 'no_open':True}"/>
           </group>
           <group>
             <group>
-              <field name="product_id"/>
+              <field name="product_id" />
               <field name="quantity"/>
-              <field name="unit_of_measure"/>
+              <field name="unit_of_measure" options="{'no_create': True, 'no_open':True}"/>
               <field name="estimated_unit_price"/>
             </group>
             <group>
@@ -148,6 +166,44 @@
     </field>
   </record>
 
+  <!-- training need assessment form view  -->
+
+  <record id="view_training_need_assessment_form" model="ir.ui.view">
+        <field name="name">training.need.assessment.form</field>
+        <field name="model">training.need.assessment</field>
+        <field name="arch" type="xml">
+            <form string="Training Need">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="priority"/>
+                            <field name="topic"/>
+                            <field name="term"/>
+                        </group>
+                        <group>
+                            <field name="trainee_count_female"/>
+                            <field name="trainee_count_male"/>
+                            <field name="total_employee_count" />
+                        </group>
+                    </group>
+                    <separator/>
+                    <group string="Possible Starting Quarters">
+                        <group>
+                            <field name="quarter_1st"/>
+                            <field name="quarter_2nd"/>
+                        </group>
+                        <group>
+                            <field name="quarter_3rd"/>
+                            <field name="quarter_4th"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="vision_description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
   <!-- Action -->
   <record id="action_need_assessment" model="ir.actions.act_window">
     <field name="name">Need Assessments</field>

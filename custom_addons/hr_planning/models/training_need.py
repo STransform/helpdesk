@@ -54,7 +54,6 @@ class TrainingNeed(models.Model):
 
     def action_approve(self):
         self.state = 'approved'
-str
 class TrainingNeedLine(models.Model):
     _name = 'training.need.line'
     _description = 'Training Need Line'
@@ -90,17 +89,3 @@ class TrainingNeedLine(models.Model):
             if record.priority in priorities:
                 raise ValidationError("Each priority must be unique within the same Training Need.")
             
-class TermOfTraining(models.Model):
-    _name = 'term.of.training'
-    _description = 'Term of Training'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
-    
-    name = fields.Char(string='Name', required=True, tracking=True)
-    description = fields.Text(string='Description', tracking=True)
-    training_length = fields.Integer(string='Training Length (in months)', required=True, tracking=True)
-    
-    @api.constrains('training_length')
-    def _check_training_length(self):
-        for record in self:
-            if record.training_length <= 0:
-                raise ValidationError("Training length must be a positive integer.")
