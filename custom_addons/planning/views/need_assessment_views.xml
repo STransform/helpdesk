@@ -1,0 +1,157 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+  <!-- List View -->
+  <record id="view_need_assessment_list" model="ir.ui.view">
+    <field name="name">need.assessment.list</field>
+    <field name="model">need.assessment</field>
+    <field name="arch" type="xml">
+      <list string="Need Assessments">
+        <field name="name"/>
+        <field name="department_id"/>
+        <field name="date"/>
+        <field name="year"/>
+        <field name="state"/>
+      </list>
+    </field>
+  </record>
+
+  <!-- need assessment Form View -->
+  <record id="view_need_assessment_form" model="ir.ui.view">
+    <field name="name">need.assessment.form</field>
+    <field name="model">need.assessment</field>
+    <field name="arch" type="xml">
+      <form string="Need Assessment">
+        <header>
+              <button name="action_confirm" string="Confirm" type="object" class="btn-success" invisible="state != 'draft'"/>
+              <button name="action_reset_to_draft" string="Reset to Draft" type="object" class="oe_stat_button" invisible="state == 'draft'"/>
+
+              <field name="state" widget="statusbar" statusbar_visible="draft,confirm"/>
+        </header>   
+        <sheet>
+          <group>
+            <field name="name" readonly="1"/>
+            <field name="department_id" readonly="1"/>
+            <field name="date"/>
+            <field name="year"/>
+            <field name="state" readonly="1"/>
+            <field name="note"/>
+          </group>
+          
+        
+          <notebook>
+            <!-- Procurement Needs -->
+            <page string="Procurement Needs">
+              <field name="procurement_need_ids">
+                <list>
+                  <field name="product_id"/>
+                  <field name="quantity"/>
+                  <field name="unit_of_measure"/>
+                  <field name="estimated_unit_price"/>
+                  <field name="total_estimated_price" readonly="1"/>
+                  <field name="procrument_method"/>
+                  <field name="estimated_time"/>
+                  <field name="estimated_delivery_time"/>
+                </list>
+              </field>
+            </page>
+
+            <!-- HR Needs -->
+            <page string="HR Needs">
+              <field name="hr_need_ids">
+                <list>
+                  <field name="job_position_id"/>
+                  <field name="quantity"/>
+                  <field name="employment_type"/>
+                  <field name="gender_preference"/>
+                  <field name="experience_required"/>
+                  <field name="qualification"/>
+                  <field name="description"/>
+                </list>
+              </field>
+            </page>
+          </notebook>
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+
+  <!-- HR Need Assessment form view  -->
+  <record id="hr_need_assessment_view_form" model="ir.ui.view">
+    <field name="name">hr.need.assessment.view.form</field>
+    <field name="model">hr.need.assessment</field>
+    <field name="arch" type="xml">
+      <form string="">
+        <sheet>
+          <group>
+            <group>
+              <field name="job_position_id" />
+              <field name="gender_preference" />
+            </group>
+            <group>
+              <field name="quantity" />
+              <field name="estimated_time" />
+            </group>
+          </group>
+          <group>
+              <field name="employment_type" 
+              widget="many2many_tags"
+              
+              />
+          </group>
+          
+          <label for='experience_required'>Required Experience</label>
+          <field name="experience_required" />
+
+          <label for='qualification'>Minimum Qualification</label>
+          <field name="qualification" />
+
+          <label for='description'>Note</label>
+          <field name="description"/>
+
+        </sheet>
+      </form>
+    </field>
+  </record>
+
+  <!-- procurement need assessment Form View  -->
+  <record id="procurement_need_assessment_view_form" model="ir.ui.view">
+    <field name="name">procurement.need.assessment.form</field>
+    <field name="model">procurement.need.assessment</field>
+    <field name="arch" type="xml">
+      <form string="Procurement Need Assessment">
+        <sheet>
+          <group>
+            <field name="department_id"/>
+          </group>
+          <group>
+            <group>
+              <field name="product_id"/>
+              <field name="quantity"/>
+              <field name="unit_of_measure"/>
+              <field name="estimated_unit_price"/>
+            </group>
+            <group>
+              <field name="total_estimated_price" readonly="1"/>
+              <field name="procrument_method"/>
+              <field name="estimated_time"/>
+              <field name="estimated_delivery_time"/>
+            </group>
+          </group>
+          
+          <label for='description'>Note</label>
+          <field name="description"/>
+        
+        </sheet>
+        <chatter/>
+      </form>
+    </field>
+  </record>
+
+  <!-- Action -->
+  <record id="action_need_assessment" model="ir.actions.act_window">
+    <field name="name">Need Assessments</field>
+    <field name="res_model">need.assessment</field>
+    <field name="view_mode">list,form</field>
+  </record>
+</odoo>
