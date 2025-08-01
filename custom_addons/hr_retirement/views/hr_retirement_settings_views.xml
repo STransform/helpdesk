@@ -12,8 +12,8 @@
                         <field name="retirement_threshold_months"/>
                     </group>
                     <separator/>
-                    <chatter/>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>

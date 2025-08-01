@@ -10,6 +10,7 @@
         'views/need_assessment_views.xml',
         'views/training_term_view.xml',
         'views/menu.xml',
+        'data/term_of_training_data.xml',
     ],
     'installable': True,
     'application': True,

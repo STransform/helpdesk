@@ -69,8 +69,8 @@
                         <field name="comment" readonly="1"/>
                     </group>
                     <separator/>
-                    <chatter/>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
