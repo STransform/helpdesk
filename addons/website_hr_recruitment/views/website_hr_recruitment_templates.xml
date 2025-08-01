@@ -186,13 +186,13 @@
                         </div>
                     </div>
                 </section>
-                <div class="oe_structure">
+                <!-- <div class="oe_structure">
                     <section class="o_job_bottom_bar mt24 mb48">
                         <div class="text-center">
                             <a role="button" t-attf-href="/jobs/apply/#{slug(job)}" class="btn btn-primary btn-lg">Apply Now!</a>
                         </div>
                     </section>
-                </div>
+                </div> -->
             </div>
         </div>
     </t>
@@ -378,7 +378,7 @@
                                     <div class="col-12 s_website_form_submit mb64" data-name="Submit Button">
                                         <div class="alert alert-warning mt-2 d-none" id="warning-message"></div>
                                         <div style="width: 200px" class="s_website_form_label"/>
-                                        <a href="#" role="button" class="btn btn-primary btn-lg s_website_form_send" id="apply-btn">I'm feeling lucky</a>
+                                        <a href="#" role="button" class="btn btn-primary btn-lg s_website_form_send" id="apply-btn">Apply</a>
                                         <span id="s_website_form_result"></span>
                                     </div>
                                 </div>
