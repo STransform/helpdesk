@@ -68,8 +68,8 @@
                         <field name="attachment_ids" widget="many2many_binary"  readonly="state != 'draft'"/>
                     </group>
                     <separator/>
-                    <chatter/>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
