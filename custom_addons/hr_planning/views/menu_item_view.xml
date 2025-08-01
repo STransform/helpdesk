@@ -25,12 +25,4 @@
         parent="hr_training_menu"
         groups="user_group.group_department_manager"/>
 
-    <menuitem
-        id="training_term_menu"
-        name="Terms of Training"
-        action="action_term_of_training"
-        groups="user_group.group_hr_director,user_group.group_hr_office"
-        parent="hr_planning_menu"
-        sequence="10"/>
-
 </odoo>
