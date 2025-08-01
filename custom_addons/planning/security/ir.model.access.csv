@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_need_assessment,access_need_assessment,model_need_assessment,,1,1,1,1
+access_hr_need,access_hr_need,model_hr_need_assessment,,1,1,1,1
+access_procurement_need,access_procurement_need,model_procurement_need_assessment,,1,1,1,1
