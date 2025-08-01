@@ -272,7 +272,6 @@ class RecruitmentRequest(models.Model):
                 'state': 'pending',
                 'job_position_id': self.job_position_id.id,
                 'number_of_recruits': number_of_recruits,
-                'description': "Auto-registered promotion upon CEO approval.",
             })
             self.promotion_created = True
 

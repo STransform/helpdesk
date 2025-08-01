@@ -42,7 +42,7 @@
                     </group>
                     <notebook>
                         <page string="Description">
-                            <field name="description" readonly="1"/>
+                            <field name="description" readonly="has_hr_group == False"/>
                         </page>
                     </notebook>
                 </sheet>
