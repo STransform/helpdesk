@@ -339,7 +339,7 @@ class HrApplicant(models.Model):
                             res_id=applicant.id,
                             action_id=action_id.id if action_id else False
                         )
-                        user.notify_info(message=message, title=title)
+                        # user.notify_info(message=message, title=title)
 
     def write(self, vals):
         action_id = self.env.ref('hr_recruitment.crm_case_categ0_act_job', raise_if_not_found=False)
@@ -348,6 +348,12 @@ class HrApplicant(models.Model):
         # Notify CEO if medical_forensic_attachment_ids is updated
         if 'medical_forensic_attachment_ids' in vals:
             ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+        
+        # Track old values for interview result, status, and minutes
+        old_second_interview_result = {applicant.id: applicant.second_interview_result for applicant in self}
+        old_status = {applicant.id: applicant.status for applicant in self}
+        old_minutes = {applicant.id: applicant.minutes.ids for applicant in self}
+
         # Handle stage transitions and validations
         if 'stage_id' in vals:
             new_stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])
@@ -381,8 +387,6 @@ class HrApplicant(models.Model):
                         raise AccessError(_("Only the HR Director can move the applicant to 'Medical and Forensic'"))
 
                 if current_stage and current_stage.name == 'Medical and Forensic' and new_stage.name == 'Hired stage':
-                    # if applicant.ceo_approval_status != 'approve':
-                    #     raise ValidationError(_("CEO approval is required before moving to 'Hired stage'"))
                     if not applicant.medical_forensic_attachment_ids:
                         raise ValidationError(_("Medical and Forensic results attachment is required before moving to 'Hired stage'"))
                     if not is_hr_director:
@@ -396,6 +400,37 @@ class HrApplicant(models.Model):
                         raise ValidationError(_("Only Committee member can do that."))
 
         res = super(HrApplicant, self).write(vals)
+
+        # Notify CEO if interview result, status is passed, and minutes are filled
+        for applicant in self:
+            if applicant.stage_id.name == 'Interview' and applicant.is_committee_user:
+                new_second_interview_result = applicant.second_interview_result
+                new_status = applicant.status
+                new_minutes = applicant.minutes.ids
+
+                # Check if relevant fields were updated
+                result_updated = new_second_interview_result != old_second_interview_result.get(applicant.id)
+                status_updated = new_status != old_status.get(applicant.id)
+                minutes_updated = new_minutes != old_minutes.get(applicant.id)
+
+                # Notify CEO if all conditions are met
+                if (result_updated or status_updated or minutes_updated) and \
+                new_second_interview_result and new_status == 'passed' and new_minutes:
+                    ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+                    if ceo_group and ceo_group.users:
+                        title = "Interview Results Ready for Review"
+                        message = f"Interview results, status 'Passed', and minutes have been updated for applicant {applicant.partner_name}."
+                        for user in ceo_group.users:
+                            if user:
+                                self.send_notification(
+                                    message=message,
+                                    user=user,
+                                    title=title,
+                                    model=self._name,
+                                    res_id=applicant.id,
+                                    action_id=action_id.id if action_id else False
+                                )
+                                # user.notify_info(message=message, title=title)
 
         if 'stage_id' in vals:
             applicants_to_reset = self.filtered(lambda a: a.stage_id.id != old_stages[a.id])
