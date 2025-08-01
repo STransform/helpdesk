@@ -290,7 +290,7 @@ class HrApplicant(models.Model):
                     raise ValidationError(_("CGPA must be a numeric value."))
                 if applicant_cgpa < 0.0 or applicant_cgpa > 4.0:
                     raise ValidationError(_("CGPA must be between 0.0 and 4.0."))
-                if applicant_cgpa <= job.cgpa_requirement:
+                if applicant_cgpa < job.cgpa_requirement:
                     raise ValidationError(
                         _("Your CGPA (%.2f) does not meet the minimum requirement of %.2f for the position '%s'.") % 
                         (applicant_cgpa, job.cgpa_requirement, job.name)
