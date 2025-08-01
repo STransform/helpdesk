@@ -20,10 +20,14 @@ class NeedAssessment(models.Model):
         return self.env.user.employee_id.department_id.id
     
     
+    def _get_list_of_year(self):
+        current_year = fields.Date.today().year
+        return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
+    
     name = fields.Char(string="Reference", required=True, copy=False, readonly=True, default='New')
     department_id = fields.Many2one('hr.department', string="Department", required=True, tracking=True, default= lambda self: self._get_department())
     date = fields.Date(string="Request Date", default=fields.Date.today)
-    year = fields.Integer(string="Year", required=True, default=lambda self: fields.Date.today().year)
+    year = fields.Selection(_get_list_of_year, string="Year", required=True, default=lambda self: str(fields.Date.today().year))
     note = fields.Text(string="Remarks")
     state = fields.Selection([
         ('draft', 'Draft'),
