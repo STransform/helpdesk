@@ -107,7 +107,7 @@ class ProcurementNeed(models.Model):
     product_id = fields.Many2one('product.product', string="Product", required=True)
     quantity = fields.Integer(string="Quantity", required=True, default=1)
     unit_of_measure = fields.Many2one(related='product_id.uom_id', string="Unit of Measure", readonly=True)
-    estimated_unit_price = fields.Float(string="Estimated Unit Price", required=True)
+    estimated_unit_price = fields.Float(string="Estimated Unit Price", required=True, default=1.0)
     total_estimated_price = fields.Float(string="Total Estimated Price", compute='_compute_total_estimated_price', store=True)
     procrument_method = fields.Selection([
         ('direct_purchase', 'Direct Purchase'),
