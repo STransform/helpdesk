@@ -118,15 +118,21 @@ class RecruitmentRequest(models.Model):
     @api.depends('state_by_hr_director', 'state_by_dceo', 'state_by_ceo')
     def _compute_combined_state(self):
         for record in self:
-            if 'refused' in [record.state_by_hr_director, record.state_by_dceo, record.state_by_ceo]:
+            if any(state == 'refused' for state in [
+                record.state_by_hr_director,
+                record.state_by_dceo,
+                record.state_by_ceo
+            ]):
                 record.combined_state = 'refused'
-            elif all(state == 'approved' for state in [record.state_by_hr_director, record.state_by_dceo, record.state_by_ceo]):
+            elif all(state == 'approved' for state in [
+                record.state_by_hr_director,
+                record.state_by_dceo,
+                record.state_by_ceo
+            ]):
                 record.combined_state = 'approved'
-                record._create_or_update_job_position()
-                if record.recruitment_type == 'promotion':
-                    record._create_promotion()
             else:
                 record.combined_state = 'pending'
+
 
     @api.depends('employee_id')
     def _compute_department(self):
@@ -200,10 +206,18 @@ class RecruitmentRequest(models.Model):
                 'ceo_approved_date': approval_date,
                 'deadline': deadline_date,
             })
+            # Check if all approvals are in place
+            if all(state == 'approved' for state in [
+                record.state_by_hr_director,
+                record.state_by_dceo,
+                record.state_by_ceo
+            ]):
+                record._create_or_update_job_position()
+                if record.recruitment_type == 'promotion':
+                    record._create_promotion()
             title = "Recruitment Request Approved"
             message = f"Recruitment Request has been approved by the CEO."
             record.send_notification(message, record.created_by, title, model=record._name, res_id=record.id)
-
     def action_reject_ceo(self):
         return self._open_rejection_wizard('ceo')
 
