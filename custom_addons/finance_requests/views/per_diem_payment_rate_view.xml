@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="per_diem_payment_rate_view_list" model="ir.ui.view">
+        <field name="name">per.diem.payment.rate.view.list</field>
+        <field name="model">per.diem.payment.rate</field>
+        <field name="arch" type="xml">
+            <list string="Per Diem Payment Rate" editable="top">
+                <field name="position"/>
+                <field name="starting_range" />
+                <field name="ending_range" />
+                <field name="rate"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="per_diem_payment_rate_action" model="ir.actions.act_window">
+        <field name="name">Per Diem Payment Rate</field>
+        <field name="res_model">per.diem.payment.rate</field>
+        <field name="view_mode">list</field>
+    </record>
+
+</odoo>

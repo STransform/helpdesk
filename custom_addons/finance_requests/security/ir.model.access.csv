@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_generic_request_user,access.generic.request.user,model_generic_request,base.group_user,1,1,1,1
+access_rejection_reason_user,access.rejection.reason.user,model_wizard_reject_request,base.group_user,1,1,1,1
+access_approval_reason_user,access.approval.reason.user,model_wizard_approve_request,base.group_user,1,1,1,1
+access_per_diem_request_user,access.per.diem.request.user,model_per_diem_request,base.group_user,1,1,1,1
+access_per_diem_request_line_user,access.per.diem.request.line.user,model_per_diem_request_line,base.group_user,1,1,1,1
+access_per_diem_rejection_reason_user,access.per.diem.rejection.reason.user,model_wizard_per_diem_reject_request,base.group_user,1,1,1,1
+access_per_diem_settlement_user,access.per.diem.settlement.user,model_per_diem_settlement,base.group_user,1,1,1,1
+access_per_diem_settlement_line_user,access.per.diem.settlement.line.user,model_per_diem_settlement_line,base.group_user,1,1,1,1
+access_per_diem_payment_rate_user,access.per.diem.payment.rate.user,model_per_diem_payment_rate,base.group_user,1,1,1,1

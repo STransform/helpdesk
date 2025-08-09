@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- rejection wizard view -->
+    <record id="view_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">rejection.wizard.form</field>
+        <field name="model">wizard.reject.request</field>
+        <field name="arch" type="xml">
+            <form string="Rejection Reason">
+                <group>
+                    <field name="rejection_reason" required="1"/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="confirm_rejection" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_per_diem_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">per.diem.rejection.wizard.form</field>
+        <field name="model">wizard.per.diem.reject.request</field>
+        <field name="arch" type="xml">
+            <form string="Rejection Reason">
+                <group>
+                    <field name="rejection_reason" required="1"/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="confirm_rejection" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>        
+

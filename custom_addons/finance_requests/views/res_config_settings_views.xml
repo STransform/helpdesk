@@ -1,0 +1,27 @@
+<odoo>
+    <record id="view_account_petty_cash_settings" model="ir.ui.view">
+        <field name="name">res.config.settings.petty.cash</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form" />
+        <field name="arch" type="xml">
+            <!-- Locate the fiscal periods container and insert a new section after it -->
+            <xpath expr="//block[@name='fiscal_localization_setting_container']" position="before">
+                <block title="Petty Cash Configuration" name="petty_cash_setting_container" invisible="not is_root_company">
+                    <setting>
+                        <div class="content-group">
+                            <div class="mt16">
+                                <div>
+                                    <group>
+                                        <field name="petty_cash_establishment_limit" />
+                                        <field name="petty_cash_replenishment_limit" />
+                                        <field name="petty_cash_payment_limit" />
+                                    </group>
+                                </div>
+                            </div>
+                        </div>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
