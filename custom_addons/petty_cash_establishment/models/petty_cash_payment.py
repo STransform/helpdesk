@@ -11,7 +11,7 @@ class PettyCashPayment(models.Model):
     petty_cash_payment_line_ids = fields.One2many(
         'petty.cash.payment.line', 'petty_cash_payment_id', string="Payment Lines"
     )
-    request_id = fields.Many2one('generic.request', string="Request", required=True, tracking=True)
+    request_id = fields.Many2one('generic.request', string="Request", required=True, tracking=True, domain= [('request_type', '=', 'petty_cash_payment'),('state', '=', 'approved')])
     request_type = fields.Selection(related='request_id.request_type', string="Request Type", store=True)
     paid_to_employee = fields.Many2one('hr.employee', string="Paid To Employee", required=True)
     department_id = fields.Many2one('hr.department', string="Department", related='paid_to_employee.department_id', store=True)
