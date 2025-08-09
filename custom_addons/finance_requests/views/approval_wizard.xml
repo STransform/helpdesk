@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- rejection wizard view -->
+    <record id="view_approval_wizard_form" model="ir.ui.view">
+        <field name="name">approval.wizard.form</field>
+        <field name="model">wizard.approve.request</field>
+        <field name="arch" type="xml">
+            <form string="Rejection Reason">
+                <group>
+                    <field name="request_sent_to" required="1"/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="confirm_approval" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>  

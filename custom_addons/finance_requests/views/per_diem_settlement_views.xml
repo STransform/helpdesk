@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- List View -->
+    <record id="view_per_diem_settlement_list" model="ir.ui.view">
+        <field name="name">per_diem_settlement.view.list</field>
+        <field name="model">per.diem.settlement</field>
+        <field name="arch" type="xml">
+            <list string="Per Diem Settlements">
+                <field name="employee_id"/>
+                <field name="date"/>
+                <field name="total_received"/>
+                <field name="total_expense"/>
+                <field name="total_return"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_per_diem_settlement_form" model="ir.ui.view">
+        <field name="name">per_diem_settlement.view.form</field>
+        <field name="model">per.diem.settlement</field>
+        <field name="arch" type="xml">
+            <form string="Per Diem Settlement">
+                <sheet>
+                    <group col="2">
+                        <group>
+                            <field name="per_diem_request_id"/>
+                            <field name="employee_id"/>
+                            <field name="date"/>
+                        </group>
+                        <group>
+                            <field name="description"/>
+                            <field name="attachment_ids" widget="many2many_binary"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Settlement Lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="date"/>
+                                    <field name="reason"/>
+                                    <field name="received_amount"/>
+                                    <field name="expense_amount"/>
+                                    <field name="return_amount"/>
+                                    <field name="attachment_ids" widget="many2many_binary"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Totals">
+                            <group>
+                                <field name="total_received" readonly="1"/>
+                                <field name="total_expense" readonly="1"/>
+                                <field name="total_return" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="per_diem_settlement_action" model="ir.actions.act_window">
+        <field name="name">Per Diem Settlements</field>
+        <field name="res_model">per.diem.settlement</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_create">
+                Create your first Per Diem Settlement
+            </p>
+        </field>
+    </record>
+
+</odoo>

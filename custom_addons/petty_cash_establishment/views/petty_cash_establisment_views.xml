@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="petty_cash_establishment_view_tree" model="ir.ui.view">
+        <field name="name">petty.cash.establishment.view.tree</field>
+        <field name="model">petty.cash.establishment</field>
+        <field name="arch" type="xml">
+            <tree string="">
+                <field name="date" />
+                <field name="paid_to_employee" />
+                <field name="bank_account" />
+                <field name="cheque_number" />
+                <field name="petty_cash_amount" />
+                <field name="amount_in_words" />   
+                <field name="approved_by" />
+                <field name="checked_by" />
+            </tree>
+        </field>
+    </record>
+
+
+    <record id="petty_cash_establishment_view_form" model="ir.ui.view">
+        <field name="name">petty_cash_establishment.view.form</field>
+        <field name="model">petty.cash.establishment</field>
+        <field name="arch" type="xml">
+            <form string="">
+                 <header>
+                    <!-- Submit button -->
+                    <button name="action_request" type="object" string="Submit" attrs="{'invisible': [('state', '!=', 'draft')]}" class="btn-success"
+                    confirm="Are you sure you want to submit the request?"
+                    />
+
+                    <!-- button for checker  -->
+                    <button name="action_check" type="object" string="Check" attrs="{'invisible': ['|',('is_checker','=',False),('state', '!=', 'requested')]}" class="btn-success"
+                    confirm="Are you sure you want to Check the request?"
+                    />
+                    <button name="action_reject" type="object" string="Reject" attrs="{'invisible': ['|',('is_checker','=',False),('state', '!=', 'requested')]}"  class="btn-danger"
+                    confirm="Are you sure you want to Reject the request?"
+                    />
+
+                    <!-- button for authorizer  -->
+                    <button name="action_authorize" type="object" string="Authorize" attrs="{'invisible': ['|',('is_approver','=',False),('state', '!=', 'checked')]}" class="btn-success"
+                    confirm="Are you sure you want to Authorize the request?"
+                    />
+                    <button name="action_reject" type="object" string="Reject" attrs="{'invisible': ['|',('is_approver','=',False),('state', '!=', 'checked')]}" class="btn-danger"
+                    />
+
+                    <!-- receive button   -->
+                    <button name="action_receive" type="object" string="Recieve" attrs="{'invisible': ['|',('is_receiver','=',False),('state', '!=', 'authorized')]}" class="btn-success"
+                    confirm="Are you sure you want to Authorize the request?"
+                    />
+
+                    <!-- post button -->
+
+                    <button name="post_to_journal" type="object" string="Post" attrs="{'invisible': ['|',('is_creator','=',False),('state', '!=', 'paid')]}" class="btn-success"
+                    confirm="Are you sure you want to Post the request?"
+                    />
+                    <field name="state" widget="statusbar" statusbar_visible="draft,requested,checked,authorized,paid,posted,rejected"/>
+                </header>
+                <div class="text-center mt-4">
+                    <h2>Cheque Payment Voucher</h2>
+                </div>
+                <sheet>
+                    <field name="is_approver" invisible="1"/>
+                    <field name="is_checker" invisible="1"/>
+                    <field name="is_receiver" invisible="1"/>
+                    <field name="is_creator" invisible="1"/>
+
+                    <group>
+                        <field name="request_id" options="{'no_open':True,'no_create':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                        <field name="purpose_of_payment" attrs="{'readonly': [('state', '!=', 'draft')]}"/>  
+                    </group>
+                    <group col="2">
+                        <group>
+                            <field name="bank_account" options="{'no_open':True,'no_create':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="cheque_number" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="petty_cash_amount" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="amount_in_words" attrs="{'readonly': [('state', '!=', 'draft')]}"/> 
+                        </group>
+                        <group>
+                            <field name="date" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="approver" options="{'no_open':True,'no_create':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="checker" options="{'no_open':True,'no_create':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                            <field name="paid_to_employee" options="{'no_open':True,'no_create':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                        </group>
+                    </group>
+                </sheet>
+                <sheet>
+                    <group col="4">
+                        <group>
+                            <field name="prepared_by" readonly="1" options="{'no_open':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                        </group>
+                        <group>
+                            <field name="checked_by" readonly="1" options="{'no_open':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                        </group>
+                        <group>
+                            <field name="approved_by" readonly="1" options="{'no_open':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                        </group>
+                        <group>
+                            <field name="recieved_by" readonly="1" options="{'no_open':True}" attrs="{'readonly': [('state', '!=', 'draft')]}"/>
+                        </group>
+                    </group>
+
+                    <!-- Add notebook to display establishment lines -->
+                <notebook>
+                    <page string="Establishment Lines">
+                        <field name="establishment_line_ids" attrs="{'readonly': [('state', '!=', 'draft')]}">
+                            <tree editable="bottom">
+                                <field name="account_id"/>
+                                <field name="debit_amount" sum="Total Debit"/>
+                                <field name="credit_amount" sum="Total Credit"/>
+                            </tree>
+                        </field>
+                    </page>
+
+                    <page string="Rejection Reason" attrs="{'invisible':[('state','!=','rejected')]}">
+                        <field name="rejection_reason" readonly="1"/>
+                    </page>
+                    
+                </notebook>
+                </sheet>
+                <!-- chatter  -->
+                <div class="oe_chatter">
+                    <field name="message_ids"/>
+                </div>          
+            </form>
+        </field>
+    </record>
+    <record id="petty_cash_establishment_action" model="ir.actions.act_window">
+        <field name="name">Establish Petty Cash</field>
+        <field name="res_model">petty.cash.establishment</field>
+        <field name="view_mode">tree,form</field>
+    </record>
+
+</odoo>

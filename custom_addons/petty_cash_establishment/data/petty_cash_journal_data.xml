@@ -1,0 +1,8 @@
+<odoo>
+    <record id="journal_petty_cash" model="account.journal">
+        <field name="name">Petty Cash Journal</field>
+        <field name="type">general</field>
+        <field name="code">PCASH</field>
+        <field name="company_id" ref="base.main_company"/>
+    </record>
+</odoo>

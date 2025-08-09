@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_petty_cash_establishment,access_petty_cash_establishment,model_petty_cash_establishment,base.group_user,1,1,1,1
+access_petty_cash_establishment_line_user,access.petty.cash.establishment.line.user,model_petty_cash_establishment_line,base.group_user,1,1,1,1
+access_petty_cash_payment,access.petty.cash.payment,model_petty_cash_payment,base.group_user,1,1,1,1
+access_petty_cash_payment_line_user,access.petty.cash.payment.line.user,model_petty_cash_payment_line,base.group_user,1,1,1,1
+access_petty_cash_establishment_rejection_reason,access.petty.cash.establishment.rejection.reason,model_petty_cash_establishment_rejection_reason_wizard,base.group_user,1,1,1,1
+access_petty_cash_payment_rejection_reason,access.petty.cash.payment.rejection.reason,model_petty_cash_payment_rejection_reason_wizard,base.group_user,1,1,1,1
