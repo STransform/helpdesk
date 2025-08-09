@@ -2,7 +2,7 @@
     "name": 'Finance Requests',
     "version": "1.0",
     "category": "Accounting",
-    "summary": "Manage petty cash transactions integrated with Odoo Accounting.",
+    "summary": "Manage petty cash transactions integrated with  Accounting.",
     "author": "Chala Olani",
     "depends": ["base","account",'user_group','custom_notification','web_notify','hr'],
     "data": [
