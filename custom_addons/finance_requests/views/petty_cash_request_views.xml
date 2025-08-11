@@ -9,8 +9,8 @@
             <list string="Requests">
                 <field name="title"/>
                 <field name="requested_by"/>
-                <field name="requested_dep_id"/>
-                <field name="requested_to"/>
+                <field name="checker"/>
+                <field name="approver"/>
                 <field name="date_requested"/>
                 <field name="request_type"/>
                 <field name="state"/>
@@ -25,10 +25,11 @@
         <field name="arch" type="xml">
             <form string="Request">
                 <header>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected"/>
-                    <button name="submit_request" string="Submit" type="object" invisible="state != 'draft'" class="btn-primary" confirm="Are you sure you want to submit the request? Please double check it."/>
-                    <button name="approve_request" string="Approve" type="object" invisible="state != 'submitted' or is_approver == False" class="btn-success" confirm="Are you sure you want to approve the request? Please double check it."/>
-                    <button name="reject_request" string="Reject" type="object" invisible="state != 'submitted' or is_approver == False" class="btn-danger" confirm="Are you sure you want to reject the request? Please double check it."/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,checked,approved,rejected"/>
+                    <button name="action_submit" string="Submit" type="object" invisible="state != 'draft' or not is_creator" class="btn-primary" confirm="Are you sure you want to submit the request? Please double check it."/>
+                    <button name="action_check" string="Check" type="object" invisible="state != 'submitted' or not is_checker" class="btn-success" confirm="Are you sure you want to check the request? Please double check it."/>
+                    <button name="action_approve" string="Approve" type="object" invisible="state != 'checked' or not is_approver" class="btn-success" confirm="Are you sure you want to approve the request? Please double check it."/>
+                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('submitted', 'checked') or not (is_checker or is_approver)" class="btn-danger" confirm="Are you sure you want to reject the request? Please double check it."/>
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="Approved" bg_color="bg-success" invisible="state != 'approved'"/>
@@ -37,11 +38,13 @@
                         <!-- Basic Information -->
                         <group>
                             <field name="state" invisible="1"/>
+                            <field name="is_creator" invisible="1"/>
+                            <field name="is_checker" invisible="1"/>
                             <field name="is_approver" invisible="1"/>
                             <field name="title" readonly="state != 'draft'"/>
                             <field name="requested_by" readonly="1" options="{'no_create': True, 'no_open': True}"/>
-                            <field name="requested_dep_id" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
-                            <field name="requested_to" readonly="1" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="checker" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="approver" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
                             <field name="date_requested" readonly="1"/>
                             <field name="request_type" readonly="state != 'draft'"/>
                             <field name="requested_by_dep_id" invisible="request_type not in ('petty_cash_payment')" options="{'no_create': True, 'no_open': True}"/>
@@ -51,7 +54,6 @@
                             <field name="description" readonly="state != 'draft'"/>
                             <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
                             <field name="amount" invisible="request_type not in ('petty_cash_establishment', 'petty_cash_replenishment', 'petty_cash_payment')" readonly="state != 'draft'"/>
-                            <field name="request_sent_to" invisible="state != 'approved'" readonly="1" options="{'no_create': True, 'no_open': True}"/>
                             <field name="rejection_reason" invisible="state != 'rejected'" readonly="1"/>
                         </group>
                     </group>

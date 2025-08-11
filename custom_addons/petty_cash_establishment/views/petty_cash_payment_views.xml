@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
+    <!--  -->
+    <record id="generic_request_view_form_inherit" model="ir.ui.view">
+        <field name="name">generic.request.view.form.inherit</field>
+        <field name="model">generic.request</field>
+        <field name="inherit_id" ref="finance_requests.view_generic_request_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <div class="oe_button_box" name="button_box">
+                    <button type="object" name="action_view_establishments" string="Establishments" class="oe_stat_button" icon="fa-file-text-o" groups="base.group_user">
+                        <field name="establishment_count" widget="statinfo" string="Establishments"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
     <!-- list View -->
     <record id="petty_cash_payment_view_list" model="ir.ui.view">
         <field name="name">petty.cash.payment.view.list</field>
@@ -43,7 +59,7 @@
                     <!-- Receive button -->
                     <button name="action_receive" type="object" string="Receive" invisible="state != 'authorized' or is_receiver == False" class="btn-success" confirm="Are you sure you want to receive this payment?"/>
 
-                    <button name="post_to_journal" type="object" string="Post" invisible="state != 'paid' or is_creator == False"  class="btn-success" confirm="Are you sure you want to Post the request?" />
+                    <button name="post_to_journal" type="object" string="Post" invisible="state != 'paid' or is_creator == False" class="btn-success" confirm="Are you sure you want to Post the request?" />
                     <field name="state" widget="statusbar" statusbar_visible="draft,requested,checked,authorized,paid,posted,rejected"/>
                 </header>
 
@@ -76,8 +92,8 @@
                             <field name="amount_in_words" readonly="1"/>
                         </group>
                         <group>
-                            <field name="approver" options="{'no_open': True, 'no_create': True}" readonly="state != 'draft'"/>
                             <field name="checker" options="{'no_open': True, 'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="approver" options="{'no_open': True, 'no_create': True}" readonly="state != 'draft'"/>
                         </group>
                     </group>
                     <group col="4">

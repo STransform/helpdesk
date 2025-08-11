@@ -5,16 +5,16 @@ from odoo.exceptions import ValidationError
 class PerDiemSettlement(models.Model):
     _name = 'per.diem.settlement'
     _description = 'Per Diem Settlement'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'employee_id'
 
-    per_diem_request_id = fields.Many2one('per.diem.request', string='Per Diem Request', required=True)
+    per_diem_request_id = fields.Many2one('per.diem.request', string='Per Diem Request', required=True, domain=[('state', '=', 'approved')])
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
     date = fields.Date(string='Settlement Date', required=True, default=fields.Date.context_today)
     description = fields.Text(string='Description')
     attachment_ids = fields.Many2many(
         'ir.attachment', string='Attachments',
         help="Attach documents related to this settlement.",
-        required=True
     )
     line_ids = fields.One2many('per.diem.settlement.line', 'settlement_id', string='Settlement Lines')
     total_received = fields.Float(string='Total Received', compute='_compute_totals', store=True)
@@ -33,12 +33,6 @@ class PerDiemSettlement(models.Model):
         for record in self:
             if not record.line_ids:
                 raise ValidationError(_('Please add at least one settlement line.'))
-    
-    @api.constrains('attachment_ids')
-    def _check_attachment(self):
-        for record in self:
-            if not record.attachment_ids:
-                raise ValidationError("Please attach at least one document.")
 
     @api.constrains('date', 'per_diem_request_id')
     def _check_settlement_date(self):
@@ -58,16 +52,7 @@ class PerDiemSettlement(models.Model):
                 )
 
 
-    @api.constrains('line_ids', 'per_diem_request_id')
-    def _check_line_dates(self):
-        for record in self:
-            start_date = record.per_diem_request_id.start_date
-            end_date = record.per_diem_request_id.end_date
-            for line in record.line_ids:
-                if not (start_date <= line.date <= end_date):
-                    raise ValidationError(
-                        _('Settlement line date must be between the start and end date of the Per Diem Request.')
-                    )
+    
 
 
 
@@ -76,7 +61,7 @@ class PerDiemSettlementLine(models.Model):
     _description = 'Per Diem Settlement Line'
 
     settlement_id = fields.Many2one('per.diem.settlement', string='Settlement', required=True)
-    date = fields.Date(string='Date', required=True)
+    date = fields.Date(string='Date', required=True, default=fields.Date.context_today)
     reason = fields.Text(string='Reason/Description')
     received_amount = fields.Float(string='Received Amount', required=True)
     expense_amount = fields.Float(string='Expense Amount', required=True)
@@ -84,7 +69,6 @@ class PerDiemSettlementLine(models.Model):
     attachment_ids = fields.Many2many(
         'ir.attachment', string='Attachments',
         help="Attach documents related to this line.",
-        required=True
     )
 
     @api.depends('received_amount', 'expense_amount')
