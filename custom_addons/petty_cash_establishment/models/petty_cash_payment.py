@@ -1,6 +1,34 @@
 from odoo import models, fields, api
 from odoo.exceptions import ValidationError
 
+
+class CountSettlement(models.Model):
+    _inherit = "generic.request"
+    
+    
+    establishment_ids = fields.One2many('petty.cash.establishment', 'request_id', string="Establishments")
+    establishment_count = fields.Integer(string="Establishment Count", compute='_compute_establishment_count')
+    
+    # count estblishment with this requests
+    @api.depends('establishment_ids')
+    def _compute_establishment_count(self):
+        for record in self:
+            record.establishment_count = len(record.establishment_ids)
+            
+    
+    def action_view_establishments(self):
+        self.ensure_one()
+        return {
+            'name': 'Establishments',
+            'type': 'ir.actions.act_window',
+            'res_model': 'petty.cash.establishment',
+            'view_mode': 'list,form',
+            'domain': [('request_id', '=', self.id)],
+            'context': {'default_request_id': self.id},
+            'target': 'current',
+        }
+
+
 class PettyCashPayment(models.Model):
     _name = "petty.cash.payment"
     _description = "Petty Cash Payment" 
@@ -90,8 +118,6 @@ class PettyCashPayment(models.Model):
                 raise ValidationError("The selected request is not correct Type for creating this voucher.")
             if self.paid_to_employee.user_id and self.paid_to_employee.user_id != self.request_id.requested_by:
                 raise ValidationError("The selected request does not belong to the selected employee.")
-            if self.request_id.request_sent_to.id != self.env.user.id:
-                raise ValidationError("You are not Authorized to refer this Request")
 
     @api.depends('amount')
     def _compute_amount_in_words(self):

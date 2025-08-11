@@ -82,8 +82,7 @@ class PettyCashEstablishment(models.Model):
                 raise ValidationError("The selected request is not correct Type for creating this voucher.")
             if self.paid_to_employee.user_id and self.paid_to_employee.user_id != self.request_id.requested_by:
                 raise ValidationError("The selected request does not belong to the selected employee.")
-            if self.request_id.request_sent_to.id != self.env.user.id:
-                raise ValidationError("You are not Authorized to refer this Request")
+
 
     @api.depends('petty_cash_amount')
     def _compute_amount_in_words(self):
