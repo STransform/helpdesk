@@ -7,7 +7,7 @@
         <field name="model">per.diem.settlement</field>
         <field name="arch" type="xml">
             <list string="Per Diem Settlements">
-                <field name="employee_id"/>
+                <field name="employee_id" domain="[('id', 'in', per_diem_request_id.line_ids.mapped('employee_id').ids)]"/>
                 <field name="date"/>
                 <field name="total_received"/>
                 <field name="total_expense"/>
@@ -56,6 +56,7 @@
                         </page>
                     </notebook>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>

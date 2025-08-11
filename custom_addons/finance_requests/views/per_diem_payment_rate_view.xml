@@ -6,7 +6,6 @@
         <field name="model">per.diem.payment.rate</field>
         <field name="arch" type="xml">
             <list string="Per Diem Payment Rate" editable="top">
-                <field name="position"/>
                 <field name="starting_range" />
                 <field name="ending_range" />
                 <field name="rate"/>

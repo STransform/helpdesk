@@ -73,14 +73,6 @@ class Request(models.Model):
         })
         user.notify_info(message=message, title=title)
 
-    @api.constrains('attachment_ids')
-    def _check_attachment_ids(self):
-        for record in self:
-            if record.request_type in ['petty_cash_payment', 'petty_cash_replenishment'] and not record.attachment_ids:
-                if record.request_type == 'petty_cash_payment':
-                    raise ValidationError("Please attach the petty cash payment requisition document.")
-                if record.request_type == 'petty_cash_replenishment':
-                    raise ValidationError("Please attach the payment documents.")
 
     @api.constrains('amount', 'request_type')
     def _validate_amount(self):
