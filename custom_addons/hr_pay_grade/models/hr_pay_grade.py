@@ -69,13 +69,6 @@ class HrPayGrade(models.Model):
             raise ValidationError(_("All required Grades are Registered."))
         return str(available_grades[0]) if available_grades else False
 
-    title = fields.Char(
-        string="Title",
-        required=True,
-        help="The title of the pay grade.",
-        compute="_compute_title",
-        store=True,
-    )
     name = fields.Selection(
         selection="_get_grade_selection",
         string="Grade",
@@ -116,15 +109,6 @@ class HrPayGrade(models.Model):
     _sql_constraints = [
         ("grade_unique", "unique(name)", "This pay grade is already in use."),
     ]
-
-    
-    @api.depends('name')
-    def _compute_title(self):
-        for record in self:
-            if record.name:
-                record.title = f"Grade {record.name}"
-            else:
-                record.title = "Pay Grade"
                 
                 
     def name_get(self):
