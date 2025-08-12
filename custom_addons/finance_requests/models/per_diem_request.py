@@ -170,6 +170,19 @@ class PerDiemRequest(models.Model):
             'context': {'default_request_id': self.id},
             'target': 'current',
         }
+    
+    def action_reset_to_draft(self):
+        for record in self:
+            if record.state != 'rejected':
+                raise ValidationError("Only rejected requests can be reset to draft.")
+            if record.prepared_by != self.env.user:
+                raise ValidationError("Only the requester can reset the request to draft.")
+            record.state = 'draft'
+            message = f"request from {record.prepared_by.name} has been reset to draft."
+            title = f"Request"
+            self.env.user.notify_success(message="Request reset to draft successfully", title="Success")
+            if record.checker.user_id:
+                record.send_notification(message=message, user=record.checker.user_id, title=title, model=self._name, res_id=record.id)
 
     def action_submit(self):
         for record in self:

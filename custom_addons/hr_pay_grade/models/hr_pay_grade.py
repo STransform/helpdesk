@@ -44,7 +44,7 @@ class HrPayGrade(models.Model):
     _name = "hr.pay.grade"
     _description = "Pay Grade"
     _inherit = ['mail.thread']
-    _rec_name = "title"
+    _rec_name = "name"
     
     def _get_grade_selection(self):
         """Dynamically compute the selection values for the name field based on hr.pay.grade.config."""
