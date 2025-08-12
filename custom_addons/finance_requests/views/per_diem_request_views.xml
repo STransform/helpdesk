@@ -29,9 +29,12 @@
                 <header>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,checked,approved,rejected"/>
                     <button name="action_submit" string="Submit" type="object" invisible="state != 'draft' or not is_creator" class="btn-primary" confirm="Are you sure you want to submit the request? Please double check it."/>
-                    <button name="action_check" string="Check" type="object" invisible="state != 'submitted' or not is_checker" class="btn-primary" confirm="Are you sure you want to check the request? Please double check it."/>
+                    <button name="action_check" string="Check" type="object" invisible="state != 'submitted' or not is_checker" class="btn-success" confirm="Are you sure you want to check the request? Please double check it."/>
                     <button name="action_approve" string="Approve" type="object" invisible="state != 'checked' or not is_approver" class="btn-success" confirm="Are you sure you want to approve the request? Please double check it."/>
-                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('submitted', 'checked') or not (is_checker or is_approver)" class="btn-danger" confirm="Are you sure you want to reject the request? Please double check it."/>
+                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('submitted') or not (is_checker)" class="btn-danger" confirm="Are you sure you want to reject the request? Please double check it."/>
+                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('checked') or not (is_approver)" class="btn-danger" confirm="Are you sure you want to reject the request? Please double check it."/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" invisible="state != 'rejected' or not is_creator" class="btn-primary" confirm="Are you sure you want to reset the request? Please double check it."/>
+                    
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">

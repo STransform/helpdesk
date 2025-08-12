@@ -20,7 +20,7 @@ class RejectionReason(models.TransientModel):
         request.rejection_reason = self.rejection_reason
         request.state = 'rejected'
         title = "Per Diem Request"
-        message =  f"Your Per Diem Request to {request.to_department_id.name} has been rejected."
+        message =  f"Your Per Diem Request to {request.from_department_id.name} has been rejected."
         if request.from_department_id.manager_id.user_id:
             request.send_notification(
                 message=message,
