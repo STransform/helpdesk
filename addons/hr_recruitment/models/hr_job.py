@@ -7,7 +7,7 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, fields, models, SUPERUSER_ID, _
 from odoo.tools import SQL
 from odoo.tools.convert import convert_file
-
+from datetime import date
 
 class Job(models.Model):
     _name = "hr.job"
@@ -34,10 +34,13 @@ class Job(models.Model):
         string="Recruitment Request",
         help="The recruitment request associated with this job position."
     )
-    created_at = models.DateTimeField(auto_now_add=True) 
+    created_at = fields.Datetime(
+        string="Created At",
+        default=fields.Datetime.now,
+        readonly=True
+    )
+    _order = "created_at desc"
 
-    class Meta:
-        ordering = ('-created_at',)  # Sort by created_at descending in Otech django website 
         
     # @api.depends('recruitment_request_id.cgpa_requirement')
     # def _compute_cgpa_requirement(self):
