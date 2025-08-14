@@ -19,17 +19,26 @@ class Job(models.Model):
         digits=(3, 2),
        
     )
+    deadline = fields.Date(
+        string='Application Deadline',
+        help="The deadline for submitting applications for this job position. After this date, applications will not be accepted.",
+    )
     career_level = fields.Selection([
         ('junior_level', 'Junior Level'),
         ('middle_level', 'Middle Level'),
         ('senior_level', 'Senior Level'),
     ], string='Career Level', default='junior_level')
-
+    
     recruitment_request_id = fields.Many2one(
         comodel_name='hr.recruitments',  # Correct model name from hr.recruitments
         string="Recruitment Request",
         help="The recruitment request associated with this job position."
     )
+    created_at = models.DateTimeField(auto_now_add=True) 
+
+    class Meta:
+        ordering = ('-created_at',)  # Sort by created_at descending in Otech django website 
+        
     # @api.depends('recruitment_request_id.cgpa_requirement')
     # def _compute_cgpa_requirement(self):
     #     for job in self:
