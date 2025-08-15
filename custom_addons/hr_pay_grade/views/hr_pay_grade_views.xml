@@ -25,7 +25,7 @@
                 </header>
                 <sheet>
                     <group>
-                        <field name="title" string="Title"/>
+                        <field name="title" invisible="1" string="Title"/>
                         <field name="name" readonly="1" required="1" string="Grade"/>
                         <field name="base_salary" required="1" string="Base Salary"/>
                         <field name="ceiling_salary" required="1" string="Ceiling Salary"/>
