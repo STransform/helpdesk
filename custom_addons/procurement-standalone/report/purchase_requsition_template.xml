@@ -1,0 +1,85 @@
+<odoo>
+    <template id="report_purchase_requisition_custom">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                <div class="page">
+                    <!-- Header -->
+                    <h2 style="text-align: center;">Purchase Requisition</h2>
+                    <hr/>
+
+                    <!-- Basic Information -->
+                    <div>
+                        <p><strong>Department:</strong> <t t-esc="doc.department_id.name or 'N/A'"/></p>
+                        <p><strong>Requested By:</strong> <t t-esc="doc.requested_by.name or 'N/A'"/></p>
+                        <p><strong>Date Requested:</strong> <t t-esc="doc.date_requested or 'N/A'"/></p>
+                    </div>
+
+                    <!-- Demands for Purchase -->
+                    <h4>Demands for Purchase</h4>
+                    <table class="table table-condensed">
+                        <thead>
+                            <tr>
+                                <th>Demand Name</th>
+                                <th>Unit of measurement</th>
+                                <th>Demand Type</th>
+                                <th>Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="doc.procurement_demand_id" t-as="demand">
+                                <tr>
+                                    <td><t t-esc="demand.product_id.name or 'N/A'"/></td>
+                                     <td><t t-esc="demand.unit_of_measurements.name or 'N/A'"/></td>
+                                    <td><t t-esc="demand.demand_type or 'N/A'"/></td>
+                                    <td><t t-esc="demand.quantity or 0"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+
+                    <div style="margin-top: 20px;">
+                        <table style="width: 100%; border-collapse: collapse; border: 0; outline: none; border-spacing: 0;">
+                            <tr>
+                                <th style="width: 33%; text-align: left; padding: 10px; border: 0; outline: none;">
+                                    Request Details
+                                </th>
+                                <th style="width: 33%; text-align: center; padding: 10px; border: 0; outline: none;">
+                                    Approver
+                                </th>
+                                <th style="width: 33%; text-align: center; padding: 10px; border: 0; outline: none;">
+                                    Approver
+                                </th>
+                            </tr>
+                            <tr>
+                                <td style="text-align: left; padding: 10px; border: 0; outline: none;">
+                                    Requested By: <t t-esc="doc.requested_by.name or '__________'"/>
+                                </td>
+                                <td style="text-align: center; padding: 10px; border: 0; outline: none;">
+                                    <t t-esc="doc.dceo_name or '__________'"/>
+                                </td>
+                                <td style="text-align: center; padding: 10px; border: 0; outline: none;">
+                                    <t t-esc="doc.ceo_name or '__________'"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="text-align: left; padding: 10px; border: 0; outline: none;">
+                                    Requested Date: <t t-esc="doc.date_requested or '__________'"/>
+                                </td>
+                                <td style="text-align: center; padding: 10px; border: 0; outline: none;">
+                                    Signature: _______________
+                                </td>
+                                <td style="text-align: center; padding: 10px; border: 0; outline: none;">
+                                    Signature: _______________
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+
+                </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

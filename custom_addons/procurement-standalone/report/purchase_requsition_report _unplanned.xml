@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="departement_purchase_requsition_unplanned_report_action" model="ir.actions.report">
+        <field name="name">Departement Purchase Requsition</field>
+        <field name="model">purchase.requisition.ceo</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">procurement-standalone.report_purchase_requisition_custom_unplanned</field>
+        <field name="report_file">procurement-standalone.report_purchase_requisition_custom_unplanned</field>
+        <field name="binding_model_id" ref="model_purchase_requisition_ceo" />
+        <field name="binding_type">report</field> 
+    </record>
+</odoo>

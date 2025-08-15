@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Form View -->
+    <record id="view_purchase_requisition_for_dept_form" model="ir.ui.view">
+        <field name="name">purchase.requisition.form</field>
+        <field name="model">purchase.requisition.custom</field>
+        <field name="arch" type="xml">
+        <form>
+            <header>
+                <button name="action_submit_plan_pr" string="Request Purchase" type="object" class="btn-success"  invisible="is_creator == False or state not in ['draft', 'rejected']" confirm="Are you sure! Do you wish to proceed?" />
+
+                <button name="action_dceo_approved" type="object" string="Accept" groups="purchase.group_dceo" invisible="is_technical_dceo == True or state not in ['processing']" confirm="Are you sure! Do you wish to proceed ?"/>
+                <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_dceo" invisible="is_technical_dceo == True or state not in ['processing']"/>
+
+                <button name="action_dceo_approved" type="object" string="Accept" groups="purchase.group_dceo_technical" invisible="is_technical_dceo == False or state not in ['processing']" confirm="Are you sure! Do you wish to proceed ?"/>
+                <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_dceo_technical" invisible="is_technical_dceo == False or state not in ['processing']" />
+
+                <button name="action_by_ceo_request_approval" type="object" string="Accept" groups="purchase.group_ceo"  invisible="state not in ['dceo_approved']" confirm="Are you sure! Do you wish to proceed ?"/>
+                <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_ceo" invisible="state not in ['dceo_approved']" />
+                <field name="state" widget="statusbar" readonly="1"/>
+            </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field class="text-break" name="name" readonly="1" />
+                        </h1>
+                    </div>
+
+                    <!-- Main Form Body -->
+                    <div class="row">
+                        <!-- Left Column -->
+                        <div class="col-lg-6">
+                            <group>
+                                <field name="department_id" readonly="1" />
+                                <field name="requested_by" readonly="1" />
+                                <field name="date_requested" readonly="1" />
+                                <field name="procurement_plan_id" readonly="1" />
+                                <field name="is_technical_dceo" readonly="state not in ['draft','rejected']"/>
+                                <field name="refusal_reason" invisible="state != 'rejected'"/>
+                                <field name="state" invisible="1" />
+                                <field name="is_creator" invisible="1" />
+                                <field name="is_requested_pr" invisible="1" />
+                            </group>
+                        </div>
+                    </div>
+                    <notebook>
+                        <page string="Demands for purchase">
+                            <field name="procurement_demand_id" readonly="is_creator == False or state in ['processing', 'approved']" >
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="description" />
+                                    <field name="demand_type"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_of_measurements"/>
+                                    <field name="unit_price"/>
+                                    <field name="estimated_cost" readonly="1" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+
+                    <!-- Section for Total Estimated Amount -->
+                    <div class="mt16">
+                        <h4 class="d-flex flex-row">
+                            <strong>Total Estimated Amount (ETB)</strong>
+                        </h4>
+                        <div name="total_estimated_amount" class="o_field_value">
+                            <field name="total_estimated_amount" readonly="1" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Tree View -->
+    <record id="view_purchase_requisition_tree" model="ir.ui.view">
+        <field name="name">purchase.requisition.tree</field>
+        <field name="model">purchase.requisition.custom</field>
+        <field name="arch" type="xml">
+            <list string="Purchase Requisitions">
+                <field name="name"/>
+                <field name="department_id"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_purchase_requisition" model="ir.actions.act_window">
+        <field name="name">Purchase Requisitions</field>
+        <field name="res_model">purchase.requisition.custom</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_purchase_requisition_tree"/>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_purchase_requisition_root" parent="purchase.menu_purchase_root" name="Purchase Requisitions" sequence="10"/>
+    <menuitem id="menu_purchase_requisition" name="Purchase(Planned)" parent="menu_purchase_requisition_root" action="action_purchase_requisition"/>
+</odoo>

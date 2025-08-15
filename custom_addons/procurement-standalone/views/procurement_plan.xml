@@ -1,0 +1,184 @@
+<odoo>
+    <!-- Form View for Education -->
+    <record id="procurement_plan_yearly_form" model="ir.ui.view">
+        <field name="name">procurement.yearly.plan.form</field>
+        <field name="model">procurement.plan.yearly</field>
+        <field name="arch" type="xml">
+            <form string="Procurement Plan">
+                <header>
+                    <button name="action_submit_plan" string="Submit Plan" type="object" class="btn-primary" invisible="is_creator == False or state in ['processing', 'checked', 'approved']" confirm="Are you sure! Do you wish to proceed?" />
+                    <!-- Approval by CEO -->
+                    <button name="action_by_ceo_request_approval" type="object" string="Checked" groups="purchase.group_purchase_manager" invisible="is_creator == False or state in ['approved', 'checked', 'rejected', 'draft']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_purchase_manager" invisible="is_creator == False or state in ['approved', 'rejected', 'draft']"  />
+                    <field name="state" widget="statusbar" readonly="1"/>
+                </header>
+
+
+                <group>
+                    <field name="state" invisible="1"/>
+                    <field name="is_creator" invisible="1"/>
+                </group>
+                <sheet>
+                    <h1 class="d-flex flex-row">
+                        <field name="name" placeholder="Request Name" required="True" style="font-size: min(4vw, 2.6rem);"/>
+                    </h1>
+                   
+                    <div class="row">
+                         <!-- Left Column -->
+                        <div class="col-lg-6">
+                            <group>
+                                <field name="year" readonly="state != 'draft'"/>
+                                <field name="requested_by"/>
+                            </group>
+                        </div>
+
+                        <div class="col-lg-6">
+                            <group>    
+                                <field name="department_id"/>
+                                <field name='description' string='Description' placeholder="Your plan description should be clear!.." readonly="is_creator == False or state in ['processing', 'approved'] or id != False"/>
+                                 <field name="refusal_reason" invisible="state != 'rejected'"/>
+                            </group>
+                        </div>
+                    </div>
+                    <group>
+                        <field name="attachment_ids" widget="many2many_binary" />
+                    </group>
+
+                    <notebook>
+                        <page string="Procurement Plans Quarter 1">
+                            <field name="procurement_plans"  readonly="is_creator == False or state in ['processing', 'approved']"  >
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_of_measure" />
+                                    <field name="estimated_unit_price"/>
+                                    <field name="estimated_total_price"/>
+                                    <field name="procument_method"/>
+                                    <field name="is_executed_qtr1" />
+                                </list>
+                            </field>
+                            <div class="mt16">
+                                <h4 class="d-flex flex-row">
+                                    <strong>Total Estimated Amount for Quarter 1(ETB)</strong>
+                                </h4>
+                                <div name="total_estimated_amount" class="o_field_value">
+                                    <field name="total_estimated_amount_round1" readonly="1" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                </div>
+                            </div>
+                        </page>
+
+                        <page string="Procurement Plans Quarter 2">
+                            <field name="procurement_plans_round2" readonly="is_creator == False or state in ['processing', 'approved']">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_of_measure" />
+                                    <field name="estimated_unit_price"/>
+                                    <field name="estimated_total_price"/>
+                                    <field name="procument_method"/>
+                                    <field name="is_executed_qtr1"/>
+                                </list>
+                            </field>
+                            <div class="mt16">
+                                <h4 class="d-flex flex-row">
+                                    <strong>Total Estimated Amount for Quarter 2(ETB)</strong>
+                                </h4>
+                                <div name="total_estimated_amount" class="o_field_value">
+                                    <field name="total_estimated_amount_round2" readonly="1" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                </div>
+                            </div>
+                        </page>
+
+
+                        <page string="Procurement Plans Quarter 3">
+                            <field name="procurement_plans_round3"  readonly="is_creator == False or state in ['processing', 'approved']">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_of_measure" />
+                                    <field name="estimated_unit_price"/>
+                                    <field name="estimated_total_price"/>
+                                    <field name="procument_method"/>
+                                    <field name="is_executed_qtr1"/>
+                                </list>
+                            </field>
+
+                            <div class="mt16">
+                                <h4 class="d-flex flex-row">
+                                    <strong>Total Estimated Amount for Quarter 3(ETB)</strong>
+                                </h4>
+                                <div name="total_estimated_amount" class="o_field_value">
+                                    <field name="total_estimated_amount_round3" readonly="1" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                </div>
+                            </div>
+                        </page>
+
+                         <page string="Procurement Plans Quarter 4">
+                            <field name="procurement_plans_round_four" readonly="is_creator == False or state in ['processing', 'approved']">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="unit_of_measure" />
+                                    <field name="estimated_unit_price"/>
+                                    <field name="estimated_total_price"/>
+                                    <field name="procument_method"/>
+                                    <field name="is_executed_qtr4"/>
+                                </list>
+                            </field>
+
+                            <div class="mt16">
+                                <h4 class="d-flex flex-row">
+                                    <strong>Total Estimated Amount for Quarter 4(ETB)</strong>
+                                </h4>
+                                <div name="total_estimated_amount" class="o_field_value">
+                                    <field name="total_estimated_amount_round4" readonly="1" widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                </div>
+                            </div>
+                        </page>
+
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+
+    <!-- Tree View for Education -->
+    <record id="procurement_plan_yearly_tree" model="ir.ui.view">
+        <field name="name">procurement.yearly.plan.tree</field>
+        <field name="model">procurement.plan.yearly</field>
+        <field name="arch" type="xml">
+            <list string="Plan Request">
+                <field name="name"/>
+                <field name="year" />
+                <field name="requested_by" />
+                <field name="state" />
+
+            </list>
+        </field>
+    </record>
+
+    <!-- Action to Open the Views -->
+    <record id="procurement_plan_yearly_action" model="ir.actions.act_window">
+        <field name="name">Procurement Plan</field>
+        <field name="res_model">procurement.plan.yearly</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'group_by': 'year'}</field>
+    </record>
+
+
+    <!-- Menu Item to Access the Action -->
+
+    <menuitem
+        id="procurement_plan_yearly_menu"
+        name="Procurement Plan"
+        parent="purchase.menu_purchase_root"
+        sequence="10"/>
+    <menuitem
+        id="procurement_plan_yearly_submenu"
+        name="Annual Plans"
+        parent="procurement_plan_yearly_menu"
+        action="procurement_plan_yearly_action"
+        sequence="10"/>
+        
+</odoo>

@@ -93,5 +93,55 @@
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
 
+    <!-- Added For procurement module -->
+        <record id="group_ceo" model="res.groups">
+        <field name="name">CEO</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
+        <record id="group_dceo" model="res.groups">
+        <field name="name">DCEO</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
+    <record id="group_technical_team" model="res.groups">
+        <field name="name">Techincal Team</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
+    <record id="group_financial_team" model="res.groups">
+        <field name="name">Financial Team</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
+    <record id="group_approver_team" model="res.groups">
+        <field name="name">Approver Team</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
+
+    <record id="group_departement" model="res.groups">
+        <field name="name">Department</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
+    <record id="group_planning" model="res.groups">
+        <field name="name">Planning Directorate</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
+    <record id="group_dceo_technical" model="res.groups">
+        <field name="name">DCEO Technical</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="category_id" ref="base.module_category_inventory_purchase"/>
+    </record>
+
 </data>
 </odoo>

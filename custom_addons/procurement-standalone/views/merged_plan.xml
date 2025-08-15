@@ -1,0 +1,71 @@
+<odoo>
+    <record id="view_annual_procurement_plan_tree" model="ir.ui.view">
+        <field name="name">annual.procurement.plan.tree</field>
+        <field name="model">annual.procurement.plan</field>
+        <field name="arch" type="xml">
+            <list string="Annual Procurement Plan">
+                <field name="name"/>
+                <field name="year"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_annual_procurement_plan_form" model="ir.ui.view">
+        <field name="name">annual.procurement.plan.form</field>
+        <field name="model">annual.procurement.plan</field>
+        <field name="arch" type="xml">
+            <form string="Annual Procurement Plan">
+            <header>
+                    <button name="action_submit_plan" string="Submit Plan" type="object" class="btn-primary" invisible="is_creator == False or state in ['processing', 'approved']" confirm="Are you sure! Do you wish to proceed?" />
+                    <!-- Approval by CEO -->
+                    <button name="action_by_dceo_approve" type="object" string="Accept" groups="purchase.group_dceo" invisible="state not in ['processing']"  confirm="Are you sure! Do you wish to proceed ?"/>
+                    <button name="action_by_dceo_refuse_request" type="object" string="Refuse" groups="purchase.group_dceo"  invisible="state not in ['processing']"/>
+
+                    <button name="action_condsolidate" type="object" string="Consolidate" groups="purchase.group_planning"  invisible="state not in ['dceo_approved']"/>
+                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_planning" invisible="state not in ['dceo_approved']"/>
+
+
+                    <button name="action_by_ceo_request_approval" type="object" string="Accept" groups="purchase.group_ceo" invisible="state not in ['consolidate']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_ceo" invisible="state not in ['consolidate']"/>
+
+
+                    <field name="state" widget="statusbar" readonly="1"/>
+            </header>
+
+                <group>
+                    <field name="state" invisible="1"/>
+                    <field name="is_creator" invisible="1"/>
+                </group>
+                <sheet>
+                    <h1 class="d-flex flex-row">
+                        <field name="name" placeholder="Request Name" required="True" style="font-size: min(4vw, 2.6rem);"/>
+                    </h1>
+                    <group>
+                        <field name="year" readonly="state in ['processing', 'dceo_approved', 'consolidate', 'approved']"/>
+                        <field name="requested_by"/>
+                    </group>
+
+                    <group>
+                        <field name="refusal_reason" invisible="state != 'rejected'"/>
+                    </group>
+
+                    <notebook>
+                        <page name="Plans" string="Plans">
+                            <field name="approved_plans" ></field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_annual_procurement_plan" model="ir.actions.act_window">
+        <field name="name">Annual Procurement Plan</field>
+        <field name="res_model">annual.procurement.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_annual_procurement_plan" name="Merged Plan"
+              parent="procurement_plan_yearly_menu" action="action_annual_procurement_plan" groups="purchase.group_ceo,purchase.group_purchase_manager,purchase.group_planning"/>
+</odoo>
