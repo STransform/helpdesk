@@ -5,7 +5,9 @@ from datetime import datetime
 from dateutil.relativedelta import relativedelta
 from operator import itemgetter
 from werkzeug.urls import url_encode
-
+import logging
+_logger = logging.getLogger(__name__)
+from odoo.exceptions import UserError, ValidationError
 from odoo import http, _
 from odoo.addons.website.controllers.form import WebsiteForm
 from odoo.osv.expression import AND
@@ -14,12 +16,14 @@ from odoo.tools import email_normalize
 from odoo.tools.misc import groupby
 
 
+
 class WebsiteHrRecruitment(WebsiteForm):
     _jobs_per_page = 12
 
     def sitemap_jobs(env, rule, qs):
         if not qs or qs.lower() in '/jobs':
             yield {'loc': '/jobs'}
+    
 
     @http.route([
         '/jobs',
@@ -223,16 +227,14 @@ class WebsiteHrRecruitment(WebsiteForm):
 
     @http.route('''/jobs/detail/<model("hr.job"):job>''', type='http', auth="public", website=True, sitemap=True)
     def jobs_detail(self, job, **kwargs):
-        # Search for the recruitment request related to the job position
-        #In the jobs_detail method, fetch the job_description from the hr.recruitments model using the job_position_id relationship.
-        #To Ensure the job_description is passed to the website template.
         recruitment_request = request.env['hr.recruitments'].sudo().search([('job_position_id', '=', job.id)], limit=1)
         return request.render("website_hr_recruitment.detail", {
             'job': job,
             'main_object': job,
-            'job_description': recruitment_request.job_description if recruitment_request else 'No description available',
+            'job_description': recruitment_request.job_description if recruitment_request else job.description or 'No description available',
+            'career_level': recruitment_request.career_level if recruitment_request else job.career_level or 'No Career Level',
+            'cgpa_requirement': recruitment_request.cgpa_requirement if recruitment_request else job.cgpa_requirement or 0.0,
         })
-
     @http.route('''/jobs/<model("hr.job"):job>''', type='http', auth="public", website=True, sitemap=True)
     def job(self, job, **kwargs):
         return request.render("website_hr_recruitment.detail", {
@@ -304,6 +306,8 @@ class WebsiteHrRecruitment(WebsiteForm):
             'name': [('partner_name', '=ilike', value)],
             'email': [('email_normalized', '=', email_normalize(value))],
             'phone': [('partner_phone', '=', value)],
+            'cgpa_requirement': [('cgpa_requirement', '=', value)],
+            'experience': [('experience', '=', value)],
             'linkedin': [('linkedin_profile', '=ilike', value)],
         }.get(field, [])
 
@@ -382,8 +386,67 @@ class WebsiteHrRecruitment(WebsiteForm):
                     'email_from': partner_email,
                     'partner_phone': partner_phone,
                     'company_id': company_id,
+                    
                 })
         data = super().extract_data(model, values)
         if candidate:
             data['record']['candidate_id'] = candidate.id
         return data
+    @http.route('/jobs/apply/submit', type='http', auth="public", website=True, methods=['POST'])
+    def jobs_apply_submit(self, **post):
+        _logger.info("Form submission data: %s", post)
+        job_id = post.get('job_id')
+        job = request.env['hr.job'].sudo().browse(int(job_id)) if job_id else None
+        if not job or not job.exists():
+            return request.render("website_hr_recruitment.apply", {
+                'job': job,
+                'error': {'form': 'Invalid job position.'},
+                'default': post,
+            })
+
+        cgpa_requirement = post.get('cgpa_requirement')
+        _logger.info("CGPA Requirement from form: %s", cgpa_requirement)
+        try:
+            cgpa_requirement = float(cgpa_requirement) if cgpa_requirement else None
+        except ValueError:
+            return request.render("website_hr_recruitment.apply", {
+                'job': job,
+                'error': {'cgpa_requirement': 'Please enter a valid CGPA.'},
+                'default': post,
+            })
+
+        vals = {
+            'partner_name': post.get('partner_name'),
+            'email_from': post.get('email_from'),
+            'partner_phone': post.get('partner_phone'),
+            'cgpa_requirement': post.get('cgpa_requirement'),
+            'job_id': int(job_id),
+            'linkedin_profile': post.get('linkedin_profile'),
+            'experience': float(post.get('experience', 0.0)) if post.get('experience') else 0.0,
+            'applicant_notes': post.get('applicant_notes'),
+            'department_id': int(post.get('department_id')) if post.get('department_id') else False,
+            'stage_id': job.default_stage_id.id if job.default_stage_id else False,
+        }
+        _logger.info("Applicant vals: %s", vals)
+
+        # Handle file attachment
+        if request.httprequest.files.get('Resume'):
+            attachment = request.env['ir.attachment'].sudo().create({
+                'name': 'Resume_' + (vals['partner_name'] or 'Applicant'),
+                'datas': request.httprequest.files.get('Resume').read(),
+                'res_model': 'hr.applicant',
+                'res_id': 0,
+                'public': True,
+            })
+            vals['attachment_ids'] = [(4, attachment.id)]
+
+        try:
+            applicant = request.env['hr.applicant'].sudo().create(vals)
+        except ValidationError as e:
+            return request.render("website_hr_recruitment.apply", {
+                'job': job,
+                'error': {'form': e.message},
+                'default': post,
+            })
+
+        return request.redirect('/job-thank-you')

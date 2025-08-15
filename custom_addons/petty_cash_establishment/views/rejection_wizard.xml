@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    
+    <record id="view_petty_cash_establishment_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">petty.cash.establishment.rejection.wizard.form</field>
+        <field name="model">petty.cash.establishment.rejection.reason.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Rejection Reason">
+                <group>
+                    <field name="rejection_reason" required="1"/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="confirm_rejection" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+
+    <record id="view_petty_cash_payment_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">petty.cash.payment.rejection.wizard.form</field>
+        <field name="model">petty.cash.payment.rejection.reason.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Rejection Reason">
+                <group>
+                    <field name="rejection_reason" required="1"/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="confirm_rejection" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+
+</odoo>

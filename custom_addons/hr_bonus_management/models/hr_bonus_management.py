@@ -22,6 +22,7 @@ class HrBonusmanagementBatch(models.Model):
         string="How much Month",
         tracking=True,
     )
+    company_performance = fields.Float(string="Company Performance", tracking=True)
     performance = fields.Selection(
         [
             ("50", ">= 50"),

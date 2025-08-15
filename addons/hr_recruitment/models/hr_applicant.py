@@ -43,6 +43,7 @@ class Applicant(models.Model):
     email_from = fields.Char(related="candidate_id.email_from", readonly=False)
     email_normalized = fields.Char(related="candidate_id.email_normalized")
     partner_phone = fields.Char(related="candidate_id.partner_phone", readonly=False)
+    cgpa_requirement = fields.Float(string="CGPA",digits=(3, 2),)
     partner_phone_sanitized = fields.Char(related="candidate_id.partner_phone_sanitized")
     linkedin_profile = fields.Char(related="candidate_id.linkedin_profile", readonly=False)
     type_id = fields.Many2one(related="candidate_id.type_id", readonly=False)
@@ -313,51 +314,17 @@ class Applicant(models.Model):
                 applicant.date_closed = fields.datetime.now()
             if not applicant.stage_id.hired_stage:
                 applicant.date_closed = False
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get('user_id'):
-                vals['date_open'] = fields.Datetime.now()
-            if vals.get('email_from'):
-                vals['email_from'] = vals['email_from'].strip()
-        applicants = super().create(vals_list)
-        applicants.sudo().interviewer_ids._create_recruitment_interviewers()
-
-        if (applicants.interviewer_ids.partner_id - self.env.user.partner_id):
-            for applicant in applicants:
-                interviewers_to_notify = applicant.interviewer_ids.partner_id - self.env.user.partner_id
-                notification_subject = _("You have been assigned as an interviewer for %s", applicant.display_name)
-                notification_body = _("You have been assigned as an interviewer for the Applicant %s", applicant.partner_name)
-                applicant.message_notify(
-                    res_id=applicant.id,
-                    model=applicant._name,
-                    partner_ids=interviewers_to_notify.ids,
-                    author_id=self.env.user.partner_id.id,
-                    email_from=self.env.user.email_formatted,
-                    subject=notification_subject,
-                    body=notification_body,
-                    email_layout_xmlid="mail.mail_notification_layout",
-                    record_name=applicant.display_name,
-                    model_description="Applicant",
-                )
-        # Copy CV from candidate to applicant at record creation
-        attachments_result = self.env['ir.attachment'].read_group([
-            ('res_id', 'in', applicants.candidate_id.ids),
-            ('res_model', '=', "hr.candidate")
-        ], ['ids:array_agg(id)'], groupby=['res_id'])
-        attachments_by_candidate = {e['res_id']: e['ids'] for e in attachments_result}
-        for applicant in applicants:
-            if applicant.candidate_id.company_id and applicant.company_id != applicant.candidate_id.company_id:
-                raise ValidationError(_("You cannot create an applicant in a different company than the candidate"))
-            candidate_id = applicant.candidate_id.id
-            if candidate_id not in attachments_by_candidate:
-                continue
-            self.env['ir.attachment'].browse(attachments_by_candidate[candidate_id]).copy({
-                'res_id': applicant.id,
-                'res_model': 'hr.applicant'
-            })
-        return applicants
+    #This method make the email disable while apply for the job,because it has some issue with mail 
+    @api.model
+    def create(self, vals):
+        if self.env.context.get('website_id'):
+            self = self.with_context(
+                mail_create_nolog=True,
+                tracking_disable=True,
+                mail_notrack=True,
+                mail_auto_subscribe_no_notify=True
+            )
+        return super(Applicant, self).create(vals)
 
     def write(self, vals):
         # user_id change: update date_open

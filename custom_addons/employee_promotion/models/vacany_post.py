@@ -18,6 +18,7 @@ class InternalVacancy(models.Model):
     end_date = fields.Date(string="End Date", required=True)
     remaining_days = fields.Char(string="Remaining Days", compute='_compute_remaining_days', readonly=True, store=True)
     vacancy_id = fields.Char(string="Vacancy ID", required=True, readonly=True, default=lambda self: uuid.uuid4().hex)
+    description = fields.Html(string='Description', required=True)
 
 
     # add notification function 
@@ -42,6 +43,18 @@ class InternalVacancy(models.Model):
     def create(self, vals):
         # Initialize readonly behavior or additional logic here if needed
         record = super(InternalVacancy, self).create(vals)
+
+        announcement_vals = {
+            'name': f"Vacancy For {record.job_position_id.name} - ({record.start_date.strftime('%d-%m-%Y')} to {record.end_date.strftime('%d-%m-%Y')})",
+            'notification_date': record.start_date,
+            'notification_expiry_date': record.end_date,
+            'is_general_announcement': True,
+            'content': record.description,
+            'active': True,
+        }
+        # Create the announcement
+        self.env['announcement'].create(announcement_vals)
+
         #all_employees = self.env.ref('user_group.group_employee').users
         # filter only users with employee records
         all_employees = self.env['hr.employee'].search([('user_id', '!=', False)])

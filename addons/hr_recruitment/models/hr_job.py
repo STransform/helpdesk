@@ -7,13 +7,45 @@ from dateutil.relativedelta import relativedelta
 from odoo import api, fields, models, SUPERUSER_ID, _
 from odoo.tools import SQL
 from odoo.tools.convert import convert_file
-
+from datetime import date
 
 class Job(models.Model):
     _name = "hr.job"
     _inherit = ["mail.alias.mixin", "hr.job"]
     _order = "sequence, name asc"
+    
+    cgpa_requirement = fields.Float(
+        string='Minimum CGPA Requirement',
+        digits=(3, 2),
+       
+    )
+    deadline = fields.Date(
+        string='Application Deadline',
+        help="The deadline for submitting applications for this job position. After this date, applications will not be accepted.",
+    )
+    career_level = fields.Selection([
+        ('junior_level', 'Junior Level'),
+        ('middle_level', 'Middle Level'),
+        ('senior_level', 'Senior Level'),
+    ], string='Career Level', default='junior_level')
+    
+    recruitment_request_id = fields.Many2one(
+        comodel_name='hr.recruitments',  # Correct model name from hr.recruitments
+        string="Recruitment Request",
+        help="The recruitment request associated with this job position."
+    )
+    created_at = fields.Datetime(
+        string="Created At",
+        default=fields.Datetime.now,
+        readonly=True
+    )
+    _order = "created_at desc"
 
+        
+    # @api.depends('recruitment_request_id.cgpa_requirement')
+    # def _compute_cgpa_requirement(self):
+    #     for job in self:
+    #         job.cgpa_requirement = job.recruitment_request_id.cgpa_requirement or 0.0
     @api.model
     def _default_address_id(self):
         last_used_address = self.env['hr.job'].search([('company_id', 'in', self.env.companies.ids)], order='id desc', limit=1)

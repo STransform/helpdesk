@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+     <!-- Menu Item for Requests -->
+    <menuitem id="menu_generic_request" name="Requests" parent="account.menu_finance"/>
+    <menuitem
+        id="petty_cash_menu"
+        name="Requests Petty Cash"
+        action="action_generic_request"
+        parent="menu_generic_request"
+        sequence="10"/>
+    
+    <menuitem
+        id="per_diem_menu"
+        name="Per Diem Request"
+        action="per_diem_request_action"
+        parent="menu_generic_request"
+        sequence="11"/>
+ 
+    <menuitem
+        id="per_diem_settlement_menu"
+        name="Per Diem Settlement"
+        action="per_diem_settlement_action"
+        parent="account.menu_finance"
+        sequence="10"/>
+    
+    <menuitem
+        id="per_diem_payment_rate_menu"
+        name="Per Diem payment Rate"
+        action="per_diem_payment_rate_action"
+        parent="account.menu_account_config"
+        sequence="10"/>
+
+</odoo>

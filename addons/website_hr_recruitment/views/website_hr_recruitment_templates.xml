@@ -83,6 +83,9 @@
                                                         class="d-inline-flex align-items-center">
                                                     <i class="fa fa-suitcase fa-fw" title="Employment type" role="img" aria-label="Employment type"/><span t-field="job.contract_type_id" class="fw-light"/>
                                                 </div>
+                                                <div t-if="job.career_level" class="d-inline-flex align-items-center">
+                                                    <i class="fa fa-level-up fa-fw" title="Career Level" role="img" aria-label="Career Level"/><span t-field="job.career_level" class="fw-light" t-options='{"widget": "selection"}'/>
+                                                </div>
                                             </div>
                                         </div>
                                     </a>
@@ -105,7 +108,6 @@
     </t>
 </template>
 
-<!-- Job Detail -->
 <template id="detail" name="Job Detail" track="1">
     <t t-call="website.layout">
         <!-- Topbar -->
@@ -165,26 +167,41 @@
                         </div>
                     </div>
                 </section>
-                <!-- Job Description -->
-                <div t-field="job.website_description"/>
-                <div class="oe_structure">
+                <!-- Job Description and CGPA Requirement -->
+                <section class="pt32 pb32">
+                    <div class="container">
+                        <div class="row">
+                            <div class="col-lg-8" itemprop="description">
+                                <h3>Job Description</h3>
+                                <t t-if="job.description">
+                                    <div t-field="job.description"/>
+                                </t>
+                                <t t-else="">
+                                    <div class="text-muted">No description available</div>
+                                </t>
+                                <!-- <h3 class="mt16">Minimum CGPA Requirement</h3> -->
+                                <p t-if="job.cgpa_requirement > 0" t-attf-content="Minimum CGPA required: #{job.cgpa_requirement}"/>
+                                <p t-else="" class="text-muted">No CGPA requirement specified</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                <!-- <div class="oe_structure">
                     <section class="o_job_bottom_bar mt24 mb48">
                         <div class="text-center">
                             <a role="button" t-attf-href="/jobs/apply/#{slug(job)}" class="btn btn-primary btn-lg">Apply Now!</a>
                         </div>
                     </section>
-                </div>
+                </div> -->
             </div>
         </div>
     </t>
 </template>
 
-<!-- Apply -->
 <template id="apply">
     <t t-call="website.layout">
         <t t-set="additional_title">Apply Job</t>
-
-        <div id="wrap"  class="container">
+        <div id="wrap" class="container">
             <nav aria-label="breadcrumb" class="mt-5">
                 <ol class="breadcrumb ps-0 mb-0 pb-1">
                     <li class="breadcrumb-item"><a href="/jobs" class="text-secondary fw-bold">Jobs</a></li>
@@ -219,8 +236,7 @@
                                             <div class="col-sm">
                                                 <input id="recruitment1" type="text"
                                                     class="form-control s_website_form_input"
-                                                    name="partner_name" required=""
-                                                    />
+                                                    name="partner_name" required=""/>
                                             </div>
                                         </div>
                                     </div>
@@ -234,8 +250,7 @@
                                             <div class="col-sm">
                                                 <input id="recruitment2" type="email"
                                                     class="form-control s_website_form_input"
-                                                    name="email_from" required=""
-                                                   />
+                                                    name="email_from" required=""/>
                                             </div>
                                         </div>
                                     </div>
@@ -249,13 +264,11 @@
                                             <div class="col-sm">
                                                 <input id="recruitment3" type="tel"
                                                     class="form-control s_website_form_input"
-                                                    name="partner_phone" required=""
-                                                    />
+                                                    name="partner_phone" required=""/>
                                             </div>
                                         </div>
                                     </div>
-
-                                     <div class="col-12 mb-0 py-2 s_website_form_field s_website_form_required"
+                                    <div class="col-12 mb-0 py-2 s_website_form_field s_website_form_required"
                                         data-type="float" data-name="Field">
                                         <div class="row s_col_no_resize s_col_no_bgcolor">
                                             <label class="col-4 col-sm-auto s_website_form_label" style="width: 200px">
@@ -263,33 +276,32 @@
                                                 <span class="s_website_form_mark"> *</span>
                                             </label>
                                             <div class="col-sm">
-                                                <input  type="number" class="form-control s_website_form_input"
-                                                    name="cgpa" step="any" 
-                                                     required=""/>
+                                                <input id="cgpa_requirement" type="number" class="form-control s_website_form_input"
+                                                    name="cgpa_requirement" step="0.01" min="0" max="4.0" required=""
+                                                    t-att-data-min-cgpa="job.cgpa_requirement or 0.0"/>
+                                                <span class="text-muted small" t-if="job.cgpa_requirement > 0">
+                                                    Minimum CGPA required: <t t-out="job.cgpa_requirement"/>
+                                                </span>
                                             </div>
                                         </div>
                                     </div>
-
-
-                                     <div class="col-12 mb-0 py-2 s_website_form_field">
-                                    <div class="row s_col_no_resize">
-                                        <label class="col-4 col-sm-auto s_website_form_label" style="width: 200px">
-                                            <span class="s_website_form_label_content">Years of Experience</span>
-                                        </label>
-                                        <div class="col-sm">
-                                            <input type="number" step="any" min="0" class="form-control s_website_form_input" name="experience" data-fill-with="experience"/>
-                                              <!--step="any" is to Allow decimals -->
+                                    <div class="col-12 mb-0 py-2 s_website_form_field">
+                                        <div class="row s_col_no_resize">
+                                            <label class="col-4 col-sm-auto s_website_form_label" style="width: 200px">
+                                                <span class="s_website_form_label_content">Years of Experience</span>
+                                            </label>
+                                            <div class="col-sm">
+                                                <input type="number" step="any" min="0" class="form-control s_website_form_input" name="experience" data-fill-with="experience"/>
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-
                                     <div class="col-12 mb-0 py-2 s_website_form_field s_website_form_required"
                                         data-type="char" data-name="Field">
                                         <div class="row s_col_no_resize s_col_no_bgcolor">
                                             <label class="col-4 col-sm-auto s_website_form_label" style="width: 200px" for="recruitment4">
                                                 <span class="s_website_form_label_content">LinkedIn Profile</span>
                                             </label>
-                                            <div class="col-sm" >
+                                            <div class="col-sm">
                                                 <i class="fa fa-linkedin fa-2x o_linkedin_icon"></i>
                                                 <input id="recruitment4" type="text"
                                                     class="form-control s_website_form_input pl64"
@@ -311,7 +323,7 @@
                                                 <input id="recruitment6" type="file"
                                                     class="form-control s_website_form_input o_resume_input"
                                                     name="Resume"/>
-                                                <span class="text-muted small">Provide tempo,resume and any cerificates</span>
+                                                <span class="text-muted small">Provide tempo, resume and any certificates</span>
                                             </div>
                                         </div>
                                     </div>
@@ -325,7 +337,7 @@
                                                 <textarea id="recruitment5"
                                                     class="form-control s_website_form_input"
                                                     placeholder="Optional introduction, or any question you might have about the job…"
-                                                    name="applicant_notes"  rows="5"></textarea>
+                                                    name="applicant_notes" rows="5"></textarea>
                                             </div>
                                         </div>
                                     </div>
@@ -338,7 +350,7 @@
                                             <div class="col-sm">
                                                 <input id="recruitment7" type="hidden"
                                                     class="form-control s_website_form_input"
-                                                    name="job_id"/>
+                                                    name="job_id" t-att-value="job.id"/>
                                             </div>
                                         </div>
                                     </div>
@@ -351,14 +363,22 @@
                                             <div class="col-sm">
                                                 <input id="recruitment8" type="hidden"
                                                     class="form-control s_website_form_input"
-                                                    name="department_id"/>
+                                                    name="department_id" t-att-value="job.department_id.id"/>
+                                            </div>
+                                            <div t-if="job.contract_type_id" class="d-flex flex-column align-items-baseline">
+                                                <span class="text-muted small">Employment Type</span>
+                                                <h6 t-field="job.contract_type_id"/>
+                                            </div>
+                                            <div t-if="job.career_level" class="d-flex flex-column align-items-baseline">
+                                                <span class="text-muted small">Career Level</span>
+                                                <h6 t-field="job.career_level" t-options='{"widget": "selection"}'/>
                                             </div>
                                         </div>
                                     </div>
                                     <div class="col-12 s_website_form_submit mb64" data-name="Submit Button">
                                         <div class="alert alert-warning mt-2 d-none" id="warning-message"></div>
                                         <div style="width: 200px" class="s_website_form_label"/>
-                                        <a href="#" role="button" class="btn btn-primary btn-lg s_website_form_send" id="apply-btn">I'm feeling lucky</a>
+                                        <a href="#" role="button" class="btn btn-primary btn-lg s_website_form_send" id="apply-btn">Apply</a>
                                         <span id="s_website_form_result"></span>
                                     </div>
                                 </div>
@@ -400,6 +420,8 @@
         </div>
     </t>
 </template>
+
+
 
 <template id="default_website_description">
     <!-- Description text and ratings -->

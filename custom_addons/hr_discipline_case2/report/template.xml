@@ -1,72 +1,90 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-	<template id="report_discipline">
-		<t t-call="web.html_container">
-			<t t-foreach="docs" t-as="o">
-				<t t-call="web.external_layout">
-					<div class="page">
-    <div style="text-align: center; margin-bottom: 20px;">
-        <h2 style="color: #2c3e50;">Discipline Case</h2>
-        <p style="font-style: italic; color: #7f8c8d;">
-            Generated on: <span t-esc="time.strftime('%Y-%m-%d %H:%M:%S')" />
-        </p>
-    </div>
-    <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-        <tr style="background-color: #f7f7f7;">
-            <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Field</th>
-            <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Details</th>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Accuser</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.accuser_id.name" /></td>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Case Reference</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.name" /></td>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Case Description</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.case_description" /></td>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Accused Employee</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.accused_employee_id.name" /></td>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Type of Discipline</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.discipline_type" /></td>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Accused Response</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.accused_response" /></td>
-        </tr>
-        <!-- <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Attachments</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.documents" widget="many2many_binary" /></td>
-        </tr> -->
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Witness</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.witness_by_accused" /></td>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Penalty Type</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.penalty_type" /></td>
-        </tr>
+    <template id="report_discipline">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <h2 style="color: #2c3e50;">Discipline Case</h2>
+                            <p style="font-style: italic; color: #7f8c8d;">
+                                Generated on: <span t-esc="time.strftime('%Y-%m-%d %H:%M:%S')" />
+                            </p>
+                        </div>
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                            <tr style="background-color: #f7f7f7;">
+                                <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Field</th>
+                                <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Details</th>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Accuser</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.accuser_id.name" /></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Case Reference</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.name" /></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Case Description</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.case_description" /></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Accused Employee</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.accused_employee_id.name" /></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Type of Discipline</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.discipline_type" /></td>
+                            </tr>
+                            <tr t-if="o.accused_response">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Accused Response</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.accused_response" /></td>
+                            </tr>
+                            <tr t-if="o.documents">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Attachments</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <t t-foreach="o.documents" t-as="doc">
+                                        <span t-field="doc.name" /><br/>
+                                    </t>
+                                </td>
+                            </tr>
+                            <tr t-if="o.witness_by_accused">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Witnesses</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <t t-foreach="o.witness_by_accused" t-as="witness">
+                                        <span t-field="witness.name" /><br/>
+                                    </t>
+                                </td>
+                            </tr>
+                            <tr t-if="o.reason_for_revision">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Reason for Revision</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.reason_for_revision" /></td>
+                            </tr>
+                            <tr t-if="o.case_revision">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Case Revision</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.case_revision" /></td>
+                            </tr>
+                        </table>
 
-        <!-- <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Reason for Revision</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.reason_for_revision" /></td>
-        </tr>
-        <tr>
-            <td style="padding: 10px; border: 1px solid #ddd;">Case Revision</td>
-            <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.case_revision" /></td>
-        </tr> -->
-       
-    </table>
-  
-</div>
-				</t>
-			</t>
-		</t>
-	</template>
+                        <!-- Penalty Lines Table -->
+                        <t t-if="o.penalty_line_ids">
+                            <h3 style="color: #2c3e50; margin-top: 20px;">Penalties</h3>
+                            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                                <tr style="background-color: #f7f7f7;">
+                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Penalty Name</th>
+                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Penalty Type</th>
+                                </tr>
+                                <t t-foreach="o.penalty_line_ids" t-as="penalty">
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="penalty.penalty_name" /></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="penalty.penalty_type" /></td>
+                                    </tr>
+                                </t>
+                            </table>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
 </odoo>

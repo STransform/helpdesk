@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- <record id="rule_access_generic_request_creator" model="ir.rule">
+        <field name="name">Generic Request Creator Access</field>
+        <field name="model_id" ref="model_generic_request"/>
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record> -->
+
+    <!-- <record id="rule_access_generic_request_approver" model="ir.rule">
+        <field name="name">Generic Request Approver Access</field>
+        <field name="model_id" ref="model_generic_request"/>
+        <field name="domain_force">[('requested_to', '=', user.id),('state','!=','draft')]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record> -->
+
+</odoo>

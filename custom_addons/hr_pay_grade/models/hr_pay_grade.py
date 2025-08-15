@@ -44,7 +44,7 @@ class HrPayGrade(models.Model):
     _name = "hr.pay.grade"
     _description = "Pay Grade"
     _inherit = ['mail.thread']
-    _rec_name = "title"
+    _rec_name = "name"
     
     def _get_grade_selection(self):
         """Dynamically compute the selection values for the name field based on hr.pay.grade.config."""
@@ -115,15 +115,6 @@ class HrPayGrade(models.Model):
     _sql_constraints = [
         ("grade_unique", "unique(name)", "This pay grade is already in use."),
     ]
-
-    
-    @api.depends('name')
-    def _compute_title(self):
-        for record in self:
-            if record.name:
-                record.title = f"Grade {record.name}"
-            else:
-                record.title = "Pay Grade"
                 
                 
     def name_get(self):

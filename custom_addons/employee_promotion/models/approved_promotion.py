@@ -3,6 +3,7 @@ from odoo import models, fields
 class PromotionApproved(models.Model):
     _name = 'promotion.approved'
     _description = 'Approved Promotion'
+    _rec_name = 'request_name'
 
     request_name = fields.Char(string='Request Name', required=True)
     related_recruitment_id = fields.Many2one('hr.recruitments', string='Related Recruitment')
@@ -15,9 +16,16 @@ class PromotionApproved(models.Model):
     ], string='State', default='draft')
     job_position_id = fields.Many2one('hr.job', string='Job Position')
     number_of_recruits = fields.Integer(string='Number of Recruits')
-    description = fields.Text(string='Description')
+    description = fields.Html(string='Description')
+    has_hr_group = fields.Boolean(string='Has HR Group', compute='_compute_is_hr', store=False)
 
-
+    def _compute_is_hr(self):
+        # check if the current user is in the HR group
+        for record in self:
+            if record.env.user.has_group('user_group.group_hr'):
+                record.has_hr_group = True
+            else:
+                record.has_hr_group = False
 
     def action_post_promotion(self):
         """

@@ -16,12 +16,12 @@
                 <header>
                     <button string="Create Employee" name="create_employee_from_applicant" type="object" data-hotkey="q" groups="hr.group_hr_user"
                             invisible="employee_id or not active or not date_closed"/>
-                    <button string="Refuse" name="archive_applicant" type="object" invisible="not active" data-hotkey="d"/>
+                    <!-- <button string="Refuse" name="archive_applicant" type="object" invisible="not active" data-hotkey="d"/> -->
                     <button string="Restore" name="toggle_active" type="object" invisible="active" data-hotkey="x"/>
                     <field name="stage_id" widget="statusbar_duration" options="{'clickable': '1', 'fold_field': 'fold'}" invisible="not active and not employee_id"/>
                     <button name="action_submit" string="Submit" type="object" invisible="is_committee_user == False or is_second_interview_stage == False or ceo_approval_status not in ('draft', 'pending')"/>
                     <button name="action_ceo_approve" string="Approve" type="object" class="btn-success me-2" icon="fa-check" invisible="is_ceo == False or ceo_approval_status in ('approve', 'refuse')"/>
-                    <button name="action_ceo_refuse" string="Refuse" type="object" class="btn-primary" icon="fa-times" invisible="is_ceo == False or ceo_approval_status in ('approve', 'refuse')"/>
+                    <button name="action_ceo_refuse" string="Refuse" type="object" class="btn-danger" icon="fa-times" invisible="is_ceo == False or ceo_approval_status in ('approve', 'refuse')"/>
                     <field name="ceo_approval_status" widget="statusbar" statusbar_visible="draft,pending,submitted,approve,refuse"/>
                 </header>
                 <sheet>
@@ -89,7 +89,7 @@
                                 </group>
                                 <group string="Job">
                                     <field name="department_id"/>
-                                    <field name="cgpa"/>
+                                    <field name="cgpa_requirement"/>
                                     <field name="experience"/>
                                     <field name="company_id" groups="base.group_multi_company" options="{'no_open': True}"/>
                                 </group>
@@ -365,8 +365,8 @@
             <field name="arch" type="xml">
                 <xpath expr="//filter[@name='stage']" position="after">
                     <!-- Custom CGPA filters -->
-                    <filter name="cgpa_2_5" string="CGPA >= 2.5" domain="[('cgpa', '>=', 2.5)]"/>
-                    <filter name="cgpa_3_0" string="CGPA >= 3.0" domain="[('cgpa', '>=', 3.0)]"/>
+                    <filter name="cgpa_requirement" string="CGPA >= 2.5" domain="[('cgpa_requirement', '>=', 3.5)]"/>
+                    <filter name="cgpa_requirement" string="CGPA >= 3.0" domain="[('cgpa_requirement', '>=', 3.0)]"/>
 
                     <!-- Custom Experience filters -->
                     <filter name="experience_0" string="Experience >= 0" domain="[('experience', '>=', 0)]"/>

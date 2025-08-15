@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+
+    <menuitem
+        id="petty_cash_menu"
+        name="Petty Cash Voucher"
+        parent="account.menu_finance"
+        sequence="10"/>
+
+    <menuitem
+        id="petty_cash_establishment_menu"
+        name="Cheque Payment"
+        action="petty_cash_establishment_action"
+        parent="petty_cash_menu"
+        sequence="10"/>
+
+    <menuitem
+        id="petty_cash_payment_menu"
+        name="Petty Cash Payment"
+        action="petty_cash_payment_action"
+        parent="petty_cash_menu"
+        sequence="20"/>
+</odoo>

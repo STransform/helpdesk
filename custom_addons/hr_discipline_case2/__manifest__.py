@@ -4,9 +4,8 @@
     'category': 'Human Resources',
     'author': 'Simon Temesten',
     'website': 'OTech',
-    'depends': ['base', 'hr','mail','user_group','custom_notification',],  # Dependencies on base and hr modules
+    'depends': ['base', 'hr','mail','user_group','attachment_public_override','custom_notification',],  
     'data': [
-        'security/record_rule.xml',
         'security/ir.model.access.csv',
         'data/discipline_case_data.xml',
         'views/discipline_case_views.xml',
