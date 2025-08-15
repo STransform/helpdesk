@@ -200,7 +200,8 @@ class HrApplicant(models.Model):
             total = (applicant.first_interview_result or 0.0) + (applicant.second_interview_result or 0.0)
             if total > 100:
                 raise ValidationError(
-                    _("Total result cannot exceed 100 for applicant %s. Please adjust the exam or interview results.") % applicant.name
+                    _("Total result cannot exceed 100 for applicant %s. Please adjust the exam or interview results.") 
+                  
                 )
             applicant.total_result = total
 
@@ -328,7 +329,7 @@ class HrApplicant(models.Model):
             action_id = self.env.ref('hr_recruitment.crm_case_categ0_act_job', raise_if_not_found=False)
             if ceo_group and ceo_group.users:
                 title = "Results Submitted for Review"
-                message = f"Interview results for applicant {applicant.name} have been submitted for your review."
+                message = "Interview results for applicant have been submitted for your review."
                 for user in ceo_group.users:
                     if user:
                         self.send_notification(
