@@ -74,7 +74,6 @@ class HrPayGrade(models.Model):
         required=True,
         help="The title of the pay grade.",
         compute="_compute_title",
-        store=True,
     )
     name = fields.Selection(
         selection="_get_grade_selection",
