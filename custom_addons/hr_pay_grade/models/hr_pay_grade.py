@@ -69,6 +69,12 @@ class HrPayGrade(models.Model):
             raise ValidationError(_("All required Grades are Registered."))
         return str(available_grades[0]) if available_grades else False
 
+    title = fields.Char(
+        string="Title",
+        required=True,
+        help="The title of the pay grade.",
+        compute="_compute_title",
+    )
     name = fields.Selection(
         selection="_get_grade_selection",
         string="Grade",

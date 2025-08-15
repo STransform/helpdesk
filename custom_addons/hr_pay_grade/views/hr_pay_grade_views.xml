@@ -25,6 +25,7 @@
                 </header>
                 <sheet>
                     <group>
+                        <field name="title" string="Title"/>
                         <field name="name" readonly="1" required="1" string="Grade"/>
                         <field name="base_salary" required="1" string="Base Salary"/>
                         <field name="ceiling_salary" required="1" string="Ceiling Salary"/>
@@ -33,7 +34,7 @@
                     </group>
                     <notebook>
                         <page string="Increment Steps">
-                            <field name="increment_steps">
+                            <field name="increment_steps" create="False">
                                 <list editable="bottom">
                                     <field name="increment" readonly="1" string="Step" force_save="1"/>
                                     <field name="salary" string="Incremented Salary" required="1" autofocus="1"/>

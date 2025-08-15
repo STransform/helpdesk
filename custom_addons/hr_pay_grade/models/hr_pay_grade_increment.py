@@ -89,9 +89,7 @@ class HrPayGradeIncrement(models.Model):
             if not vals.get("increment") and vals.get("pay_grade_id"):
                 next_increment = self._get_next_increment(vals["pay_grade_id"])
                 if not next_increment:
-                    raise ValidationError(
-                        "No available steps left (1-9) for this pay grade."
-                )
+                    raise ValidationError("No available steps left (1-9) for this pay grade.")
                 vals["increment"] = next_increment
         return super(HrPayGradeIncrement, self).create(vals_list)
 
@@ -111,7 +109,5 @@ class HrPayGradeIncrement(models.Model):
                 raise ValidationError("Salary must be less than the ceiling salary.")
             
             next_increment = pay_grade.increment_steps._origin.filtered(lambda x: x.increment == next_step)
-            print("next_increment:+=====================>>>>>>>", next_increment,next_increment.salary,next_increment.increment)
-            print("current_salary:+=====================>>>>>>>", current_salary)
             if next_increment and current_salary >= next_increment.salary:
                 raise ValidationError(f"Salary for Step {increment} must be less than Step {next_step}.")
