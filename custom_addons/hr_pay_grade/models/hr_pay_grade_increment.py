@@ -92,7 +92,7 @@ class HrPayGradeIncrement(models.Model):
                     raise ValidationError(
                         "No available steps left (1-9) for this pay grade."
                 )
-            vals["increment"] = next_increment
+                vals["increment"] = next_increment
         return super(HrPayGradeIncrement, self).create(vals_list)
 
     @api.onchange('salary')
