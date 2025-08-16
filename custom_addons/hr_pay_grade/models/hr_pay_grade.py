@@ -167,6 +167,14 @@ class HrPayGrade(models.Model):
             self.env['hr.pay.grade.increment'].create(increment_vals)
         return True
 
+    @api.depends('name')
+    def _compute_title(self):
+        for record in self:
+            if record.name:
+                record.title = f"Grade {record.name}"
+            else:
+                record.title = "Pay Grade"
+                
     @api.onchange('increment_steps')
     def _onchange_increment_steps(self):
         for record in self:
