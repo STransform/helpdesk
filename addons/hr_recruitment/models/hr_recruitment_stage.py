@@ -61,7 +61,7 @@ class HrRecruitmentStage(models.Model):
 
     cgpa_requirement = fields.Float(string="Minimum CGPA")
     minimum_experience = fields.Float(string="Minimum Experience", help="Minimum years of experience ")
-    
+   
     
 
 class HrApplicant(models.Model):
@@ -199,25 +199,6 @@ class HrApplicant(models.Model):
             'target': 'new',
             'context': {'default_applicant_ids': self.ids},
         }
-
-    def write(self, vals):
-        old_stages = {applicant.id: applicant.stage_id.id for applicant in self}
-        res = super(HrApplicant, self).write(vals)
-
-        ceo_approval_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'CEO Approval')], limit=1)
-        interview_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Interview')], limit=1)
-        medical_forensic_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Medical and Forensic')], limit=1)
-
-        if 'stage_id' in vals:
-            new_stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])
-            for applicant in self:
-                if old_stages[applicant.id] == interview_stage.id and new_stage.id == ceo_approval_stage.id:
-                    if applicant.status != 'passed':
-                        raise ValidationError(_("Only applicants with 'Passed' status can move to 'CEO Approval' stage."))
-                if old_stages[applicant.id] == ceo_approval_stage.id and new_stage.id == medical_forensic_stage.id:
-                    if applicant.ceo_approval != 'approved':
-                        raise ValidationError(_("Only applicants with 'Approved' CEO approval can move to 'Medical and Forensic' stage."))
-        return res
     
 
     @api.depends('ceo_approval_status', 'stage_id')
@@ -310,7 +291,7 @@ class HrApplicant(models.Model):
             return
         applicants = self.search([('stage_id', '=', initial_stage.id)])
         for applicant in applicants:
-            if (applicant.cgpa < initial_stage.cgpa_requirement or
+            if (applicant.cgpa_requirement < initial_stage.cgpa_requirement or
                 applicant.experience < initial_stage.minimum_experience):
                 rejected_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Rejected')], limit=1)
                 if rejected_stage:
@@ -399,7 +380,7 @@ class HrApplicant(models.Model):
         # Notify CEO if medical_forensic_attachment_ids is updated
         if 'medical_forensic_attachment_ids' in vals:
             ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
-        
+
         # Track old values for interview result, status, and minutes
         old_second_interview_result = {applicant.id: applicant.second_interview_result for applicant in self}
         old_status = {applicant.id: applicant.status for applicant in self}
@@ -408,7 +389,11 @@ class HrApplicant(models.Model):
         # Handle stage transitions and validations
         if 'stage_id' in vals:
             new_stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])
+            interview_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Interview')], limit=1)
+            ceo_approval_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'CEO Approval')], limit=1)
+            medical_forensic_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Medical and Forensic')], limit=1)
             initial_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Initial Qualification')], limit=1)
+
             if vals['stage_id'] == initial_stage.id:
                 self.filter_applicants()
 
@@ -417,6 +402,20 @@ class HrApplicant(models.Model):
 
             for applicant in self:
                 current_stage = applicant.stage_id
+
+                # --- New Validation: Interview result required before moving to CEO Approval
+                if current_stage and current_stage.id == interview_stage.id and new_stage.id == ceo_approval_stage.id:
+                    if not applicant.second_interview_result:
+                        raise ValidationError(_("You must fill the Interview Result before moving to CEO Approval stage."))
+                    if applicant.status != 'passed':
+                        raise ValidationError(_("Only applicants with 'Passed' status can move to 'CEO Approval' stage."))
+
+                # CEO approval check before Medical & Forensic
+                # if current_stage and current_stage.id == ceo_approval_stage.id and new_stage.id == medical_forensic_stage.id:
+                #     if applicant.ceo_approval != 'approved':
+                #         raise ValidationError(_("Only applicants with 'Approved' CEO approval can move to 'Medical and Forensic' stage."))
+
+                # Prevent committee/CEO from hiring directly
                 if applicant.ceo_approval_status == 'approve':
                     is_committee = self.env.user.has_group('user_group.group_recruitment_commitee')
                     is_ceo = self.env.user.has_group('user_group.group_ceo')
@@ -425,10 +424,12 @@ class HrApplicant(models.Model):
                     if new_stage.name == 'Hired stage' and is_ceo:
                         raise ValidationError(_("Only HR Officer can do that!"))
 
+                # Exam → Interview requires Exam Result
                 if current_stage and current_stage.name == 'Exam' and new_stage.name == 'Interview':
                     if not applicant.first_interview_result:
                         raise ValidationError(_("You must fill the Exam Result before moving to the Interview stage."))
 
+                # Interview → Medical and Forensic requires Passed + CEO approval + HR Director
                 if current_stage and current_stage.name == 'Interview' and new_stage.name == 'Medical and Forensic':
                     if applicant.status != 'passed':
                         raise ValidationError(_("Only applicants with 'Passed' status can be moved to 'Medical and Forensic' stage."))
@@ -437,19 +438,23 @@ class HrApplicant(models.Model):
                     if not is_hr_director:
                         raise AccessError(_("Only the HR Director can move the applicant to 'Medical and Forensic'"))
 
+                # Medical and Forensic → Hired stage requires attachment + HR Director
                 if current_stage and current_stage.name == 'Medical and Forensic' and new_stage.name == 'Hired stage':
                     if not applicant.medical_forensic_attachment_ids:
                         raise ValidationError(_("Medical and Forensic results attachment is required before moving to 'Hired stage'"))
                     if not is_hr_director:
                         raise AccessError(_("Only the HR Director can move the applicant to 'Hired stage'"))
 
+                # Direct Interview → Hired stage is not allowed
                 if current_stage and current_stage.name == 'Interview' and new_stage.name == 'Hired stage':
                     raise ValidationError(_("Applicants must pass through 'Medical and Forensic' stage before moving to 'Hired stage'"))
 
+                # Stage access restriction
                 if new_stage.name in ['Exam', 'Interview']:
                     if not self.env.user.has_group('user_group.group_recruitment_commitee'):
                         raise ValidationError(_("Only Committee member can do that."))
 
+        # Perform the actual write
         res = super(HrApplicant, self).write(vals)
 
         # Notify CEO if interview result, status is passed, and minutes are filled
@@ -464,9 +469,8 @@ class HrApplicant(models.Model):
                 status_updated = new_status != old_status.get(applicant.id)
                 minutes_updated = new_minutes != old_minutes.get(applicant.id)
 
-                # Notify CEO if all conditions are met
                 if (result_updated or status_updated or minutes_updated) and \
-                new_second_interview_result and new_status == 'passed' and new_minutes:
+                   new_second_interview_result and new_status == 'passed' and new_minutes:
                     ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
                     if ceo_group and ceo_group.users:
                         title = "Interview Results Ready for Review"
@@ -481,8 +485,8 @@ class HrApplicant(models.Model):
                                     res_id=applicant.id,
                                     action_id=action_id.id if action_id else False
                                 )
-                                # user.notify_info(message=message, title=title)
 
+        # Reset CEO approval status to pending if stage changed
         if 'stage_id' in vals:
             applicants_to_reset = self.filtered(lambda a: a.stage_id.id != old_stages[a.id])
             if applicants_to_reset:
