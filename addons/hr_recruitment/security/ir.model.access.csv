@@ -31,3 +31,8 @@ access_hr_job_platform,access.hr.job.platform,hr_recruitment.model_hr_job_platfo
 hr_recruitment.access_applicant_get_approve_reason,access_applicant_get_approve_reason,hr_recruitment.model_applicant_get_approve_reason,user_group.group_ceo,1,1,1,0
 hr_recruitment.access_applicant_refuse_reason_wizard,access_applicant_refuse_reason_wizard,hr_recruitment.model_applicant_refuse_reason_wizard,user_group.group_ceo,1,1,1,0
 hr_recruitment.access_hr_applicant_approve_reason,access_hr_applicant_approve_reason,hr_recruitment.model_hr_applicant_approve_reason,user_group.group_ceo,1,1,1,0
+
+access_hr_applicant_summary_ceo,hr.applicant.summary.ceo,model_hr_applicant_summary,user_group.group_ceo,1,0,0,0
+access_hr_applicant_summary_hr,hr.applicant.summary.hr,model_hr_applicant_summary,base.group_user,1,1,1,1
+access_hr_applicant_summary_wizard,hr.applicant.summary.wizard,model_hr_applicant_summary_wizard,base.group_user,1,1,1,1
+access_hr_applicant_details_wizard_ceo,hr.applicant.details.wizard.ceo,model_hr_applicant_details_wizard,base.group_user,1,0,0,0

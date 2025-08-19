@@ -125,41 +125,41 @@
 
    <!-- this is done by simon  -->
         <record id="view_hr_applicant_form_inherit" model="ir.ui.view">
-        <field name="name">hr.applicant.form.inherit</field>
-        <field name="model">hr.applicant</field>
-        <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
-        <field name="arch" type="xml">
-            <xpath expr="//sheet" position="inside">
-                <!-- Hidden fields required for conditional logic -->
-                <field name="is_first_interview_stage" invisible="1"/>
-                <field name="is_hired_stage" invisible="1"/>
-                <field name="is_medical_forensic_stage" invisible="1"/>
-                <field name="is_second_interview_stage" invisible="1"/>
-                <group>
-                    <group string="Results">
-                        <field name="first_interview_result" invisible="not (is_first_interview_stage or is_hired_stage or is_medical_forensic_stage)"
-                               readonly="ceo_approval_status in ('submitted', 'approve', 'refuse') or is_medical_forensic_stage or is_hired_stage"/>
-                        <field name="second_interview_result" invisible="not (is_second_interview_stage or is_hired_stage or is_medical_forensic_stage)"
-                               readonly="ceo_approval_status in ('submitted', 'approve', 'refuse') or is_medical_forensic_stage or is_hired_stage"/>
-                        <field name="total_result" string="Total" invisible="not (is_second_interview_stage or is_medical_forensic_stage)"/>
-                        <field name="pass_mark" string="Pass Mark" invisible="not (is_second_interview_stage or is_medical_forensic_stage)"
-                               readonly="ceo_approval_status in ('submitted', 'approve', 'refuse') or is_medical_forensic_stage or is_hired_stage"/>
-                        <field name="status" readonly="1" invisible="not (is_second_interview_stage or is_medical_forensic_stage)"/>
-                        <field name="approve_reason" readonly="1" invisible="ceo_approval_status != 'approve' or not is_second_interview_stage" string="Approval Reason"/>
-                        <field name="refuse_reason" readonly="1" invisible="ceo_approval_status != 'refuse' or not is_second_interview_stage" string="Refusal Reason"/>
-                    </group>
-                    <group string="Minutes" groups="user_group.group_recruitment_commitee,user_group.group_ceo">
-                        <field name="minutes" widget="many2many_binary" invisible="not (is_second_interview_stage or is_hired_stage or is_medical_forensic_stage)"/>
-                    </group>
-                    <group string="Medical and Forensic" groups="user_group.group_hr_director,user_group.group_ceo">
-                        <field name="medical_forensic_attachment_ids" widget="many2many_binary" invisible="not (is_medical_forensic_stage or is_hired_stage)"/>
-                        <field name="approve_reason" readonly="1" invisible="ceo_approval_status != 'approve' or not is_medical_forensic_stage" string="Approval Reason"/>
-                        <field name="refuse_reason" readonly="1" invisible="ceo_approval_status != 'refuse' or not is_medical_forensic_stage" string="Refusal Reason"/>
-                    </group>
+    <field name="name">hr.applicant.form.inherit</field>
+    <field name="model">hr.applicant</field>
+    <field name="inherit_id" ref="hr_recruitment.hr_applicant_view_form"/>
+    <field name="arch" type="xml">
+        <xpath expr="//sheet" position="inside">
+            <!-- Hidden fields required for conditional logic -->
+            <field name="is_first_interview_stage" invisible="1"/>
+            <field name="is_hired_stage" invisible="1"/>
+            <field name="is_medical_forensic_stage" invisible="1"/>
+            <field name="is_second_interview_stage" invisible="1"/>
+            <group>
+                <group name="results_group" string="Results">
+                    <field name="first_interview_result" invisible="not (is_first_interview_stage or is_hired_stage or is_medical_forensic_stage)"
+                           readonly="ceo_approval_status in ('submitted', 'approve', 'refuse') or is_medical_forensic_stage or is_hired_stage"/>
+                    <field name="second_interview_result" invisible="not (is_second_interview_stage or is_hired_stage or is_medical_forensic_stage)"
+                           readonly="ceo_approval_status in ('submitted', 'approve', 'refuse') or is_medical_forensic_stage or is_hired_stage"/>
+                    <field name="total_result" string="Total" invisible="not (is_second_interview_stage or is_medical_forensic_stage)"/>
+                    <field name="pass_mark" string="Pass Mark" invisible="not (is_second_interview_stage or is_medical_forensic_stage)"
+                           readonly="ceo_approval_status in ('submitted', 'approve', 'refuse') or is_medical_forensic_stage or is_hired_stage"/>
+                    <field name="status" readonly="1" invisible="not (is_second_interview_stage or is_medical_forensic_stage)"/>
+                    <field name="approve_reason" readonly="1" invisible="ceo_approval_status != 'approve' or not is_second_interview_stage" string="Approval Reason"/>
+                    <field name="refuse_reason" readonly="1" invisible="ceo_approval_status != 'refuse' or not is_second_interview_stage" string="Refusal Reason"/>
                 </group>
-            </xpath>
-        </field>
-    </record>
+                <group string="Minutes" groups="user_group.group_recruitment_commitee,user_group.group_ceo">
+                    <field name="minutes" widget="many2many_binary" invisible="not (is_second_interview_stage or is_hired_stage or is_medical_forensic_stage)"/>
+                </group>
+                <group string="Medical and Forensic" groups="user_group.group_hr_director,user_group.group_ceo">
+                    <field name="medical_forensic_attachment_ids" widget="many2many_binary" invisible="not (is_medical_forensic_stage or is_hired_stage)"/>
+                    <field name="approve_reason" readonly="1" invisible="ceo_approval_status != 'approve' or not is_medical_forensic_stage" string="Approval Reason"/>
+                    <field name="refuse_reason" readonly="1" invisible="ceo_approval_status != 'refuse' or not is_medical_forensic_stage" string="Refusal Reason"/>
+                </group>
+            </group>
+        </xpath>
+    </field>
+</record>
  <!-- this is done by simon  -->
     <record id="hr_applicant_view_form_interviewer" model="ir.ui.view">
         <field name="model">hr.applicant</field>
@@ -654,5 +654,92 @@ if records:
         <field name="user_id" eval="False"/>
         <field name="action_id" ref="hr_applicant_action_analysis"/>
         <field name="context">{'group_by': ['create_date:month', 'department_id']}</field>
+    </record>
+
+<!-- Inherit hr.applicant form to add summary-related fields -->
+    <record id="view_hr_applicant_form_inherit_summary" model="ir.ui.view">
+        <field name="name">hr.applicant.form.inherit.summary</field>
+        <field name="model">hr.applicant</field>
+        <field name="inherit_id" ref="view_hr_applicant_form_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_add_to_summary" string="Add to Summary" type="object" class="btn-primary" invisible="stage_id.name != 'CEO Approval' or ceo_approval_status != 'pending'"/>
+            </xpath>
+            <xpath expr="//group[@name='results_group']" position="inside">
+                <field name="ceo_approval" readonly="1"/>
+                <field name="summary_id" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+
+     <!-- Wizard form for adding applicants to summary -->
+    <record id="hr_applicant_summary_wizard_form" model="ir.ui.view">
+        <field name="name">hr.applicant.summary.wizard.form</field>
+        <field name="model">hr.applicant.summary.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add to Summary">
+                <group>
+                    <field name="summary_id" options="{'no_create': False}"/>
+                    <field name="applicant_ids" widget="many2many" readonly="1" domain="[('stage_id.name', '=', 'CEO Approval')]"/>
+                </group>
+                <footer>
+                    <button name="action_add_to_summary" string="Add to Summary" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+
+   <!-- Inherit kanban view to show CEO approval status -->
+    <record id="hr_kanban_view_applicant_inherit" model="ir.ui.view">
+        <field name="name">hr.applicant.kanban.inherit</field>
+        <field name="model">hr.applicant</field>
+        <field name="inherit_id" ref="hr_kanban_view_applicant"/>
+        <field name="arch" type="xml">
+            <xpath expr="//t[@t-name='card']" position="inside">
+                <div class="ribbon ribbon-top-right pe-none" invisible="ceo_approval != 'approved'">
+                    <span class="bg-success">CEO Approved</span>
+                </div>
+                <div class="ribbon ribbon-top-right pe-none" invisible="ceo_approval != 'rejected'">
+                    <span class="bg-danger">CEO Rejected</span>
+                </div>
+            </xpath>
+        </field>
+    </record>
+   <!-- Form view for hr.applicant.summary -->
+    <record id="hr_applicant_summary_form" model="ir.ui.view">
+        <field name="name">hr.applicant.summary.form</field>
+        <field name="model">hr.applicant.summary</field>
+        <field name="arch" type="xml">
+            <form string="Applicant Summary">
+                <header>
+                    <button name="action_submit_summary" string="Submit to CEO" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_approve_all" string="Approve All" type="object" class="btn-success" invisible="state != 'submitted'" groups="user_group.group_ceo"/>
+                    <button name="action_reject_all" string="Reject All" type="object" class="btn-danger" invisible="state != 'submitted'" groups="user_group.group_ceo"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_applicants" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="applicant_ids" widget="statinfo" string="Applicants"/>
+                        </button>
+                    </div>
+                    <group>
+                        <field name="name"/>
+                        <field name="submitted_by" readonly="1"/>
+                        <field name="submitted_date" readonly="1"/>
+                        <field name="company_id" groups="base.group_multi_company"/>
+                    </group>
+                    <group>
+                        <field name="applicant_ids" widget="many2many_tags" options="{'no_create': True, 'no_open': False}"/>
+                        <field name="selected_applicant_id" options="{'no_create': True}" domain="[('stage_id.name', '=', 'CEO Approval'), ('id', 'in', applicant_ids)]"/>
+                        <button name="action_view_applicant_details" string="View Applicant Details" type="object" class="btn-primary" invisible="not selected_applicant_id" groups="user_group.group_ceo"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
     </record>
 </odoo>

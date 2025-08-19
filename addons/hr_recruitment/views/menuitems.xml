@@ -196,7 +196,11 @@
 
 
 
-
+<menuitem id="menu_hr_applicant_summary"
+              name="Applicant Summaries"
+              parent="hr_recruitment.menu_hr_recruitment_root"
+              action="hr_applicant_summary_action"
+              sequence="20"/>
 
 
 </odoo>

@@ -53,13 +53,18 @@
         <field name="name">Interview</field>
         <field name="sequence">3</field>
     </record>
+     <record model="hr.recruitment.stage" id="stage_ceo_approval">
+        <field name="name">CEO Approval</field>
+        <field name="sequence">4</field>
+         <field name="requirements">Awaiting CEO approval for selected applicants.</field>
+    </record>
     <record model="hr.recruitment.stage" id="stage_job4">
         <field name="name">Medical and Forensic</field>
-        <field name="sequence">4</field>
+        <field name="sequence">5</field>
     </record>
     <record model="hr.recruitment.stage" id="stage_job5">
         <field name="name">Hired stage</field>
-        <field name="sequence">5</field>
+        <field name="sequence">6</field>
         <field name="fold" eval="True"/>
         <field name="hired_stage">True</field>
     </record>
@@ -112,6 +117,13 @@
         <field name="name">Indeed</field>
         <field name="email">no-reply@indeed.com</field>
         <field name="regex">^([^ ]+ [^ ]+)</field>
+    </record>
+     <record id="seq_hr_applicant_summary" model="ir.sequence">
+        <field name="name">Applicant Summary Sequence</field>
+        <field name="code">hr.applicant.summary</field>
+        <field name="prefix">SUM/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
     </record>
 </data>
 </odoo>
