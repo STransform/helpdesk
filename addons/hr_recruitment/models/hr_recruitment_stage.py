@@ -169,6 +169,56 @@ class HrApplicant(models.Model):
         store=False,
         help="Indicates if the 'Reset to draft' button should be visible to the current user."
     )
+    
+    summary_id = fields.Many2one('hr.applicant.summary', string="Summary Batch", tracking=True)
+    ceo_approval = fields.Selection([
+        ('pending', 'Pending'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected')
+    ], default='pending', string="CEO Approval", tracking=True)
+    ceo_approval_status = fields.Selection([
+        ('draft', 'Draft'),
+        ('pending', 'Pending'),
+        ('submitted', 'Submitted'),
+        ('approve', 'Approved'),
+        ('refuse', 'Refused')
+    ], string="CEO Approval", tracking=True)
+    def action_add_to_summary(self):
+        """Add selected applicants to a summary batch."""
+        if not self:
+            raise ValidationError(_("No applicants selected."))
+        ceo_approval_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'CEO Approval')], limit=1)
+        if not all(applicant.stage_id == ceo_approval_stage for applicant in self):
+            raise ValidationError(_("Applicants must be in the 'CEO Approval' stage to be added to a summary."))
+
+        return {
+            'name': _('Add to Summary'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'hr.applicant.summary.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_applicant_ids': self.ids},
+        }
+
+    def write(self, vals):
+        old_stages = {applicant.id: applicant.stage_id.id for applicant in self}
+        res = super(HrApplicant, self).write(vals)
+
+        ceo_approval_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'CEO Approval')], limit=1)
+        interview_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Interview')], limit=1)
+        medical_forensic_stage = self.env['hr.recruitment.stage'].search([('name', '=', 'Medical and Forensic')], limit=1)
+
+        if 'stage_id' in vals:
+            new_stage = self.env['hr.recruitment.stage'].browse(vals['stage_id'])
+            for applicant in self:
+                if old_stages[applicant.id] == interview_stage.id and new_stage.id == ceo_approval_stage.id:
+                    if applicant.status != 'passed':
+                        raise ValidationError(_("Only applicants with 'Passed' status can move to 'CEO Approval' stage."))
+                if old_stages[applicant.id] == ceo_approval_stage.id and new_stage.id == medical_forensic_stage.id:
+                    if applicant.ceo_approval != 'approved':
+                        raise ValidationError(_("Only applicants with 'Approved' CEO approval can move to 'Medical and Forensic' stage."))
+        return res
+    
 
     @api.depends('ceo_approval_status', 'stage_id')
     def _compute_can_reset_to_draft(self):

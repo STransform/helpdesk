@@ -38,6 +38,7 @@
         'views/hr_applicant_category_views.xml',
         'views/hr_applicant_refuse_reason_views.xml',
         'views/hr_applicant_views.xml',
+        'views/hr_applicant_summary_views.xml',
         'views/res_config_settings_views.xml',
         'views/hr_department_views.xml',
         'views/hr_job_views.xml',
@@ -64,6 +65,7 @@
             'hr_recruitment/static/src/**/*.scss',
             'hr_recruitment/static/src/**/*.xml',
             'hr_recruitment/static/src/js/tours/hr_recruitment.js',
+            'hr_recruitment/static/src/js/applicant_summary_tags.js',
         ],
         'web.assets_unit_tests': [
             'hr_recruitment/static/tests/**/*',

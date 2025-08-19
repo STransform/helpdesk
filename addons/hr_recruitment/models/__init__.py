@@ -20,3 +20,5 @@ from . import res_users
 from . import ir_ui_menu
 from . import mail_activity_plan
 from . import hr_job_platform
+from . import hr_applicant_summary_wizard
+from . import hr_applicant_summary
