@@ -29,14 +29,27 @@ class ApplicantSummary(models.Model):
     submitted_by = fields.Many2one('res.users', string="Submitted By", readonly=True)
     submitted_date = fields.Date(string="Submitted Date", readonly=True)
     company_id = fields.Many2one('res.company', string="Company")
+
     def _get_default_name(self):
         return self.env['ir.sequence'].next_by_code('hr.applicant.summary') or _('New')
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('name') or vals['name'] == _('New'):
+                vals['name'] = self._get_default_name()
+        return super(ApplicantSummary, self).create(vals_list)
+
     @api.model
-    def create(self, vals):
-        if 'name' not in vals or vals['name'] == _('New'):
-            vals['name'] = self._get_default_name()
-        return super(ApplicantSummary, self).create(vals)
+    def send_notification(self, message, user, title, model, res_id):
+        """Send a notification to the specified user."""
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
 
     def action_submit_summary(self):
         """Submit the summary to CEO and notify them."""
@@ -54,22 +67,21 @@ class ApplicantSummary(models.Model):
 
         # Notify CEO
         ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
-        action_id = self.env.ref('hr_recruitment.hr_applicant_summary_action', raise_if_not_found=False)
         if ceo_group and ceo_group.users:
             title = f"New Applicant Summary Submitted: {self.name}"
-            message = f"Applicant summary {self.name} has been submitted for your review."
+            message = f"Applicant summary '{self.name}' has been submitted for your review by {self.env.user.name}."
             for user in ceo_group.users:
                 if user:
-                    self.message_post(
-                        body=message,
-                        subject=title,
-                        partner_ids=user.partner_id.ids,
-                        subtype_id=self.env.ref('mail.mt_note').id,
-                        message_type='notification'
+                    self.send_notification(
+                        message=message,
+                        user=user,
+                        title=title,
+                        model=self._name,
+                        res_id=self.id
                     )
 
     def action_approve_all(self):
-        """Approve all applicants in the summary."""
+        """Approve all applicants in the summary and notify recruitment committee."""
         self.ensure_one()
         if not self.env.user.has_group('user_group.group_ceo'):
             raise ValidationError(_("Only the CEO can approve the summary."))
@@ -89,8 +101,23 @@ class ApplicantSummary(models.Model):
 
         self.write({'state': 'approved'})
 
+        # Notify Recruitment Committee
+        committee_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+        if committee_group and committee_group.users:
+            title = f"Applicant Summary Approved: {self.name}"
+            message = f"Applicant summary '{self.name}' has been approved by the CEO."
+            for user in committee_group.users:
+                if user:
+                    self.send_notification(
+                        message=message,
+                        user=user,
+                        title=title,
+                        model=self._name,
+                        res_id=self.id
+                    )
+
     def action_reject_all(self):
-        """Reject all applicants in the summary."""
+        """Reject all applicants in the summary and notify recruitment committee."""
         self.ensure_one()
         if not self.env.user.has_group('user_group.group_ceo'):
             raise ValidationError(_("Only the CEO can reject the summary."))
@@ -109,6 +136,21 @@ class ApplicantSummary(models.Model):
             })
 
         self.write({'state': 'rejected'})
+
+        # Notify Recruitment Committee
+        committee_group = self.env.ref('user_group.group_hr_director', raise_if_not_found=False)
+        if committee_group and committee_group.users:
+            title = f"Applicant Summary Rejected: {self.name}"
+            message = f"Applicant summary '{self.name}' has been rejected by the CEO."
+            for user in committee_group.users:
+                if user:
+                    self.send_notification(
+                        message=message,
+                        user=user,
+                        title=title,
+                        model=self._name,
+                        res_id=self.id
+                    )
 
     def action_view_applicants(self):
         """Smart button to view applicants in the summary."""
@@ -138,9 +180,9 @@ class ApplicantSummary(models.Model):
             _logger.error("Applicant with ID %s does not exist.", applicant_id)
             raise ValidationError(_("Selected applicant does not exist."))
 
-        _logger.info("Opening ApplicantDetailsWizard for applicant_id=%s, partner_name=%s", 
+        _logger.info("Opening ApplicantDetailsWizard for applicant_id=%s, partner_name=%s",
                     applicant_id, applicant.partner_name)
-        
+
         return {
             'name': _('Applicant Details'),
             'type': 'ir.actions.act_window',

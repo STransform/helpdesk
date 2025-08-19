@@ -80,15 +80,15 @@ class ApplicantDetailsWizard(models.TransientModel):
     def default_get(self, fields):
         res = super(ApplicantDetailsWizard, self).default_get(fields)
         applicant_id = self._context.get('default_applicant_id') or self._context.get('active_id')
-        _logger.info("ApplicantDetailsWizard default_get: applicant_id=%s, context=%s, fields=%s", 
+        _logger.info("ApplicantDetailsWizard default_get: applicant_id=%s, context=%s, fields=%s",
                      applicant_id, self._context, fields)
-        
+
         if applicant_id:
             applicant = self.env['hr.applicant'].sudo().browse(applicant_id)
             if not applicant.exists():
                 _logger.error("Applicant with ID %s does not exist.", applicant_id)
                 raise ValidationError(_("Selected applicant does not exist."))
-            
+
             _logger.info("Applicant data: id=%s, partner_name=%s, job_id=%s, first_interview_result=%s, "
                          "second_interview_result=%s, total_result=%s, cgpa_requirement=%s, experience=%s, "
                          "status=%s, ceo_approval=%s, approve_reason=%s, refuse_reason=%s, minutes=%s, "
@@ -98,7 +98,7 @@ class ApplicantDetailsWizard(models.TransientModel):
                          applicant.cgpa_requirement, applicant.experience, applicant.status, applicant.ceo_approval,
                          applicant.approve_reason, applicant.refuse_reason, applicant.minutes.ids,
                          applicant.medical_forensic_attachment_ids.ids)
-            
+
             res['applicant_id'] = applicant_id
             if 'partner_name' in fields:
                 res['partner_name'] = applicant.partner_name or ''
@@ -126,15 +126,15 @@ class ApplicantDetailsWizard(models.TransientModel):
                 res['minutes'] = [(6, 0, applicant.minutes.ids)] if applicant.minutes else [(6, 0, [])]
             if 'medical_forensic_attachment_ids' in fields:
                 res['medical_forensic_attachment_ids'] = [(6, 0, applicant.medical_forensic_attachment_ids.ids)] if applicant.medical_forensic_attachment_ids else [(6, 0, [])]
-            
+
             _logger.info("ApplicantDetailsWizard default_get result: %s", res)
-        
+
         return res
 
     @api.onchange('applicant_id')
     def _onchange_applicant_id(self):
         if self.applicant_id:
-            _logger.info("ApplicantDetailsWizard onchange_applicant_id: applicant_id=%s, partner_name=%s", 
+            _logger.info("ApplicantDetailsWizard onchange_applicant_id: applicant_id=%s, partner_name=%s",
                          self.applicant_id.id, self.applicant_id.partner_name)
             values = {
                 'partner_name': self.applicant_id.partner_name or '',
