@@ -16,7 +16,7 @@ class ApplicantSummary(models.Model):
     )
     selected_applicant_id = fields.Many2one(
         'hr.applicant',
-        string="Selected Applicant",
+        string="View details",
         help="Select an applicant to view details",
         domain="[('stage_id.name', '=', 'CEO Approval'), ('id', 'in', applicant_ids)]"
     )
