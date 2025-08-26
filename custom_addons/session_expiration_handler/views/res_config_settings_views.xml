@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="res_config_settings_view_session_expiration_handler" model="ir.ui.view">
+            <field name="name">res.config.settings.form.inherit</field>
+            <field name="model">res.config.settings</field>
+            <field name="inherit_id" ref="base_setup.res_config_settings_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//div[@id='companies']" position="after">
+                    <div>
+                        <h2>Session Expiration Handler</h2>
+                        <div class="row mt16 o_settings_container" name="default_taxes_setting_container">
+                            <div class="col-12 col-lg-6 o_setting_box" id="default_taxes">
+                                <div class="o_setting_left_pane"/>
+                                <div class="o_setting_right_pane">
+                                    <div class="content-group">
+
+                                        <div class="row mt16">
+                                            <label for="seh_expiration_timeout" class="col-lg-6 o_light_label"/>
+                                            <field name="seh_expiration_timeout"/>
+                                        </div>
+
+                                        <div class="row mt16">
+                                            <label for="seh_redirect_page" class="col-lg-6 o_light_label"/>
+                                            <field name="seh_redirect_page"/>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

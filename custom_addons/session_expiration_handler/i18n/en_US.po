@@ -1,0 +1,58 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+#   * session_expiration_handler
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-04-13 20:13+0000\n"
+"PO-Revision-Date: 2025-04-13 20:13+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: en_US\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. module: session_expiration_handler
+#: model_terms:ir.ui.view,arch_db:session_expiration_handler.session_expired_template
+msgid "Application Session Expired"
+msgstr "Application Session Expired"
+
+#. module: session_expiration_handler
+#: model:ir.model,name:session_expiration_handler.model_res_config_settings
+msgid "Config Settings"
+msgstr "Configuration Settings"
+
+#. module: session_expiration_handler
+#: model_terms:ir.ui.view,arch_db:session_expiration_handler.session_expired_template
+msgid "For security reasons, the session has been closed due to inactivity."
+msgstr "For security reasons, the session has been closed due to inactivity."
+
+#. module: session_expiration_handler
+#: model_terms:ir.ui.view,arch_db:session_expiration_handler.session_expired_template
+msgid "Log in Again"
+msgstr "Log in Again"
+
+#. module: session_expiration_handler
+#: model:ir.model.fields.selection,name:session_expiration_handler.selection__res_config_settings__seh_redirect_page__login
+msgid "Login Page"
+msgstr "Login Page"
+
+#. module: session_expiration_handler
+#: model_terms:ir.ui.view,arch_db:session_expiration_handler.res_config_settings_view_session_expiration_handler
+msgid "Session Expiration Handler"
+msgstr "Session Expiration Handler"
+
+#. module: session_expiration_handler
+#: model_terms:ir.ui.view,arch_db:session_expiration_handler.session_expired_template
+msgid "The maximum allowed inactivity time is"
+msgstr "The maximum allowed inactivity time is"
+
+#. module: session_expiration_handler
+#: model_terms:ir.ui.view,arch_db:session_expiration_handler.session_expired_template
+msgid "minutes"
+msgstr "minutes"
+
