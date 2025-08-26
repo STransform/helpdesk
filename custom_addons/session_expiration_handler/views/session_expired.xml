@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <template id="session_expired_template" name="Session Expired Page">
+        <t t-call="web.layout">
+            <t t-set="session_timeout" t-value="request.env['ir.config_parameter'].sudo().get_param('session_expiration_handler.seh_expiration_timeout', 'Unknown')"/>
+            <t t-call-assets="web.assets_frontend" t-js="false"/>
+
+            <div class="oe_structure" style="background-color: #f8f9fa; min-height: 100vh;">
+                <div class="d-flex justify-content-center align-items-center" style="min-height: 100vh;">
+                    <div class="card shadow-lg p-4" style="width: 100%; max-width: 600px; border-radius: 1rem;">
+                        <div class="card-body text-center">
+
+                            <h3 class="card-title mb-3">
+                                🔒                                <span t-translate="yes">Application Session Expired</span>
+                            </h3>
+
+                            <p class="card-text text-muted mb-4">
+                                <span t-translate="yes">
+                                    For security reasons, the session has been closed due to inactivity.
+                                </span>
+                                <br/>
+                                <span t-translate="yes">
+                                    The maximum allowed inactivity time is
+                                </span>
+                                <strong>
+                                    <t t-esc="session_timeout"/>
+                                    <span t-translate="yes">minutes</span>
+                                </strong>.
+                            </p>
+                            <a href="/web/login" class="btn btn-primary btn-block w-50">
+                                <span t-translate="yes">Log in Again</span>
+                            </a>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

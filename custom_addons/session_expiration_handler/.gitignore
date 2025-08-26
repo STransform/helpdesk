@@ -1,0 +1,64 @@
+# ----------------------------
+# Archivos de Python
+# ----------------------------
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# ----------------------------
+# Archivos de Odoo
+# ----------------------------
+*.log
+!**/i18n/*.pot
+*.mo
+*.swp
+*.tmp
+.DS_Store
+.idea/
+.odoo/
+.venv/
+.env
+.env.*
+*.db
+*.db.*
+*.zip
+*.tar.gz
+
+# Si usas odoo-bin local
+odoo-bin
+*.iml
+
+# ----------------------------
+# Configuración de PyCharm / IntelliJ
+# ----------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# ----------------------------
+# Configuración de VS Code
+# ----------------------------
+.vscode/
+
+# ----------------------------
+# Entorno Virtual
+# ----------------------------
+venv/
+ENV/
+env/
+.venv/
+pip-wheel-metadata/
+pip-log.txt
+
+# ----------------------------
+# Otros
+# ----------------------------
+*.sublime-workspace
+*.sublime-project
