@@ -1,0 +1,219 @@
+from odoo import models, fields, api,_
+from odoo.exceptions import ValidationError
+
+class Theme(models.Model):
+    _name = 'planning.theme'
+    _description = 'Planning Theme'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    name = fields.Char(string='Theme Name', required=True, tracking=True)
+    description = fields.Text(string='Description', tracking=True)
+    annual_objective_id = fields.One2many('planning.annual.objectives', 'theme_id', string='Annual Objectives', tracking=True)
+
+    def action_open_form(self):
+        """ Open form view from list button """
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+class AnnualObjectives(models.Model):
+    _name = 'planning.annual.objectives'
+    _description = 'Annual Objectives'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    name = fields.Char(string='Objective Name', required=True, tracking=True)
+    description = fields.Text(string='Description', tracking=True)
+    theme_id = fields.Many2one('planning.theme', string='Theme', tracking=True)
+    key_performance_indicator_id = fields.One2many('planning.key.performance.indicators', 'annual_objective_id', string='Key Performance Indicators', tracking=True)
+
+    def action_open_form(self):
+        """ Open form view from list button """
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+        
+class KeyPerformanceIndicators(models.Model):
+    _name = 'planning.key.performance.indicators'
+    _description = 'Key Performance Indicators'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    name = fields.Char(string='Indicator Name', required=True, tracking=True)
+    description = fields.Text(string='Description', tracking=True)
+    annual_objective_id = fields.Many2one('planning.annual.objectives', string='Annual Objective', tracking=True)
+
+    def action_open_form(self):
+        """ Open form view from list button """
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+        
+
+class StrategicPlan(models.Model):
+    _name = 'planning.strategic.plan'
+    _description = "Strategic Plan"
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    
+    def _get_list_of_year(self):
+        current_year = fields.Date.today().year
+        return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
+
+    name = fields.Char(string="Strategic Plan Name", compute="_compute_name",store=True, tracking=True)
+    year = fields.Selection(selection=_get_list_of_year, string="Year", required=True, tracking=True)
+    date = fields.Date(string="Date", required=True, default=fields.Date.today(), tracking=True)
+    strategic_plan_line_ids = fields.One2many('planning.strategic.plan.line', 'strategic_plan_id', string="Strategic Plan Lines", tracking=True)
+    attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
+    
+    _sql_constraints = [
+        ('unique_year', 'unique(year)', 'Strategic Plan Year must be unique!'),
+    ]
+    
+    @api.depends('year')
+    def _compute_name(self):
+        for plan in self:
+            if plan.year:
+                plan.name = f"{self.env.company.name} Annual Strategic Plan for {plan.year}"
+
+class StrategicPlanLine(models.Model):
+    _name = 'planning.strategic.plan.line'
+    _description = "Strategic Plan Line"
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    strategic_plan_id = fields.Many2one('planning.strategic.plan', string="Strategic Plan", tracking=True)
+    theme_id = fields.Many2one('planning.theme', string="Theme", tracking=True)
+    weight = fields.Float(string="Weight(%)", required=True, tracking=True)
+    strategic_plan_line_objective_ids = fields.One2many('planning.strategic.plan.line.objective', 'strategic_plan_line_id', string="Strategic Plan Line Objectives", tracking=True)
+    available_theme_ids = fields.Many2many(
+        'planning.theme',
+        compute="_compute_available_theme_ids",
+        store=False,   # don't store, compute on the fly
+        string="Available Themes", tracking=True
+    )
+    
+    @api.depends('strategic_plan_id','theme_id')
+    def _compute_available_theme_ids(self):
+        for line in self:
+            if line.strategic_plan_id:
+                all_themes = self.env['planning.theme'].search([])
+                used_themes = line.strategic_plan_id.strategic_plan_line_ids.mapped('theme_id')
+                
+                line.available_theme_ids = all_themes - used_themes
+            else:
+                line.available_theme_ids = False
+    
+    _sql_constraints = [
+        ('unique_theme', 'unique(strategic_plan_id, theme_id)', 'Theme must be unique in the Strategic Plan!'),
+    ]
+    @api.onchange('weight')
+    def _onchange_weight(self):
+        if self.weight and self.weight < 0:
+            raise ValidationError("Weight cannot be negative")
+
+    def action_open_form(self):
+        """ Open form view from list button """
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+class StrategicPlanLineObjective(models.Model):
+    _name = 'planning.strategic.plan.line.objective'
+    _description = "Strategic Plan Line Objective"
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    
+    strategic_plan_line_id = fields.Many2one(
+        'planning.strategic.plan.line', string="Strategic Plan Line", tracking=True
+    )
+    theme_id = fields.Many2one(
+        related='strategic_plan_line_id.theme_id',
+        store=True,
+        string="Theme", tracking=True
+    )
+    
+    annual_objective_id = fields.Many2one(
+        'planning.annual.objectives',
+        string="Annual Objective",
+        required=True, tracking=True
+    )
+    
+    kpi_id = fields.Many2one(
+        'planning.key.performance.indicators',
+        string="Key Performance Indicator",
+        required=True, tracking=True
+    )
+    
+    available_kpi_ids = fields.Many2many(
+        'planning.key.performance.indicators',
+        compute="_compute_available_kpi_ids",
+        store=False,   # don't store, compute on the fly
+        string="Available KPIs", tracking=True
+    )
+
+
+    last_year_weight = fields.Float(string="Last Year Performance(%)", required=True, tracking=True)
+    current_year_weight = fields.Float(string="Current Year Plan(%)", required=True, tracking=True)
+    first_quarter_target_weight = fields.Float(string="First Quarter Target(%)", required=True, tracking=True)
+    second_quarter_target_weight = fields.Float(string="Second Quarter Target(%)", required=True, tracking=True)
+    third_quarter_target_weight = fields.Float(string="Third Quarter Target(%)", required=True, tracking=True)
+    fourth_quarter_target_weight = fields.Float(string="Fourth Quarter Target(%)", required=True, tracking=True)
+
+    total_target_weight = fields.Float(string="Total Target Weight(%)", compute="_compute_total_target_weight", store=True)
+
+    def action_open_form(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    @api.onchange('last_year_weight', 'current_year_weight', 'first_quarter_target_weight', 'second_quarter_target_weight', 'third_quarter_target_weight', 'fourth_quarter_target_weight')
+    def _onchange_weight(self):
+        if self.last_year_weight and self.last_year_weight < 0:
+            raise ValidationError("Last Year Performance cannot be negative")
+        if self.current_year_weight and self.current_year_weight < 0:
+            raise ValidationError("Current Year Plan cannot be negative")
+        if self.first_quarter_target_weight and self.first_quarter_target_weight < 0:
+            raise ValidationError("First Quarter Target cannot be negative")
+        if self.second_quarter_target_weight and self.second_quarter_target_weight < 0:
+            raise ValidationError("Second Quarter Target cannot be negative")
+        if self.third_quarter_target_weight and self.third_quarter_target_weight < 0:
+            raise ValidationError("Third Quarter Target cannot be negative")
+        if self.fourth_quarter_target_weight and self.fourth_quarter_target_weight < 0:
+            raise ValidationError("Fourth Quarter Target cannot be negative")
+
+    @api.depends('first_quarter_target_weight', 'second_quarter_target_weight', 'third_quarter_target_weight', 'fourth_quarter_target_weight')
+    def _compute_total_target_weight(self):
+        for rec in self:
+            rec.total_target_weight = rec.first_quarter_target_weight + rec.second_quarter_target_weight + rec.third_quarter_target_weight + rec.fourth_quarter_target_weight
+            
+            if rec.total_target_weight > 100:
+                raise ValidationError("Total Target Weight cannot exceed 100%")
+
+    @api.depends('annual_objective_id','strategic_plan_line_id')
+    def _compute_available_kpi_ids(self):
+        for rec in self:
+            if rec.annual_objective_id:
+                all_kpi = self.env['planning.key.performance.indicators'].search([('annual_objective_id', '=', rec.annual_objective_id.id)])
+                used_kpi = self.strategic_plan_line_id.strategic_plan_line_objective_ids.mapped('kpi_id')
+                
+                rec.available_kpi_ids = all_kpi - used_kpi
+            else:
+                rec.available_kpi_ids = False
+    
+    
