@@ -9,6 +9,7 @@
         'security/ir.model.access.csv',
         'views/need_assessment_views.xml',
         'views/training_term_view.xml',
+        'views/strategic_plan_view.xml',
         'views/menu.xml',
         'data/term_of_training_data.xml',
     ],

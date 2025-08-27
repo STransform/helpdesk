@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Theme -->
+    <record id="view_planning_theme_list" model="ir.ui.view">
+        <field name="name">planning.theme.list</field>
+        <field name="model">planning.theme</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_theme_form" model="ir.ui.view">
+        <field name="name">planning.theme.form</field>
+        <field name="model">planning.theme</field>
+        <field name="arch" type="xml">
+            <form string="Theme">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="description"/>
+                    </group>
+                    <notebook>
+                        <page string="Annual Objectives">
+                            <field name="annual_objective_id">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="description"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Annual Objectives -->
+    <record id="view_planning_annual_objectives_list" model="ir.ui.view">
+        <field name="name">planning.annual.objectives.list</field>
+        <field name="model">planning.annual.objectives</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="theme_id"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_annual_objectives_form" model="ir.ui.view">
+        <field name="name">planning.annual.objectives.form</field>
+        <field name="model">planning.annual.objectives</field>
+        <field name="arch" type="xml">
+            <form string="Annual Objectives">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="theme_id"/>
+                        <field name="description"/>
+                    </group>
+                    <notebook>
+                        <page string="KPIs">
+                            <field name="key_performance_indicator_id">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="description"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- KPIs -->
+    <record id="view_planning_kpi_list" model="ir.ui.view">
+        <field name="name">planning.key.performance.indicators.list</field>
+        <field name="model">planning.key.performance.indicators</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="annual_objective_id"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_kpi_form" model="ir.ui.view">
+        <field name="name">planning.key.performance.indicators.form</field>
+        <field name="model">planning.key.performance.indicators</field>
+        <field name="arch" type="xml">
+            <form string="KPI">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="annual_objective_id"/>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Strategic Plan -->
+    <record id="view_planning_strategic_plan_list" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.list</field>
+        <field name="model">planning.strategic.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="year"/>
+                <field name="date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_strategic_plan_form" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.form</field>
+        <field name="model">planning.strategic.plan</field>
+        <field name="arch" type="xml">
+            <form string="Strategic Plan">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="year"/>
+                        <field name="date"/>
+                    </group>
+                    <notebook>
+                        <page string="Plan Lines">
+                            <field name="strategic_plan_line_ids">
+                                <list>
+                                    <field name="theme_id"/>
+                                    <field name="weight"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Attachments">
+                            <field name="attachment_ids" widget="many2many_binary"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Strategic Plan Line -->
+    <record id="view_planning_strategic_plan_line_list" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.list</field>
+        <field name="model">planning.strategic.plan.line</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="strategic_plan_id"/>
+                <field name="theme_id"/>
+                <field name="weight"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_strategic_plan_line_form" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.form</field>
+        <field name="model">planning.strategic.plan.line</field>
+        <field name="arch" type="xml">
+            <form string="Strategic Plan Line">
+                <sheet>
+                    <group>
+                        <field name="available_theme_ids" invisible="1"/>
+                        <field name="strategic_plan_id"/>
+                        <field name="theme_id" domain="[('id', 'in', available_theme_ids)]"/>
+                        <field name="weight"/>
+                    </group>
+                    <notebook>
+                        <page name="name" string="Objectives">
+                            <field name="strategic_plan_line_objective_ids">
+                                <list>
+                                    <field name="annual_objective_id" domain="[('theme_id', '=', theme_id)]"/>
+                                    <field name="kpi_id" domain="[('annual_objective_id', '=', annual_objective_id),('id', 'in', available_kpi_ids)]"/>
+                                    <field name="last_year_weight"/>
+                                    <field name="current_year_weight"/>
+                                    <field name="first_quarter_target_weight"/>
+                                    <field name="second_quarter_target_weight"/>
+                                    <field name="third_quarter_target_weight"/>
+                                    <field name="fourth_quarter_target_weight"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Strategic Plan Line Objective -->
+    <record id="view_planning_strategic_plan_line_objective_list" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.objective.list</field>
+        <field name="model">planning.strategic.plan.line.objective</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="strategic_plan_line_id"/>
+                <field name="annual_objective_id"/>
+                <field name="kpi_id"/>
+                <field name="last_year_weight"/>
+                <field name="current_year_weight"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_strategic_plan_line_objective_form" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.objective.form</field>
+        <field name="model">planning.strategic.plan.line.objective</field>
+        <field name="arch" type="xml">
+            <form string="Strategic Plan Line Objective">
+                <sheet>
+                    <group>
+                        <field name="strategic_plan_line_id"/>
+                        <field name="annual_objective_id" domain="[('theme_id', '=', theme_id)]"/>
+                        <field name="kpi_id" domain="[('annual_objective_id', '=', annual_objective_id),('id', 'in', available_kpi_ids)]"/>
+                    </group>
+                    <group>
+                        <field name="last_year_weight"/>
+                        <field name="current_year_weight"/>
+                        <field name="first_quarter_target_weight"/>
+                        <field name="second_quarter_target_weight"/>
+                        <field name="third_quarter_target_weight"/>
+                        <field name="fourth_quarter_target_weight"/>
+                        <field name="total_target_weight" readonly="1"/>
+                        <field name="available_kpi_ids" invisible="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions and Menus -->
+    <record id="action_planning_theme" model="ir.actions.act_window">
+        <field name="name">Themes</field>
+        <field name="res_model">planning.theme</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_planning_annual_objectives" model="ir.actions.act_window">
+        <field name="name">Annual Objectives</field>
+        <field name="res_model">planning.annual.objectives</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_planning_kpis" model="ir.actions.act_window">
+        <field name="name">KPIs</field>
+        <field name="res_model">planning.key.performance.indicators</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_planning_strategic_plan" model="ir.actions.act_window">
+        <field name="name">Strategic Plans</field>
+        <field name="res_model">planning.strategic.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    
+   
+</odoo>
