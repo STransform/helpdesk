@@ -74,7 +74,8 @@ class StrategicPlan(models.Model):
     date = fields.Date(string="Date", required=True, default=fields.Date.today(), tracking=True)
     strategic_plan_line_ids = fields.One2many('planning.strategic.plan.line', 'strategic_plan_id', string="Strategic Plan Lines", tracking=True)
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
-    
+    description = fields.Html(string="Description")
+
     _sql_constraints = [
         ('unique_year', 'unique(year)', 'Strategic Plan Year must be unique!'),
     ]

@@ -144,6 +144,9 @@
                                 </list>
                             </field>
                         </page>
+                        <page name="description" string="Description">
+                            <field name="description"/>
+                        </page>
                         <page string="Attachments">
                             <field name="attachment_ids" widget="many2many_binary"/>
                         </page>
