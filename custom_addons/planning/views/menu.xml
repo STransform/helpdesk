@@ -1,4 +1,5 @@
 <odoo>
+
   <menuitem id="menu_planning_root" name="Planning" sequence="10"/>
   <menuitem id="menu_need_assessment" name="Need Assessment" parent="menu_planning_root" action="action_need_assessment" sequence="1"/>
   <menuitem id="menu_planning_conf" name="Configuration" parent="menu_planning_root" sequence="20"/>
