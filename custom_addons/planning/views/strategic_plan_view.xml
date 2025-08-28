@@ -135,7 +135,7 @@
                         <field name="date"/>
                     </group>
                     <notebook>
-                        <page string="Plan Lines">
+                        <page string="Plan Objective">
                             <field name="strategic_plan_line_ids">
                                 <list>
                                     <field name="theme_id"/>

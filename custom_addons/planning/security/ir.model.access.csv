@@ -12,3 +12,10 @@ access_planning_kpi_user,access.planning.kpi.user,model_planning_key_performance
 access_planning_strategic_plan_user,access.planning.strategic.plan.user,model_planning_strategic_plan,base.group_user,1,1,1,1
 access_planning_strategic_plan_line_user,access.planning.strategic.plan.line.user,model_planning_strategic_plan_line,base.group_user,1,1,1,1
 access_planning_strategic_plan_line_objective_user,access.planning.strategic.plan.line.objective.user,model_planning_strategic_plan_line_objective,base.group_user,1,1,1,1
+
+
+access_hr_quarter_plan_user,access.hr.quarter.plan.user,model_planning_hr_quarter_plan,base.group_user,1,1,1,1
+access_hr_quarter_plan_objective_user,access.hr.quarter.plan.objective.user,model_planning_hr_quarter_plan_objective,base.group_user,1,1,1,1
+access_hr_quarter_plan_objective_detail_user,access.hr.quarter.plan.objective.detail.user,model_planning_hr_quarter_plan_objective_detail,base.group_user,1,1,1,1
+access_hr_quarter_recruitment_plan_user,access.hr.quarter.recruitment.plan.user,model_planning_hr_quarter_recuritment_plan,base.group_user,1,1,1,1
+access_hr_quarter_training_plan_user,access.hr.quarter.training.plan.user,model_planning_hr_quarter_training_plan,base.group_user,1,1,1,1

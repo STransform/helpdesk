@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- List View Hr Quarter Plan -->
+    <record id="view_hr_quarter_plan_list" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.list</field>
+        <field name="model">planning.hr.quarter.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="year"/>
+                <field name="quarter"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View HR Quarter Plan -->
+    <record id="view_hr_quarter_plan_form" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.form</field>
+        <field name="model">planning.hr.quarter.plan</field>
+        <field name="arch" type="xml">
+            <form string="HR Quarter Plan">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,open,close"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group >
+                            <field name="name" readonly="1"/>
+                            <field name="year"/>
+                            <field name="quarter"/>
+                        </group>
+                        <group >
+                            <field name="date"/>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="plan_objective" string="Plan Objective">
+                            <field name="hr_quarter_plan_objective_ids">
+                                <list>
+                                    <field name="objective_id"/>
+                                    <field name="kpi_id" domain="[('annual_objective_id', '=', objective_id),('id', 'in', available_kpi_ids)]"/>
+                                    <field name="quarter_target"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="plan_recruitment" string="Plan Recruitment">
+                            <field name="hr_quarter_recruitment_plan_ids">
+                                <list>
+                                    <field name="job_position_id"/>
+                                    <field name="department_id"/>
+                                    <field name="gender"/>
+                                    <field name="employment_type"/>
+                                    <field name="number_of_recruitment"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="plan_training" string="Plan Training">
+                            <field name="hr_quarter_training_plan_ids">
+                                <list>
+                                    <field name="topic"/>
+                                    <field name="term"/>
+                                    <field name="department_id"/>
+                                    <field name="female_trainee"/>
+                                    <field name="male_trainee"/>
+                                    <field name="total_trainee"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="plan_detail_description" string="Detail Description">
+                            <field name="description" />
+                        </page>
+                        <page name="attachments" string="Attachments">
+                            <field name="attachment_ids" widget="many2many_binary"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== HR Quarter Plan Objective ==================== -->    
+    <record id="view_hr_quarter_plan_objective_list" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.objective.list</field>
+        <field name="model">planning.hr.quarter.plan.objective</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="hr_quarter_plan_id"/>
+                <field name="objective_id"/>
+                <field name="kpi_id"/>
+                <field name="quarter_target"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_quarter_plan_objective_form" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.objective.form</field>
+        <field name="model">planning.hr.quarter.plan.objective</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Plan Objective">
+                <sheet>
+                    <group>
+                        <field name="hr_quarter_plan_id"/>
+                        <field name="objective_id"/>
+                        <field name="kpi_id" domain="[('annual_objective_id', '=', objective_id),('id', 'in', available_kpi_ids)]"/>
+                        <field name="quarter_target"/>
+                    </group>
+                    <notebook>
+                        <page string="Details">
+                            <field name="hr_quarter_plan_objective_detail_ids">
+                                <list>
+                                    <field name="major_activity"/>
+                                    <field name="weight"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== HR Quarter Plan Objective Detail ==================== -->
+    <record id="view_hr_quarter_plan_objective_detail_list" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.objective.detail.list</field>
+        <field name="model">planning.hr.quarter.plan.objective.detail</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="hr_quarter_plan_objective_id"/>
+                <field name="major_activity"/>
+                <field name="weight"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_quarter_plan_objective_detail_form" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.objective.detail.form</field>
+        <field name="model">planning.hr.quarter.plan.objective.detail</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Plan Objective Detail">
+                <sheet>
+                    <group>
+                        <field name="major_activity"/>
+                        <field name="detail_activity"/>
+                        <field name="weight"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== HR Quarter Recruitment Plan ==================== -->
+    <record id="view_hr_quarter_recruitment_plan_list" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.recuritment.plan.list</field>
+        <field name="model">planning.hr.quarter.recuritment.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="hr_quarter_plan_id"/>
+                <field name="job_position_id"/>
+                <field name="number_of_recruitment"/>
+                <field name="gender"/>
+                <field name="department_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_quarter_recruitment_plan_form" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.recuritment.plan.form</field>
+        <field name="model">planning.hr.quarter.recuritment.plan</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Recruitment Plan">
+                <sheet>
+                    <group>
+                        <field name="department_id"/>
+                        <field name="job_position_id"/>
+                        <field name="gender"/>
+                        <field name="number_of_recruitment"/>
+                        <field name="employment_type" widget="many2many_tags"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== HR Quarter Training Plan ==================== -->
+    <record id="view_hr_quarter_training_plan_list" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.training.plan.list</field>
+        <field name="model">planning.hr.quarter.training.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="topic"/>
+                <field name="department_id"/>
+                <field name="female_trainee"/>
+                <field name="male_trainee"/>
+                <field name="total_trainee"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_quarter_training_plan_form" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.training.plan.form</field>
+        <field name="model">planning.hr.quarter.training.plan</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Training Plan">
+                <sheet>
+                    <group>
+                        <field name="department_id"/>
+                        <field name="topic"/>
+                        <field name="term"/>
+                        <field name="female_trainee"/>
+                        <field name="male_trainee"/>
+                        <field name="total_trainee" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+
+
+    <record id="action_hr_quarter_plan" model="ir.actions.act_window">
+        <field name="name">HR Quarter Plans</field>
+        <field name="res_model">planning.hr.quarter.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_hr_quarter_plan_objective" model="ir.actions.act_window">
+        <field name="name">HR Quarter Plan Objectives</field>
+        <field name="res_model">planning.hr.quarter.plan.objective</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_hr_quarter_plan_objective_detail" model="ir.actions.act_window">
+        <field name="name">HR Quarter Plan Objective Details</field>
+        <field name="res_model">planning.hr.quarter.plan.objective.detail</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_hr_quarter_recruitment_plan" model="ir.actions.act_window">
+        <field name="name">HR Quarter Recruitment Plans</field>
+        <field name="res_model">planning.hr.quarter.recuritment.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_hr_quarter_training_plan" model="ir.actions.act_window">
+        <field name="name">HR Quarter Training Plans</field>
+        <field name="res_model">planning.hr.quarter.training.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
