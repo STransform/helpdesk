@@ -163,7 +163,13 @@ class StrategicPlanLineObjective(models.Model):
         store=False,   # don't store, compute on the fly
         string="Available KPIs", tracking=True
     )
-
+    
+    available_objective_ids = fields.Many2many(
+        'planning.annual.objectives',
+        compute="_compute_available_objective_ids",
+        store=False,   # don't store, compute on the fly
+        string="Available Objectives", tracking=True
+    )
 
     last_year_weight = fields.Float(string="Last Year Performance(%)", required=True, tracking=True)
     current_year_weight = fields.Float(string="Current Year Plan(%)", required=True, tracking=True)
@@ -216,5 +222,10 @@ class StrategicPlanLineObjective(models.Model):
                 rec.available_kpi_ids = all_kpi - used_kpi
             else:
                 rec.available_kpi_ids = False
-    
-    
+
+    @api.depends('annual_objective_id','strategic_plan_line_id')
+    def _compute_available_objective_ids(self):
+        for rec in self:
+            all_objectives = self.env['planning.annual.objectives'].search([])
+            used_objectives = rec.strategic_plan_line_id.strategic_plan_line_objective_ids.mapped('annual_objective_id')
+            rec.available_objective_ids = all_objectives - used_objectives

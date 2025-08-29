@@ -186,7 +186,7 @@
                         <page name="name" string="Objectives">
                             <field name="strategic_plan_line_objective_ids">
                                 <list>
-                                    <field name="annual_objective_id" domain="[('theme_id', '=', theme_id)]"/>
+                                    <field name="annual_objective_id" domain="[('theme_id', '=', theme_id),('id', 'in', available_objective_ids)]"/>
                                     <field name="kpi_id" domain="[('annual_objective_id', '=', annual_objective_id),('id', 'in', available_kpi_ids)]"/>
                                     <field name="last_year_weight"/>
                                     <field name="current_year_weight"/>
@@ -228,7 +228,7 @@
                 <sheet>
                     <group>
                         <field name="strategic_plan_line_id"/>
-                        <field name="annual_objective_id" domain="[('theme_id', '=', theme_id)]"/>
+                        <field name="annual_objective_id" domain="[('theme_id', '=', theme_id),('id', 'in', available_objective_ids)]"/>
                         <field name="kpi_id" domain="[('annual_objective_id', '=', annual_objective_id),('id', 'in', available_kpi_ids)]"/>
                     </group>
                     <group>
@@ -240,6 +240,7 @@
                         <field name="fourth_quarter_target_weight"/>
                         <field name="total_target_weight" readonly="1"/>
                         <field name="available_kpi_ids" invisible="1"/>
+                        <field name="available_objective_ids" invisible="1"/>
                     </group>
                 </sheet>
                 <chatter/>
