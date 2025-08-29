@@ -11,8 +11,9 @@ class HRQuarterPlan(models.Model):
         current_year = fields.Date.today().year
         return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
     
+    strategic_plan_id = fields.Many2one('planning.strategic.plan', string='Strategic Plan', required=True, tracking=True)
     name = fields.Char(string='Name', compute='_compute_name', tracking=True)
-    year = fields.Selection(selection=_get_list_of_year, string='Year', required=True, tracking=True)
+    year = fields.Selection(string='Year', required=True, tracking=True, related='strategic_plan_id.year')
     quarter = fields.Selection(
         selection=[
             ('Q1', 'First Quarter'), 
@@ -36,7 +37,28 @@ class HRQuarterPlan(models.Model):
 
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
     description = fields.Html(string="Description")
-    
+
+    _sql_constraints  = [
+        ('unique_quarter_plan', 'UNIQUE(year, quarter)', 'The quarter plan must be unique per year and quarter!'),
+    ]
+
+    @api.onchange('start_date','end_date')
+    def _onchange_start_end_date(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError(_('The start date must be before the end date.'))
+        
+    # check date overlap
+    @api.constrains('start_date', 'end_date')
+    def _check_date_overlap(self):
+        for record in self:
+            overlapping_records = self.search([
+                ('id', '!=', record.id),
+                ('start_date', '<=', record.end_date),
+                ('end_date', '>=', record.start_date)
+            ])
+            if overlapping_records:
+                raise ValidationError(_('There is an overlapping quarter plan.'))
+
     @api.depends('year', 'quarter')
     def _compute_name(self):
         for record in self:
@@ -53,7 +75,7 @@ class HRQuarterPlanObjective(models.Model):
     
     objective_id = fields.Many2one(
         'planning.annual.objectives',
-        string="Annual Objective",
+        string="Objective",
         required=True, tracking=True
     )
     
@@ -69,8 +91,25 @@ class HRQuarterPlanObjective(models.Model):
         string="Available KPIs", tracking=True
     )
     
+    available_objective_ids = fields.Many2many(
+        'planning.annual.objectives',
+        compute="_compute_available_objective_ids",
+        store=False,   # don't store, compute on the fly
+        string="Available Objectives", tracking=True
+    )
+
     quarter_target = fields.Float(string='Quarter Target', required=True, tracking=True)
     
+    @api.depends('objective_id','hr_quarter_plan_id')
+    def _compute_available_objective_ids(self):
+        for rec in self:
+            if rec.hr_quarter_plan_id:
+                all_objectives = self.env['planning.annual.objectives'].search([])
+                used_objectives = rec.hr_quarter_plan_id.hr_quarter_plan_objective_ids.mapped('objective_id')
+                rec.available_objective_ids = all_objectives - used_objectives
+            else:
+                rec.available_objective_ids = False
+
     @api.depends('objective_id','hr_quarter_plan_id')
     def _compute_available_kpi_ids(self):
         for rec in self:

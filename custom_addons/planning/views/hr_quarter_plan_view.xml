@@ -30,6 +30,7 @@
                     <group>
                         <group >
                             <field name="name" readonly="1"/>
+                            <field name="strategic_plan_id"/>
                             <field name="year"/>
                             <field name="quarter"/>
                         </group>
@@ -43,7 +44,7 @@
                         <page name="plan_objective" string="Plan Objective">
                             <field name="hr_quarter_plan_objective_ids">
                                 <list>
-                                    <field name="objective_id"/>
+                                    <field name="objective_id" domain="[('id', 'in', available_objective_ids)]"/>
                                     <field name="kpi_id" domain="[('annual_objective_id', '=', objective_id),('id', 'in', available_kpi_ids)]"/>
                                     <field name="quarter_target"/>
                                     <button name="action_open_form" type="object" string="View"/>
@@ -109,8 +110,10 @@
             <form string="Quarter Plan Objective">
                 <sheet>
                     <group>
+                        <field name="available_objective_ids" invisible="1"/>
+                        <field name="available_kpi_ids" invisible="1"/>
                         <field name="hr_quarter_plan_id"/>
-                        <field name="objective_id"/>
+                        <field name="objective_id" domain="[('id', 'in', available_objective_ids)]"/>
                         <field name="kpi_id" domain="[('annual_objective_id', '=', objective_id),('id', 'in', available_kpi_ids)]"/>
                         <field name="quarter_target"/>
                     </group>
