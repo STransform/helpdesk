@@ -13,7 +13,7 @@ class HRQuarterPlan(models.Model):
     
     strategic_plan_id = fields.Many2one('planning.strategic.plan', string='Strategic Plan', required=True, tracking=True)
     name = fields.Char(string='Name', compute='_compute_name', tracking=True)
-    year = fields.Selection(string='Year', required=True, tracking=True, related='strategic_plan_id.year')
+    year = fields.Selection(string='Year', required=True, tracking=True, related='strategic_plan_id.year',store=True)
     quarter = fields.Selection(
         selection=[
             ('Q1', 'First Quarter'), 
@@ -39,11 +39,16 @@ class HRQuarterPlan(models.Model):
     description = fields.Html(string="Description")
 
     _sql_constraints  = [
-        ('unique_quarter_plan', 'UNIQUE(year, quarter)', 'The quarter plan must be unique per year and quarter!'),
+        ('unique_quarter_plan', 'unique(year, quarter)', 'The quarter plan must be unique per year and quarter!'),
     ]
 
     @api.onchange('start_date','end_date')
     def _onchange_start_end_date(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError(_('The start date must be before the end date.'))
+        
+    @api.depends('start_date','end_date')
+    def _validate_start_end_date(self):
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValidationError(_('The start date must be before the end date.'))
         
