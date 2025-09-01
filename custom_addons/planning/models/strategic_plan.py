@@ -62,39 +62,39 @@ class KeyPerformanceIndicators(models.Model):
 
 class StrategicPlan(models.Model):
     _name = 'planning.strategic.plan'
-    _description = "Strategic Plan"
+    _description = "Annual Plan"
     _inherit = ['mail.thread', 'mail.activity.mixin']
     
     def _get_list_of_year(self):
         current_year = fields.Date.today().year
         return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
 
-    name = fields.Char(string="Strategic Plan Name", compute="_compute_name",store=True, tracking=True)
+    name = fields.Char(string="Plan Name", compute="_compute_name",store=True, tracking=True)
     year = fields.Selection(selection=_get_list_of_year, string="Year", required=True, tracking=True)
     date = fields.Date(string="Date", required=True, default=fields.Date.today(), tracking=True)
-    strategic_plan_line_ids = fields.One2many('planning.strategic.plan.line', 'strategic_plan_id', string="Strategic Plan Lines", tracking=True)
+    strategic_plan_line_ids = fields.One2many('planning.strategic.plan.line', 'strategic_plan_id', string="Annual Plan Lines", tracking=True)
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
     description = fields.Html(string="Description")
 
     _sql_constraints = [
-        ('unique_year', 'unique(year)', 'Strategic Plan Year must be unique!'),
+        ('unique_year', 'unique(year)', 'Annual Plan Year must be unique!'),
     ]
     
     @api.depends('year')
     def _compute_name(self):
         for plan in self:
             if plan.year:
-                plan.name = f"{self.env.company.name} Annual Strategic Plan for {plan.year}"
+                plan.name = f"{self.env.company.name} Annual Plan for {plan.year}"
 
 class StrategicPlanLine(models.Model):
     _name = 'planning.strategic.plan.line'
-    _description = "Strategic Plan Line"
+    _description = "Annual Plan Line"
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    strategic_plan_id = fields.Many2one('planning.strategic.plan', string="Strategic Plan", tracking=True)
+    strategic_plan_id = fields.Many2one('planning.strategic.plan', string="Annual Plan", tracking=True)
     theme_id = fields.Many2one('planning.theme', string="Theme", tracking=True)
     weight = fields.Float(string="Weight(%)", required=True, tracking=True)
-    strategic_plan_line_objective_ids = fields.One2many('planning.strategic.plan.line.objective', 'strategic_plan_line_id', string="Strategic Plan Line Objectives", tracking=True)
+    strategic_plan_line_objective_ids = fields.One2many('planning.strategic.plan.line.objective', 'strategic_plan_line_id', string="Annual Plan Line Objectives", tracking=True)
     available_theme_ids = fields.Many2many(
         'planning.theme',
         compute="_compute_available_theme_ids",
@@ -114,7 +114,7 @@ class StrategicPlanLine(models.Model):
                 line.available_theme_ids = False
     
     _sql_constraints = [
-        ('unique_theme', 'unique(strategic_plan_id, theme_id)', 'Theme must be unique in the Strategic Plan!'),
+        ('unique_theme', 'unique(strategic_plan_id, theme_id)', 'Theme must be unique in the Annual Plan!'),
     ]
     @api.onchange('weight')
     def _onchange_weight(self):
@@ -133,11 +133,11 @@ class StrategicPlanLine(models.Model):
 
 class StrategicPlanLineObjective(models.Model):
     _name = 'planning.strategic.plan.line.objective'
-    _description = "Strategic Plan Line Objective"
+    _description = "Annual Plan Line Objective"
     _inherit = ['mail.thread', 'mail.activity.mixin']
     
     strategic_plan_line_id = fields.Many2one(
-        'planning.strategic.plan.line', string="Strategic Plan Line", tracking=True
+        'planning.strategic.plan.line', string="Annual Plan Line", tracking=True
     )
     theme_id = fields.Many2one(
         related='strategic_plan_line_id.theme_id',
