@@ -75,11 +75,23 @@ class StrategicPlan(models.Model):
     strategic_plan_line_ids = fields.One2many('planning.strategic.plan.line', 'strategic_plan_id', string="Annual Plan Lines", tracking=True)
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
     description = fields.Html(string="Description")
-
+    total_target = fields.Float(string="Total Target", compute="_compute_total_target", store=True, tracking=True)
+    
     _sql_constraints = [
         ('unique_year', 'unique(year)', 'Annual Plan Year must be unique!'),
     ]
     
+    @api.depends('strategic_plan_line_ids.weight')
+    def _compute_total_target(self):
+        for plan in self:
+            total = sum(line.weight for line in plan.strategic_plan_line_ids)
+            print(total)
+            if total > 100:
+                raise ValidationError("Total weight cannot be greater than 100%")
+            if total < 0:
+                raise ValidationError("Total weight cannot be less than 0%")
+            plan.total_target = total
+
     @api.depends('year')
     def _compute_name(self):
         for plan in self:
@@ -101,7 +113,8 @@ class StrategicPlanLine(models.Model):
         store=False,   # don't store, compute on the fly
         string="Available Themes", tracking=True
     )
-    
+    total_sub_weight = fields.Float(string="Total Sub Weight", compute="_compute_total_sub_weight", tracking=True)
+
     @api.depends('strategic_plan_id','theme_id')
     def _compute_available_theme_ids(self):
         for line in self:
@@ -116,6 +129,18 @@ class StrategicPlanLine(models.Model):
     _sql_constraints = [
         ('unique_theme', 'unique(strategic_plan_id, theme_id)', 'Theme must be unique in the Annual Plan!'),
     ]
+
+    @api.depends('strategic_plan_line_objective_ids.current_year_weight')
+    def _compute_total_sub_weight(self):
+        for line in self:
+            if line.strategic_plan_line_objective_ids:
+                total = sum(obj.current_year_weight for obj in line.strategic_plan_line_objective_ids)
+                if total > line.weight:
+                    raise ValidationError("Total Sub Weight cannot be greater than Line Weight")
+                if total < 0:
+                    raise ValidationError("Total Sub Weight cannot be negative")
+                line.total_sub_weight = total
+                
     @api.onchange('weight')
     def _onchange_weight(self):
         if self.weight and self.weight < 0:
@@ -223,9 +248,22 @@ class StrategicPlanLineObjective(models.Model):
             else:
                 rec.available_kpi_ids = False
 
-    @api.depends('annual_objective_id','strategic_plan_line_id')
+    @api.depends('annual_objective_id', 'strategic_plan_line_id')
     def _compute_available_objective_ids(self):
         for rec in self:
-            all_objectives = self.env['planning.annual.objectives'].search([])
-            used_objectives = rec.strategic_plan_line_id.strategic_plan_line_objective_ids.mapped('annual_objective_id')
-            rec.available_objective_ids = all_objectives - used_objectives
+            if rec.strategic_plan_line_id:
+                all_objectives = self.env['planning.annual.objectives'].search([])
+                used_kpis = rec.strategic_plan_line_id.strategic_plan_line_objective_ids.mapped('kpi_id')
+
+                available_objectives = []
+                for obj in all_objectives:
+                    # KPIs under this objective
+                    obj_kpis = obj.key_performance_indicator_id
+                    # If there is at least one KPI not yet used -> keep objective
+                    if any(kpi not in used_kpis for kpi in obj_kpis):
+                        available_objectives.append(obj.id)
+
+                rec.available_objective_ids = [(6, 0, available_objectives)]
+            else:
+                rec.available_objective_ids = [(6, 0, [])]
+

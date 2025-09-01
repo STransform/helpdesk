@@ -133,6 +133,7 @@
                         <field name="name"/>
                         <field name="year"/>
                         <field name="date"/>
+                        <field name="total_target" invisible="1"/>
                     </group>
                     <notebook>
                         <page string="Plan Objective">
@@ -181,15 +182,16 @@
                         <field name="strategic_plan_id"/>
                         <field name="theme_id" domain="[('id', 'in', available_theme_ids)]"/>
                         <field name="weight"/>
+                        <field name="total_sub_weight" invisible="0"/>
                     </group>
                     <notebook>
-                        <page name="name" string="Objectives">
+                        <page name="name" string="Plan Objectives">
                             <field name="strategic_plan_line_objective_ids">
                                 <list>
                                     <field name="annual_objective_id" domain="[('theme_id', '=', theme_id),('id', 'in', available_objective_ids)]"/>
                                     <field name="kpi_id" domain="[('annual_objective_id', '=', annual_objective_id),('id', 'in', available_kpi_ids)]"/>
                                     <field name="last_year_weight"/>
-                                    <field name="current_year_weight"/>
+                                    <field name="current_year_weight" sum="total current weight"/>
                                     <field name="first_quarter_target_weight"/>
                                     <field name="second_quarter_target_weight"/>
                                     <field name="third_quarter_target_weight"/>
