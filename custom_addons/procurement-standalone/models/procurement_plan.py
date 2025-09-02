@@ -135,7 +135,7 @@ class ProcurementPlanYearly(models.Model):
     @api.depends('year')
     def _compute_name(self):
         for record in self:
-            record.name = f"Procurement Plan for {record.department_id.name}  ({record.year})" if record.year and record.department_id else f"New"
+            record.name = f"Need Assesment for {record.department_id.name}  ({record.year})" if record.year and record.department_id else f"New"
 
 
     _sql_constraints = [

@@ -168,7 +168,6 @@
 
 
     <!-- Menu Item to Access the Action -->
-
     <menuitem
         id="procurement_plan_yearly_menu"
         name="Procurement Plan"
@@ -176,7 +175,7 @@
         sequence="10"/>
     <menuitem
         id="procurement_plan_yearly_submenu"
-        name="Annual Plans"
+        name="Need Assesments"
         parent="procurement_plan_yearly_menu"
         action="procurement_plan_yearly_action"
         sequence="10"/>
