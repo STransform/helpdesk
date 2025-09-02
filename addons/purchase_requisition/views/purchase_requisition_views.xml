@@ -76,6 +76,9 @@
                         </div>
                         <field name="reference" placeholder="e.g. PO0025"/>
                         <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" readonly="state != 'draft'"/>
+                        <field name="procurement_reference_id" readonly="state != 'draft'"/>
+
+                        
                     </group>
                 </group>
                 <notebook>

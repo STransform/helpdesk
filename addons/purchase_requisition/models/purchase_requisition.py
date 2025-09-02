@@ -44,6 +44,8 @@ class PurchaseRequisition(models.Model):
     currency_id = fields.Many2one(
         'res.currency', 'Currency', required=True, precompute=True,
         compute='_compute_currency_id', store=True, readonly=False)
+    
+    procurement_reference_id = fields.Many2one('procurement.stage', string="Procurement Reference", domain=[('state', '=', 'approved')]) 
 
     @api.onchange('vendor_id')
     def _onchange_vendor(self):
