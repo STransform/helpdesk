@@ -157,6 +157,10 @@ class PurchaseOrder(models.Model):
     receipt_reminder_email = fields.Boolean('Receipt Reminder Email', compute='_compute_receipt_reminder_email')
     reminder_date_before_receipt = fields.Integer('Days Before Receipt', compute='_compute_receipt_reminder_email')
 
+    attachment_ids = fields.Many2many(
+        'ir.attachment', string='Attachments',
+        help="Attach documents related to this training session.",
+    )
     @api.constrains('company_id', 'order_line')
     def _check_order_line_company_id(self):
         for order in self:

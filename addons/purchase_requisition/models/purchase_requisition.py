@@ -21,6 +21,7 @@ class PurchaseRequisition(models.Model):
     requisition_type = fields.Selection([
         ('blanket_order', 'Blanket Order'), ('purchase_template', 'Purchase Template')],
          string='Agreement Type', required=True, default='blanket_order')
+    type_id  = fields.Many2one('purchase.requisition.type')
     date_start = fields.Date(string='Start Date', tracking=True)
     date_end = fields.Date(string='End Date', tracking=True)
     user_id = fields.Many2one(
@@ -277,3 +278,9 @@ class PurchaseRequisitionLine(models.Model):
             'date_planned': date_planned,
             'analytic_distribution': self.analytic_distribution,
         }
+
+class PurchaseRequisitionType(models.Model):
+    _name = "purchase.requisition.type"
+    _description = "Purchase Requisition Type"
+
+    name = fields.Char(string='Evaluation Type', required=True, translate=True)

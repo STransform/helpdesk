@@ -8,7 +8,7 @@
     'website': "github.com/johnnas12",
     'category': 'purchase',
     'version': '0.1',
-    'depends': ['base', 'purchase', 'product'],
+    'depends': ['base', 'purchase', 'product', 'hr'],
 
     # always loaded
     'data': [
@@ -18,6 +18,8 @@
         'views/merged_plan.xml',
         'views/purchase_requsition.xml',
         'views/purchase_requsition_ceo.xml',
+        'views/procurement_stages.xml',
+        'views/purchase_method_custom.xml',
 
         'report/purchase_requsition_report.xml',
         'report/purchase_requsition_template.xml',
@@ -25,7 +27,10 @@
         'report/purchase_requsition_template_unplanned.xml',
 
 
+
+
         'data/sequence_data.xml',
+        'data/purchase_sequence.xml',
     ],
     # only loaded in demonstration mode
     'demo': [

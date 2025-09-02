@@ -1,0 +1,106 @@
+<odoo>
+<record id="view_procurement_stage_form" model="ir.ui.view">
+    <field name="name">procurement.stage.form</field>
+    <field name="model">procurement.stage</field>
+    <field name="arch" type="xml">
+        <form string="Procurement Stage">
+
+            <header>
+                    <button name="action_submit_plan" string="Submit procurements" type="object" class="btn-primary" invisible="state in ['processing', 'approved']" confirm="Are you sure! Do you wish to proceed?" />
+                    <!-- Approval by CEO -->
+                    <button name="action_by_ceo_request_approval" type="object" string="Accept" groups="purchase.group_ceo" invisible="state in ['approved', 'rejected', 'draft']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_ceo" invisible="state in ['approved', 'rejected', 'draft']" />
+                    <field name="state" widget="statusbar" readonly="1"/>
+            </header>
+
+            <group>
+                <field name="is_creator" invisible="1"></field>
+            </group>
+
+
+            <sheet>
+                <div class="oe_title">
+                    <h1>
+                        <field class="text-break" name="name" readonly="1"/>
+                    </h1>
+                </div>
+
+                <div class="row mt16">
+                    <!-- Left Column -->
+                    <div class="col-6">
+                        <group>
+                            <field name="procurement_method" string="Procurement Method" readonly="state in ['processing', 'approved'] " />
+                            <field name="prodtype_id" readonly="state in ['processing', 'approved']"/>
+                            <field name="max_price_limit" />
+                        </group>
+                    </div>
+                    <!-- Right Column -->
+                    <div class="col-6">
+                        <group>
+                            <field name="prodtypes_info"></field>
+                            <!-- <field name="bid_types" string="Bid Types" readonly="state in ['processing', 'approved']"/> -->
+                            <field name="reason_for_selection" placeholder="State your reason for selecting this method" string="Reason" readonly="state in ['processing', 'approved']"/>
+                            <field name="refusal_reason" invisible="state != 'rejected'"></field>
+                        </group>
+                    </div>
+                </div>
+
+                <notebook>
+                    <page string="Requests According To plan">
+                        <field name="request_ids" readonly="state in ['processing', 'approved']"></field>
+                    </page>
+
+                    <page string="Requests without Plan">
+                        <field name="request_ceo_ids" readonly="state in ['processing', 'approved']"></field>
+                    </page>
+                </notebook>
+
+                <div class="mt16">
+                        <h4 class="d-flex flex-row">
+                            <strong>Total Estimated Amount (ETB)</strong>
+                        </h4>
+                        <div name="total_estimated_amount" class="o_field_value">
+                            <field name="total_estimated_amount" readonly="1" widget="monetary" />
+                        </div>
+                </div>
+            </sheet>
+        </form>
+    </field>
+</record>
+
+    <record id="view_procurement_stage_tree" model="ir.ui.view">
+        <field name="name">procurement.stage.tree</field>
+        <field name="model">procurement.stage</field>
+        <field name="arch" type="xml">
+            <list string="Procurement Stages">
+                <field name="name"/>
+                <field name="procurement_method"/>
+                <field name="state"></field>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_procurement_stage_search" model="ir.ui.view">
+        <field name="name">procurement.stage.search</field>
+        <field name="model">procurement.stage</field>
+        <field name="arch" type="xml">
+            <search string="Procurement Stages">
+                <field name="name"/>
+                <field name="procurement_method"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_procurement_stage" model="ir.actions.act_window">
+        <field name="name">Procurement Stages</field>
+        <field name="res_model">procurement.stage</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    
+    <menuitem
+        id="menu_procurement"
+        name="Procurement"
+        parent="purchase.menu_purchase_root"
+        sequence="10"/>
+    <menuitem id="menu_procurement_stage" name="procurements" parent="menu_procurement" action="action_procurement_stage"/>
+</odoo>

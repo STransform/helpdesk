@@ -1,0 +1,10 @@
+<odoo>
+    <data noupdate="1">
+        <record id="seq_procurement_stage" model="ir.sequence">
+            <field name="name">Procurement Stage</field>
+            <field name="code">procurement.stage</field>
+            <field name="prefix">PM</field>
+            <field name="padding">4</field>
+        </record>
+    </data>
+</odoo>

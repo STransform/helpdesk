@@ -17,5 +17,7 @@ purchase.access_procurement_demands,access_procurement_demands,procurement-stand
 purchase.access_purchase_requisition_ceo,access_purchase_requisition_ceo,procurement-standalone.model_purchase_requisition_ceo,base.group_user,1,1,1,1
 purchase.access_procurement_demands_ceo,access_procurement_demands_ceo,procurement-standalone.model_procurement_demands_ceo,base.group_user,1,1,1,1
 purchase.access_properties_demands,access_properties_demands,procurement-standalone.model_properties_demands,base.group_user,1,1,1,1
-
+procurement-standalone.access_purchase_method_custom,access_purchase_method_custom,procurement-standalone.model_purchase_method_custom,base.group_user,1,1,1,1
+procurement-standalone.access_purchase_methods_prodtypes,access_purchase_methods_prodtypes,procurement-standalone.model_purchase_methods_prodtypes,base.group_user,1,1,1,1
+procurement-standalone.access_procurement_stage,access_procurement_stage,procurement-standalone.model_procurement_stage,base.group_user,1,1,1,1
 

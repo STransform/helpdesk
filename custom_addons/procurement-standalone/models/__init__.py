@@ -12,3 +12,5 @@ from . import procurement_demand
 from . import procurement_requsition_ceo
 from . import procurement_demands_for_ceo
 from . import demands
+from . import purchase_method_custom
+from . import procurement_stages
