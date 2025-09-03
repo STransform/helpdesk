@@ -56,10 +56,10 @@
                                     Requested By: <t t-esc="doc.requested_by.name or '__________'"/>
                                 </td>
                                 <td style="text-align: center; padding: 10px; border: 0; outline: none;">
-                                    <t t-esc="doc.dceo_name or '__________'"/>
+                                    <t t-esc="doc.dceo_name.name or '__________'"/>
                                 </td>
                                 <td style="text-align: center; padding: 10px; border: 0; outline: none;">
-                                    <t t-esc="doc.ceo_name or '__________'"/>
+                                    <t t-esc="doc.ceo_name.name or '__________'"/>
                                 </td>
                             </tr>
                             <tr>
