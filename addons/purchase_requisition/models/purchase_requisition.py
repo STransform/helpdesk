@@ -17,7 +17,7 @@ class PurchaseRequisition(models.Model):
     active = fields.Boolean('Active', default=True)
     reference = fields.Char(string='Reference')
     order_count = fields.Integer(compute='_compute_orders_number', string='Number of Orders')
-    vendor_id = fields.Many2one('res.partner', string='Vendor', check_company=True)
+    # vendor_id = fields.Many2one('res.partner', string='Vendor', check_company=True)
     requisition_type = fields.Selection([
         ('blanket_order', 'Blanket Order'), ('purchase_template', 'Purchase Template')],
          string='Agreement Type', required=True, default='blanket_order')
@@ -42,35 +42,40 @@ class PurchaseRequisition(models.Model):
         string='Status', tracking=True, required=True,
         copy=False, default='draft')
     currency_id = fields.Many2one(
-        'res.currency', 'Currency', required=True, precompute=True,
+        'res.currency', 'Currency', precompute=True,
         compute='_compute_currency_id', store=True, readonly=False)
     
     procurement_reference_id = fields.Many2one('procurement.stage', string="Procurement Reference", domain=[('state', '=', 'approved')]) 
+    
+    vendor_id = fields.Many2one(
+        'res.partner',
+        string="Supplier",
+        domain="[('supplier_rank', '>', 0), ('is_company', '=', True)]"
+    )
+    # @api.onchange('vendor_id')
+    # def _onchange_vendor(self):
+    #     requisitions = self.env['purchase.requisition'].search([
+    #         ('vendor_id', '=', self.vendor_id.id),
+    #         ('state', '=', 'confirmed'),
+    #         ('requisition_type', '=', 'blanket_order'),
+    #         ('company_id', '=', self.company_id.id),
+    #     ])
+    #     if any(requisitions):
+    #         title = _("Warning for %s", self.vendor_id.name)
+    #         message = _("There is already an open blanket order for this supplier. We suggest you complete this open blanket order, instead of creating a new one.")
+    #         warning = {
+    #             'title': title,
+    #             'message': message
+    #         }
+    #         return {'warning': warning}
 
-    @api.onchange('vendor_id')
-    def _onchange_vendor(self):
-        requisitions = self.env['purchase.requisition'].search([
-            ('vendor_id', '=', self.vendor_id.id),
-            ('state', '=', 'confirmed'),
-            ('requisition_type', '=', 'blanket_order'),
-            ('company_id', '=', self.company_id.id),
-        ])
-        if any(requisitions):
-            title = _("Warning for %s", self.vendor_id.name)
-            message = _("There is already an open blanket order for this supplier. We suggest you complete this open blanket order, instead of creating a new one.")
-            warning = {
-                'title': title,
-                'message': message
-            }
-            return {'warning': warning}
-
-    @api.depends('vendor_id')
-    def _compute_currency_id(self):
-        for requisition in self:
-            if not requisition.vendor_id or not requisition.vendor_id.property_purchase_currency_id:
-                requisition.currency_id = requisition.company_id.currency_id.id
-            else:
-                requisition.currency_id = requisition.vendor_id.property_purchase_currency_id.id
+    # @api.depends('vendor_id')
+    # def _compute_currency_id(self):
+    #     for requisition in self:
+    #         if not requisition.vendor_id or not requisition.vendor_id.property_purchase_currency_id:
+    #             requisition.currency_id = requisition.company_id.currency_id.id
+    #         else:
+    #             requisition.currency_id = requisition.vendor_id.property_purchase_currency_id.id
 
     @api.depends('purchase_ids')
     def _compute_orders_number(self):
@@ -134,11 +139,11 @@ class PurchaseRequisition(models.Model):
             raise UserError(_("You cannot confirm agreement '%(agreement)s' because it does not contain any product lines.", agreement=self.name))
         if self.requisition_type == 'blanket_order':
             for requisition_line in self.line_ids:
-                if requisition_line.price_unit <= 0.0:
-                    raise UserError(_('You cannot confirm a blanket order with lines missing a price.'))
+                # if requisition_line.price_unit <= 0.0:
+                #     raise UserError(_('You cannot confirm a blanket order with lines missing a price.'))
                 if requisition_line.product_qty <= 0.0:
                     raise UserError(_('You cannot confirm a blanket order with lines missing a quantity.'))
-                requisition_line._create_supplier_info()
+                # requisition_line._create_supplier_info()
         self.state = 'confirmed'
 
     def action_draft(self):
@@ -213,7 +218,7 @@ class PurchaseRequisitionLine(models.Model):
             if line.requisition_id.state != 'draft' or line.requisition_id.requisition_type != 'purchase_template' or not line.requisition_id.vendor_id or not line.product_id:
                 continue
             seller = line.product_id._select_seller(
-                partner_id=line.requisition_id.vendor_id, quantity=line.product_qty,
+                # partner_id=line.requisition_id.vendor_id, quantity=line.product_qty,
                 date=line.requisition_id.date_start, uom_id=line.product_uom_id)
             line.price_unit = seller.price if seller else line.product_id.standard_price
 
@@ -226,10 +231,10 @@ class PurchaseRequisitionLine(models.Model):
                     raise UserError(_("You cannot have a negative or unit price of 0 for an already confirmed blanket order."))
                 supplier_infos = self.env['product.supplierinfo'].search([
                     ('product_id', '=', vals.get('product_id')),
-                    ('partner_id', '=', line.requisition_id.vendor_id.id),
+                    # ('partner_id', '=', line.requisition_id.vendor_id.id),
                 ])
-                if not any(s.purchase_requisition_id for s in supplier_infos):
-                    line._create_supplier_info()
+                # if not any(s.purchase_requisition_id for s in supplier_infos):
+                #     line._create_supplier_info()
         return lines
 
     def write(self, vals):
@@ -249,19 +254,19 @@ class PurchaseRequisitionLine(models.Model):
         to_unlink.supplier_info_ids.unlink()
         return super().unlink()
 
-    def _create_supplier_info(self):
-        self.ensure_one()
-        purchase_requisition = self.requisition_id
-        if purchase_requisition.requisition_type == 'blanket_order' and purchase_requisition.vendor_id:
-            # create a supplier_info only in case of blanket order
-            self.env['product.supplierinfo'].sudo().create({
-                'partner_id': purchase_requisition.vendor_id.id,
-                'product_id': self.product_id.id,
-                'product_tmpl_id': self.product_id.product_tmpl_id.id,
-                'price': self.price_unit,
-                'currency_id': self.requisition_id.currency_id.id,
-                'purchase_requisition_line_id': self.id,
-            })
+    # def _create_supplier_info(self):
+    #     self.ensure_one()
+    #     purchase_requisition = self.requisition_id
+    #     if purchase_requisition.requisition_type == 'blanket_order':
+    #         # create a supplier_info only in case of blanket order
+    #         self.env['product.supplierinfo'].sudo().create({
+    #             # 'partner_id': purchase_requisition.vendor_id.id,
+    #             'product_id': self.product_id.id,
+    #             'product_tmpl_id': self.product_id.product_tmpl_id.id,
+    #             'price': self.price_unit,
+    #             'currency_id': self.requisition_id.currency_id.id,
+    #             'purchase_requisition_line_id': self.id,
+    #         })
 
     def _prepare_purchase_order_line(self, name, product_qty=0.0, price_unit=0.0, taxes_ids=False):
         self.ensure_one()

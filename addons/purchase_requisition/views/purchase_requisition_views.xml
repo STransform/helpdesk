@@ -60,11 +60,12 @@
                 </div>
                 <group>
                     <group>
-                        <field name="vendor_id" context="{'res_partner_search_mode': 'supplier'}" readonly="state in ['confirmed', 'done'] and requisition_type == 'blanket_order'" required="requisition_type == 'blanket_order'"/>
+                        <!-- <field name="vendor_id" context="{'res_partner_search_mode': 'supplier'}" readonly="state in ['confirmed', 'done'] and requisition_type == 'blanket_order'" required="requisition_type == 'blanket_order'"/> -->
                         <field name="user_id" string="Buyer" readonly="state != 'draft'" domain="[('share', '=', False)]"/>
                         <field name="requisition_type" readonly="state != 'draft'"/>
                         <field name="type_id" readonly="state != 'draft'"/>
                         <field name="currency_id" groups="base.group_multi_currency"/>
+                        <field name="vendor_id" invisible="1"/>
                     </group>
                     <group>
                         <label for="date_start" string="Agreement Validity" invisible="requisition_type == 'purchase_template'"/>
@@ -89,14 +90,14 @@
                                        domain="[('purchase_ok', '=', True), '|', ('company_id', '=', False), ('company_id', '=', parent.company_id)]"/>
                                 <field name="product_description_variants" invisible="product_description_variants == ''"/>
                                 <field name="product_qty"/>
-                                <field name="qty_ordered" optional="show" column_invisible="parent.requisition_type == 'purchase_template'"/>
+                                <!-- <field name="qty_ordered" optional="show" column_invisible="parent.requisition_type == 'purchase_template'"/> -->
                                 <field name="product_uom_category_id" column_invisible="True"/>
                                 <field name="product_uom_id" string="UoM" groups="uom.group_uom" optional="show" required="product_id"/>
                                 <field name="analytic_distribution" widget="analytic_distribution"
                                        optional="hide"
                                        groups="analytic.group_analytic_accounting"
                                        options="{'product_field': 'product_id', 'business_domain': 'purchase_order'}"/>
-                                <field name="price_unit"/>
+                                <!-- <field name="price_unit"/> -->
                             </list>
                             <form string="Products">
                                 <group>
@@ -129,7 +130,7 @@
             <list string="Purchase Agreements" sample="1">
                 <field name="message_needaction" column_invisible="True"/>
                 <field name="name" decoration-bf="1"/>
-                <field name="vendor_id" optional="show"/>
+                <!-- <field name="vendor_id" optional="show"/> -->
                 <field name="requisition_type" optional="show"/>
                 <field name="user_id" optional="show" widget='many2one_avatar_user'/>
                 <field name="company_id" groups="base.group_multi_company" options="{'no_create': True}" optional="show"/>
@@ -155,7 +156,7 @@
                         </div>
                         <field name="requisition_type" class="text-muted"/>
                         <footer>
-                            <field name="vendor_id"/>
+                            <!-- <field name="vendor_id"/> -->
                             <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
                         </footer>
                     </t>
@@ -169,7 +170,7 @@
             <field name="model">purchase.requisition</field>
             <field name="arch" type="xml">
                 <search string="Search Purchase Agreements">
-                    <field name="vendor_id"/>
+                    <!-- <field name="vendor_id"/> -->
                     <field name="name" string="Reference" filter_domain="['|', ('name', 'ilike', self), ('reference', 'ilike', self)]"/>
                     <field name="user_id"/>
                     <field name="product_id"/>
