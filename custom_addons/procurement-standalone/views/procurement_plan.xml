@@ -8,8 +8,8 @@
                 <header>
                     <button name="action_submit_plan" string="Submit Plan" type="object" class="btn-primary" invisible="is_creator == False or state in ['processing', 'checked', 'approved']" confirm="Are you sure! Do you wish to proceed?" />
                     <!-- Approval by CEO -->
-                    <button name="action_by_ceo_request_approval" type="object" string="Checked" groups="purchase.group_purchase_manager" invisible="is_creator == False or state in ['approved', 'checked', 'rejected', 'draft']" confirm="Are you sure! Do you wish to proceed ?"/>
-                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_purchase_manager" invisible="is_creator == False or state in ['approved', 'rejected', 'draft']"  />
+                    <button name="action_by_ceo_request_approval" type="object" string="Checked" groups="purchase.group_purchase_manager" invisible="state in ['approved', 'checked', 'rejected', 'draft']" confirm="Are you sure! Do you wish to proceed ?"/>
+                    <button name="action_by_ceo_refuse_request" type="object" string="Refuse" groups="purchase.group_purchase_manager" invisible="state in ['approved', 'rejected', 'draft']"  />
                     <field name="state" widget="statusbar" readonly="1"/>
                 </header>
 
