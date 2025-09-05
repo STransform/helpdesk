@@ -122,7 +122,7 @@
                             <field name="hr_quarter_plan_objective_detail_ids">
                                 <list>
                                     <field name="major_activity"/>
-                                    <field name="weight"/>
+                                    <field name="total_weight"/>
                                     <button name="action_open_form" type="object" string="View"/>
                                 </list>
                             </field>
@@ -142,7 +142,7 @@
             <list>
                 <field name="hr_quarter_plan_objective_id"/>
                 <field name="major_activity"/>
-                <field name="weight"/>
+                <field name="total_weight"/>
             </list>
         </field>
     </record>
@@ -155,6 +155,44 @@
                 <sheet>
                     <group>
                         <field name="major_activity"/>
+                        <field name="total_weight"/>
+                    </group>
+                    <notebook>
+                        <page string="Detail Activities">
+                            <field name="hr_detail_quarter_plan_ids">
+                                <list>
+                                    <field name="detail_activity"/>
+                                    <field name="weight"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== HR Quarter Plan Objective Detail activity ==================== -->
+
+    <record id="view_hr_quarter_plan_objective_detail_activity_list" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.objective.detail.activity.list</field>
+        <field name="model">hr.quarter.plan.objective.detail.activity</field>
+        <field name="arch" type="xml">
+            <list string="">
+                <field name="detail_activity"/>
+                <field name="weight"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_hr_quarter_plan_objective_detail_activity_form" model="ir.ui.view">
+        <field name="name">planning.hr.quarter.plan.objective.detail.activity.form</field>
+        <field name="model">hr.quarter.plan.objective.detail.activity</field>
+        <field name="arch" type="xml">
+            <form string="">
+                <sheet>
+                    <group>
                         <field name="detail_activity"/>
                         <field name="weight"/>
                     </group>
@@ -244,6 +282,12 @@
     <record id="action_hr_quarter_plan_objective" model="ir.actions.act_window">
         <field name="name">HR Quarter Plan Objectives</field>
         <field name="res_model">planning.hr.quarter.plan.objective</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_hr_quarter_plan_objective_detail_activity" model="ir.actions.act_window">
+        <field name="name">HR Quarter Plan Objective Detail Activity</field>
+        <field name="res_model">hr.quarter.plan.objective.detail.activity</field>
         <field name="view_mode">list,form</field>
     </record>
 

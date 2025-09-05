@@ -140,7 +140,9 @@ class StrategicPlanLine(models.Model):
                 if total < 0:
                     raise ValidationError("Total Sub Weight cannot be negative")
                 line.total_sub_weight = total
-                
+            else:
+                line.total_sub_weight = 0
+
     @api.onchange('weight')
     def _onchange_weight(self):
         if self.weight and self.weight < 0:

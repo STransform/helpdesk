@@ -13,7 +13,7 @@ class HRQuarterPlan(models.Model):
     
     strategic_plan_id = fields.Many2one('planning.strategic.plan', string='Strategic Plan', required=True, tracking=True)
     name = fields.Char(string='Name', compute='_compute_name', tracking=True)
-    year = fields.Selection(string='Year', required=True, tracking=True, related='strategic_plan_id.year',store=True)
+    year = fields.Selection(string='Year', tracking=True, related='strategic_plan_id.year',store=True)
     quarter = fields.Selection(
         selection=[
             ('Q1', 'First Quarter'), 
@@ -129,8 +129,8 @@ class HRQuarterPlanObjective(models.Model):
     @api.onchange('quarter_target')
     def _onchange_quarter_target(self):
         if self.quarter_target and self.quarter_target < 0:
-            raise ValidationError(_('The quarter target must be non negetive'))
-        
+            raise ValidationError(_('The quarter target must be non negative'))
+
     def action_open_form(self):
         return {
             'type': 'ir.actions.act_window',
@@ -146,16 +146,19 @@ class HRQuarterPlanObjectiveDetail(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'major_activity'
 
+    hr_detail_quarter_plan_ids = fields.One2many('hr.quarter.plan.objective.detail.activity', 'hr_quarter_plan_objective_detail_id', string='Detail Activities', tracking=True)
     hr_quarter_plan_objective_id = fields.Many2one('planning.hr.quarter.plan.objective', string='HR Quarter Plan Objective', tracking=True)
     major_activity = fields.Char(string='Major Activity', required=True, tracking=True)
-    detail_activity = fields.Html(string='Detail Activity', required=True, tracking=True)
-    weight = fields.Float(string='Weight', required=True, tracking=True)
+    total_weight = fields.Float(string='Total Weight', compute='_compute_total_weight', store=True, tracking=True)
 
-    @api.onchange('weight')
-    def _onchange_weight(self):
-        if self.weight and self.weight < 0:
-            raise ValidationError(_("The weight must be non negetive"))
-            
+    @api.depends('hr_detail_quarter_plan_ids.weight')
+    def _compute_total_weight(self):
+        for record in self:
+            record.total_weight = sum(record.hr_detail_quarter_plan_ids.mapped('weight'))
+            sub_total = sum(record.hr_quarter_plan_objective_id.hr_quarter_plan_objective_detail_ids.mapped('total_weight'))
+            if sub_total > record.hr_quarter_plan_objective_id.quarter_target:
+                raise ValidationError(_('The total sub weight exceeds the quarter target.'))
+
     def action_open_form(self):
         return {
             'type': 'ir.actions.act_window',
@@ -164,6 +167,20 @@ class HRQuarterPlanObjectiveDetail(models.Model):
             'view_mode': 'form',
             'target': 'current',
         }
+        
+class HRQuarterPlanObjectiveDetailActivity(models.Model):
+    _name = 'hr.quarter.plan.objective.detail.activity'
+    _description = 'HR Quarter Plan Objective Detail Activity'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    hr_quarter_plan_objective_detail_id = fields.Many2one('planning.hr.quarter.plan.objective.detail', string='HR Quarter Plan Objective Detail', tracking=True)
+    detail_activity = fields.Html(string='Detail Activity', required=True, tracking=True)
+    weight = fields.Float(string='Weight', required=True, tracking=True)
+    
+    @api.onchange('weight')
+    def _onchange_weight(self):
+        if self.weight and self.weight < 0:
+            raise ValidationError(_("The weight must be non negetive"))
 
 class HRQuarterRecruitmentPlan(models.Model):
     _name = 'planning.hr.quarter.recuritment.plan'
