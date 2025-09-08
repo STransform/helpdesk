@@ -27,8 +27,10 @@ class HRQuarterPlan(models.Model):
     state = fields.Selection(
         selection=[
             ('draft', 'Draft'),
-            ('open', 'Open'),
-            ('close', 'Close')],
+            ('submitted', 'Submitted'),
+            ('planning_approved','Planning Approved'),
+            ('approved', 'Approved'),
+            ('rejected','Rejected')],
         string='Status', required=True, default='draft', tracking=True)
 
     hr_quarter_plan_objective_ids = fields.One2many('planning.hr.quarter.plan.objective', 'hr_quarter_plan_id', string='HR Quarter Plan Objectives', tracking=True)
@@ -38,9 +40,31 @@ class HRQuarterPlan(models.Model):
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
     description = fields.Html(string="Description")
 
+    rejection_reason_planning = fields.Text(
+        string="Planning Directorate Rejection Reason",
+        tracking=True,
+        readonly=True
+    )
+    rejection_reason_ceo = fields.Text(
+        string="CEO Rejection Reason",
+        tracking=True,
+        readonly=True
+    )
+    
+    
+    
     _sql_constraints  = [
         ('unique_quarter_plan', 'unique(year, quarter)', 'The quarter plan must be unique per year and quarter!'),
     ]
+    
+    def send_notification(self, message, user, title, model, res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
 
     @api.onchange('start_date','end_date')
     def _onchange_start_end_date(self):
@@ -69,7 +93,92 @@ class HRQuarterPlan(models.Model):
         for record in self:
             record.name = f"HR Plan {record.year} - {record.quarter}"
 
+    
+    def action_submit(self):
+        self.ensure_one()
+        if self.state != 'draft':
+            raise ValidationError(_("Only Plans in Draft state can be submitted"))
+        if not self.env.user.has_group('user_group.group_hr_director'):
+            raise ValidationError(_("Only HR Department can Submit the Plan"))
+        
+        self.state = 'submitted'
+        message = f"Hr Department submitted the {self.year} {self.quarter} plan"
+        title = "Quarter Plan Submitted"
+        planning_user = self.env.ref('user_group.group_planning_directorate').users
+        
+        for user in planning_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+        self.env.user.notify_success(message="plan submitted successfully")
+    
+    def action_planning_approve(self):
+        self.ensure_one()
+        if self.state != 'submitted':
+            raise ValidationError(_("Only Plans in Submitted state can be approved"))
+        if not self.env.user.has_group('user_group.group_planning_directorate'):
+            raise ValidationError(_("Only Planning Directorate can Approve the Plan"))
+        
+        self.state = 'planning_approved'
+        message = f"Planning Directorate approved the {self.year} {self.quarter} plan"
+        title = "Quarter Plan Approved by Planning Directorate"
+        hr_user = self.env.ref('user_group.group_hr_director').users
+        ceo_user = self.env.ref('user_group.group_ceo').users
+        
+        for user in hr_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+        for user in ceo_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+            
+        self.env.user.notify_success(message="plan approved successfully")
+    
+    def action_approve(self):
+        self.ensure_one()
+        if self.state != 'planning_approved':
+            raise ValidationError(_("Only Plans in Planning Approved state can be approved"))
+        if not self.env.user.has_group('user_group.group_ceo'):
+            raise ValidationError(_("Only CEO can Approve the Plan"))
+        
+        self.state = 'approved'
+        message = f"CEO approved the {self.year} {self.quarter} plan"
+        title = "Quarter Plan Approved by CEO"
+        hr_user = self.env.ref('user_group.group_hr_director').users
+        planning_user = self.env.ref('user_group.group_planning_directorate').users
+        
+        for user in hr_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+        for user in planning_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+            
+        self.env.user.notify_success(message="plan approved successfully")
+    
+    def action_set_to_draft(self):
+        self.ensure_one()
+        if self.state != 'rejected':
+            raise ValidationError(_("Only Plans in Rejected state can be set to draft"))
+        if not self.env.user.has_group('user_group.group_hr_director'):
+            raise ValidationError(_("Only HR Department can set the Plan to Draft"))
+        
+        self.state = 'draft'
+    
+    def action_reject(self):
+        self.ensure_one()
+        if self.state not in ['submitted', 'planning_approved']:
+            raise ValidationError(_("Only Submitted or Planning Approved Plans can be rejected"))
+        
+        return {
+            'name': _('Reject HR Quarter Plan'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'planning.hr.quarter.plan.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id}
+        }
 
+                
 class HRQuarterPlanObjective(models.Model):
     _name = 'planning.hr.quarter.plan.objective'
     _description = 'HR Quarter Plan Objective'

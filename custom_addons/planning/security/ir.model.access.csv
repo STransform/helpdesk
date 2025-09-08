@@ -20,3 +20,4 @@ access_hr_quarter_plan_objective_detail_user,access.hr.quarter.plan.objective.de
 access_hr_quarter_recruitment_plan_user,access.hr.quarter.recruitment.plan.user,model_planning_hr_quarter_recuritment_plan,base.group_user,1,1,1,1
 access_hr_quarter_training_plan_user,access.hr.quarter.training.plan.user,model_planning_hr_quarter_training_plan,base.group_user,1,1,1,1
 access_hr_quarter_plan_objective_detail_activity_user,access.hr.quarter.plan.objective.detail.activity.user,model_hr_quarter_plan_objective_detail_activity,base.group_user,1,1,1,1
+access_hr_quarter_rejection_reason_wizard_user,access.hr.quarter.rejection.reason.wizard.user,model_planning_hr_quarter_plan_reject_wizard,base.group_user,1,1,1,1

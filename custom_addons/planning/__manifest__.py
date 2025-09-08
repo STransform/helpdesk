@@ -13,6 +13,7 @@
         'views/hr_quarter_plan_view.xml',
         'views/menu.xml',
         'data/term_of_training_data.xml',
+        'wizard/hr_quarter_rejection_reason.xml',
     ],
     'installable': True,
     'application': True,
