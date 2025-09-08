@@ -11,9 +11,9 @@ class HRQuarterPlan(models.Model):
         current_year = fields.Date.today().year
         return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
     
-    strategic_plan_id = fields.Many2one('planning.strategic.plan', string='Strategic Plan', required=True, tracking=True)
+    strategic_plan_id = fields.Many2one('planning.strategic.plan', string='Annual Plan', required=True, tracking=True)
     name = fields.Char(string='Name', compute='_compute_name', tracking=True)
-    year = fields.Selection(string='Year', required=True, tracking=True, related='strategic_plan_id.year')
+    year = fields.Selection(string='Year', tracking=True, related='strategic_plan_id.year',store=True)
     quarter = fields.Selection(
         selection=[
             ('Q1', 'First Quarter'), 
@@ -27,8 +27,10 @@ class HRQuarterPlan(models.Model):
     state = fields.Selection(
         selection=[
             ('draft', 'Draft'),
-            ('open', 'Open'),
-            ('close', 'Close')],
+            ('submitted', 'Submitted'),
+            ('planning_approved','Planning Approved'),
+            ('approved', 'Approved'),
+            ('rejected','Rejected')],
         string='Status', required=True, default='draft', tracking=True)
 
     hr_quarter_plan_objective_ids = fields.One2many('planning.hr.quarter.plan.objective', 'hr_quarter_plan_id', string='HR Quarter Plan Objectives', tracking=True)
@@ -38,12 +40,39 @@ class HRQuarterPlan(models.Model):
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
     description = fields.Html(string="Description")
 
+    rejection_reason_planning = fields.Text(
+        string="Planning Directorate Rejection Reason",
+        tracking=True,
+        readonly=True
+    )
+    rejection_reason_ceo = fields.Text(
+        string="CEO Rejection Reason",
+        tracking=True,
+        readonly=True
+    )
+    
+    
+    
     _sql_constraints  = [
-        ('unique_quarter_plan', 'UNIQUE(year, quarter)', 'The quarter plan must be unique per year and quarter!'),
+        ('unique_quarter_plan', 'unique(year, quarter)', 'The quarter plan must be unique per year and quarter!'),
     ]
+    
+    def send_notification(self, message, user, title, model, res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
 
     @api.onchange('start_date','end_date')
     def _onchange_start_end_date(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError(_('The start date must be before the end date.'))
+        
+    @api.depends('start_date','end_date')
+    def _validate_start_end_date(self):
         if self.start_date and self.end_date and self.start_date > self.end_date:
             raise ValidationError(_('The start date must be before the end date.'))
         
@@ -64,7 +93,92 @@ class HRQuarterPlan(models.Model):
         for record in self:
             record.name = f"HR Plan {record.year} - {record.quarter}"
 
+    
+    def action_submit(self):
+        self.ensure_one()
+        if self.state != 'draft':
+            raise ValidationError(_("Only Plans in Draft state can be submitted"))
+        if not self.env.user.has_group('user_group.group_hr_director'):
+            raise ValidationError(_("Only HR Department can Submit the Plan"))
+        
+        self.state = 'submitted'
+        message = f"Hr Department submitted the {self.year} {self.quarter} plan"
+        title = "Quarter Plan Submitted"
+        planning_user = self.env.ref('user_group.group_planning_directorate').users
+        
+        for user in planning_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+        self.env.user.notify_success(message="plan submitted successfully")
+    
+    def action_planning_approve(self):
+        self.ensure_one()
+        if self.state != 'submitted':
+            raise ValidationError(_("Only Plans in Submitted state can be approved"))
+        if not self.env.user.has_group('user_group.group_planning_directorate'):
+            raise ValidationError(_("Only Planning Directorate can Approve the Plan"))
+        
+        self.state = 'planning_approved'
+        message = f"Planning Directorate approved the {self.year} {self.quarter} plan"
+        title = "Quarter Plan Approved by Planning Directorate"
+        hr_user = self.env.ref('user_group.group_hr_director').users
+        ceo_user = self.env.ref('user_group.group_ceo').users
+        
+        for user in hr_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+        for user in ceo_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+            
+        self.env.user.notify_success(message="plan approved successfully")
+    
+    def action_approve(self):
+        self.ensure_one()
+        if self.state != 'planning_approved':
+            raise ValidationError(_("Only Plans in Planning Approved state can be approved"))
+        if not self.env.user.has_group('user_group.group_ceo'):
+            raise ValidationError(_("Only CEO can Approve the Plan"))
+        
+        self.state = 'approved'
+        message = f"CEO approved the {self.year} {self.quarter} plan"
+        title = "Quarter Plan Approved by CEO"
+        hr_user = self.env.ref('user_group.group_hr_director').users
+        planning_user = self.env.ref('user_group.group_planning_directorate').users
+        
+        for user in hr_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+        for user in planning_user:
+            self.send_notification(message=message,user=user,title=title,model=self._name,res_id=self.id)
+            user.notify_success(title=title,message=message)
+            
+        self.env.user.notify_success(message="plan approved successfully")
+    
+    def action_set_to_draft(self):
+        self.ensure_one()
+        if self.state != 'rejected':
+            raise ValidationError(_("Only Plans in Rejected state can be set to draft"))
+        if not self.env.user.has_group('user_group.group_hr_director'):
+            raise ValidationError(_("Only HR Department can set the Plan to Draft"))
+        
+        self.state = 'draft'
+    
+    def action_reject(self):
+        self.ensure_one()
+        if self.state not in ['submitted', 'planning_approved']:
+            raise ValidationError(_("Only Submitted or Planning Approved Plans can be rejected"))
+        
+        return {
+            'name': _('Reject HR Quarter Plan'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'planning.hr.quarter.plan.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id}
+        }
 
+                
 class HRQuarterPlanObjective(models.Model):
     _name = 'planning.hr.quarter.plan.objective'
     _description = 'HR Quarter Plan Objective'
@@ -104,11 +218,21 @@ class HRQuarterPlanObjective(models.Model):
     def _compute_available_objective_ids(self):
         for rec in self:
             if rec.hr_quarter_plan_id:
-                all_objectives = self.env['planning.annual.objectives'].search([])
-                used_objectives = rec.hr_quarter_plan_id.hr_quarter_plan_objective_ids.mapped('objective_id')
-                rec.available_objective_ids = all_objectives - used_objectives
+                all_objectives = self.env['planning.annual.objectives'].search([('id', 'in', rec.hr_quarter_plan_id.strategic_plan_id.strategic_plan_line_ids.strategic_plan_line_objective_ids.mapped('annual_objective_id.id'))])               
+                used_kpis = rec.hr_quarter_plan_id.hr_quarter_plan_objective_ids.mapped('kpi_id')
+
+                available_objectives = []
+                for obj in all_objectives:
+                    # KPIs under this objective
+                    obj_kpis = obj.key_performance_indicator_id
+                    # If there is at least one KPI not yet used -> keep objective
+                    if any(kpi not in used_kpis for kpi in obj_kpis):
+                        available_objectives.append(obj.id)
+
+                rec.available_objective_ids = [(6, 0, available_objectives)]
+               
             else:
-                rec.available_objective_ids = False
+                rec.available_objective_ids = [(6, 0, [])]
 
     @api.depends('objective_id','hr_quarter_plan_id')
     def _compute_available_kpi_ids(self):
@@ -124,8 +248,12 @@ class HRQuarterPlanObjective(models.Model):
     @api.onchange('quarter_target')
     def _onchange_quarter_target(self):
         if self.quarter_target and self.quarter_target < 0:
-            raise ValidationError(_('The quarter target must be non negetive'))
-        
+            raise ValidationError(_('The quarter target must be non negative'))
+        if self.hr_quarter_plan_id and self.quarter_target:
+            total_target = sum(self.hr_quarter_plan_id.hr_quarter_plan_objective_ids.mapped('quarter_target'))
+            if total_target > 100:
+                raise ValidationError(_('The total quarter target must not exceed 100.'))
+
     def action_open_form(self):
         return {
             'type': 'ir.actions.act_window',
@@ -141,16 +269,19 @@ class HRQuarterPlanObjectiveDetail(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'major_activity'
 
+    hr_detail_quarter_plan_ids = fields.One2many('hr.quarter.plan.objective.detail.activity', 'hr_quarter_plan_objective_detail_id', string='Detail Activities', tracking=True)
     hr_quarter_plan_objective_id = fields.Many2one('planning.hr.quarter.plan.objective', string='HR Quarter Plan Objective', tracking=True)
     major_activity = fields.Char(string='Major Activity', required=True, tracking=True)
-    detail_activity = fields.Html(string='Detail Activity', required=True, tracking=True)
-    weight = fields.Float(string='Weight', required=True, tracking=True)
+    total_weight = fields.Float(string='Total Weight', compute='_compute_total_weight', store=True, tracking=True)
 
-    @api.onchange('weight')
-    def _onchange_weight(self):
-        if self.weight and self.weight < 0:
-            raise ValidationError(_("The weight must be non negetive"))
-            
+    @api.depends('hr_detail_quarter_plan_ids.weight')
+    def _compute_total_weight(self):
+        for record in self:
+            record.total_weight = sum(record.hr_detail_quarter_plan_ids.mapped('weight'))
+            sub_total = sum(record.hr_quarter_plan_objective_id.hr_quarter_plan_objective_detail_ids.mapped('total_weight'))
+            if sub_total > record.hr_quarter_plan_objective_id.quarter_target:
+                raise ValidationError(_('The total sub weight exceeds the quarter target.'))
+
     def action_open_form(self):
         return {
             'type': 'ir.actions.act_window',
@@ -159,6 +290,20 @@ class HRQuarterPlanObjectiveDetail(models.Model):
             'view_mode': 'form',
             'target': 'current',
         }
+        
+class HRQuarterPlanObjectiveDetailActivity(models.Model):
+    _name = 'hr.quarter.plan.objective.detail.activity'
+    _description = 'HR Quarter Plan Objective Detail Activity'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    hr_quarter_plan_objective_detail_id = fields.Many2one('planning.hr.quarter.plan.objective.detail', string='HR Quarter Plan Objective Detail', tracking=True)
+    detail_activity = fields.Html(string='Detail Activity', required=True, tracking=True)
+    weight = fields.Float(string='Weight', required=True, tracking=True)
+    
+    @api.onchange('weight')
+    def _onchange_weight(self):
+        if self.weight and self.weight < 0:
+            raise ValidationError(_("The weight must be non negetive"))
 
 class HRQuarterRecruitmentPlan(models.Model):
     _name = 'planning.hr.quarter.recuritment.plan'

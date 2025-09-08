@@ -127,12 +127,13 @@
         <field name="name">planning.strategic.plan.form</field>
         <field name="model">planning.strategic.plan</field>
         <field name="arch" type="xml">
-            <form string="Strategic Plan">
+            <form string="Annual Plan">
                 <sheet>
                     <group>
                         <field name="name"/>
                         <field name="year"/>
                         <field name="date"/>
+                        <field name="total_target" invisible="1"/>
                     </group>
                     <notebook>
                         <page string="Plan Objective">
@@ -174,22 +175,23 @@
         <field name="name">planning.strategic.plan.line.form</field>
         <field name="model">planning.strategic.plan.line</field>
         <field name="arch" type="xml">
-            <form string="Strategic Plan Line">
+            <form string="Annual Plan Line">
                 <sheet>
                     <group>
                         <field name="available_theme_ids" invisible="1"/>
                         <field name="strategic_plan_id"/>
                         <field name="theme_id" domain="[('id', 'in', available_theme_ids)]"/>
                         <field name="weight"/>
+                        <field name="total_sub_weight" invisible="0"/>
                     </group>
                     <notebook>
-                        <page name="name" string="Objectives">
+                        <page name="name" string="Plan Objectives">
                             <field name="strategic_plan_line_objective_ids">
                                 <list>
                                     <field name="annual_objective_id" domain="[('theme_id', '=', theme_id),('id', 'in', available_objective_ids)]"/>
                                     <field name="kpi_id" domain="[('annual_objective_id', '=', annual_objective_id),('id', 'in', available_kpi_ids)]"/>
                                     <field name="last_year_weight"/>
-                                    <field name="current_year_weight"/>
+                                    <field name="current_year_weight" sum="total current weight"/>
                                     <field name="first_quarter_target_weight"/>
                                     <field name="second_quarter_target_weight"/>
                                     <field name="third_quarter_target_weight"/>
@@ -224,7 +226,7 @@
         <field name="name">planning.strategic.plan.line.objective.form</field>
         <field name="model">planning.strategic.plan.line.objective</field>
         <field name="arch" type="xml">
-            <form string="Strategic Plan Line Objective">
+            <form string="Annual Plan Line Objective">
                 <sheet>
                     <group>
                         <field name="strategic_plan_line_id"/>
@@ -268,7 +270,7 @@
     </record>
 
     <record id="action_planning_strategic_plan" model="ir.actions.act_window">
-        <field name="name">Strategic Plans</field>
+        <field name="name">Annual Plans</field>
         <field name="res_model">planning.strategic.plan</field>
         <field name="view_mode">list,form</field>
     </record>
