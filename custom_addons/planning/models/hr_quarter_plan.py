@@ -11,7 +11,7 @@ class HRQuarterPlan(models.Model):
         current_year = fields.Date.today().year
         return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
     
-    strategic_plan_id = fields.Many2one('planning.strategic.plan', string='Strategic Plan', required=True, tracking=True)
+    strategic_plan_id = fields.Many2one('planning.strategic.plan', string='Annual Plan', required=True, tracking=True)
     name = fields.Char(string='Name', compute='_compute_name', tracking=True)
     year = fields.Selection(string='Year', tracking=True, related='strategic_plan_id.year',store=True)
     quarter = fields.Selection(
@@ -218,11 +218,21 @@ class HRQuarterPlanObjective(models.Model):
     def _compute_available_objective_ids(self):
         for rec in self:
             if rec.hr_quarter_plan_id:
-                all_objectives = self.env['planning.annual.objectives'].search([])
-                used_objectives = rec.hr_quarter_plan_id.hr_quarter_plan_objective_ids.mapped('objective_id')
-                rec.available_objective_ids = all_objectives - used_objectives
+                all_objectives = self.env['planning.annual.objectives'].search([('id', 'in', rec.hr_quarter_plan_id.strategic_plan_id.strategic_plan_line_ids.strategic_plan_line_objective_ids.mapped('annual_objective_id.id'))])               
+                used_kpis = rec.hr_quarter_plan_id.hr_quarter_plan_objective_ids.mapped('kpi_id')
+
+                available_objectives = []
+                for obj in all_objectives:
+                    # KPIs under this objective
+                    obj_kpis = obj.key_performance_indicator_id
+                    # If there is at least one KPI not yet used -> keep objective
+                    if any(kpi not in used_kpis for kpi in obj_kpis):
+                        available_objectives.append(obj.id)
+
+                rec.available_objective_ids = [(6, 0, available_objectives)]
+               
             else:
-                rec.available_objective_ids = False
+                rec.available_objective_ids = [(6, 0, [])]
 
     @api.depends('objective_id','hr_quarter_plan_id')
     def _compute_available_kpi_ids(self):
@@ -239,6 +249,10 @@ class HRQuarterPlanObjective(models.Model):
     def _onchange_quarter_target(self):
         if self.quarter_target and self.quarter_target < 0:
             raise ValidationError(_('The quarter target must be non negative'))
+        if self.hr_quarter_plan_id and self.quarter_target:
+            total_target = sum(self.hr_quarter_plan_id.hr_quarter_plan_objective_ids.mapped('quarter_target'))
+            if total_target > 100:
+                raise ValidationError(_('The total quarter target must not exceed 100.'))
 
     def action_open_form(self):
         return {

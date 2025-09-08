@@ -39,29 +39,29 @@
                     <group>
                         <group >
                             <field name="name" readonly="1"/>
-                            <field name="strategic_plan_id"/>
-                            <field name="year"/>
-                            <field name="quarter"/>
+                            <field name="strategic_plan_id" readonly="state != 'draft'"/>
+                            <field name="year" readonly="state != 'draft'"/>
+                            <field name="quarter" readonly="state != 'draft'"/>
                         </group>
                         <group >
-                            <field name="date"/>
-                            <field name="start_date"/>
-                            <field name="end_date"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="start_date" readonly="state != 'draft'"/>
+                            <field name="end_date" readonly="state != 'draft'"/>
                         </group>
                     </group>
                     <notebook>
                         <page name="plan_objective" string="Plan Objective">
-                            <field name="hr_quarter_plan_objective_ids">
+                            <field name="hr_quarter_plan_objective_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="objective_id" domain="[('id', 'in', available_objective_ids)]"/>
                                     <field name="kpi_id" domain="[('annual_objective_id', '=', objective_id),('id', 'in', available_kpi_ids)]"/>
-                                    <field name="quarter_target"/>
+                                    <field name="quarter_target" sum="Total Quarter Target"/>
                                     <button name="action_open_form" type="object" string="View"/>
                                 </list>
                             </field>
                         </page>
                         <page name="plan_recruitment" string="Plan Recruitment">
-                            <field name="hr_quarter_recruitment_plan_ids">
+                            <field name="hr_quarter_recruitment_plan_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="job_position_id"/>
                                     <field name="department_id"/>
@@ -73,7 +73,7 @@
                             </field>
                         </page>
                         <page name="plan_training" string="Plan Training">
-                            <field name="hr_quarter_training_plan_ids">
+                            <field name="hr_quarter_training_plan_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="topic"/>
                                     <field name="term"/>
@@ -86,15 +86,15 @@
                             </field>
                         </page>
                         <page name="plan_detail_description" string="Detail Description">
-                            <field name="description" />
+                            <field name="description" readonly="state != 'draft'"/>
                         </page>
                         <page name="attachments" string="Attachments">
-                            <field name="attachment_ids" widget="many2many_binary"/>
+                            <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
                         </page>
                         <page name="rejection_reason" string="Rejection Reason">
                             <group>
-                                <field name="rejection_reason_planning" placeholder="Enter the rejection reason..."/>
-                                <field name="rejection_reason_ceo" placeholder="Enter the rejection reason..."/>
+                                <field name="rejection_reason_planning" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
+                                <field name="rejection_reason_ceo" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
                             </group>
                         </page>
                     </notebook>

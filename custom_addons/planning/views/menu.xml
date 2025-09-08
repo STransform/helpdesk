@@ -22,5 +22,8 @@
   <menuitem id="menu_hr_planning_root" name="HR Planning" parent="menu_planning_root"/>
   <menuitem id="menu_hr_quarter_plan" name="Quarter Plans" parent="menu_hr_planning_root" action="action_hr_quarter_plan" sequence="3"/>
 
+  <menuitem id="menu_department_planning_root" name="Department Planning" parent="menu_planning_root"/>
+  <menuitem id="menu_department_quarter_plan" name="Quarter Plans" parent="menu_department_planning_root" action="action_department_quarter_plan" sequence="1"/>
+
 
 </odoo>
