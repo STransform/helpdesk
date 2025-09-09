@@ -100,6 +100,10 @@ class WebsiteFormInherit(WebsiteForm):
                     'customer_id': partner_create.id,
                     'ticket_type_id': kwargs.get('ticket_type_id'),
                     'category_id': kwargs.get('category'),
+                    'location_id': kwargs.get('location_id'),
+                    'kit_type_id': kwargs.get('kit_type_id'),
+                    'any_desk_address': kwargs.get('any_desk_address'),
+                    'kit_number': kwargs.get('kit_number'),
                 }
             else:
                 rec_val = {
@@ -113,6 +117,10 @@ class WebsiteFormInherit(WebsiteForm):
                     'customer_id': partner_create.id,
                     'ticket_type_id': kwargs.get('ticket_type_id'),
                     'category_id': kwargs.get('category'),
+                    'location_id': kwargs.get('location_id'),
+                    'kit_type_id': kwargs.get('kit_type_id'),
+                    'any_desk_address': kwargs.get('any_desk_address'),
+                    'kit_number': kwargs.get('kit_number'),
                 }
 
             ticket_id = request.env['ticket.helpdesk'].sudo().create(rec_val)

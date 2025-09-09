@@ -22,3 +22,5 @@ access_helpdesk_category_manager,access_helpdesk_category,model_helpdesk_categor
 
 merge_tickets,merge.ticket,model_merge_ticket,odoo_website_helpdesk.helpdesk_manager,1,1,1,1
 support_tickets,support.ticket,model_support_ticket,odoo_website_helpdesk.helpdesk_manager,1,1,1,1
+access_ticket_location_manager,ticket_location_manager,model_ticket_location,,1,1,1,1
+access_ticket_kit_type_manager,ticket_kit_type_manager,model_ticket_kit_type,,1,1,1,1

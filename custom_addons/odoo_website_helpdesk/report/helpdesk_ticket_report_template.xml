@@ -18,7 +18,7 @@
                                 <thead>
                                     <tr>
                                         <th class="text-center">
-                                            <span>Customer</span>
+                                            <span>Name</span>
                                         </th>
                                         <th class="text-center">
                                             <span>Description </span>
@@ -26,9 +26,9 @@
                                         <th class="text-center">
                                             <span>Priority </span>
                                         </th>
-                                        <th class="text-center">
+                                        <!-- <th class="text-center">
                                             <span>Products</span>
-                                        </th>
+                                        </th> -->
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -43,14 +43,14 @@
                                         <td>
                                             <span t-field="o.priority"/>
                                         </td>
-                                        <td>
+                                        <!-- <td>
                                             <span t-field="o.product_ids"/>
-                                        </td>
+                                        </td> -->
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
-                        <t t-set="tasks"
+                        <!-- <t t-set="tasks"
                            t-value="request.env['project.task'].search([('ticket_id', '=', o.id)])"/>
                         <t t-if="tasks">
                             <div>
@@ -94,7 +94,7 @@
                                     </tbody>
                                 </t>
                             </table>
-                        </t>
+                        </t> -->
                     </div>
                 </t>
             </t>

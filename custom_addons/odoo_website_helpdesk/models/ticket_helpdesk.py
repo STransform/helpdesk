@@ -160,6 +160,14 @@ class TicketHelpDesk(models.Model):
         ('normal', 'Ready'),
         ('done', 'In Progress'),
         ('blocked', 'Blocked'), ], default='normal')
+    
+    
+    # for nid
+    location_id = fields.Many2one('ticket.location', string='Location', help='Location')
+    kit_type_id = fields.Many2one('ticket.kit.type', string='Kit Type', help='Kit Type')
+    any_desk_address = fields.Char(string='Any Desk Address', help='Any Desk Address')
+    kit_number = fields.Char(string='Kit Number', help='Kit Number')
+
 
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):

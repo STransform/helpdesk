@@ -56,6 +56,8 @@
         'views/ticket_helpdesk_views.xml',
         'views/ticket_stage_views.xml',
         'views/website_form.xml',
+        'views/helpdesk_location_view.xml',
+        'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
     ],
     'assets': {
