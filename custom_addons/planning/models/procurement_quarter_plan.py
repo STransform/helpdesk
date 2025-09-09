@@ -314,6 +314,7 @@ class ProcurementQuarterPlanObjectiveDetailActivity(models.Model):
 class ProcurementQuarterItem(models.Model):
     _name = 'planning.procurement.quarter.item'
     _description = 'Procurement Quarter Item'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     procurement_quarter_plan_id = fields.Many2one('planning.procurement.quarter.plan', string='Procurement Quarter Plan', tracking=True)
     department_id = fields.Many2one('hr.department', string='Department', required=True, tracking=True)
@@ -322,11 +323,7 @@ class ProcurementQuarterItem(models.Model):
     uom_id = fields.Many2one(related='product_id.uom_id', string='Unit of Measure', readonly=True)
     estimated_unit_price = fields.Float(string='Estimated Unit Price', required=True, default=0.0, tracking=True)
     total_estimated_price = fields.Float(string='Total Estimated Price', compute='_compute_total_estimated_price', store=True, tracking=True)
-    procurement_method = fields.Selection([
-        ('direct_purchase', 'Direct Purchase'),
-        ('tender', 'Tender'),
-        ('quotation', 'Quotation')
-    ], string='Procurement Method', default='direct_purchase', tracking=True)
+    procurement_method = fields.Many2one('purchase.method.custom', string='Procurement Method', required=True, tracking=True)
     
     note = fields.Text(string='Note', tracking=True)
 
