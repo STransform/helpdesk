@@ -148,7 +148,7 @@ class DepartmentQuarterPlan(models.Model):
         self.state = 'planning_approved'
         message = f"Planning Directorate approved the {self.year} {self.quarter} plan for {self.department_id.name}"
         title = "Quarter Plan Approved by Planning Directorate"
-        dept_users = self.department_id.user_ids
+        dept_users = self.department_id.manager_id.user_id
         ceo_users = self.env.ref('user_group.group_ceo').users
         for user in dept_users | ceo_users:
             self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
@@ -162,7 +162,7 @@ class DepartmentQuarterPlan(models.Model):
         self.state = 'approved'
         message = f"CEO approved the {self.year} {self.quarter} plan for {self.department_id.name}"
         title = "Quarter Plan Approved by CEO"
-        dept_users = self.department_id.user_ids
+        dept_users = self.department_id.manager_id.user_id
         planning_users = self.env.ref('user_group.group_planning_directorate').users
         for user in dept_users | planning_users:
             self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
@@ -321,7 +321,7 @@ class DepartmentQuarterPlanObjectiveDetailActivity(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     objective_detail_id = fields.Many2one('planning.department.quarter.plan.objective.detail', string='Objective Detail', tracking=True)
-    detail_activity = fields.Html(string='Detail Activity', required=True, tracking=True)
+    detail_activity = fields.Html(string='Detail Activity', required=True)
     weight = fields.Float(string='Weight', required=True, tracking=True)
     
     @api.onchange('weight')
