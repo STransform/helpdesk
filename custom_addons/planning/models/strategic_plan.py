@@ -77,6 +77,9 @@ class StrategicPlan(models.Model):
     description = fields.Html(string="Description")
     total_target = fields.Float(string="Total Target", compute="_compute_total_target", store=True, tracking=True)
     
+    strategic_recruitment_plan_ids = fields.One2many('planning.hr.strategic.recruitment.plan', 'strategic_plan_id', string="Strategic Recruitment Plan", tracking=True)
+    strategic_training_plan_ids = fields.One2many('planning.hr.strategic.training.plan', 'strategic_plan_id', string="Strategic Training Plan", tracking=True)
+    
     _sql_constraints = [
         ('unique_year', 'unique(year)', 'Annual Plan Year must be unique!'),
     ]
@@ -269,3 +272,108 @@ class StrategicPlanLineObjective(models.Model):
             else:
                 rec.available_objective_ids = [(6, 0, [])]
 
+class HRAnnualRecruitmentPlan(models.Model):
+    _name = 'planning.hr.strategic.recruitment.plan'
+    _description = 'HR Annual Recruitment Plan'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    strategic_plan_id = fields.Many2one(
+        'planning.strategic.plan',
+        string='Annual Plan',
+        required=True,
+        tracking=True
+    )
+    job_position_id = fields.Many2one(
+        'hr.job',
+        string='Job Position',
+        required=True,
+        tracking=True
+    )
+    number_of_recruitment = fields.Integer(
+        string='Number of Recruitment',
+        required=True,
+        tracking=True,
+        default=1
+    )
+    gender = fields.Selection(
+        selection=[
+            ('any', 'Any'),
+            ('male', 'Male'),
+            ('female', 'Female')
+        ],
+        string='Gender',
+        default='any',
+        required=True,
+        tracking=True
+    )
+    employment_type = fields.Many2many(
+        'hr.contract.type',
+        string="Employment Type",
+        required=True,
+        tracking=True
+    )
+    department_id = fields.Many2one(
+        'hr.department',
+        string='Department',
+        required=True,
+        tracking=True
+    )
+    
+    @api.onchange('number_of_recruitment')
+    def _onchange_number_of_recruitment(self):
+        if self.number_of_recruitment and self.number_of_recruitment <= 0:
+            raise ValidationError(_("The number of recruitment must be greater than 0"))
+
+    def action_open_form(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+class HRAnnualTrainingPlan(models.Model):
+    _name = 'planning.hr.strategic.training.plan'
+    _description = 'HR Annual Training Plan'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    strategic_plan_id = fields.Many2one(
+        'planning.strategic.plan',
+        string='Annual Plan',
+        required=True,
+        tracking=True
+    )
+    department_id = fields.Many2one(
+        'hr.department',
+        string='Department',
+        required=True,
+        tracking=True
+    )
+    female_trainee = fields.Integer(string='Female Trainee', required=True, tracking=True)
+    male_trainee = fields.Integer(string='Male Trainee', required=True, tracking=True)
+    total_trainee = fields.Integer(string='Total Trainee', compute='_compute_total_trainee', store=True, tracking=True)
+    term = fields.Many2one('term.of.training', string="Training Term")
+    topic = fields.Char(string='Topic', required=True, tracking=True)
+    description = fields.Text(string="Description")
+
+    @api.onchange('female_trainee','male_trainee')
+    def _onchange_trainee(self):
+        if self.female_trainee and self.female_trainee < 0:
+            raise ValidationError(_("The Number of female Trainee must be non negetive"))
+        if self.male_trainee and self.male_trainee < 0:
+            raise ValidationError(_("The Number of male Trainee must be non negetive"))
+    
+    @api.depends('female_trainee', 'male_trainee')
+    def _compute_total_trainee(self):
+        for record in self:
+            record.total_trainee = record.female_trainee + record.male_trainee
+
+    def action_open_form(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }

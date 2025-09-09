@@ -314,6 +314,7 @@ class ProcurementQuarterPlanObjectiveDetailActivity(models.Model):
 class ProcurementQuarterItem(models.Model):
     _name = 'planning.procurement.quarter.item'
     _description = 'Procurement Quarter Item'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     procurement_quarter_plan_id = fields.Many2one('planning.procurement.quarter.plan', string='Procurement Quarter Plan', tracking=True)
     department_id = fields.Many2one('hr.department', string='Department', required=True, tracking=True)
