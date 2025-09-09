@@ -109,7 +109,7 @@
                             <field name="department_objective_detail_ids" >
                                 <list>
                                     <field name="major_activity"/>
-                                    <field name="total_weight"/>
+                                    <field name="total_weight" sum="Total Weight"/>
                                     <button name="action_open_form" type="object" string="View"/>
                                 </list>
                             </field>

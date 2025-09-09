@@ -117,7 +117,7 @@ class ProcurementQuarterPlan(models.Model):
         self.state = 'planning_approved'
         message = f"Planning Directorate approved the {self.year} {self.quarter} procurement plan"
         title = "Procurement Quarter Plan Approved by Planning Directorate"
-        procurement_users = self.env.ref('user_group.group_procurement').users
+        procurement_users = self.env.ref('user_group.group_procurement_manager').users
         ceo_user = self.env.ref('user_group.group_ceo').users
 
         for user in procurement_users:
@@ -139,7 +139,7 @@ class ProcurementQuarterPlan(models.Model):
         self.state = 'approved'
         message = f"CEO approved the {self.year} {self.quarter} procurement plan"
         title = "Procurement Quarter Plan Approved by CEO"
-        procurement_users = self.env.ref('user_group.group_procurement').users
+        procurement_users = self.env.ref('user_group.group_procurement_manager').users
         planning_user = self.env.ref('user_group.group_planning_directorate').users
 
         for user in procurement_users:
@@ -294,7 +294,7 @@ class ProcurementQuarterPlanObjectiveDetailActivity(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     procurement_quarter_plan_objective_detail_id = fields.Many2one('planning.procurement.quarter.plan.objective.detail', string='Procurement Quarter Plan Objective Detail', tracking=True)
-    detail_activity = fields.Html(string='Detail Activity', required=True, tracking=True)
+    detail_activity = fields.Html(string='Detail Activity', required=True)
     weight = fields.Float(string='Weight', required=True, tracking=True)
 
     @api.onchange('weight')

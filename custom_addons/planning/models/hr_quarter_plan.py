@@ -297,7 +297,7 @@ class HRQuarterPlanObjectiveDetailActivity(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     hr_quarter_plan_objective_detail_id = fields.Many2one('planning.hr.quarter.plan.objective.detail', string='HR Quarter Plan Objective Detail', tracking=True)
-    detail_activity = fields.Html(string='Detail Activity', required=True, tracking=True)
+    detail_activity = fields.Html(string='Detail Activity', required=True)
     weight = fields.Float(string='Weight', required=True, tracking=True)
     
     @api.onchange('weight')
