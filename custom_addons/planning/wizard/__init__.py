@@ -1,2 +1,3 @@
 from . import hr_quarter_rejection_reason
 from . import department_quarter_plan_reject_wizard
+from . import procurement_quarter_rejection_reason

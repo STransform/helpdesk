@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- List View Procurement Quarter Plan -->
+    <record id="view_procurement_quarter_plan_list" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.list</field>
+        <field name="model">planning.procurement.quarter.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="year"/>
+                <field name="quarter"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View Procurement Quarter Plan -->
+    <record id="view_procurement_quarter_plan_form" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.form</field>
+        <field name="model">planning.procurement.quarter.plan</field>
+        <field name="arch" type="xml">
+            <form string="Procurement Quarter Plan">
+                <header>
+                    <button name="action_submit" type="object" string="Submit" class="btn btn-primary" invisible="state != 'draft'" groups="user_group.group_procurement_manager"/>
+                    <button name="action_set_to_draft" type="object" string="Set to Draft" class="btn btn-secondary" invisible="state != 'rejected'" groups="user_group.group_procurement_manager"/>
+
+                    <button name="action_planning_approve" type="object" string="Approve" class="btn btn-success" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
+                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
+
+                    <button name="action_approve" type="object" string="Approve CEO" class="btn btn-success" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
+                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,planning_approved,approved,rejected"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <field name="strategic_plan_id" readonly="state != 'draft'"/>
+                            <field name="year" readonly="state != 'draft'"/>
+                            <field name="quarter" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="start_date" readonly="state != 'draft'"/>
+                            <field name="end_date" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="plan_objective" string="Plan Objectives">
+                            <field name="procurement_quarter_plan_objective_ids" readonly="state != 'draft'">
+                                <list>
+                                    <field name="objective_id" domain="[('id', 'in', available_objective_ids)]"/>
+                                    <field name="kpi_id" domain="[('annual_objective_id', '=', objective_id),('id', 'in', available_kpi_ids)]"/>
+                                    <field name="quarter_target" sum="Total Quarter Target"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="plan_items" string="Plan Items">
+                            <field name="procurement_quarter_item_ids" readonly="state != 'draft'">
+                                <list>
+                                    <field name="department_id"/>
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="estimated_unit_price" sum="Total Unit Estimated Price"/>
+                                    <field name="total_estimated_price" sum="Total Estimated Price"/>
+                                    <field name="procurement_method" />
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page name="plan_detail_description" string="Detail Description">
+                            <field name="description" readonly="state != 'draft'"/>
+                        </page>
+                        <page name="attachments" string="Attachments">
+                            <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+                        </page>
+                        <page name="rejection_reason" string="Rejection Reason">
+                            <group>
+                                <field name="rejection_reason_planning" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
+                                <field name="rejection_reason_ceo" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== Procurement Quarter Plan Objective ==================== -->    
+    <record id="view_procurement_quarter_plan_objective_list" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.objective.list</field>
+        <field name="model">planning.procurement.quarter.plan.objective</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="procurement_quarter_plan_id"/>
+                <field name="objective_id"/>
+                <field name="kpi_id"/>
+                <field name="quarter_target"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_procurement_quarter_plan_objective_form" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.objective.form</field>
+        <field name="model">planning.procurement.quarter.plan.objective</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Plan Objective">
+                <sheet>
+                    <group>
+                        <field name="available_objective_ids" invisible="1"/>
+                        <field name="available_kpi_ids" invisible="1"/>
+                        <field name="procurement_quarter_plan_id"/>
+                        <field name="objective_id" domain="[('id', 'in', available_objective_ids)]"/>
+                        <field name="kpi_id" domain="[('annual_objective_id', '=', objective_id),('id', 'in', available_kpi_ids)]"/>
+                        <field name="quarter_target"/>
+                    </group>
+                    <notebook>
+                        <page string="Details">
+                            <field name="procurement_quarter_plan_objective_detail_ids">
+                                <list>
+                                    <field name="major_activity"/>
+                                    <field name="total_weight"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== Procurement Quarter Plan Objective Detail ==================== -->
+    <record id="view_procurement_quarter_plan_objective_detail_list" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.objective.detail.list</field>
+        <field name="model">planning.procurement.quarter.plan.objective.detail</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="procurement_quarter_plan_objective_id"/>
+                <field name="major_activity"/>
+                <field name="total_weight"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_procurement_quarter_plan_objective_detail_form" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.objective.detail.form</field>
+        <field name="model">planning.procurement.quarter.plan.objective.detail</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Plan Objective Detail">
+                <sheet>
+                    <group>
+                        <field name="major_activity"/>
+                        <field name="total_weight"/>
+                    </group>
+                    <notebook>
+                        <page string="Detail Activities">
+                            <field name="procurement_detail_quarter_plan_ids">
+                                <list>
+                                    <field name="detail_activity"/>
+                                    <field name="weight"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== Procurement Quarter Plan Objective Detail Activity ==================== -->
+    <record id="view_procurement_quarter_plan_objective_detail_activity_list" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.objective.detail.activity.list</field>
+        <field name="model">planning.procurement.quarter.plan.objective.detail.activity</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="detail_activity"/>
+                <field name="weight"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_procurement_quarter_plan_objective_detail_activity_form" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.plan.objective.detail.activity.form</field>
+        <field name="model">planning.procurement.quarter.plan.objective.detail.activity</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Plan Objective Detail Activity">
+                <sheet>
+                    <group>
+                        <field name="detail_activity"/>
+                        <field name="weight"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- ==================== Procurement Quarter Plan Item ==================== -->
+    <record id="view_procurement_quarter_item_list" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.item.list</field>
+        <field name="model">planning.procurement.quarter.item</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="procurement_quarter_plan_id"/>
+                <field name="department_id"/>
+                <field name="product_id"/>
+                <field name="quantity"/>
+                <field name="uom_id"/>
+                <field name="estimated_unit_price"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_procurement_quarter_item_form" model="ir.ui.view">
+        <field name="name">planning.procurement.quarter.item.form</field>
+        <field name="model">planning.procurement.quarter.item</field>
+        <field name="arch" type="xml">
+            <form string="Quarter Plan Item">
+                <sheet>
+                    <group>
+                        <field name="department_id"/>
+                        <field name="product_id"/>
+                        <field name="quantity"/>
+                        <field name="uom_id"/>
+                        <field name="estimated_unit_price"/>
+                        <field name="total_estimated_price"/>
+                        <field name="procurement_method" />
+                        <field name="note" />
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_procurement_quarter_plan" model="ir.actions.act_window">
+        <field name="name">Procurement Quarter Plans</field>
+        <field name="res_model">planning.procurement.quarter.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_procurement_quarter_plan_objective" model="ir.actions.act_window">
+        <field name="name">Procurement Quarter Plan Objectives</field>
+        <field name="res_model">planning.procurement.quarter.plan.objective</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_procurement_quarter_plan_objective_detail" model="ir.actions.act_window">
+        <field name="name">Procurement Quarter Plan Objective Details</field>
+        <field name="res_model">planning.procurement.quarter.plan.objective.detail</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_procurement_quarter_plan_objective_detail_activity" model="ir.actions.act_window">
+        <field name="name">Procurement Quarter Plan Objective Detail Activities</field>
+        <field name="res_model">planning.procurement.quarter.plan.objective.detail.activity</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_procurement_quarter_item" model="ir.actions.act_window">
+        <field name="name">Procurement Quarter Plan Items</field>
+        <field name="res_model">planning.procurement.quarter.item</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>
