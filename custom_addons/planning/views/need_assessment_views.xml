@@ -48,7 +48,7 @@
                   <field name="unit_of_measure"/>
                   <field name="estimated_unit_price"/>
                   <field name="total_estimated_price" readonly="1"/>
-                  <field name="procrument_method"/>
+                  <field name="procurement_method"/>
                   <field name="estimated_time"/>
                   <field name="estimated_delivery_time"/>
                 </list>
@@ -151,7 +151,7 @@
             </group>
             <group>
               <field name="total_estimated_price" readonly="1"/>
-              <field name="procrument_method"/>
+              <field name="procurement_method"/>
               <field name="estimated_time"/>
               <field name="estimated_delivery_time"/>
             </group>

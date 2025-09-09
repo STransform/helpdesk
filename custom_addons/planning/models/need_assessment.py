@@ -109,11 +109,7 @@ class ProcurementNeed(models.Model):
     unit_of_measure = fields.Many2one(related='product_id.uom_id', string="Unit of Measure", readonly=True)
     estimated_unit_price = fields.Float(string="Estimated Unit Price", required=True, default=1.0)
     total_estimated_price = fields.Float(string="Total Estimated Price", compute='_compute_total_estimated_price', store=True)
-    procrument_method = fields.Selection([
-        ('direct_purchase', 'Direct Purchase'),
-        ('tender', 'Tender'),
-        ('quotation', 'Quotation')
-    ], string="Procurement Method", default='direct_purchase')
+    procurement_method = fields.Many2one('purchase.method.custom', string="Procurement Method", required=True)
     estimated_time = fields.Selection([
         ('1', 'Quarter 1'),
         ('2', 'Quarter 2'),
