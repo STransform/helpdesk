@@ -1,0 +1,26 @@
+<odoo>
+    <record id="category_Inventory" model="ir.module.category">
+        <field name="name">Inventory user</field>
+    </record>
+
+    <record id="group_store_head" model="res.groups">
+        <field name="name">Store head</field>
+        <field name="category_id" ref="category_Inventory" />
+    </record>
+    <record id="group_director" model="res.groups">
+        <field name="name">Director</field>
+        <field name="category_id" ref="category_Inventory" />
+    </record>
+
+    <record id="group_stock_keeper" model="res.groups">
+        <field name="name">Store Keeper</field>
+        <field name="category_id" ref="category_Inventory" />
+    </record>
+
+    <record id="group_cost_Accountant" model="res.groups">
+        <field name="name">Cost Accountant</field>
+        <field name="category_id" ref="base.module_category_inventory_inventory" />
+    </record>
+
+
+</odoo>

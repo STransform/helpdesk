@@ -1,0 +1,229 @@
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError, UserError
+
+class StoreRequisition(models.Model):
+    _name = 'store.requisition'
+    _description = 'Store Requisition'
+
+    name = fields.Char(string="Requisition Reference", default="New", readonly=True, copy=False)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
+    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
+    manager_id = fields.Many2one(
+        'hr.employee', 
+        string='Manager', 
+        compute="_compute_manager_id",
+        store=True
+    )
+    requisition_line_ids = fields.One2many('store.requisition.line', 'requisition_id', string='Requisition Lines', required=True)
+    reason = fields.Text(string='Reason')
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('requested', 'Requested'),
+        ('dept_approved', 'Department Approved'),
+        ('approved', 'Approved'),
+        ('refused', 'Refused')
+    ], string='Status', readonly=True, copy=False, index=True, default='draft')
+    is_manager = fields.Boolean(
+        string='Is Manager',
+        compute='_compute_is_manager',
+        store=False
+    )
+    is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
+
+
+    @api.depends('employee_id')
+    def _compute_manager_id(self):
+        for rec in self:
+            rec.manager_id = rec.employee_id.parent_id if hasattr(rec.employee_id, 'parent_id') else False
+
+
+    # there must be atleast requisition_line_ids
+    @api.constrains('requisition_line_ids')
+    def _check_requisition_line_ids(self):
+        for rec in self:
+            if not rec.requisition_line_ids:
+                raise ValidationError("There must be atleast one requisition line")
+            if rec.requisition_line_ids.filtered(lambda x: x.product_qty <= 0):
+                raise ValidationError("Quantity must be greater than zero")
+
+
+    def _get_employee(self):
+        return self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
+
+
+    @api.depends('create_uid')
+    def _compute_is_creator(self):
+        for record in self:
+            record.is_creator = record.create_uid.id == self.env.user.id
+
+    @api.depends('manager_id')
+    def _compute_is_manager(self):
+        for record in self:
+            record.is_manager = record.manager_id.user_id.id == self.env.uid
+
+    @api.depends('employee_id')
+    def _compute_department_id(self):
+        for record in self:
+            record.department_id = record.employee_id.department_id if record.employee_id else False
+
+  
+
+    @api.model
+    def create(self, vals):
+        # Assign sequence only when the record is saved
+
+        if not vals.get('name'):
+            last_record = self.search([], order="id desc", limit=1)
+            last_number = 0
+            if last_record and last_record.name.startswith('SR'):
+                last_number = int(last_record.name[4:])  # Extract the number part
+            
+            new_name = 'SR' + str(last_number + 1).zfill(4)
+            vals['name'] = new_name
+            employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
+            if not employee:
+                raise UserError("No employee is assigned to the current user.")
+            
+        return super(StoreRequisition, self).create(vals)
+
+
+    @api.model
+    def send_notification(self, message, user, title, model,res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
+
+    def action_make_request(self):
+        for record in self:
+            record.state = 'requested'
+            # for notification
+            service_manager = record.manager_id.user_id
+            title = "Store Request arrived"
+            message = f"{record.employee_id.name} Requested some products"
+            self.send_notification(message, service_manager, title, model = self._name, res_id = self.id)
+
+
+
+    def action_dept_approve(self):
+        for record in self:
+        
+            record.state = 'dept_approved'
+            store_keeper = self.env.ref("store.group_stock_keeper").users
+            title = "Store Request Approved by department"
+            message = f"Strore Request for {record.employee_id.name} has been approved."
+            for user in store_keeper:
+                self.send_notification(message = message, user = user, title = title, model = self._name, res_id = self.id) 
+                # user.notify_success(title=title, message=message)
+
+    def action_dept_refuse(self):
+        for record in self:
+            record.state = 'refused'
+            title = "Store Request Refused by department"
+            message = f"Your stock Request has been refused by department"
+            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+
+    def action_store_approve(self):
+        for record in self:
+            record.state = 'approved'
+            title = "Store Request Approved by Store Keeper"
+            message = f"Strore Request for {record.employee_id.name} has been approved."
+            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+            
+            # create good.issue.voucher.cost
+            
+            issue_voucher = self.env['good.issue.voucher.cost'].create({
+                'name': record.name,
+                'employee_id': record.employee_id.id,
+                'department_id': record.department_id.id,
+                'manager_id': record.manager_id.id,
+                'reason': record.reason,
+                'requisition_id': record.id
+            })
+            
+            # create issue voucher lines
+            for line in record.requisition_line_ids:
+                self.env['good.issue.voucher.cost.line'].create({
+                    'voucher_id': issue_voucher.id,
+                    'product_id': line.product_id.id,
+                    'product_qty': line.product_qty,
+                    'product_uom_id': line.product_uom_id.id,
+                    'unit_cost': line.product_id.standard_price
+                })
+                
+                # new_price = line.product_id.standard_price
+
+                # # Find BoMs where this product is a component and update direct material costs
+                # bom_lines = self.env['mrp.bom.line'].search([('product_id', '=', line.product_id.id)])
+                # for bom_line in bom_lines:
+                #     if bom_line.direct_material_cost_id:
+                #         bom_line.direct_material_cost_id.write({
+                #             'cost_per_unit': new_price,
+                #         })
+                #     else:
+                #         # Create new direct material cost if none exists
+                #         self.env['direct.material.cost'].create({
+                #             'bom_id': bom_line.bom_id.id,
+                #             'bom_line_id': bom_line.id,
+                #             'product_id': bom_line.product_id.id,
+                #             'planned_quantity': bom_line.product_qty,
+                #             'unit_of_measure': bom_line.product_uom_id.id,
+                #             'cost_per_unit': new_price,
+                #         })
+
+                #     # Trigger BoM price recalculation
+                #     bom_line.bom_id._compute_price()
+    
+    def action_store_refused(self):
+        for record in self:
+            record.state = 'refused'
+            title = "Store Request Refused by Store Keeper"
+            message = f"Strore Request for {record.employee_id.name} has been refused."
+            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+
+
+
+
+class StoreRequisitionLine(models.Model):
+    _name = 'store.requisition.line'
+    _description = 'Store Requisition Line'
+
+    requisition_id = fields.Many2one(
+        'store.requisition',
+        string='Requisition Reference',
+        required=True,
+        ondelete='cascade',
+        index=True,
+        copy=False
+    )
+    product_id = fields.Many2one(
+        'product.product',
+        string='Product',
+        required=True
+    )
+    product_qty = fields.Float(
+        string='Quantity',
+        required=True
+    )
+    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements')
+    # Validation constraint
+    @api.constrains('product_id', 'product_qty')
+    def _check_qty_available(self):
+        for rec in self:
+            if not rec.product_id or not rec.product_qty:
+                continue  # Skip if product or qty isn't set
+
+            # Get available quantity (on hand) for the product
+            available_qty = rec.product_id.qty_available
+
+            if rec.product_qty > available_qty:
+                raise ValidationError(_(
+                    "The requested quantity (%s) for product '%s' exceeds the available stock (%s). Please make a purchase request instead!"
+                ) % (
+                    rec.product_qty,
+                    rec.product_id.display_name,
+                    available_qty
+                ))

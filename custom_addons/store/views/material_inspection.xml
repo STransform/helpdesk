@@ -1,0 +1,94 @@
+<odoo>
+    <record id="view_material_inspection_form" model="ir.ui.view">
+        <field name="name">material.inspection.form</field>
+        <field name="model">material.inspection</field>
+        <field name="arch" type="xml">
+            <form string="Material Inspection">
+
+                <header>
+                    <button name="approve_inspection" string="Approve" type="object"
+                        class="btn-success" invisible="state in ['approved', 'rejected']" />
+                    <button name="reject_inspection" string="Reject" type="object"
+                        class="btn-danger" invisible="state in ['approved', 'rejected']"
+                        confirm="Are you sure?" />
+
+                    <field name="state" widget="statusbar" readonly="1" />
+                </header>
+
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field class="text-break" name="name"
+                                placeholder="Inspection Identifier Name" />
+                        </h1>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <group>
+                                <field name="inspector_id" />
+                                <field name="inspection_date" />
+                                <field name="requested_date" />
+                            </group>
+                        </div>
+                        <div class="col-6">
+                            <group>
+                                <field name="description" />
+                                <!-- <group string="check the below please"></group>
+                                <separator string="Select the appropriate"/>
+                                <field name="overage"/>
+                                <field name="shortage"/>
+                                <field name="spec_differences"/> -->
+                            </group>
+                        </div>
+                    </div>
+                    <notebook>
+                        <page string="Inspection Details">
+                            <field name="material_inspection_line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id" />
+                                    <field name="quantity" />
+                                    <field name="unit_price" />
+                                    <field name="total_price" />
+                                    <field name="quantity_approval" />
+                                    <field name="quantity_rejection" />
+                                    <field name="overage" />
+                                    <field name="shortage" />
+                                    <field name="spec_differences" />
+
+                                    <field name="description"
+                                        invisible="not (overage or shortage or spec_differences)" />
+                                    <field name="result_badge_color" invisible="1" />
+                                    <field name="result" invisible="1" />
+                                    <field name="result_display" widget="html" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_material_inspection_tree" model="ir.ui.view">
+        <field name="name">material.inspection.tree</field>
+        <field name="model">material.inspection</field>
+        <field name="arch" type="xml">
+            <list string="Material Inspections">
+                <field name="name" />
+                <field name="inspection_date" />
+                <field name="inspector_id" />
+                <field name="state" />
+            </list>
+        </field>
+    </record>
+
+    <record id="action_material_inspection" model="ir.actions.act_window">
+        <field name="name">Material Inspections</field>
+        <field name="res_model">material.inspection</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_material_inspection" name="Inspections"
+        groups="group_stock_inspection,group_stock_manager" parent="menu_stock_warehouse_mgmt"
+        action="action_material_inspection" sequence="10" />
+</odoo>

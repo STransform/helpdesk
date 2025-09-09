@@ -1,0 +1,94 @@
+<odoo>
+    <record id="view_store_requisition_form" model="ir.ui.view">
+        <field name="name">store.requisition.form</field>
+        <field name="model">store.requisition</field>
+        <field name="arch" type="xml">
+            <form string="Store Requisition">
+                <header>
+
+                    <button string="Request" type="object" name="action_make_request"
+                        invisible="not is_creator or state not in ['draft', 'refused']"
+                        class="btn-success" />
+                    <button string="Approve" type="object" name="action_dept_approve"
+                        invisible="not is_manager or state not in ['requested']"
+                        class="btn-success" />
+                    <button string="Refuse" type="object" name="action_dept_refuse"
+                        invisible="not is_manager or state not in ['requested']"
+                        confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
+
+                    <button string="Approve" groups="store.group_stock_keeper" type="object"
+                        name="action_store_approve"
+                        invisible="state not in ['dept_approved']"
+                        class="btn-success" />
+                    <button string="Refuse" groups="store.group_stock_keeper" type="object"
+                        name="action_store_refused"
+                        invisible="state not in ['dept_approved']"
+                        confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
+
+                    <field name="state" widget="statusbar" readonly="1" />
+                </header>
+
+                <field name="is_creator" invisible="1" />
+                <field name="is_manager" invisible="1" />
+
+                <sheet>
+                    <group>
+                        <field name="name" />
+                        <field name="employee_id" />
+                        <field name="department_id" />
+                        <field name="manager_id" />
+                        <field name="reason" />
+                        <field name="state" readonly="1" />
+                    </group>
+                    <notebook>
+                        <page string="Requisition Lines">
+                            <field name="requisition_line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id" />
+                                    <field name="product_uom_id" />
+                                    <field name="product_qty" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_tree" model="ir.ui.view">
+        <field name="name">store.requisition.tree</field>
+        <field name="model">store.requisition</field>
+        <field name="arch" type="xml">
+            <list string="Store Requisition">
+                <field name="name" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="state" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_line_tree" model="ir.ui.view">
+        <field name="name">store.requisition.line.tree</field>
+        <field name="model">store.requisition.line</field>
+        <field name="arch" type="xml">
+            <list string="Store Requisition Line">
+                <field name="requisition_id" />
+                <field name="product_id" />
+                <field name="product_qty" />
+
+            </list>
+        </field>
+    </record>
+
+    <record id="action_store_requisition" model="ir.actions.act_window">
+        <field name="name">Store Requisitions</field>
+        <field name="res_model">store.requisition</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <!-- New Parent Menu without groups -->
+    <menuitem id="menu_store_root" name="Store" sequence="100" />
+
+</odoo>

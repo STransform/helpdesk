@@ -1,0 +1,112 @@
+<odoo>
+    <!-- QWeb Report Template -->
+    <template id="report_store_return_note">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header -->
+
+                        <!-- General Information Table -->
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Date</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.date_formatted"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Department</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.department_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Manager</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.manager_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Returned By</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.return_by.name"/></td>
+                            </tr>
+                          
+                            <tr t-if="o.refusal_reason_director">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Director Refusal Reason</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.refusal_reason_director"/></td>
+                            </tr>
+                          
+                            <tr t-if="o.refusal_reason_store_head">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Store Head Refusal Reason</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.refusal_reason_store_head"/></td>
+                            </tr>
+                           
+                            <tr t-if="o.store_keeper_receive_date">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Store Keeper Receive Date</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.store_keeper_receive_date"/></td>
+                            </tr>
+                        </table>
+
+                        <!-- Return Lines Table -->
+                        <!-- <h3 style="color: #2c3e50; margin-bottom: 10px;">Return Items</h3> -->
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                            <thead>
+                                <tr style="background-color: #f7f7f7;">
+                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Item No.</th>
+                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Product</th>
+                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Description</th>
+                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">UoM</th>
+                                    <th style="padding: 10px; text-align: right; border: 1px solid #ddd;">Quantity Returned</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="o.line_ids" t-as="line">
+                                    <tr>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="line.item_no" t-options="{'widget': 'char'}"/></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="line.product_id.name" t-options="{'widget': 'char'}"/></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="line.description" t-options="{'widget': 'char'}"/></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="line.uom_id.name" t-options="{'widget': 'char'}"/></td>
+                                        <td style="padding: 10px; border: 1px solid #ddd; text-align: right;"><span t-field="line.quantity_returned" t-options="{'widget': 'float'}"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <!-- Footer Section -->
+                        <div style="margin-top: 40px;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <!-- <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Created By</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.create_uid.name"/></td>
+                                </tr> -->
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">Director Status</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.state_by_director"/></td>
+                                </tr>
+                            <!-- <tr t-if="o.director_approved_date">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Director Approved Date</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.director_approved_date"/></td>
+                            </tr> -->
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd; ">Store Head Status</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.state_by_store_head"/></td>
+                                </tr>
+                            <!-- <tr t-if="o.store_head_approved_date">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Store Head Approved Date</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.store_head_approved_date"/></td>
+                            </tr> -->
+                                <tr>
+                                    <td style="padding: 10px; border: 1px solid #ddd; ">Received By</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="o.received_by.name" t-if="o.received_by"/>
+                                        <span t-if="not o.received_by">N/A</span>
+                                    </td>
+                                </tr>
+                                 <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Receive Status</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.receive_status"/></td>
+                            </tr>
+                           
+                            </table>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

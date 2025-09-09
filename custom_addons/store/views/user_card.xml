@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- FORM VIEW -->
+    <record id="view_user_card_form" model="ir.ui.view">
+        <field name="name">user.card.form</field>
+        <field name="model">user.card</field>
+        <field name="arch" type="xml">
+            <form string="User Card">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1" />
+                        </h1>
+                    </div>
+
+                    <group col="2">
+                        <div>
+                            <field name="employee_image" widget="image" class="oe_avatar"
+                                options="{'preview_image': 'employee_image'}"
+                                style="height: 120px; width: 120px; border-radius: 50%;" />
+                        </div>
+
+                        <group>
+                            <field name="employee_id" required="1" />
+                            <field name="department_id" readonly="1" />
+                            <field name="manager_id" readonly="1" />
+                        </group>
+                    </group>
+
+                    <hr class="my-2" />
+
+                    <notebook>
+                        <page string="Properties">
+                            <field name="property_ids">
+                                <list editable="bottom">
+                                    <field name="product_id" />
+                                    <field name="product_code" />
+                                    <field name="quantity" />
+                                    <field name="uom_id" />
+                                    <field name="serial_no" />
+                                    <field name="specification" />
+                                    <field name="price_unit" />
+                                    <field name="total_price" />
+                                    <field name="status" />
+
+
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+
+                    <div class="oe_right oe_subtotal_footer">
+                        <label for="create_uid" string="Created By:" />
+                        <field name="create_uid" readonly="1" />
+                        <label for="create_date" string="Date:" />
+                        <field name="create_date" readonly="1" />
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- TREE VIEW -->
+    <record id="view_user_card_tree" model="ir.ui.view">
+        <field name="name">user.card.tree</field>
+        <field name="model">user.card</field>
+        <field name="arch" type="xml">
+            <list string="User Cards">
+                <field name="name" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="create_date" />
+            </list>
+        </field>
+    </record>
+
+    <!-- ACTION -->
+    <record id="action_user_card" model="ir.actions.act_window">
+        <field name="name">User Cards</field>
+        <field name="res_model">user.card</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first User Card!
+            </p>
+        </field>
+    </record>
+
+    <!-- MENU -->
+    <!-- Option 1: Under Inventory -->
+    <!-- Option 2: Create Your Own Menu -->
+    <!--
+    <menuitem id="menu_user_card_root" name="User Cards" sequence="10"/>
+    <menuitem id="menu_user_card_sub" name="Manage Cards" parent="menu_user_card_root"
+    action="action_user_card" sequence="1"/>
+    -->
+
+</odoo>

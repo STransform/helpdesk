@@ -1,0 +1,74 @@
+<odoo>
+    <record id="view_good_recieving_form" model="ir.ui.view">
+        <field name="name">purchase.good.recieving.note.form</field>
+        <field name="model">purchase.good.recieving.note</field>
+        <field name="arch" type="xml">
+            <form string="Material Inspection">
+                <header>
+                    <button name="update_stock" string="Update Products" invisible="is_updated"
+                        type="object" class="btn-primary"
+                        confirm="Are you sure! Do you wish to proceed?" />
+                </header>
+                <field name="is_updated" invisible="1" />
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field class="text-break" name="name" placeholder="GRN Identifier Name" />
+                        </h1>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <group>
+                                <field name="inspector_id" />
+                                <field name="inspection_date" />
+                            </group>
+                        </div>
+                        <div class="col-6">
+                            <group>
+                                <field name="source" />
+                                <field name="description" />
+                            </group>
+                        </div>
+                    </div>
+                    <notebook>
+                        <page string="Product Details">
+                            <field name="material_inspection_line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id" />
+                                    <field name="quantity" />
+                                    <field name="unit_price" />
+                                    <field name="location_id" />
+                                    <field name="result_badge_color" invisible="1" />
+                                    <field name="result" invisible="1" />
+                                    <field name="result_display" widget="html" />
+                                    <field name="is_updated" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_good_recieving_tree" model="ir.ui.view">
+        <field name="name">purchase.good.recieving.note.tree</field>
+        <field name="model">purchase.good.recieving.note</field>
+        <field name="arch" type="xml">
+            <list string="Material Inspections">
+                <field name="name" />
+                <field name="inspection_date" />
+                <field name="inspector_id" />
+            </list>
+        </field>
+    </record>
+
+    <record id="action_good_recieving_note" model="ir.actions.act_window">
+        <field name="name">Good Recieving Note(From Purchase)</field>
+        <field name="res_model">purchase.good.recieving.note</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_good_recieving_note" name="Purchase GRN" parent="menu_stock_good_recieve"
+        action="action_good_recieving_note" sequence="10" />
+</odoo>

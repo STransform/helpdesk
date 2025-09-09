@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+<record id="store_request_rule_creator" model="ir.rule">
+    <field name="name">store: Created by User</field>
+    <field name="model_id" ref="model_store_requisition"/>
+    <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+<record id="store_request_rule_keeper" model="ir.rule">
+    <field name="name">store Request: Director</field>
+    <field name="model_id" ref="model_store_requisition"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('group_stock_keeper'))]"/>
+</record>
+
+<record id="store_request_rule_manager" model="ir.rule">
+    <field name="name">store Request: manager</field>
+    <field name="model_id" ref="model_store_requisition"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('stock.group_stock_manager'))]"/>
+</record>
+
+
+<record id="rule_store_request_by_manager" model="ir.rule">
+    <field name="name">store Request: Only Manager Access</field>
+    <field name="model_id" ref="model_store_requisition"/>
+    <field name="domain_force">[('manager_id.user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+
+<record id="emp_to_emp_rule_creator" model="ir.rule">
+    <field name="name">Employee to Employee: Created by User</field>
+    <field name="model_id" ref="model_store_to_store_voucher"/>
+    <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+<record id="emp_to_emp_rule_keeper" model="ir.rule">
+    <field name="name">Employee to Employee: Director</field>
+    <field name="model_id" ref="model_store_to_store_voucher"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('group_store_head'))]"/>
+</record>
+
+<record id="emp_to_emp_rule_manager" model="ir.rule">
+    <field name="name">Employee to Employee: manager</field>
+    <field name="model_id" ref="model_store_to_store_voucher"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('stock.group_stock_manager'))]"/>
+</record>
+
+
+<record id="emp_to_emp_request_by_manager" model="ir.rule">
+    <field name="name">Employee to Employee: Only Manager Access</field>
+    <field name="model_id" ref="model_store_to_store_voucher"/>
+    <field name="domain_force">[('manager_id.user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+<!-- my access rule for lost items -->
+
+<!-- Manager Rule: Only for Managers -->
+
+<record id="store_lost_items_created_by" model="ir.rule">
+    <field name="name">Lost Items: Created User</field>
+    <field name="model_id" ref="model_lost_items"/>
+    <field name="domain_force">[('create_uid', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+
+<record id="store_lost_items_manager" model="ir.rule">
+    <field name="name">Lost Items: Manager</field>
+    <field name="model_id" ref="model_lost_items"/>
+    <field name="domain_force">[('manager_id.user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+<!-- Storekeeper Rule: Can See All Records -->
+<record id="store_lost_items_keeper" model="ir.rule">
+    <field name="name">Lost Items: Keeper</field>
+    <field name="model_id" ref="model_lost_items"/>
+    <field name="domain_force">[]</field> <!-- Can see all -->
+    <field name="groups" eval="[(4, ref('group_stock_keeper'))]"/>
+</record>
+
+<!-- Inventory Manager Rule: Can See All Records -->
+<record id="store_lost_items_inventory_manager" model="ir.rule">
+    <field name="name">Lost Items: Inventory Manager</field>
+    <field name="model_id" ref="model_lost_items"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('stock.group_stock_manager'))]"/>
+</record>
+
+
+<!-- my access rule for lost items -->
+
+<!-- User Card Access Role  -->
+<record id="user_card_inventory_manager" model="ir.rule">
+    <field name="name">User card: Inventory Manager</field>
+    <field name="model_id" ref="model_user_card"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('stock.group_stock_manager'))]"/>
+</record>
+
+<record id="user_card_inventory_user" model="ir.rule">
+    <field name="name">User Card: Inventory User</field>
+    <field name="model_id" ref="model_user_card"/>
+    <field name="domain_force">[]</field>
+    <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+</record>
+
+<record id="user_card_base_user" model="ir.rule">
+    <field name="name">User Card: Base User</field>
+    <field name="model_id" ref="model_user_card"/>
+    <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+</record>
+
+</odoo>
+
+
