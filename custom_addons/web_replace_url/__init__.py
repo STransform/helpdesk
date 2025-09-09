@@ -71,3 +71,8 @@ def _uninstall_cleanup(env):
     env['ir.attachment'].regenerate_assets_bundles()
 
 
+def _setup_module(env):
+
+    """Set up the module after it's loaded."""
+
+    pass

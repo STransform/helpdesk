@@ -56,4 +56,12 @@
     <menuitem id="report_helpdesk" name="Report" parent="menu_helpdesk"
               sequence="3"
               action="ticket_helpdesk_action_report"/>
+
+    <menuitem id="report_helpdesk_location" name="Location" parent="menu_helpdesk_configuration"
+              sequence="4"
+              action="action_ticket_location"/>
+
+    <menuitem id="report_helpdesk_kit_type" name="Kit Type" parent="menu_helpdesk_configuration"
+              sequence="5"
+              action="action_ticket_kit_type"/>
 </odoo>

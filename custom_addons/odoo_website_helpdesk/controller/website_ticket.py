@@ -35,11 +35,15 @@ class WebsiteDesk(http.Controller):
         types = request.env['helpdesk.type'].sudo().search([])
         categories = request.env['helpdesk.category'].sudo().search([])
         product = request.env['product.template'].sudo().search([])
+        locations = request.env['ticket.location'].sudo().search([])
+        kit_types = request.env['ticket.kit.type'].sudo().search([])
         values = {}
         values.update({
             'types': types,
             'categories': categories,
-            'product_website': product
+            'product_website': product,
+            'locations': locations,
+            'kit_types': kit_types
         })
         return request.render('odoo_website_helpdesk.ticket_form', values)
 

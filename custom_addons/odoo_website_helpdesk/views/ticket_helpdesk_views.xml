@@ -70,6 +70,10 @@
                             <field name="ticket_type_id"/>
                             <field name="email"/>
                             <field name="phone"/>
+                            <field name="location_id" />
+                            <field name="kit_type_id"/>
+                            <field name="any_desk_address"/>
+                            <field name="kit_number"/>
                             <field name="tags_ids" widget="many2many_tags"/>
                         </group>
                         <group>
