@@ -15,6 +15,8 @@
         'data/term_of_training_data.xml',
         'wizard/hr_quarter_rejection_reason.xml',
         'wizard/department_quarter_plan_reject_wizard.xml',
+        'views/procurement_quarter_plan_view.xml',
+        'wizard/procurement_quarter_rejection_reason.xml',
         'views/menu.xml',
     ],
     'installable': True,

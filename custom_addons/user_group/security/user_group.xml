@@ -100,4 +100,8 @@
         <field name="category_id" ref="hr_user_group" />
     </record>
 
+    <record id="user_group.group_procurement_manager" model="res.groups">
+        <field name="name">Procurement Manager</field>
+        <field name="category_id" ref="hr_user_group" />
+    </record>
 </odoo>
