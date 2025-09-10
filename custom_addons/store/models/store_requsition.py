@@ -16,12 +16,14 @@ class StoreRequisition(models.Model):
     )
     requisition_line_ids = fields.One2many('store.requisition.line', 'requisition_id', string='Requisition Lines', required=True)
     reason = fields.Text(string='Reason')
+    employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
         ('approved', 'Approved'),
         ('accepted', 'Accepted'),
+        ('rejected', 'Rejected'),
         ('refused', 'Refused')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
@@ -185,6 +187,16 @@ class StoreRequisition(models.Model):
                 #     # Trigger BoM price recalculation
                 #     bom_line.bom_id._compute_price()
     
+    def action_reject_wizard(self):
+        return {
+            'name': 'Reject Requisition',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.requisition.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_requisition_id': self.id}
+        }
+    
     def action_store_refused(self):
         for record in self:
             record.state = 'refused'
@@ -214,9 +226,10 @@ class StoreRequisitionLine(models.Model):
     )
     product_qty = fields.Float(
         string='Quantity',
+        default=1.0,
         required=True
     )
-    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements')
+    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=Units)
     # Validation constraint
     @api.constrains('product_id', 'product_qty')
     def _check_qty_available(self):
@@ -235,3 +248,26 @@ class StoreRequisitionLine(models.Model):
                     rec.product_id.display_name,
                     available_qty
                 ))
+
+
+class StoreRequisitionRejectWizard(models.TransientModel):
+    _name = 'store.requisition.reject.wizard'
+    _description = 'Store Requisition Reject Wizard'
+
+    reject_reason = fields.Text(string='Rejection Reason', required=True)
+    requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
+
+    def action_reject(self):
+        self.requisition_id.write({
+            'state': 'rejected',
+            'employee_reject_reason': self.reject_reason
+        })
+        # Send notifications to manager and store keeper
+        manager = self.requisition_id.manager_id.user_id
+        store_keepers = self.env.ref("store.group_stock_keeper").users
+        title = "Store Request Rejected by Employee"
+        message = f"Store Request for {self.requisition_id.employee_id.name} has been rejected by the employee. Reason: {self.reject_reason}"
+        if manager:
+            self.requisition_id.send_notification(message, manager, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+        for user in store_keepers:
+            self.requisition_id.send_notification(message, user, title, model=self.requisition_id._name, res_id=self.requisition_id.id)

@@ -28,6 +28,9 @@
                     <button string="Accept" type="object" name="action_accept"
                         invisible="not is_creator or state not in ['approved']"
                         class="btn-success" />
+                    <button string="Reject" type="object" name="action_reject_wizard"
+                        invisible="not is_creator or state not in ['approved']"
+                        class="btn-danger" />
 
                     <field name="state" widget="statusbar" readonly="1" />
                 </header>
@@ -42,6 +45,8 @@
                         <field name="department_id" />
                         <field name="manager_id" />
                         <field name="reason" />
+                        <field name="employee_reject_reason" readonly="1"
+                            invisible="state != 'rejected'" />
                         <field name="state" readonly="1" />
                     </group>
                     <notebook>
@@ -71,6 +76,23 @@
                 <field name="department_id" />
                 <field name="state" />
             </list>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_reject_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.reject.wizard.form</field>
+        <field name="model">store.requisition.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Requisition">
+                <group>
+                    <field name="reject_reason" />
+                </group>
+                <footer>
+                    <button string="Reject" type="object" name="action_reject"
+                        class="btn-danger" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
         </field>
     </record>
 
