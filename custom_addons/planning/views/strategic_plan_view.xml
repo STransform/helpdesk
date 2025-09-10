@@ -140,7 +140,7 @@
                             <field name="strategic_plan_line_ids">
                                 <list>
                                     <field name="theme_id"/>
-                                    <field name="weight"/>
+                                    <field name="weight" sum="total weight"/>
                                     <button name="action_open_form" type="object" string="View"/>
                                 </list>
                                 <form string="Annual Plan Line">
