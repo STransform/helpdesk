@@ -25,6 +25,10 @@
                         invisible="state not in ['dept_approved']"
                         confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
 
+                    <button string="Accept" type="object" name="action_accept"
+                        invisible="not is_creator or state not in ['approved']"
+                        class="btn-success" />
+
                     <field name="state" widget="statusbar" readonly="1" />
                 </header>
 

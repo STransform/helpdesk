@@ -21,6 +21,7 @@ class StoreRequisition(models.Model):
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
         ('approved', 'Approved'),
+        ('accepted', 'Accepted'),
         ('refused', 'Refused')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
@@ -131,6 +132,13 @@ class StoreRequisition(models.Model):
             record.state = 'approved'
             title = "Store Request Approved by Store Keeper"
             message = f"Strore Request for {record.employee_id.name} has been approved."
+            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+    
+    def action_accept(self):
+        for record in self:
+            record.state = 'accepted'
+            title = "Store Request Accepted by Employee"
+            message = f"You have accepted the store request."
             self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
             
             # create good.issue.voucher.cost
