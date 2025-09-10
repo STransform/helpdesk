@@ -319,6 +319,10 @@ class HRAnnualRecruitmentPlan(models.Model):
         tracking=True
     )
     
+    _sql_constraints = [
+        ('unique_job_position', 'unique(strategic_plan_id, job_position_id, department_id)', 'Job Position for the department must be unique in the Annual Plan!'),
+    ]
+    
     @api.onchange('number_of_recruitment')
     def _onchange_number_of_recruitment(self):
         if self.number_of_recruitment and self.number_of_recruitment <= 0:

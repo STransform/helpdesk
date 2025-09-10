@@ -55,6 +55,28 @@
                                     <field name="quarter_target" sum="Total Quarter Target"/>
                                     <button name="action_open_form" type="object" string="View"/>
                                 </list>
+                                <form string="Quarter Plan Objective">
+                                    <sheet>
+                                        <group>
+                                            <field name="available_objective_ids" invisible="1"/>
+                                            <field name="available_kpi_ids" invisible="1"/>
+                                            <field name="objective_id" domain="[('id','in',available_objective_ids)]"/>
+                                            <field name="kpi_id" domain="[('annual_objective_id','=',objective_id),('id','in',available_kpi_ids)]"/>
+                                            <field name="quarter_target"/>
+                                        </group>
+                                        <notebook>
+                                            <page string="Details">
+                                                <field name="department_objective_detail_ids" >
+                                                    <list>
+                                                        <field name="major_activity"/>
+                                                        <field name="total_weight" sum="Total Weight"/>
+                                                        <button name="action_open_form" type="object" string="View"/>
+                                                    </list>
+                                                </field>
+                                            </page>
+                                        </notebook>
+                                    </sheet>
+                                </form>
                             </field>
                         </page>
                         <page name="plan_detail_description" string="Detail Description">
@@ -65,8 +87,8 @@
                         </page>
                         <page name="rejection_reason" string="Rejection Reason">
                             <group>
-                                <field name="rejection_reason_planning" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
-                                <field name="rejection_reason_ceo" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
+                                <field name="rejection_reason_planning" placeholder="Enter the rejection reason..." />
+                                <field name="rejection_reason_ceo" placeholder="Enter the rejection reason..." />
                             </group>
                         </page>
                     </notebook>
