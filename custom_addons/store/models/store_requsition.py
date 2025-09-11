@@ -22,7 +22,7 @@ class StoreRequisition(models.Model):
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
         ('approved', 'Approved'),
-        ('accepted', 'Accepted'),
+        ('received', 'Received'),
         ('rejected', 'Rejected'),
         ('refused', 'Refused')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
@@ -135,12 +135,12 @@ class StoreRequisition(models.Model):
             title = "Store Request Approved by Store Keeper"
             message = f"Strore Request for {record.employee_id.name} has been approved."
             self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
-    
-    def action_accept(self):
+
+    def action_received(self):
         for record in self:
-            record.state = 'accepted'
-            title = "Store Request Accepted by Employee"
-            message = f"You have accepted the store request."
+            record.state = 'received'
+            title = "Store Request Received by Employee"
+            message = f"You have received the store request."
             self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
             
             # create good.issue.voucher.cost
@@ -229,8 +229,14 @@ class StoreRequisitionLine(models.Model):
         default=1.0,
         required=True
     )
-    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=Units)
-    # Validation constraint
+    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements')
+    available = fields.Float(string='On Hand Quantity', compute='_compute_available', store=False)
+
+    @api.depends('product_id')
+    def _compute_available(self):
+        for rec in self:
+            rec.available = rec.product_id.qty_available if rec.product_id else 0.0
+
     @api.constrains('product_id', 'product_qty')
     def _check_qty_available(self):
         for rec in self:

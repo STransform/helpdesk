@@ -25,7 +25,7 @@
                         invisible="state not in ['dept_approved']"
                         confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
 
-                    <button string="Accept" type="object" name="action_accept"
+                    <button string="Received" type="object" name="action_received"
                         invisible="not is_creator or state not in ['approved']"
                         class="btn-success" />
                     <button string="Reject" type="object" name="action_reject_wizard"
@@ -56,6 +56,7 @@
                                     <field name="product_id" />
                                     <field name="product_uom_id" />
                                     <field name="product_qty" />
+                                    <field name="available" readonly="1" />
                                 </list>
                             </field>
                         </page>
