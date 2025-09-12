@@ -14,6 +14,56 @@
   color: #fff !important;
 }
 
+/* Draft -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="draft"],
+.o_statusbar_status .o_arrow_button_current[data-state="draft"],
+.o_statusbar_status .o_arrow_button[aria-current="step"][data-value="draft"],
+.o_statusbar_status .o_arrow_button[aria-current="step"][data-state="draft"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* Requested -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="requested"],
+.o_statusbar_status .o_arrow_button_current[data-state="requested"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="requested"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="requested"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* Department Approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="dept_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="dept_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="dept_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="dept_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* Store Approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="store_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="store_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="store_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="store_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
 /* Make received gray by default when not current */
 .o_statusbar_status .o_arrow_button[data-value="received"],
 .o_statusbar_status .o_arrow_button[data-state="received"] {

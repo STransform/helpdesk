@@ -8,7 +8,7 @@
 
                     <button string="Request" type="object" name="action_make_request"
                         invisible="not is_creator or state not in ['draft']"
-                        class="btn-success" />
+                        class="btn-primary" />
                     <button string="Approve" type="object" name="action_dept_approve"
                         invisible="not is_manager or state not in ['requested', 'rejected']"
                         class="btn-success" />
