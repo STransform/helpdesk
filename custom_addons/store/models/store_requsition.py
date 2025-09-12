@@ -23,11 +23,11 @@ class StoreRequisition(models.Model):
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
-        ('approved', 'Approved'),
-        ('received', 'Received'),
-        ('rejected', 'Rejected'),
         ('dept_refused', 'Department Refused'),
-        ('store_refused', 'Store Refused')
+        ('store_approved', 'Store Approved'),
+        ('store_refused', 'Store Refused'),
+        ('received', 'Received'),
+        ('rejected', 'Rejected')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
         string='Is Manager',
@@ -135,7 +135,7 @@ class StoreRequisition(models.Model):
 
     def action_store_approve(self):
         for record in self:
-            record.state = 'approved'
+            record.state = 'store_approved'
             title = "Store Request Approved by Store Keeper"
             message = f"Strore Request for {record.employee_id.name} has been approved."
             self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)

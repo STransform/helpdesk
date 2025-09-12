@@ -8,7 +8,7 @@
         goods receiving notes, store requisitions, store return notes, store-to-store vouchers,
         lost items handling, material inspections, and custom reports.
     """,
-    'depends': ['stock', 'mail', 'hr', 'account', 'web_notify', 'custom_notification'],
+    'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification'],
     'data': [
         'security/groups.xml',
         'security/store_requstition_access.xml',
@@ -63,6 +63,11 @@
         'static/src/views/list/inventory_report_list.xml',
         'static/src/widgets/stock_rescheduling_popover.xml',
     ],
+    'assets': {
+        'web.assets_backend': [
+            'store/static/src/css/statusbar.css',
+        ],
+    },
     'installable': True,
     'application': False,
     'auto_install': False,

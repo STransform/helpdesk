@@ -10,11 +10,11 @@
                         invisible="not is_creator or state not in ['draft', 'dept_refused', 'store_refused']"
                         class="btn-success" />
                     <button string="Approve" type="object" name="action_dept_approve"
-                        invisible="not is_manager or state not in ['requested']"
+                        invisible="not is_manager or state not in ['requested', 'rejected']"
                         class="btn-success" />
                     <button string="Refuse" type="object" name="action_dept_refuse_wizard"
-                        invisible="not is_manager or state not in ['requested']"
-                        confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
+                        invisible="not is_manager or state not in ['requested', 'rejected']"
+                        class="btn-danger" />
 
                     <button string="Approve" groups="store.group_stock_keeper" type="object"
                         name="action_store_approve"
@@ -23,16 +23,36 @@
                     <button string="Refuse" groups="store.group_stock_keeper" type="object"
                         name="action_store_refuse_wizard"
                         invisible="state not in ['dept_approved']"
-                        confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
-
-                    <button string="Received" type="object" name="action_received"
-                        invisible="not is_creator or state not in ['approved']"
-                        class="btn-success" />
-                    <button string="Reject" type="object" name="action_reject_wizard"
-                        invisible="not is_creator or state not in ['approved']"
                         class="btn-danger" />
 
-                    <field name="state" widget="statusbar" readonly="1" />
+                    <button string="Received" type="object" name="action_received"
+                        invisible="not is_creator or state not in ['store_approved']"
+                        class="btn-success" />
+                    <button string="Reject" type="object" name="action_reject_wizard"
+                        invisible="not is_creator or state not in ['store_approved']"
+                        class="btn-danger" />
+
+                    
+
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_approved,received"
+                        invisible="state in ['dept_refused', 'store_refused', 'rejected']"
+                    />
+
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_refused,store_approved,received"
+                        invisible="state not in ['dept_refused']"
+                    />
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_refused,received"
+                        invisible="state not in ['store_refused']"
+                    />
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_approved,rejected"
+                        invisible="state not in ['rejected']"
+                    />
+
+
                 </header>
 
                 <field name="is_creator" invisible="1" />
