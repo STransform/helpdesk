@@ -79,7 +79,7 @@ class StrategicPlan(models.Model):
     
     strategic_recruitment_plan_ids = fields.One2many('planning.hr.strategic.recruitment.plan', 'strategic_plan_id', string="Strategic Recruitment Plan", tracking=True)
     strategic_training_plan_ids = fields.One2many('planning.hr.strategic.training.plan', 'strategic_plan_id', string="Strategic Training Plan", tracking=True)
-    
+    strategic_procurement_item_plan_ids = fields.One2many('planning.procurement.annual.item.plan', 'strategic_plan_id', string="Strategic Procurement Item Plan", tracking=True)
     _sql_constraints = [
         ('unique_year', 'unique(year)', 'Annual Plan Year must be unique!'),
     ]
@@ -372,6 +372,51 @@ class HRAnnualTrainingPlan(models.Model):
     def _compute_total_trainee(self):
         for record in self:
             record.total_trainee = record.female_trainee + record.male_trainee
+
+    def action_open_form(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+
+class ProcurementAnnualItemPlan(models.Model):
+    _name = 'planning.procurement.annual.item.plan'
+    _description = 'Procurement Annual Item Plan'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    strategic_plan_id = fields.Many2one( 'planning.strategic.plan', string='Annual Plan', required=True, tracking=True)
+    department_id = fields.Many2one('hr.department', string='Department', required=True, tracking=True)
+    product_id = fields.Many2one('product.product', string='Product', required=True, tracking=True)
+    quantity = fields.Float(string='Quantity', required=True, tracking=True, default=1.0)
+    uom_id = fields.Many2one('uom.uom', string='Unit of Measure', related='product_id.uom_id')
+    estimated_unit_price = fields.Float(string='Estimated Unit Price', required=True, default=0.0, tracking=True)
+    total_estimated_price = fields.Float(string='Total Estimated Price', compute='_compute_total_estimated_price', store=True, tracking=True)
+    procurement_method = fields.Many2one('purchase.method.custom', string='Procurement Method', required=True, tracking=True)
+    description = fields.Text(string='Description')
+
+    _sql_constraints = [
+        ('unique_product_per_department', 'unique(strategic_plan_id, product_id, department_id)', 'Product for the department must be unique in the Annual Plan!'),
+    ]
+
+    @api.onchange('quantity')
+    def _onchange_quantity(self):
+        if self.quantity and self.quantity <= 0:
+            raise ValidationError(_("The quantity must be greater than 0"))
+
+    @api.depends('quantity', 'estimated_unit_price')
+    def _compute_total_estimated_price(self):
+        for rec in self:
+            if rec.quantity is None or rec.estimated_unit_price is None:
+                rec.total_estimated_price = 0.0
+            else:
+                if rec.quantity < 0 or rec.estimated_unit_price < 0:
+                    raise ValidationError("Quantity and Estimated Unit Price must be non-negative.")
+                rec.total_estimated_price = rec.quantity * rec.estimated_unit_price
+
 
     def action_open_form(self):
         return {

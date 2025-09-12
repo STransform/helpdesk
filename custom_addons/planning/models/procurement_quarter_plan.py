@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import ValidationError, AccessError, UserError
+from odoo.exceptions import ValidationError
 
 
 class ProcurementQuarterPlan(models.Model):
@@ -340,12 +340,6 @@ class ProcurementQuarterItem(models.Model):
                 if rec.quantity < 0 or rec.estimated_unit_price < 0:
                     raise ValidationError("Quantity and Estimated Unit Price must be non-negative.")
                 rec.total_estimated_price = rec.quantity * rec.estimated_unit_price
-
-    @api.onchange('estimated_time','estimated_delivery_time')
-    def _onchange_time_validation(self):
-        if self.estimated_time and self.estimated_delivery_time:
-            if int(self.estimated_time) > int(self.estimated_delivery_time):
-                raise ValidationError("Estimated Delivery Time must be greater than or equal to Estimated Time.")
 
 
     def action_open_form(self):
