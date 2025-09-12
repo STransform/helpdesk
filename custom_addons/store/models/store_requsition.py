@@ -35,6 +35,7 @@ class StoreRequisition(models.Model):
         store=False
     )
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
+    active = fields.Boolean(string='Active', default=True, copy=False)
 
 
     @api.depends('employee_id')
@@ -177,29 +178,35 @@ class StoreRequisition(models.Model):
                     'product_uom_id': line.product_uom_id.id,
                     'unit_cost': line.product_id.standard_price
                 })
-                
-                # new_price = line.product_id.standard_price
 
-                # # Find BoMs where this product is a component and update direct material costs
-                # bom_lines = self.env['mrp.bom.line'].search([('product_id', '=', line.product_id.id)])
-                # for bom_line in bom_lines:
-                #     if bom_line.direct_material_cost_id:
-                #         bom_line.direct_material_cost_id.write({
-                #             'cost_per_unit': new_price,
-                #         })
-                #     else:
-                #         # Create new direct material cost if none exists
-                #         self.env['direct.material.cost'].create({
-                #             'bom_id': bom_line.bom_id.id,
-                #             'bom_line_id': bom_line.id,
-                #             'product_id': bom_line.product_id.id,
-                #             'planned_quantity': bom_line.product_qty,
-                #             'unit_of_measure': bom_line.product_uom_id.id,
-                #             'cost_per_unit': new_price,
-                #         })
+            # Create and validate stock moves to decrease product quantity
+            picking_type = self.env.ref('stock.picking_type_out')
+            source_location = picking_type.default_location_src_id
+            dest_location = self.env.ref('stock.stock_location_customers')
 
-                #     # Trigger BoM price recalculation
-                #     bom_line.bom_id._compute_price()
+            picking = self.env['stock.picking'].create({
+                'picking_type_id': picking_type.id,
+                'location_id': source_location.id,
+                'location_dest_id': dest_location.id,
+                'origin': record.name,
+            })
+
+            for line in record.requisition_line_ids:
+                self.env['stock.move'].create({
+                    'name': f'Requisition: {record.name}',
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.product_qty,
+                    'product_uom': line.product_uom_id.id,
+                    'picking_id': picking.id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                })
+            
+            picking.action_confirm()
+            picking.action_assign()
+            for move in picking.move_ids_without_package:
+                move.quantity = move.product_uom_qty
+            picking.button_validate()
     
     def action_reject_wizard(self):
         return {
