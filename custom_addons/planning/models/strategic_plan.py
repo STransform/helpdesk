@@ -76,6 +76,13 @@ class StrategicPlan(models.Model):
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments', tracking=True)
     description = fields.Html(string="Description")
     total_target = fields.Float(string="Total Target", compute="_compute_total_target", store=True, tracking=True)
+    state = fields.Selection(selection=[
+        ('draft', 'Draft'),
+        ('submitted', 'Submitted'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ], string="Status", default='draft', tracking=True)
+    rejection_reason = fields.Text(string="Rejection Reason", tracking=True, readonly=True)
     
     strategic_recruitment_plan_ids = fields.One2many('planning.hr.strategic.recruitment.plan', 'strategic_plan_id', string="Strategic Recruitment Plan", tracking=True)
     strategic_training_plan_ids = fields.One2many('planning.hr.strategic.training.plan', 'strategic_plan_id', string="Strategic Training Plan", tracking=True)
@@ -101,6 +108,77 @@ class StrategicPlan(models.Model):
             if plan.year:
                 plan.name = f"{self.env.company.name} Annual Plan for {plan.year}"
 
+    
+    # ----------------------
+    # Approval Workflow
+    # ----------------------
+    def send_notification(self, message, user, title, model, res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
+
+    def action_submit(self):
+        self.ensure_one()
+        if self.state != 'draft':
+            raise ValidationError(_("Only Draft Plans can be submitted."))
+        if not self.env.user.has_group('user_group.group_planning_directorate'):
+            raise ValidationError(_("Only Planning Directorate can submit the Plan."))
+
+        self.state = 'submitted'
+        message = f"Strategic Annual Plan for {self.year} has been submitted."
+        title = "Strategic Plan Submitted"
+        ceo_user = self.env.ref('user_group.group_ceo').users
+
+        for user in ceo_user:
+            self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+            user.notify_success(title=title, message=message)
+
+        self.env.user.notify_success(message="Plan submitted successfully")
+
+    def action_approve(self):
+        self.ensure_one()
+        if self.state != 'submitted':
+            raise ValidationError(_("Only Submitted Plans can be approved."))
+        if not self.env.user.has_group('user_group.group_ceo'):
+            raise ValidationError(_("Only CEO can approve the Plan."))
+
+        self.state = 'approved'
+        message = f"CEO approved the Strategic Annual Plan for {self.year}."
+        title = "Strategic Plan Approved"
+        planning_user = self.env.ref('user_group.group_planning_directorate').users
+
+        for user in planning_user:
+            self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+            user.notify_success(title=title, message=message)
+
+        self.env.user.notify_success(message="Plan approved successfully")
+
+    def action_set_to_draft(self):
+        self.ensure_one()
+        if self.state != 'rejected':
+            raise ValidationError(_("Only Rejected Plans can be reset to Draft."))
+        if not self.env.user.has_group('user_group.group_planning_directorate'):
+            raise ValidationError(_("Only Planning Directorate can reset the Plan."))
+
+        self.state = 'draft'
+
+    def action_reject(self):
+        self.ensure_one()
+        if self.state not in ['submitted']:
+            raise ValidationError(_("Only Submitted Plans can be rejected."))
+
+        return {
+            'name': _('Reject Strategic Plan'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'planning.strategic.plan.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id}
+        }
 class StrategicPlanLine(models.Model):
     _name = 'planning.strategic.plan.line'
     _description = "Annual Plan Line"

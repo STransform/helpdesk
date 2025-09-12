@@ -128,16 +128,23 @@
         <field name="model">planning.strategic.plan</field>
         <field name="arch" type="xml">
             <form string="Annual Plan">
+                <header>
+                    <button string="Submit" type="object" name="action_submit" class="btn-success" invisible="state != 'draft'" groups="user_group.group_planning_directorate"/>
+                    <button string="Set to Draft" type="object" name="action_set_to_draft" class="btn-secondary" invisible="state != 'rejected'" groups="user_group.group_planning_directorate"/>
+                    <button string="Approve" type="object" name="action_approve" class="btn-success" groups="user_group.group_ceo" invisible="state != 'submitted'"/>
+                    <button string="Reject" type="object" name="action_reject" class="btn-danger" groups="user_group.group_ceo" invisible="state != 'submitted'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected" statusbar_colors='{"draft":"grey","submitted":"blue","approved":"green","rejected":"red"}'/>
+                </header>
                 <sheet>
                     <group>
-                        <field name="name"/>
-                        <field name="year"/>
-                        <field name="date"/>
+                        <field name="name" readonly="state != 'draft'"/>
+                        <field name="year" readonly="state != 'draft'"/>
+                        <field name="date" readonly="state != 'draft'"/>
                         <field name="total_target" invisible="1"/>
                     </group>
                     <notebook>
                         <page string="Plan Objective">
-                            <field name="strategic_plan_line_ids">
+                            <field name="strategic_plan_line_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="theme_id"/>
                                     <field name="weight" sum="total weight"/>
@@ -189,7 +196,7 @@
                             </field>
                         </page>
                         <page name="procurement_plan" string="Procurement Plan">
-                            <field name="strategic_procurement_item_plan_ids">
+                            <field name="strategic_procurement_item_plan_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="department_id"/>
                                     <field name="product_id"/>
@@ -216,7 +223,7 @@
                             </field>
                         </page>
                         <page name="recruitment_plan" string="Recruitment Plan">
-                            <field name="strategic_recruitment_plan_ids">
+                            <field name="strategic_recruitment_plan_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="department_id"/>
                                     <field name="job_position_id" />
@@ -239,7 +246,7 @@
                             </field>
                         </page>
                         <page name="training_plan" string="Training Plan">
-                            <field name="strategic_training_plan_ids">
+                            <field name="strategic_training_plan_ids" readonly="state != 'draft'">
                                 <list>
                                     <field name="department_id"/>
                                     <field name="topic" />
@@ -264,10 +271,15 @@
                             </field>
                         </page>
                         <page name="description" string="Description">
-                            <field name="description"/>
+                            <field name="description" readonly="state != 'draft'"/>
                         </page>
                         <page string="Attachments">
-                            <field name="attachment_ids" widget="many2many_binary"/>
+                            <field name="attachment_ids" widget="many2many_binary" readonly="state != 'draft'"/>
+                        </page>
+                        <page name="rejection_reason" string="Rejection Reason">
+                            <group>
+                                <field name="rejection_reason" widget="text" readonly="1"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
