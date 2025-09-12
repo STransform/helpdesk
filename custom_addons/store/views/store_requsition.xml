@@ -7,12 +7,12 @@
                 <header>
 
                     <button string="Request" type="object" name="action_make_request"
-                        invisible="not is_creator or state not in ['draft', 'refused']"
+                        invisible="not is_creator or state not in ['draft', 'dept_refused', 'store_refused']"
                         class="btn-success" />
                     <button string="Approve" type="object" name="action_dept_approve"
                         invisible="not is_manager or state not in ['requested']"
                         class="btn-success" />
-                    <button string="Refuse" type="object" name="action_dept_refuse"
+                    <button string="Refuse" type="object" name="action_dept_refuse_wizard"
                         invisible="not is_manager or state not in ['requested']"
                         confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
 
@@ -21,7 +21,7 @@
                         invisible="state not in ['dept_approved']"
                         class="btn-success" />
                     <button string="Refuse" groups="store.group_stock_keeper" type="object"
-                        name="action_store_refused"
+                        name="action_store_refuse_wizard"
                         invisible="state not in ['dept_approved']"
                         confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
 
@@ -41,18 +41,26 @@
                 <sheet>
                     <group>
                         <field name="name" readonly="1" />
-                        <field name="employee_id" readonly="state not in ['draft', 'refused']" />
-                        <field name="department_id" readonly="state not in ['draft', 'refused']" />
-                        <field name="manager_id" readonly="state not in ['draft', 'refused']" />
-                        <field name="reason" readonly="state not in ['draft', 'refused']" />
+                        <field name="employee_id"
+                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                        <field name="department_id"
+                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                        <field name="manager_id"
+                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                        <field name="reason"
+                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                        <field name="state" readonly="1" />
                         <field name="employee_reject_reason" readonly="1"
                             invisible="state != 'rejected'" />
-                        <field name="state" readonly="1" />
+                        <field name="dept_refusal_reason" readonly="1"
+                            invisible="state != 'dept_refused'" />
+                        <field name="store_refusal_reason" readonly="1"
+                            invisible="state != 'store_refused'" />
                     </group>
                     <notebook>
                         <page string="Requisition Lines">
                             <field name="requisition_line_ids"
-                                readonly="state not in ['draft', 'refused']">
+                                readonly="state not in ['draft', 'dept_refused', 'store_refused']">
                                 <list editable="bottom">
                                     <field name="product_id" />
                                     <field name="product_uom_id" />
@@ -91,6 +99,40 @@
                 </group>
                 <footer>
                     <button string="Reject" type="object" name="action_reject"
+                        class="btn-danger" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_dept_refuse_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.dept.refuse.wizard.form</field>
+        <field name="model">store.requisition.dept.refuse.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Department Refusal">
+                <group>
+                    <field name="refusal_reason" />
+                </group>
+                <footer>
+                    <button string="Refuse" type="object" name="action_refuse"
+                        class="btn-danger" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_store_refuse_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.store.refuse.wizard.form</field>
+        <field name="model">store.requisition.store.refuse.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Store Refusal">
+                <group>
+                    <field name="refusal_reason" />
+                </group>
+                <footer>
+                    <button string="Refuse" type="object" name="action_refuse"
                         class="btn-danger" />
                     <button string="Cancel" special="cancel" />
                 </footer>

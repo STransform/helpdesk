@@ -120,19 +120,21 @@ class StoreReturnNote(models.Model):
     #         record.refusal_reason_store_head_is_visible = bool(record.refusal_reason_store_head)
     def _get_employee(self):
         return self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('store.return.note') or 'New'
-        record = super(StoreReturnNote, self).create(vals)
-        # Send notification to Director
-        director = self.env.ref("group_director").users
-        title = "Return Requested"
-        message = f"A return request for the product has been created."
-        for user in director:
-            self.send_notification(message, user, title, model=self._name, res_id=record.id)
-            user.notify_success(title=title, message=message)
-        return record
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.return.note') or 'New'
+        records = super(StoreReturnNote, self).create(vals_list)
+        for record in records:
+            # Send notification to Director
+            director = self.env.ref("group_director").users
+            title = "Return Requested"
+            message = f"A return request for the product has been created."
+            for user in director:
+                self.send_notification(message, user, title, model=self._name, res_id=record.id)
+                user.notify_success(title=title, message=message)
+        return records
         
     @api.model
     def _default_department_id(self):

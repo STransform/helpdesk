@@ -17,6 +17,8 @@ class StoreRequisition(models.Model):
     requisition_line_ids = fields.One2many('store.requisition.line', 'requisition_id', string='Requisition Lines', required=True)
     reason = fields.Text(string='Reason')
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
+    dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
+    store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('requested', 'Requested'),
@@ -24,7 +26,8 @@ class StoreRequisition(models.Model):
         ('approved', 'Approved'),
         ('received', 'Received'),
         ('rejected', 'Rejected'),
-        ('refused', 'Refused')
+        ('dept_refused', 'Department Refused'),
+        ('store_refused', 'Store Refused')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
         string='Is Manager',
@@ -109,8 +112,6 @@ class StoreRequisition(models.Model):
             message = f"{record.employee_id.name} Requested some products"
             self.send_notification(message, service_manager, title, model = self._name, res_id = self.id)
 
-
-
     def action_dept_approve(self):
         for record in self:
         
@@ -122,12 +123,15 @@ class StoreRequisition(models.Model):
                 self.send_notification(message = message, user = user, title = title, model = self._name, res_id = self.id) 
                 # user.notify_success(title=title, message=message)
 
-    def action_dept_refuse(self):
-        for record in self:
-            record.state = 'refused'
-            title = "Store Request Refused by department"
-            message = f"Your stock Request has been refused by department"
-            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+    def action_dept_refuse_wizard(self):
+        return {
+            'name': 'Department Refusal',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.requisition.dept.refuse.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_requisition_id': self.id}
+        }
 
     def action_store_approve(self):
         for record in self:
@@ -135,6 +139,16 @@ class StoreRequisition(models.Model):
             title = "Store Request Approved by Store Keeper"
             message = f"Strore Request for {record.employee_id.name} has been approved."
             self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+
+    def action_store_refuse_wizard(self):
+        return {
+            'name': 'Store Refusal',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.requisition.store.refuse.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_requisition_id': self.id}
+        }
 
     def action_received(self):
         for record in self:
@@ -197,16 +211,7 @@ class StoreRequisition(models.Model):
             'context': {'default_requisition_id': self.id}
         }
     
-    def action_store_refused(self):
-        for record in self:
-            record.state = 'refused'
-            title = "Store Request Refused by Store Keeper"
-            message = f"Strore Request for {record.employee_id.name} has been refused."
-            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
-
-
-
-
+    
 class StoreRequisitionLine(models.Model):
     _name = 'store.requisition.line'
     _description = 'Store Requisition Line'
@@ -277,3 +282,39 @@ class StoreRequisitionRejectWizard(models.TransientModel):
             self.requisition_id.send_notification(message, manager, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
         for user in store_keepers:
             self.requisition_id.send_notification(message, user, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+
+
+class StoreRequisitionDeptRefuseWizard(models.TransientModel):
+    _name = 'store.requisition.dept.refuse.wizard'
+    _description = 'Store Requisition Department Refuse Wizard'
+
+    refusal_reason = fields.Text(string='Refusal Reason', required=True)
+    requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
+
+    def action_refuse(self):
+        self.requisition_id.write({
+            'state': 'dept_refused',
+            'dept_refusal_reason': self.refusal_reason
+        })
+        # Send notification to employee
+        title = "Store Request Refused by Department"
+        message = f"Your stock Request has been refused by department. Reason: {self.refusal_reason}"
+        self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+
+
+class StoreRequisitionStoreRefuseWizard(models.TransientModel):
+    _name = 'store.requisition.store.refuse.wizard'
+    _description = 'Store Requisition Store Refuse Wizard'
+
+    refusal_reason = fields.Text(string='Refusal Reason', required=True)
+    requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
+
+    def action_refuse(self):
+        self.requisition_id.write({
+            'state': 'store_refused',
+            'store_refusal_reason': self.refusal_reason
+        })
+        # Send notification to employee
+        title = "Store Request Refused by Store Keeper"
+        message = f"Your stock Request has been refused by store keeper. Reason: {self.refusal_reason}"
+        self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)

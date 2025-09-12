@@ -320,29 +320,30 @@ class StoreToStoreVoucher(models.Model):
         for record in self:
             record.refusal_reason_store_head_is_visible = bool(record.refusal_reason_store_head)
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'OSPM') == 'OSPM':
-            vals['name'] = self.env['ir.sequence'].next_by_code('store.to.store.voucher') or 'OSPM'
-        record = super(StoreToStoreVoucher, self).create(vals)
-        
-        director_users = self.env.ref("group_director").users
-        title = "Transfer Requested"
-        message = f"A transfer request from {record.source_location_id.name} has been created."
-        for user in director_users:
-            if user:
-                record.send_notification(message, user, title, record._name, record.id)
-                user.notify_success(title=title, message=message)
-        
-        employee = self.env['hr.employee'].search([('user_id', '=', record.create_uid.id)], limit=1)
-        if employee and employee.parent_id:
-            manager = employee.parent_id.user_id
-            if manager:
-                manager_title = "New Transfer Request Submitted"
-                manager_message = f"A transfer request ({record.name}) has been created by {employee.name}."
-                record.send_notification(manager_message, manager, manager_title, record._name, record.id)
-                manager.notify_success(title=manager_title, message=manager_message)
-        return record
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'OSPM') == 'OSPM':
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.to.store.voucher') or 'OSPM'
+        records = super(StoreToStoreVoucher, self).create(vals_list)
+        for record in records:
+            director_users = self.env.ref("group_director").users
+            title = "Transfer Requested"
+            message = f"A transfer request from {record.source_location_id.name} has been created."
+            for user in director_users:
+                if user:
+                    record.send_notification(message, user, title, record._name, record.id)
+                    user.notify_success(title=title, message=message)
+            
+            employee = self.env['hr.employee'].search([('user_id', '=', record.create_uid.id)], limit=1)
+            if employee and employee.parent_id:
+                manager = employee.parent_id.user_id
+                if manager:
+                    manager_title = "New Transfer Request Submitted"
+                    manager_message = f"A transfer request ({record.name}) has been created by {employee.name}."
+                    record.send_notification(manager_message, manager, manager_title, record._name, record.id)
+                    manager.notify_success(title=manager_title, message=manager_message)
+        return records
 
     def _transfer_stock(self):
         for record in self:

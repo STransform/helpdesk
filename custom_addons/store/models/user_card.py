@@ -12,22 +12,23 @@ class UserCard(models.Model):
     manager_id = fields.Many2one('hr.employee', string='Manager', related='employee_id.parent_id', store=True)
     # Related field to fetch profile picture
     employee_image = fields.Binary(string='Employee Image', related='employee_id.image_1920')
-    @api.model
-    def create(self, vals):
-        # Assign sequence only when the record is saved
-        if not vals.get('name'):
-            last_record = self.search([], order="id desc", limit=1)
-            last_number = 0
-            if last_record and last_record.name.startswith('CARD'):
-                last_number = int(last_record.name[4:])  # Extract the number part
-            
-            new_name = 'CARD' + str(last_number + 1).zfill(4)
-            vals['name'] = new_name
-            employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
-            if not employee:
-                raise UserError("No employee is assigned to the current user.")
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            # Assign sequence only when the record is saved
+            if not vals.get('name'):
+                last_record = self.search([], order="id desc", limit=1)
+                last_number = 0
+                if last_record and last_record.name.startswith('CARD'):
+                    last_number = int(last_record.name[4:])  # Extract the number part
+                
+                new_name = 'CARD' + str(last_number + 1).zfill(4)
+                vals['name'] = new_name
+                employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
+                if not employee:
+                    raise UserError("No employee is assigned to the current user.")
         
-        return super(UserCard, self).create(vals)
+        return super(UserCard, self).create(vals_list)
 
     @api.constrains('employee_id')
     def _check_employee_id(self):

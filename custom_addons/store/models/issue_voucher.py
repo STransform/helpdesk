@@ -41,17 +41,16 @@ class GoodIssueVoucher(models.Model):
             'action_res_id': res_id
         })
 
-    @api.model
-    def create(self, vals):
-        record = super(GoodIssueVoucher, self).create(vals)
-        
-        title = "Good Issue Voucher Created"
-        message = f"Good Issue Voucher {record.name} has been created. Please review and post it."
-        cost_accountants = self.env.ref('store.group_cost_Accountant').users
-        for user in cost_accountants:
-            record.send_notification(message, user, title, 'good.issue.voucher.cost', record.id)
-        
-        return record
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super(GoodIssueVoucher, self).create(vals_list)
+        for record in records:
+            title = "Good Issue Voucher Created"
+            message = f"Good Issue Voucher {record.name} has been created. Please review and post it."
+            cost_accountants = self.env.ref('store.group_cost_Accountant').users
+            for user in cost_accountants:
+                record.send_notification(message, user, title, 'good.issue.voucher.cost', record.id)
+        return records
     
     def post_journal_entries(self):
         self.ensure_one()
