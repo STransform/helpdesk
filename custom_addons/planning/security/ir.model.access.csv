@@ -14,6 +14,8 @@ access_planning_strategic_plan_line_user,access.planning.strategic.plan.line.use
 access_planning_strategic_plan_line_objective_user,access.planning.strategic.plan.line.objective.user,model_planning_strategic_plan_line_objective,base.group_user,1,1,1,1
 access_planning_strategic_hr_plan_user,access.planning.strategic.hr.plan_user,model_planning_hr_strategic_recruitment_plan,base.group_user,1,1,1,1
 access_planning_strategic_hr_training_plan_user,access.planning.strategic.hr.training.plan.user,model_planning_hr_strategic_training_plan,base.group_user,1,1,1,1
+access_planning_strategic_procurement_item_plan_user,access.planning.strategic.procurement.item.plan.user,model_planning_procurement_annual_item_plan,base.group_user,1,1,1,1
+access_planning_strategic_plan_rejection_reason_wizard_user,access.planning.strategic.plan.rejection.reason.wizard.user,model_planning_strategic_plan_reject_wizard,base.group_user,1,1,1,1
 
 access_hr_quarter_plan_user_hr_director,access.hr.quarter.plan.user.hr.director,model_planning_hr_quarter_plan,user_group.group_hr_director,1,1,1,1
 access_hr_quarter_plan_objective_user_hr_director,access.hr.quarter.plan.objective.user.hr.director,model_planning_hr_quarter_plan_objective,user_group.group_hr_director,1,1,1,1
@@ -21,6 +23,7 @@ access_hr_quarter_plan_objective_detail_user_hr_director,access.hr.quarter.plan.
 access_hr_quarter_recruitment_plan_user_hr_director,access.hr.quarter.recruitment.plan.user.hr.director,model_planning_hr_quarter_recuritment_plan,user_group.group_hr_director,1,1,1,1
 access_hr_quarter_training_plan_user_hr_director,access.hr.quarter.training.plan.user.hr.director,model_planning_hr_quarter_training_plan,user_group.group_hr_director,1,1,1,1
 access_hr_quarter_plan_objective_detail_activity_user_hr_director,access.hr.quarter.plan.objective.detail.activity.user.hr.director,model_hr_quarter_plan_objective_detail_activity,user_group.group_hr_director,1,1,1,1
+
 
 
 access_hr_quarter_plan_user,access.hr.quarter.plan.user,model_planning_hr_quarter_plan,base.group_user,1,1,0,0
