@@ -7,7 +7,7 @@
                 <header>
 
                     <button string="Request" type="object" name="action_make_request"
-                        invisible="not is_creator or state not in ['draft', 'dept_refused', 'store_refused']"
+                        invisible="not is_creator or state not in ['draft']"
                         class="btn-success" />
                     <button string="Approve" type="object" name="action_dept_approve"
                         invisible="not is_manager or state not in ['requested', 'rejected']"
@@ -32,7 +32,10 @@
                         invisible="not is_creator or state not in ['store_approved']"
                         class="btn-danger" />
 
-                    
+                    <button string="Set to Draft" type="object" name="action_set_to_draft"
+                        invisible="not is_creator or state not in ['dept_refused', 'store_refused']"
+                        class="btn-primary" />
+
 
                     <field name="state" widget="statusbar" readonly="1"
                         statusbar_visible="draft,requested,dept_approved,store_approved,received"
@@ -62,13 +65,13 @@
                     <group>
                         <field name="name" readonly="1" />
                         <field name="employee_id"
-                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                            readonly="state not in ['draft']" />
                         <field name="department_id"
-                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                            readonly="state not in ['draft']" />
                         <field name="manager_id"
-                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                            readonly="state not in ['draft']" />
                         <field name="reason"
-                            readonly="state not in ['draft', 'dept_refused', 'store_refused']" />
+                            readonly="state not in ['draft']" />
                         <field name="state" readonly="1" />
                         <field name="employee_reject_reason" readonly="1"
                             invisible="state != 'rejected'" />
@@ -80,7 +83,7 @@
                     <notebook>
                         <page string="Requisition Lines">
                             <field name="requisition_line_ids"
-                                readonly="state not in ['draft', 'dept_refused', 'store_refused']">
+                                readonly="state not in ['draft']">
                                 <list editable="bottom">
                                     <field name="product_id" />
                                     <field name="product_uom_id" />

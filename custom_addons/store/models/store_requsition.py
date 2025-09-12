@@ -211,7 +211,17 @@ class StoreRequisition(models.Model):
             'context': {'default_requisition_id': self.id}
         }
     
-    
+    def action_set_to_draft(self):
+        for record in self:
+            if record.state in ['dept_refused', 'store_refused']:
+                record.state = 'draft'
+                # Clear refusal reasons when setting back to draft
+                if record.state == 'dept_refused':
+                    record.dept_refusal_reason = False
+                elif record.state == 'store_refused':
+                    record.store_refusal_reason = False
+                
+
 class StoreRequisitionLine(models.Model):
     _name = 'store.requisition.line'
     _description = 'Store Requisition Line'
@@ -259,6 +269,16 @@ class StoreRequisitionLine(models.Model):
                     rec.product_id.display_name,
                     available_qty
                 ))
+
+    @api.onchange('product_qty')
+    def _onchange_product_qty(self):
+        if self.product_id and self.product_qty > self.available:
+            return {
+                'warning': {
+                    'title': 'Insufficient Stock',
+                    'message': f"The requested quantity ({self.product_qty}) exceeds the available stock ({self.available}). Please adjust the quantity or make a purchase request."
+                }
+            }
 
 
 class StoreRequisitionRejectWizard(models.TransientModel):
