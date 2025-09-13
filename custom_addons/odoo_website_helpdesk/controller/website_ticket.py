@@ -24,7 +24,7 @@ from odoo.http import request
 
 
 class WebsiteDesk(http.Controller):
-    @http.route(['/helpdesk_ticket'], type='http', auth="public", website=True,
+    @http.route(['/helpdesk_ticket'], type='http', auth="user", website=True,
                 sitemap=True)
     def helpdesk_ticket(self, **kwargs):
         """
