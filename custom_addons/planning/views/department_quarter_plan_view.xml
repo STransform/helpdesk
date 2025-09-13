@@ -25,15 +25,19 @@
             <form string="Department Quarter Plan">
                 <header>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,planning_approved,approved,rejected"/>
-                    <button name="action_submit" type="object" string="Submit" class="btn btn-primary" invisible="state != 'draft'"/>
-                    <button name="action_set_to_draft" type="object" string="Set to Draft" class="btn btn-secondary" invisible="state != 'rejected'"/>
-                    <button name="action_planning_approve" type="object" string="Approve" class="btn btn-success" invisible="state != 'submitted'"/>
-                    <button name="action_approve" type="object" string="Approve CEO" class="btn btn-success" invisible="state != 'planning_approved'"/>
-                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state not in ['submitted','planning_approved']"/>
+                    <button name="action_submit" type="object" string="Submit" class="btn btn-primary" invisible="state != 'draft' or not is_department_manager"/>
+                    <button name="action_set_to_draft" type="object" string="Set to Draft" class="btn btn-secondary" invisible="state != 'rejected' or not is_department_manager" />
+
+                    <button name="action_planning_approve" type="object" string="Approve" class="btn btn-success" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
+                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
+
+                    <button name="action_approve" type="object" string="Approve CEO" class="btn btn-success" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
+                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
                 </header>
                 <sheet>
                     <group>
                         <group>
+                            <field name="is_department_manager" invisible="1"/>
                             <field name="department_id" readonly="state != 'draft'"/>
                             <field name="name" readonly="1"/>
                             <field name="strategic_plan_id" readonly="state != 'draft'"/>
