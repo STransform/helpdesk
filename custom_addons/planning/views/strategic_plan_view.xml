@@ -129,10 +129,12 @@
         <field name="arch" type="xml">
             <form string="Annual Plan">
                 <header>
-                    <button string="Submit" type="object" name="action_submit" class="btn-success" invisible="state != 'draft'" groups="user_group.group_planning_directorate"/>
-                    <button string="Set to Draft" type="object" name="action_set_to_draft" class="btn-secondary" invisible="state != 'rejected'" groups="user_group.group_planning_directorate"/>
-                    <button string="Approve" type="object" name="action_approve" class="btn-success" groups="user_group.group_ceo" invisible="state != 'submitted'"/>
-                    <button string="Reject" type="object" name="action_reject" class="btn-danger" groups="user_group.group_ceo" invisible="state != 'submitted'"/>
+                    <button string="Submit" type="object" name="action_submit" class="btn-success" invisible="state != 'draft'" groups="user_group.group_planning_directorate" />
+                    <button string="Set to Draft" type="object" name="action_set_to_draft" class="btn-secondary" invisible="state != 'rejected'" groups="user_group.group_planning_directorate" />
+
+                    <button string="Approve" type="object" name="action_approve" class="btn-success" groups="user_group.group_ceo" invisible="state != 'submitted'" />
+                    <button string="Reject" type="object" name="action_reject" class="btn-danger" groups="user_group.group_ceo" invisible="state != 'submitted'" />
+
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected" statusbar_colors='{"draft":"grey","submitted":"blue","approved":"green","rejected":"red"}'/>
                 </header>
                 <sheet>
