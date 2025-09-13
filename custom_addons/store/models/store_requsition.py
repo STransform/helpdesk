@@ -207,7 +207,28 @@ class StoreRequisition(models.Model):
             for move in picking.move_ids_without_package:
                 move.quantity = move.product_uom_qty
             picking.button_validate()
-    
+            
+            # create or update user card for the employee after requisition is received
+            user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+            if not user_card:
+                user_card = self.env['user.card'].create({
+                    'name': record.employee_id.name,  # Or a more generic name
+                    'employee_id': record.employee_id.id,
+                    'department_id': record.department_id.id,
+                    'manager_id': record.manager_id.id,
+                })
+            for line in record.requisition_line_ids:
+                self.env['user.card.product.line'].create({
+                    'card_id': user_card.id,
+                    'product_id': line.product_id.id,
+                    'quantity': line.product_qty,
+                    'uom_id': line.product_uom_id.id,
+                    'serial_no': line.serial_no,
+                    'specification': line.specification,
+                    'product_code': line.product_code,
+                    'price_unit': line.product_id.standard_price,
+                })
+           
     def action_reject_wizard(self):
         return {
             'name': 'Reject Requisition',
@@ -253,6 +274,11 @@ class StoreRequisitionLine(models.Model):
     )
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements')
     available = fields.Float(string='On Hand Quantity', compute='_compute_available', store=False)
+    serial_no = fields.Char(string='Serial No')
+    specification = fields.Char(string='Specification')
+    product_code = fields.Char(string='Product Code')
+    price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
+
 
     @api.depends('product_id')
     def _compute_available(self):
