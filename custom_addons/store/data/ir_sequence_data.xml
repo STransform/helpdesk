@@ -1,0 +1,9 @@
+<odoo>
+    <record id="seq_user_card_trackable" model="ir.sequence">
+        <field name="name">User Card Trackable</field>
+        <field name="code">user.card.trackable</field>
+        <field name="prefix">TRC</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>
