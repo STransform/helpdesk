@@ -9,3 +9,4 @@ from . import store_return_note
 from . import store_to_store_voucher
 from . import user_card
 from . import issue_voucher
+from . import user_card_trackable
