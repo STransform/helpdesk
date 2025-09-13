@@ -208,26 +208,29 @@ class StoreRequisition(models.Model):
                 move.quantity = move.product_uom_qty
             picking.button_validate()
             
-            # create or update user card for the employee after requisition is received
-            user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
-            if not user_card:
-                user_card = self.env['user.card'].create({
-                    'name': record.employee_id.name,  # Or a more generic name
-                    'employee_id': record.employee_id.id,
-                    'department_id': record.department_id.id,
-                    'manager_id': record.manager_id.id,
-                })
-            for line in record.requisition_line_ids:
-                self.env['user.card.product.line'].create({
-                    'card_id': user_card.id,
-                    'product_id': line.product_id.id,   
-                    'quantity': line.product_qty,
-                    'uom_id': line.product_uom_id.id,
-                    'serial_no': line.serial_no,
-                    'specification': line.specification,
-                    'product_code': line.product_code,
-                    'price_unit': line.product_id.standard_price,
-                })
+            # Create or update user card only if there are products in the 'IT Equipment' category
+            if any(line.product_id.categ_id and line.product_id.categ_id.name == 'IT Equipment' for line in record.requisition_line_ids):
+                user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+                if not user_card:
+                    user_card = self.env['user.card'].create({
+                        'name': record.employee_id.name,  # Or a more generic name
+                        'employee_id': record.employee_id.id,
+                        'department_id': record.department_id.id,
+                        'manager_id': record.manager_id.id,
+                    })
+                for line in record.requisition_line_ids:
+                    # Only add products in the 'IT Equipment' category to the user card
+                    if line.product_id.categ_id and line.product_id.categ_id.name == 'IT Equipment':
+                        self.env['user.card.product.line'].create({
+                            'card_id': user_card.id,
+                            'product_id': line.product_id.id,
+                            'quantity': line.product_qty,
+                            'uom_id': line.product_uom_id.id,
+                            'serial_no': line.serial_no,
+                            'specification': line.specification,
+                            'product_code': line.product_code,
+                            'price_unit': line.product_id.standard_price,
+                        })
            
     def action_reject_wizard(self):
         return {
@@ -272,7 +275,7 @@ class StoreRequisitionLine(models.Model):
         default=1.0,
         required=True
     )
-    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements')
+    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available = fields.Float(string='On Hand Quantity', compute='_compute_available', store=False)
     serial_no = fields.Char(string='Serial No')
     specification = fields.Char(string='Specification')
