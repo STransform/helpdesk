@@ -220,7 +220,7 @@ class StoreRequisition(models.Model):
             for line in record.requisition_line_ids:
                 self.env['user.card.product.line'].create({
                     'card_id': user_card.id,
-                    'product_id': line.product_id.id,
+                    'product_id': line.product_id.id,   
                     'quantity': line.product_qty,
                     'uom_id': line.product_uom_id.id,
                     'serial_no': line.serial_no,
