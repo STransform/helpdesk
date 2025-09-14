@@ -35,7 +35,7 @@
                             <field name="property_ids">
                                 <list editable="bottom">
                                     <field name="product_id" />
-                                    <field name="product_code" />
+                                    <field name="product_code" optional="hide" />
                                     <field name="quantity" />
                                     <field name="uom_id" />
                                     <field name="serial_no" />

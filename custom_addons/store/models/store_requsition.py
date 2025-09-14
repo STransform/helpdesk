@@ -207,7 +207,7 @@ class StoreRequisition(models.Model):
             for move in picking.move_ids_without_package:
                 move.quantity = move.product_uom_qty
             picking.button_validate()
-            
+
             # create or update user card for the employee after requisition is received
             user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
             if not user_card:
@@ -217,18 +217,21 @@ class StoreRequisition(models.Model):
                     'department_id': record.department_id.id,
                     'manager_id': record.manager_id.id,
                 })
+
             for line in record.requisition_line_ids:
-                self.env['user.card.product.line'].create({
-                    'card_id': user_card.id,
-                    'product_id': line.product_id.id,   
-                    'quantity': line.product_qty,
-                    'uom_id': line.product_uom_id.id,
-                    'serial_no': line.serial_no,
-                    'specification': line.specification,
-                    'product_code': line.product_code,
-                    'price_unit': line.product_id.standard_price,
-                })
-           
+                if line.is_user_card_product:  # Only add if flagged for user card
+                    self.env['user.card.product.line'].create({
+                        'card_id': user_card.id,
+                        'product_id': line.product_id.id,
+                        'quantity': line.product_qty,
+                        'uom_id': line.product_uom_id.id,
+                        'serial_no': line.serial_no,
+                        'specification': line.specification,
+                        'product_code': line.product_code,
+                        'price_unit': line.product_id.standard_price,
+                    })
+
+
     def action_reject_wizard(self):
         return {
             'name': 'Reject Requisition',
@@ -267,6 +270,13 @@ class StoreRequisitionLine(models.Model):
         string='Product',
         required=True
     )
+
+    is_user_card_product = fields.Boolean(
+        string='Is User Card Product',
+        related='product_id.is_user_card_product', 
+        readonly=False
+    )
+
     product_qty = fields.Float(
         string='Quantity',
         default=1.0,

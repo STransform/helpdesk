@@ -91,3 +91,8 @@ class UserCardProductLine(models.Model):
         for rec in self:
             rec.total_price = rec.quantity * rec.price_unit
 
+class UserCardProduct(models.Model):
+    _inherit = 'product.template'
+
+    is_user_card_product = fields.Boolean(string='Is User Card Product', default=False)
+    
