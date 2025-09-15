@@ -282,7 +282,7 @@ class StoreRequisitionLine(models.Model):
         default=1.0,
         required=True
     )
-    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements')
+    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available = fields.Float(string='On Hand Quantity', compute='_compute_available', store=False)
     serial_no = fields.Char(string='Serial No')
     specification = fields.Char(string='Specification')
