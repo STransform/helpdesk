@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="report_good_issue_voucher_cost" model="ir.actions.report">
+        <field name="name">Good Issue Voucher</field>
+        <field name="model">good.issue.voucher.cost</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">addon.report_good_issue_voucher_cost_view</field>
+        <field name="report_file">addon.report_good_issue_voucher_cost</field>
+        <field name="print_report_name">'%s' % object.name</field>
+        <field name="binding_model_id" ref="model_good_issue_voucher_cost"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="report_good_issue_voucher_cost_view">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Goods Issue Voucher</h2>
+                        <table class="table table-condensed">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Item Code</th>
+                                    <th>Description</th>
+                                    <th>Units</th>
+                                    <th>Quantity</th>
+                                    <th>Remark</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="doc.issue_voucher_cost_line_ids" t-as="line">
+                                    <td>
+                                        <span t-esc="line.sequence or ''"/>
+                                    </td>
+                                    <td>
+                                        <span t-esc="line.product_id.default_code or ''"/>
+                                    </td>
+                                    <td>
+                                        <span t-esc="line.product_id.name or ''"/>
+                                    </td>
+                                    <td>
+                                        <span t-esc="line.product_uom_id.name or ''"/>
+                                    </td>
+                                    <td>
+                                        <span t-esc="line.product_qty or 0"/>
+                                    </td>
+                                    <td>
+                                        <span t-esc="line.remark or ''"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <div>
+                            <p><strong>From:</strong> OTech Store</p>
+                            <p><strong>Issued To:</strong> <span t-esc="doc.employee_id.name or ''"/> (No: 000019)</p>
+                            <p><strong>Date:</strong> <span t-esc="doc.create_date or ''"/></p>
+                            <p><strong>Remark:</strong> <span t-esc="doc.reason or ''"/></p>
+                            <p><strong>Received By:</strong> <span t-esc="doc.employee_id.name or ''"/></p>
+                            <p><strong>Delivered By:</strong> <span t-esc="doc.manager_id.name or ''"/></p>
+                            <p><strong>Checked By:</strong> <span t-esc="doc.manager_id.name or ''"/></p>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
