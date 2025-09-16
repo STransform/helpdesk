@@ -155,7 +155,7 @@ class MaintainItemGatePass(models.Model):
         vals['state_by_store_head'] = 'pending'
         record = super(MaintainItemGatePass, self).create(vals)
 
-        director = self.env.ref("group_store_head").users
+        director = self.env.ref("store.group_store_head").users
         title = "Gate pass requested"
         message = "A request for the gate pass has been created."
         for user in director:
@@ -201,7 +201,7 @@ class MaintainItemGatePass(models.Model):
 
     def _compute_is_store_head(self):
         for record in self:
-            record.is_store_head = self.env.user.has_group("group_store_head")
+            record.is_store_head = self.env.user.has_group("store.group_store_head")
 
     def _compute_is_store_keeper(self):
         for record in self:
@@ -330,7 +330,7 @@ class MaintainItemGatePass(models.Model):
         if self.state_by_store_head != 'draft':
             raise ValidationError(_("The gate pass can only be submitted from Draft state."))
         self.write({'state_by_store_head': 'pending'})
-        users = self.env.ref("group_store_head").users
+        users = self.env.ref("store.group_store_head").users
         title = "Gate Pass Requested"
         message = "A gate pass request has been submitted."
         for user in users:

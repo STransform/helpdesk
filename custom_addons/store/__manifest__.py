@@ -22,6 +22,7 @@
         "views/product_product_views.xml",
         "views/store_requsition.xml",
         "views/store_return_note_views.xml",
+        "views/store_return.xml",
         "views/store_to_store_voucher_views.xml",
         "views/user_card_views.xml",
         "views/user_card.xml",

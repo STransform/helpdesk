@@ -22,7 +22,7 @@
                         </div>
 
                         <group>
-                            <field name="employee_id" required="1" />
+                            <field name="employee_id" required="1" readonly = "1"/>
                             <field name="department_id" readonly="1" />
                             <field name="manager_id" readonly="1" />
                         </group>
@@ -33,7 +33,7 @@
                     <notebook>
                         <page string="Properties">
                             <field name="property_ids">
-                                <list editable="bottom">
+                                <list editable="bottom" delete="false">
                                     <field name="product_id" />
                                     <field name="product_code" optional="hide" />
                                     <field name="quantity" />
@@ -43,8 +43,6 @@
                                     <field name="price_unit" />
                                     <field name="total_price" />
                                     <field name="status" />
-
-
                                 </list>
                             </field>
                         </page>
