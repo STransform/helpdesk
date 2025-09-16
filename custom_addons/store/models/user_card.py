@@ -62,6 +62,7 @@ class UserCardProductLine(models.Model):
     specification = fields.Char(string='Specification')
     product_code = fields.Char(string='Product Code')
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
+    
 
     total_price = fields.Float(
         string='Total Price',
