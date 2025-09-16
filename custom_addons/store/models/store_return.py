@@ -149,8 +149,15 @@ class StoreReturn(models.Model):
                         if product_line[0].quantity <= 0:
                             product_line[0].unlink()
 
-                # Increase on-hand quantity
-                line.product_id.qty_available += line.quantity_returned
+                # Increase on-hand quantity using proper stock.quant method
+                warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+                if warehouse:
+                    stock_location = warehouse.lot_stock_id
+                    self.env['stock.quant']._update_available_quantity(
+                        line.product_id, 
+                        stock_location, 
+                        line.quantity_returned
+                    )
 
     def action_store_refuse_wizard(self):
         return {
