@@ -11,7 +11,7 @@
             invisible="not is_creator or state not in ['draft']"
             class="btn-primary" />
 
-
+          <!-- Department Manager Actions -->
           <button string="Approve" type="object"
             name="action_dept_approve"
             invisible="not is_manager or state not in ['requested']"
@@ -21,59 +21,75 @@
             invisible="not is_manager or state not in ['requested']"
             class="btn-danger" />
 
+          <!-- Inspector Actions -->
+          <button string="Approve" type="object" name="action_inspector_approve"
+            invisible="inspector_id != uid or state not in ['department_approved']"
+            class="btn-success" />
+          <button string="Reject" type="object" name="action_inspector_reject_wizard"
+            invisible="inspector_id != uid or state not in ['department_approved']"
+            class="btn-danger" />
 
+          <!-- Store Keeper Actions -->
           <button name="action_store_approve"
             string="Receive"
             groups="store.group_stock_keeper"
             type="object"
-            invisible="state not in ['dept_approved']"
+            invisible="state not in ['inspector_approved']"
             class="btn-success" />
           <button name="action_store_refuse_wizard"
             string="Refuse"
             type="object"
             groups="store.group_stock_keeper"
-            invisible="state not in ['dept_approved']"
+            invisible="state not in ['inspector_approved']"
             class="btn-danger" />
 
           <button string="Set to Draft" type="object"
             name="action_set_to_draft"
-            invisible="not is_creator or state not in ['dpt_refused', 'store_refused']"
+            invisible="not is_creator or state not in ['dpt_refused', 'store_refused', 'inspector_rejected']"
             class="btn-primary" />
 
-
+          <!-- Status Bars -->
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,dept_approved,store_received"
-            invisible="state in ['dpt_refused', 'store_refused', 'rejected']" />
+            statusbar_visible="draft,requested,department_approved,inspector_approved,store_received"
+            invisible="state in ['dpt_refused', 'store_refused', 'inspector_rejected']" />
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,dpt_refused,store_received"
+            statusbar_visible="draft,requested,dpt_refused"
             invisible="state not in ['dpt_refused']" />
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,store_refused,store_received"
+            statusbar_visible="draft,requested,department_approved,inspector_approved,store_refused"
             invisible="state not in ['store_refused']" />
+          <field name="state" widget="statusbar" readonly="1"
+            statusbar_visible="draft,requested,inspector_rejected"
+            invisible="state not in ['inspector_rejected']" />
         </header>
 
         <field name="is_creator" invisible="1" />
         <field name="is_manager" invisible="1" />
 
         <sheet>
-          <group>
-            <field name="name" readonly="1" />
-            <field name="employee_id"
-              readonly="1" />
-            <field name="department_id"
-              readonly="1" />
-            <field name="manager_id"
-              readonly="1" />
-            <field name="reason"
-              readonly="state not in ['draft']" />
-            <field name="state" readonly="1" />
-            <field name="employee_reject_reason" readonly="1"
-              invisible="state != 'rejected'" />
-            <field name="dept_refusal_reason" readonly="1"
-              invisible="state != 'dpt_refused'" />
-            <field name="store_refusal_reason" readonly="1"
-              invisible="state != 'store_refused'" />
-          </group>
+          <div class="row">
+            <div class="col-md-4">
+              <group>
+                <field name="name" readonly="1" />
+                <field name="employee_id" readonly="1" />
+                <field name="department_id" readonly="1" />
+                <field name="manager_id" readonly="1" />
+                <field name="reason" readonly="state not in ['draft']" />
+                <field name="state" readonly="1" />
+                <field name="employee_reject_reason" readonly="1" invisible="state != 'rejected'" />
+                <field name="dept_refusal_reason" readonly="1" invisible="state != 'dpt_refused'" />
+                <field name="store_refusal_reason" readonly="1" invisible="state != 'store_refused'" />
+                <field name="inspector_notes" readonly="1" invisible="state != 'inspector_rejected'" />
+              </group>
+            </div>
+            <div class="col-md-4">
+              <group string="Inspector Assignment">
+                <field name="inspector_id"
+                  readonly="not is_manager or state not in ['requested']"
+                  domain="[('department_id', '!=', False)]" />
+              </group>
+            </div>
+          </div>
           <notebook>
             <page string="Return Lines">
               <field name="return_line_ids"
@@ -168,6 +184,25 @@
         </group>
         <footer>
           <button string="Refuse" type="object" name="action_refuse"
+            class="btn-danger" />
+          <button string="Cancel" special="cancel" />
+        </footer>
+      </form>
+    </field>
+  </record>
+
+  <!-- Inspector Reject Wizard Form -->
+  <record
+    id="view_store_return_inspector_reject_wizard_form" model="ir.ui.view">
+    <field name="name">store.return.inspector.reject.wizard.form</field>
+    <field name="model">store.return.inspector.reject.wizard</field>
+    <field name="arch" type="xml">
+      <form string="Reject Return">
+        <group>
+          <field name="reject_reason" />
+        </group>
+        <footer>
+          <button string="Reject" type="object" name="action_reject"
             class="btn-danger" />
           <button string="Cancel" special="cancel" />
         </footer>

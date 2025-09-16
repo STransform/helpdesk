@@ -19,14 +19,17 @@ class StoreReturn(models.Model):
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
+    inspector_id = fields.Many2one('res.users', string='Inspector User')
+    inspector_notes = fields.Text(string='Inspector Notes', readonly=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('requested', 'Requested'),
-        ('dept_approved', 'Department Approved'),
+        ('department_approved', 'Department Approved'),
         ('dpt_refused', 'Department Refused'),
+        ('inspector_approved', 'Inspector Approved'),
+        ('inspector_rejected', 'Inspector Rejected'),
         ('store_received', 'Store Received'),
-        ('store_refused', 'Store Refused'),
-        ('rejected', 'Rejected')
+        ('store_refused', 'Store Refused')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
         string='Is Manager',
@@ -112,12 +115,13 @@ class StoreReturn(models.Model):
 
     def action_dept_approve(self):
         for record in self:
-            record.state = 'dept_approved'
-            store_keeper = self.env.ref("store.group_stock_keeper").users
-            title = "Store Return Approved by Department"
-            message = f"Store Return for {record.employee_id.name} has been approved."
-            for user in store_keeper:
-                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+            if not record.inspector_id:
+                raise UserError("Please assign an inspector before approving the return request.")
+            record.state = 'department_approved'
+            # Notify inspector
+            title = "Store Return Assigned for Inspection"
+            message = f"You have been assigned to inspect the return request from {record.employee_id.name}."
+            self.send_notification(message, record.inspector_id, title, model=self._name, res_id=self.id)
 
     def action_dept_refuse_wizard(self):
         return {
@@ -129,8 +133,29 @@ class StoreReturn(models.Model):
             'context': {'default_return_id': self.id}
         }
 
+    def action_inspector_approve(self):
+        for record in self:
+            record.state = 'inspector_approved'
+            store_keeper = self.env.ref("store.group_stock_keeper").users
+            title = "Store Return Approved by Inspector"
+            message = f"Store Return for {record.employee_id.name} has been approved by inspector and is ready for store receipt."
+            for user in store_keeper:
+                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+
+    def action_inspector_reject_wizard(self):
+        return {
+            'name': 'Inspector Rejection',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.return.inspector.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_return_id': self.id}
+        }
+
     def action_store_approve(self):
         for record in self:
+            if record.state != 'inspector_approved':
+                raise UserError("Cannot receive return that hasn't been approved by inspector.")
             record.state = 'store_received'
             title = "Store Return Received by Store Keeper"
             message = f"Store Return for {record.employee_id.name} has been received."
@@ -173,10 +198,12 @@ class StoreReturn(models.Model):
 
     def action_set_to_draft(self):
         for record in self:
-            if record.state in ['dpt_refused', 'store_refused']:
+            if record.state in ['dpt_refused', 'store_refused', 'inspector_rejected']:
                 record.state = 'draft'
                 record.dept_refusal_reason = False
                 record.store_refusal_reason = False
+                record.inspector_id = False
+                record.inspector_notes = False
 
 
 class StoreReturnLine(models.Model):
@@ -287,4 +314,18 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
         self.return_id.write({
             'state': 'store_refused',
             'store_refusal_reason': self.refusal_reason
+        })
+
+
+class StoreReturnInspectorRejectWizard(models.TransientModel):
+    _name = 'store.return.inspector.reject.wizard'
+    _description = 'Store Return Inspector Reject Wizard'
+
+    reject_reason = fields.Text(string='Rejection Reason', required=True)
+    return_id = fields.Many2one('store.return', string='Return', required=True)
+
+    def action_reject(self):
+        self.return_id.write({
+            'state': 'inspector_rejected',
+            'inspector_notes': self.reject_reason
         })
