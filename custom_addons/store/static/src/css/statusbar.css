@@ -105,3 +105,16 @@
   border-color: #dc3545 !important;
   color: #fff !important;
 }
+
+/* Store Received(in store return) -> green ONLY when current */
+.o_statusbar_status .o_arrow_button_current[data-value="store_received"],
+.o_statusbar_status .o_arrow_button_current[data-state="store_received"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="store_received"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="store_received"] {
+  background-color: #28a745 !important;
+  background-image: none !important;
+  border-color: #28a745 !important;
+  color: #fff !important;
+}

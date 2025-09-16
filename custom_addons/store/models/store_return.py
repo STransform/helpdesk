@@ -23,10 +23,9 @@ class StoreReturn(models.Model):
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
-        ('dept_refused', 'Department Refused'),
-        ('store_approved', 'Store Approved'),
+        ('dpt_refused', 'Department Refused'),
+        ('store_received', 'Store Received'),
         ('store_refused', 'Store Refused'),
-        ('received', 'Received'),
         ('rejected', 'Rejected')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
@@ -132,26 +131,9 @@ class StoreReturn(models.Model):
 
     def action_store_approve(self):
         for record in self:
-            record.state = 'store_approved'
-            title = "Store Return Approved by Store Keeper"
-            message = f"Store Return for {record.employee_id.name} has been approved."
-            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
-
-    def action_store_refuse_wizard(self):
-        return {
-            'name': 'Store Refusal',
-            'type': 'ir.actions.act_window',
-            'res_model': 'store.return.store.refuse.wizard',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {'default_return_id': self.id}
-        }
-
-    def action_receive(self):
-        for record in self:
-            record.state = 'received'
-            title = "Store Return Received by Employee"
-            message = f"You have received the store return."
+            record.state = 'store_received'
+            title = "Store Return Received by Store Keeper"
+            message = f"Store Return for {record.employee_id.name} has been received."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
             # Delete items from user card and increase on-hand
@@ -170,24 +152,24 @@ class StoreReturn(models.Model):
                 # Increase on-hand quantity
                 line.product_id.qty_available += line.quantity_returned
 
-    def action_reject_wizard(self):
+    def action_store_refuse_wizard(self):
         return {
-            'name': 'Reject Return',
+            'name': 'Store Refusal',
             'type': 'ir.actions.act_window',
-            'res_model': 'store.return.reject.wizard',
+            'res_model': 'store.return.store.refuse.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_return_id': self.id}
         }
 
+    
+
     def action_set_to_draft(self):
         for record in self:
-            if record.state in ['dept_refused', 'store_refused']:
+            if record.state in ['dpt_refused', 'store_refused']:
                 record.state = 'draft'
-                if record.state == 'dept_refused':
-                    record.dept_refusal_reason = False
-                elif record.state == 'store_refused':
-                    record.store_refusal_reason = False
+                record.dept_refusal_reason = False
+                record.store_refusal_reason = False
 
 
 class StoreReturnLine(models.Model):
@@ -282,7 +264,7 @@ class StoreReturnDeptRefuseWizard(models.TransientModel):
 
     def action_refuse(self):
         self.return_id.write({
-            'state': 'dept_refused',
+            'state': 'dpt_refused',
             'dept_refusal_reason': self.refusal_reason
         })
 
