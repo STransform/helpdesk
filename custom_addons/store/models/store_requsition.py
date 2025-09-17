@@ -5,7 +5,7 @@ class StoreRequisition(models.Model):
     _name = 'store.requisition'
     _description = 'Store Requisition'
 
-    name = fields.Char(string="Requisition Reference", default="New", readonly=True, copy=False)
+    name = fields.Char(string="Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference Number of store requisition")
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
     department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
     manager_id = fields.Many2one(
@@ -75,23 +75,26 @@ class StoreRequisition(models.Model):
 
   
 
-    @api.model
-    def create(self, vals):
-        # Assign sequence only when the record is saved
+    # @api.model
+    # def create(self, vals):
+    #     if vals.get('name', 'New') == 'New':
+    #         vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition') or 'New'
+    #     return super(StoreRequisition, self).create(vals)
 
-        if not vals.get('name'):
-            last_record = self.search([], order="id desc", limit=1)
-            last_number = 0
-            if last_record and last_record.name.startswith('SR'):
-                last_number = int(last_record.name[4:])  # Extract the number part
-            
-            new_name = 'SR' + str(last_number + 1).zfill(4)
-            vals['name'] = new_name
-            employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
-            if not employee:
-                raise UserError("No employee is assigned to the current user.")
-            
-        return super(StoreRequisition, self).create(vals)
+    # @api.model_create_multi
+    # def create(self, vals):
+    #     """Automatically generate a reference number for new store requisition."""
+    #     if vals.get('name', _('New')) == _('New'):
+    #         vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition')
+    #     return super(LibraryBook, self).create(vals)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Automatically generate a reference number for new store requisition."""
+        for vals in vals_list:
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition') or _('New')
+        return super(StoreRequisition, self).create(vals_list)
 
 
     @api.model
@@ -251,8 +254,7 @@ class StoreRequisition(models.Model):
                     record.dept_refusal_reason = False
                 elif record.state == 'store_refused':
                     record.store_refusal_reason = False
-                
-
+        
 class StoreRequisitionLine(models.Model):
     _name = 'store.requisition.line'
     _description = 'Store Requisition Line'
@@ -288,6 +290,7 @@ class StoreRequisitionLine(models.Model):
     specification = fields.Char(string='Specification')
     product_code = fields.Char(string='Product Code')
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
+    remark = fields.Text(string='Remarks')
 
 
     @api.depends('product_id')

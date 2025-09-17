@@ -15,6 +15,8 @@ class GoodIssueVoucher(models.Model):
     journal_entry_id = fields.Many2one('account.move', string='Journal Entry', readonly=True)
     journal_template_line_ids = fields.One2many('good.issue.voucher.journal.line', 'voucher_id', string='Journal Template Lines')
     is_editable = fields.Boolean(string='Is Editable', default=True, compute='_compute_is_editable', store=False)
+    create_date = fields.Datetime(string='Creation Date', default=fields.Datetime.now, readonly=True)
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, readonly=True)
 
     @api.depends('journal_entry_id')
     def _compute_is_editable(self):
@@ -162,6 +164,7 @@ class GoodIssueVoucherLine(models.Model):
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', readonly=True, related='product_id.uom_id')
     unit_cost = fields.Float(string='Unit Cost', required=True,readonly=True)
     total_cost = fields.Float(string='Total Cost', compute='_compute_total_cost', store=True,readonly=True)
+    remark = fields.Text(string='Remarks')
 
     @api.depends('product_qty', 'unit_cost')
     def _compute_total_cost(self):

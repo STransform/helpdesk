@@ -24,12 +24,20 @@
         <field name="arch" type="xml">
             <form string="Good Issue Voucher">
                 <header>
+                <!-- report_good_issue_voucher_cost -->
+                    <button name="%(report_good_issue_voucher_cost)d"
+                        string="Print Good Issue Voucher"
+                        type="action"
+                        class="btn-primary"/>
+
                     <button name="generate_journal_template" string="Generate Journal Template"
                         type="object" class="oe_highlight" groups="store.group_cost_Accountant"
                         invisible="not is_editable" />
+
                     <button name="post_journal_entries" string="Post Journal Entries" type="object"
                         class="btn-success" groups="store.group_cost_Accountant"
                         invisible="not is_editable" />
+                        
                     <field name="is_editable" invisible="1" />
                 </header>
                 <sheet>

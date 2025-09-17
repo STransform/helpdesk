@@ -10,22 +10,26 @@
     """,
     'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification','product'],
     "data": [
-        "data/ir_sequence_data.xml",
+        "data/sequence_data.xml",
+
         "security/groups.xml",
         "security/ir.model.access.csv",
         "security/store_requstition_access.xml",
         "security/store_return_note_access.xml",
+
+        "reports/good_issue_voucher_cost_report.xml",
+
         "views/issue_voucher_view.xml",
         "views/lost_items_handle.xml",
         "views/lost_items.xml",
-        "views/menu_views.xml",
         "views/product_product_views.xml",
         "views/store_requsition.xml",
         "views/store_return_note_views.xml",
         "views/store_to_store_voucher_views.xml",
         "views/user_card_views.xml",
         "views/user_card.xml",
-        "reports/good_issue_voucher_cost_report.xml",
+        "views/menu_views.xml",
+        
         "report/gate_pass_report_template.xml",
         "report/gate_pass_report.xml",
         "report/store_issue_templates.xml",
@@ -34,6 +38,7 @@
         "report/store_return_note_report.xml",
         "report/store_to_store_voucher_report_template.xml",
         "report/store_to_store_voucher_report.xml",
+        
         "wizard/item_gate_pass_refusal_wizard.xml",
         "wizard/store_return_note_refusal_wizard.xml",
         "wizard/store_return_received_wizard.xml",

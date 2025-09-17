@@ -4,9 +4,9 @@
         <field name="name">Good Issue Voucher</field>
         <field name="model">good.issue.voucher.cost</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">addon.report_good_issue_voucher_cost_view</field>
-        <field name="report_file">addon.report_good_issue_voucher_cost</field>
-        <field name="print_report_name">'%s' % object.name</field>
+        <field name="report_name">store.report_good_issue_voucher_cost_view</field>
+        <field name="report_file">store.report_good_issue_voucher_cost_view</field>
+        <field name="print_report_name">'GIV - %s' % (object.name)</field>
         <field name="binding_model_id" ref="model_good_issue_voucher_cost"/>
         <field name="binding_type">report</field>
     </record>
@@ -14,52 +14,131 @@
     <template id="report_good_issue_voucher_cost_view">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
+                <!-- Use the standard Odoo external layout for headers/footers -->
                 <t t-call="web.external_layout">
-                    <div class="page">
-                        <h2>Goods Issue Voucher</h2>
-                        <table class="table table-condensed">
+                    <div class="page" style="font-size: 12px; align-self: flex-start;">
+                        <!-- Header Section -->
+
+                        <div style="display: flex; align-items: stretch; border: 0.5px solid black;">
+
+                            <!-- Column 1: Logo -->
+                            <div style="padding: 10px; border-right: 0.5px solid black; display: flex; align-items: center; justify-content: center;">
+                                <img t-if="doc.company_id.logo" t-att-src="image_data_uri(doc.company_id.logo)" style="width: 80px; height: auto;" alt="Company Logo"/>
+                            </div>
+
+                            <!-- Column 2: Main Info (takes up remaining space) -->
+                            <div style="flex-grow: 1; text-align: center; border-right: 0.5px solid black;">
+                                <div style="padding: 5px; border-bottom: 0.5px solid black;">
+                                    <div style="font-weight: bold; font-size: 14px; font-family: 'Abyssinica SIL', sans-serif;">
+                                        ኦቴክ ኢንጂነሪንግ እና ቴክኖሎጂ ሶሉሽን ኃ.የተ.የግ.ማ
+                                    </div>
+                                    <div style="font-weight: bold;">
+                                        OTECH ENGINEERING &amp; TECHNOLOGY SOLUTION PLC
+                                    </div>
+                                    <div><i class="fa fa-phone"/> 09-03-35-00-35</div>
+                                </div>
+                                <div style="padding: 10px;">
+                                    <h2 style="text-align: center; text-decoration: underline; font-weight: bold; margin: 0; font-size: 16px;">
+                                        Goods Issue Voucher
+                                    </h2>
+                                </div>
+                            </div>
+
+                            <!-- Column 3: Document Numbers -->
+                            <div style="width: 25%; display: flex; flex-direction: column;">
+                                <div style="padding: 5px; border-bottom: 0.5px solid black; flex-grow: 1;">
+                                    Document No.: <span t-esc="doc.name or ''"/>
+                                </div>
+                                <div style="display: flex; flex-grow: 1;">
+                                    <div style="width: 50%; padding: 5px; border-right: 0.5px solid black;">
+                                        Issue No.:
+                                    </div>
+                                    <div style="width: 50%; padding: 5px;">
+                                        Page No.: <span class="page"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+
+                        <!-- From/To Section -->
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px; padding: 5px;">
+                           <div>
+                                <strong>From:</strong> <span t-esc="doc.company_id.name"/> Store
+                           </div>
+                           <div>
+                                <strong>Issued To:</strong> <span t-field="doc.employee_id.name"/>
+                           </div>
+                           <div style="text-align: right;">
+                                <strong>Date:</strong> <span t-field="doc.create_date" t-options='{"widget": "date"}'/><br/>
+                                <strong>No:</strong> <span t-field="doc.name"/>
+                           </div>
+                        </div>
+
+                        <!-- Items Table -->
+                        <table class="table table-bordered" style="border: 1px solid black; margin-bottom: 0;">
                             <thead>
-                                <tr>
-                                    <th>Item</th>
-                                    <th>Item Code</th>
-                                    <th>Description</th>
-                                    <th>Units</th>
-                                    <th>Quantity</th>
-                                    <th>Remark</th>
+                                <tr style="text-align: center; background-color: #F0F0F0;">
+                                    <th style="border: 1px solid black; padding: 2px; width: 5%;">Item</th>
+                                    <th style="border: 1px solid black; padding: 2px; width: 15%;">Item Code</th>
+                                    <th style="border: 1px solid black; padding: 2px; width: 40%;">Description</th>
+                                    <th style="border: 1px solid black; padding: 2px; width: 10%;">Units</th>
+                                    <th style="border: 1px solid black; padding: 2px; width: 10%;">Quantity</th>
+                                    <th style="border: 1px solid black; padding: 2px; width: 20%;">Remark</th>
                                 </tr>
                             </thead>
                             <tbody>
+                                <!-- Loop through actual voucher lines -->
                                 <tr t-foreach="doc.issue_voucher_cost_line_ids" t-as="line">
-                                    <td>
-                                        <span t-esc="line.sequence or ''"/>
-                                    </td>
-                                    <td>
-                                        <span t-esc="line.product_id.default_code or ''"/>
-                                    </td>
-                                    <td>
-                                        <span t-esc="line.product_id.name or ''"/>
-                                    </td>
-                                    <td>
-                                        <span t-esc="line.product_uom_id.name or ''"/>
-                                    </td>
-                                    <td>
-                                        <span t-esc="line.product_qty or 0"/>
-                                    </td>
-                                    <td>
-                                        <span t-esc="line.remark or ''"/>
-                                    </td>
+                                    <td style="border: 1px solid black; padding: 2px; text-align: center;"><span t-esc="line_index + 1"/></td>
+                                    <td style="border: 1px solid black; padding: 2px;"><span t-field="line.product_id.default_code"/></td>
+                                    <td style="border: 1px solid black; padding: 2px;"><span t-field="line.product_id.name"/></td>
+                                    <td style="border: 1px solid black; padding: 2px; text-align: center;"><span t-field="line.product_uom_id.name"/></td>
+                                    <td style="border: 1px solid black; padding: 2px; text-align: center;"><span t-field="line.product_qty"/></td>
+                                    <td style="border: 1px solid black; padding: 2px;"><span t-field="line.remark"/></td>
                                 </tr>
+                                <!-- Add empty rows to fill the space, ensuring a minimum of 12 rows total -->
+                                <t t-if="len(doc.issue_voucher_cost_line_ids) &lt; 12">
+                                    <tr t-foreach="range(12 - len(doc.issue_voucher_cost_line_ids))" t-as="i">
+                                        <td style="border: 1px solid black; padding: 10px;"></td>
+                                        <td style="border: 1px solid black;"></td>
+                                        <td style="border: 1px solid black;"></td>
+                                        <td style="border: 1px solid black;"></td>
+                                        <td style="border: 1px solid black;"></td>
+                                        <td style="border: 1px solid black;"></td>
+                                    </tr>
+                                </t>
                             </tbody>
                         </table>
-                        <div>
-                            <p><strong>From:</strong> OTech Store</p>
-                            <p><strong>Issued To:</strong> <span t-esc="doc.employee_id.name or ''"/> (No: 000019)</p>
-                            <p><strong>Date:</strong> <span t-esc="doc.create_date or ''"/></p>
-                            <p><strong>Remark:</strong> <span t-esc="doc.reason or ''"/></p>
-                            <p><strong>Received By:</strong> <span t-esc="doc.employee_id.name or ''"/></p>
-                            <p><strong>Delivered By:</strong> <span t-esc="doc.manager_id.name or ''"/></p>
-                            <p><strong>Checked By:</strong> <span t-esc="doc.manager_id.name or ''"/></p>
+                        <div style="border-left: 1px solid black; border-right: 1px solid black; border-bottom: 1px solid black; padding: 5px;">
+                            <strong>Remark:</strong> <span t-field="doc.reason"/>
                         </div>
+
+                        <!-- Footer/Signature Section -->
+                        <div style="display: flex; justify-content: space-between; margin-top: 20px; border: 1px solid black; padding: 10px;">
+                            <div style="text-align: left; width: 33%;">
+                                <strong>Received by:</strong> <span t-field="doc.employee_id.name"/><br/>
+                                <strong>Signature:</strong><br/><br/>
+                                <strong>Date:</strong>
+                            </div>
+                            <div style="text-align: left; width: 33%;">
+                                <strong>Delivered by:</strong> <span t-field="doc.manager_id.name"/><br/>
+                                <strong>Signature:</strong><br/><br/>
+                                <strong>Date:</strong> <span t-field="doc.create_date" t-options='{"widget": "date"}'/>
+                            </div>
+                            <div style="text-align: left; width: 33%;">
+                                <strong>Checked by:</strong> <span t-field="doc.manager_id.name"/> <br/>
+                                <strong>Signature:</strong><br/><br/>
+                                <strong>Date:</strong>
+                            </div>
+                        </div>
+
+                         <!-- <div style="margin-top: 10px; font-size: 10px; display: flex; justify-content: space-between;">
+                            <span>Distribution: Original -White - Receiver</span>
+                            <span>1<sup>st</sup> Copy -Store</span>
+                            <span>2<sup>nd</sup> Copy - Accounts</span>
+                            <span>3<sup>rd</sup> Copy -Pad</span>
+                        </div> -->
                     </div>
                 </t>
             </t>

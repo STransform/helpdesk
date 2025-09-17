@@ -22,5 +22,23 @@
         <field name="category_id" ref="base.module_category_inventory_inventory" />
     </record>
 
+    <!-- Record rules  -->
+
+    <!-- Rule: Non-store heads see only their vouchers -->
+    <record id="rule_good_issue_voucher_employee" model="ir.rule">
+        <field name="name">Good Issue Vouchers: employee restriction</field>
+        <field name="model_id" ref="store.model_good_issue_voucher_cost"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/> <!-- All internal users -->
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+    </record>
+
+    <!-- Rule: Store heads see all vouchers -->
+    <record id="rule_good_issue_voucher_store_head" model="ir.rule">
+        <field name="name">Good Issue Vouchers: store head can see all</field>
+        <field name="model_id" ref="store.model_good_issue_voucher_cost"/>
+        <field name="groups" eval="[(4, ref('store.group_store_head'))]"/>
+        <field name="domain_force">[(1,'=',1)]</field> <!-- Always true, see everything -->
+    </record>
+
 
 </odoo>

@@ -65,11 +65,11 @@
                     <group>
                         <field name="name" readonly="1" />
                         <field name="employee_id"
-                            readonly="state not in ['draft']" />
+                            readonly="1" />
                         <field name="department_id"
-                            readonly="state not in ['draft']" />
+                            readonly="1" />
                         <field name="manager_id"
-                            readonly="state not in ['draft']" />
+                            readonly="1" />
                         <field name="reason"
                             readonly="state not in ['draft']" />
                         <field name="state" readonly="1" />
