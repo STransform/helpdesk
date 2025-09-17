@@ -6,32 +6,41 @@
             <form string="Store Requisition">
                 <header>
 
+                    <!-- Visible to creator when in draft -->
                     <button string="Request" type="object" name="action_make_request"
                         invisible="not is_creator or state not in ['draft']"
                         class="btn-primary" />
+
+                    <!-- Visible to manager when in requested -->
                     <button string="Approve" type="object" name="action_dept_approve"
-                        invisible="not is_manager or state not in ['requested', 'rejected']"
+                        invisible="not is_manager or state not in ['requested']"
                         class="btn-success" />
+                    <!-- Visible to manager when in requested -->
                     <button string="Refuse" type="object" name="action_dept_refuse_wizard"
-                        invisible="not is_manager or state not in ['requested', 'rejected']"
+                        invisible="not is_manager or state not in ['requested']"
                         class="btn-danger" />
 
+                    <!-- Visible to stock keeper when in dept_approved -->
                     <button string="Approve" groups="store.group_stock_keeper" type="object"
                         name="action_store_approve"
                         invisible="state not in ['dept_approved']"
                         class="btn-success" />
+                    <!-- Visible to stock keeper when in dept_approved -->
                     <button string="Refuse" groups="store.group_stock_keeper" type="object"
                         name="action_store_refuse_wizard"
                         invisible="state not in ['dept_approved']"
                         class="btn-danger" />
 
+                    <!-- Visible to creator when in store_approved -->
                     <button string="Received" type="object" name="action_received"
                         invisible="not is_creator or state not in ['store_approved']"
                         class="btn-success" />
+                    <!-- Visible to creator when in store_approved -->
                     <button string="Reject" type="object" name="action_reject_wizard"
                         invisible="not is_creator or state not in ['store_approved']"
                         class="btn-danger" />
 
+                    <!-- Visible to creator when in dept_refused or store_refused -->
                     <button string="Set to Draft" type="object" name="action_set_to_draft"
                         invisible="not is_creator or state not in ['dept_refused', 'store_refused']"
                         class="btn-primary" />
@@ -83,16 +92,28 @@
                     <notebook>
                         <page string="Requisition Lines">
                             <field name="requisition_line_ids"
-                                readonly="state not in ['draft']">
+                                >
                                 <list editable="bottom">
-                                    <field name="product_id" width="15%"/>
-                                    <field name="product_code" optional="hide" width="15%"/>
-                                    <field name="product_uom_id" width="15%"/>
-                                    <field name="serial_no" optional="hide" width="15%"/>
-                                    <field name="specification" optional="hide" width="15%"/>
-                                    <field name="product_qty" width="10%"/>
-                                    <field name="available" readonly="1" width="10%"/>
-                                    <field name="price_unit" readonly="1" optional="hide" width="10%"/>
+                                    <field name="product_id" width="15%" readonly="parent_state not in ['draft']" />
+                                    <field name="product_code" width="15%" readonly="parent_state not in ['draft']"/>
+                                    <field name="product_uom_id" width="15%" readonly="parent_state not in ['draft']"/>
+                                    <field
+                                        name="serial_no"
+                                        groups="store.group_stock_keeper"
+                                        width="15%" />
+                                    <field
+                                        name="specification"
+                                        groups="store.group_stock_keeper"
+                                        width="15%" />
+                                    <field
+                                        name="product_qty"
+                                        width="10%" readonly="parent_state not in ['draft']"/>
+                                    <field name="available"
+                                        readonly="1" width="10%" />
+                                    <field name="price_unit"
+                                        readonly="1" 
+                                        groups="store.group_stock_keeper" 
+                                        width="10%" />
                                 </list>
                             </field>
                         </page>

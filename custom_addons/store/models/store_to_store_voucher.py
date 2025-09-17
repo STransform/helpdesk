@@ -131,7 +131,7 @@ class StoreToStoreVoucher(models.Model):
                 'director': self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1),
                 'director_approved_date': fields.Datetime.now()
             })
-            store_heads = self.env.ref("group_store_head").users
+            store_heads = self.env.ref("store.group_store_head").users
             title = "Transfer Approved by Director"
             message = f"Transfer from {record.source_location_id.name} has been approved by Director and is pending your approval."
             for user in store_heads:
@@ -174,7 +174,7 @@ class StoreToStoreVoucher(models.Model):
         for record in self:
             if record.state_by_store_head != 'submitted':
                 raise UserError(_("Store Head can only approve from Submitted state"))
-            if not self.env.user.has_group("group_store_head"):
+            if not self.env.user.has_group("store.group_store_head"):
                 raise UserError(_("Only Store Head can approve."))
             if record.state_by_director != 'approved':
                 raise UserError(_("Store Head can only approve after Director approval"))
@@ -203,7 +203,7 @@ class StoreToStoreVoucher(models.Model):
 
     def action_store_refused(self):
         for record in self:
-            if not self.env.user.has_group("group_store_head"):
+            if not self.env.user.has_group("store.group_store_head"):
                 raise UserError(_("Only Store Head can refuse."))
             if record.state_by_store_head != 'submitted':
                 raise UserError(_("Store Head can only refuse from Submitted state"))
@@ -299,12 +299,12 @@ class StoreToStoreVoucher(models.Model):
     @api.depends_context('uid')
     def _compute_is_store_head(self):
         for record in self:
-            record.is_store_head = self.env.user.has_group("group_store_head")
+            record.is_store_head = self.env.user.has_group("store.group_store_head")
 
     @api.depends_context('uid')
     def _compute_is_director(self):
         for record in self:
-            record.is_director = self.env.user.has_group("group_director")
+            record.is_director = self.env.user.has_group("store.group_director")
 
     @api.constrains('source_location_id', 'dest_location_id')
     def _check_locations(self):

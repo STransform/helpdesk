@@ -288,8 +288,9 @@ class StoreRequisitionLine(models.Model):
     available = fields.Float(string='On Hand Quantity', compute='_compute_available', store=False)
     serial_no = fields.Char(string='Serial No')
     specification = fields.Char(string='Specification')
-    product_code = fields.Char(string='Product Code')
+    product_code = fields.Char(string='Product Code',related='product_id.default_code', readonly=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
+    parent_state = fields.Selection(related='requisition_id.state', string='Requisition State', store=False, readonly=True)    
     remark = fields.Text(string='Remarks')
 
 

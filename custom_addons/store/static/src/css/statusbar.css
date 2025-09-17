@@ -105,3 +105,73 @@
   border-color: #dc3545 !important;
   color: #fff !important;
 }
+
+/* Store Received(in store return) -> green ONLY when current */
+.o_statusbar_status .o_arrow_button_current[data-value="store_received"],
+.o_statusbar_status .o_arrow_button_current[data-state="store_received"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="store_received"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="store_received"] {
+  background-color: #28a745 !important;
+  background-image: none !important;
+  border-color: #28a745 !important;
+  color: #fff !important;
+}
+
+/* inspector_approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="inspector_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="inspector_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="inspector_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="inspector_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* department_approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="department_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="department_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* department_approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="department_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="department_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+  .o_arrow_button[aria-current="step"][data-state="inspector_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/*inspector_rejected -> red */
+.o_statusbar_status .o_arrow_button[data-value="inspector_rejected"],
+.o_statusbar_status .o_arrow_button_current[data-value="inspector_rejected"],
+.o_statusbar_status .o_arrow_button[data-state="inspector_rejected"],
+.o_statusbar_status .o_arrow_button_current[data-state="inspector_rejected"] {
+  background-color: #dc3545 !important;
+  background-image: none !important;
+  border-color: #dc3545 !important;
+  color: #fff !important;
+}
