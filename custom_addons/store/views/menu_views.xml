@@ -19,22 +19,20 @@
     />
 
     <!-- Store Return Notes -->
-    <menuitem
+    <!-- <menuitem
         id="menu_store_return"
         name="Store Returns"
         parent="menu_stock_store"
         action="action_store_return_note"
         sequence="2"
-    />
-
+    /> -->
     <menuitem
         id="menu_store_return_main"
         name="Store Return"
         parent="menu_stock_store"
         action="action_store_return"
-        sequence="7"
+        sequence="2"
     />
-
 
     <!-- Store to Store Transfers -->
     <menuitem
