@@ -14,32 +14,46 @@
                             </tr> -->
                             <tr>
                                 <td style="padding: 10px; border: 1px solid #ddd;">Transfer Date</td>
-                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.transfer_date_formatted"/></td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.transfer_date_formatted" />
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; border: 1px solid #ddd;">From Employee</td>
-                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.source_location_id.name"/></td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.source_employee_id.name" />
+                                </td>
                             </tr>
-                           
+
                             <tr>
                                 <td style="padding: 10px; border: 1px solid #ddd;">Department</td>
-                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.department_id.name"/></td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.department_id.name" />
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; border: 1px solid #ddd;">Manager</td>
-                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.manager_id.name"/></td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.manager_id.name" />
+                                </td>
                             </tr>
-                             <tr>
+                            <tr>
                                 <td style="padding: 10px; border: 1px solid #ddd;">To Employee</td>
-                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.dest_location_id.name"/></td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.dest_employee_id.name" />
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; border: 1px solid #ddd;">Description</td>
-                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.description"/></td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.description" />
+                                </td>
                             </tr>
                             <tr>
                                 <td style="padding: 10px; border: 1px solid #ddd;">Status</td>
-                                <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.state"/></td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.state" />
+                                </td>
                             </tr>
                         </table>
 
@@ -48,21 +62,38 @@
                         <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
                             <thead>
                                 <tr style="background-color: #f7f7f7;">
-                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Item No.</th>
-                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">Product</th>
-                                    <th style="padding: 10px; text-align: left; border: 1px solid #ddd;">UOM</th>
-                                    <th style="padding: 10px; text-align: right; border: 1px solid #ddd;">Quantity</th>
-                                    
+                                    <th
+                                        style="padding: 10px; text-align: left; border: 1px solid #ddd;">Item
+                                        No.</th>
+                                    <th
+                                        style="padding: 10px; text-align: left; border: 1px solid #ddd;">
+                                        Product</th>
+                                    <th
+                                        style="padding: 10px; text-align: left; border: 1px solid #ddd;">
+                                        UOM</th>
+                                    <th
+                                        style="padding: 10px; text-align: right; border: 1px solid #ddd;">
+                                        Quantity</th>
+
                                 </tr>
                             </thead>
                             <tbody>
                                 <t t-foreach="o.line_ids" t-as="line">
                                     <tr>
-                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="line.item_no"/></td>
-                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="line.product_id.name"/></td>
-                                        <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="line.product_uom_id.name"/></td>
-                                        <td style="padding: 10px; border: 1px solid #ddd; text-align: right;"><span t-field="line.quantity"/></td>
-                                       
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+                                            <span t-field="line.item_no" />
+                                        </td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+                                            <span t-field="line.product_id.name" />
+                                        </td>
+                                        <td style="padding: 10px; border: 1px solid #ddd;">
+                                            <span t-field="line.product_uom_id.name" />
+                                        </td>
+                                        <td
+                                            style="padding: 10px; border: 1px solid #ddd; text-align: right;">
+                                            <span t-field="line.quantity" />
+                                        </td>
+
                                     </tr>
                                 </t>
                             </tbody>
@@ -72,28 +103,50 @@
                         <div style="margin-top: 40px;">
                             <table style="width: 100%; border-collapse: collapse;">
                                 <tr>
-                                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Store Head</td>
-                                    <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.store_head.name"/></td>
-                                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Approved Date</td>
+                                    <td
+                                        style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Store
+                                        Head</td>
                                     <td style="padding: 10px; border: 1px solid #ddd;">
-                                        <span t-field="o.store_head_approved_date" t-if="o.state_by_store_head == 'approved'"/>
+                                        <span t-field="o.store_head.name" />
+                                    </td>
+                                    <td
+                                        style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Approved
+                                        Date</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="o.store_head_approved_date"
+                                            t-if="o.state_by_store_head == 'approved'" />
                                         <span t-if="o.state_by_store_head != 'approved'">N/A</span>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Director</td>
-                                    <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.director.name"/></td>
-                                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Approved Date</td>
+                                    <td
+                                        style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">
+                                        Director</td>
                                     <td style="padding: 10px; border: 1px solid #ddd;">
-                                        <span t-field="o.director_approved_date" t-if="o.state_by_director == 'approved'"/>
+                                        <span t-field="o.director.name" />
+                                    </td>
+                                    <td
+                                        style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Approved
+                                        Date</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="o.director_approved_date"
+                                            t-if="o.state_by_director == 'approved'" />
                                         <span t-if="o.state_by_director != 'approved'">N/A</span>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Created By</td>
-                                    <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.create_uid.name"/></td>
-                                    <td style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Created Date</td>
-                                    <td style="padding: 10px; border: 1px solid #ddd;"><span t-field="o.create_date"/></td>
+                                    <td
+                                        style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Created
+                                        By</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="o.create_uid.name" />
+                                    </td>
+                                    <td
+                                        style="padding: 10px; border: 1px solid #ddd; font-weight: bold;">Created
+                                        Date</td>
+                                    <td style="padding: 10px; border: 1px solid #ddd;">
+                                        <span t-field="o.create_date" />
+                                    </td>
                                 </tr>
                             </table>
                         </div>

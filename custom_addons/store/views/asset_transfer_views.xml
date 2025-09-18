@@ -8,10 +8,10 @@
             <list string="Asset Transfers">
                 <field name="name" />
                 <field name="transfer_date_formatted" />
-                <field name="source_location_id" />
                 <field name="department_id" />
                 <field name="manager_id" />
-                <field name="dest_location_id" />
+                <field name="source_employee_id" />
+                <field name="dest_employee_id" />
                 <field name="state" />
             </list>
         </field>
@@ -67,11 +67,11 @@
                 <sheet>
                     <group>
                         <field name="transfer_date_formatted" readonly="1" />
-                        <field name="source_location_id" />
+                        <field name="source_employee_id" />
                         <field name="department_id" readonly="1" options="{'no_open':True}" />
                         <field name="manager_id" readonly="1" options="{'no_open':True}" />
-                        <field name="dest_location_id"
-                            readonly="state in ['dept_refused', 'store_refused', 'store_approved', 'received', 'refused']" />
+                        <field name="dest_employee_id"
+                            readonly="state not in ['draft']" />
                         <!-- Updated to match new state values -->
                         <field name="is_creator" invisible="1" />
                         <field name="is_manager" invisible="1" />
@@ -134,7 +134,7 @@
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                User Card to User Card Transfer!
+                User Card to User Card Transfer!  
             </p>
         </field>
     </record>

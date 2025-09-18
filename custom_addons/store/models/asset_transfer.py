@@ -14,12 +14,15 @@ class AssetTransfer(models.Model):
     _order = 'create_date desc'
 
     name = fields.Char(string="Transfer Reference", default="OTECH", required=True, readonly=True)
+    
     # checked_by = fields.Many2one('res.users', string="Transferred By", default=lambda self: self.env.user, readonly=True)
     transfer_date = fields.Datetime(string='Transfer Date', default=fields.Datetime.now, required=True, readonly=True)
-    department_id = fields.Many2one('hr.department', string='Department', related='source_location_id.department_id', store=True)
-    manager_id = fields.Many2one('hr.employee', string='Manager', related='source_location_id.manager_id', store=True)
-    source_location_id = fields.Many2one('user.card', string="From User Card", readonly=True, default=lambda self: self._get_user_card(), required=True)
-    dest_location_id = fields.Many2one('user.card', string="To User Card", required=True)
+    department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True)
+    manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True)
+    source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True)
+    dest_employee_id = fields.Many2one('hr.employee', string="Transfer To", required=True)
+    source_card_id = fields.Many2one('user.card', compute='_compute_source_card', store=True)
+    dest_card_id = fields.Many2one('user.card', compute='_compute_dest_card', store=True)
     line_ids = fields.One2many('store.asset.transfer.line', 'transfer_id', string='Transfer Lines')
     dept_refusal_reason = fields.Text("Refusal Reason")
     store_refusal_reason = fields.Text("Refusal Reason")
@@ -76,11 +79,27 @@ class AssetTransfer(models.Model):
     transfer_date_formatted = fields.Char(compute="_compute_transfer_date_formatted", string="Date", store=True, tracking=True)
     available_product_ids = fields.Many2many('product.product', compute='_compute_available_products', string='Available Products')
 
-    @api.depends('source_location_id')
+    @api.depends('source_employee_id')
+    def _compute_source_card(self):
+        for record in self:
+            if record.source_employee_id:
+                record.source_card_id = self.env['user.card'].search([('employee_id', '=', record.source_employee_id.id)], limit=1)
+            else:
+                record.source_card_id = False
+
+    @api.depends('dest_employee_id')
+    def _compute_dest_card(self):
+        for record in self:
+            if record.dest_employee_id:
+                record.dest_card_id = self.env['user.card'].search([('employee_id', '=', record.dest_employee_id.id)], limit=1)
+            else:
+                record.dest_card_id = False
+
+    @api.depends('source_employee_id')
     def _compute_available_products(self):
         for voucher in self:
-            if voucher.source_location_id:
-                voucher.available_product_ids = voucher.source_location_id.property_ids.mapped('product_id')
+            if voucher.source_card_id:
+                voucher.available_product_ids = voucher.source_card_id.property_ids.mapped('product_id')
             else:
                 voucher.available_product_ids = False
 
@@ -115,20 +134,20 @@ class AssetTransfer(models.Model):
     #             record.state = 'pending'
 
 
-    @api.depends('dest_location_id')
+    @api.depends('dest_employee_id')
     def _compute_is_receiver(self):
         for record in self:
             record.is_receiver = False
-            if not record.dest_location_id:
-                _logger.warning(f"Voucher {record.name}: No dest_location_id set")
+            if not record.dest_employee_id:
+                _logger.warning(f"Voucher {record.name}: No dest_employee_id set")
                 continue
-            if not record.dest_location_id.employee_id or not record.dest_location_id.employee_id.user_id:
-                _logger.warning(f"Voucher {record.name}: No user_id for dest_location_id {record.dest_location_id.name} (ID: {record.dest_location_id.id})")
+            if not record.dest_employee_id.user_id:
+                _logger.warning(f"Voucher {record.name}: No user_id for dest_employee_id {record.dest_employee_id.name} (ID: {record.dest_employee_id.id})")
                 continue
             current_user_id = self.env.uid
-            dest_user_id = record.dest_location_id.employee_id.user_id.id
+            dest_user_id = record.dest_employee_id.user_id.id
             record.is_receiver = (dest_user_id == current_user_id)
-            _logger.info(f"Voucher {record.name}: is_receiver={record.is_receiver}, dest_user_id={dest_user_id}, current_user_id={current_user_id}, dest_card={record.dest_location_id.name}")
+            _logger.info(f"Voucher {record.name}: is_receiver={record.is_receiver}, dest_user_id={dest_user_id}, current_user_id={current_user_id}, dest_employee={record.dest_employee_id.name}")
 
     def action_dept_approve(self):
         for record in self:
@@ -144,7 +163,7 @@ class AssetTransfer(models.Model):
             })
             store_heads = self.env.ref("store.group_store_head").users
             title = "Transfer Approved by Director"
-            message = f"Transfer from {record.source_location_id.name} has been approved by Director and is pending your approval."
+            message = f"Transfer from {record.source_employee_id.name} has been approved by Director and is pending your approval."
             for user in store_heads:
                 if user:
                     record.send_notification(message, user, title, record._name, record.id)
@@ -163,7 +182,7 @@ class AssetTransfer(models.Model):
                 'dept_approved_date': fields.Datetime.now()
             })
             title = "Transfer Refused by Director"
-            message = f"Transfer request from {record.source_location_id.name} refused by Director"
+            message = f"Transfer request from {record.source_employee_id.name} refused by Director"
             record.send_notification(message, record.create_uid, title, record._name, record.id)
             return {
                 'type': 'ir.actions.act_window',
@@ -190,17 +209,17 @@ class AssetTransfer(models.Model):
                 'store_approved_date': fields.Datetime.now()
             })
             title = "Transfer Approved"
-            message = f"Transfer from {record.source_location_id.name} to {record.dest_location_id.name} completed"
+            message = f"Transfer from {record.source_employee_id.name} to {record.dest_employee_id.name} completed"
             record.send_notification(message, record.create_uid, title, record._name, record.id)
             self.env.user.notify_success(title=title, message=message)
-            dest_user = record.dest_location_id.employee_id.user_id
+            dest_user = record.dest_employee_id.user_id
             if dest_user:
                 dest_title = "Transfer Approved, Pending Receipt"
-                dest_message = f"A transfer from {record.source_location_id.name} to you has been approved. Please confirm receipt."
+                dest_message = f"A transfer from {record.source_employee_id.name} to you has been approved. Please confirm receipt."
                 record.send_notification(dest_message, dest_user, dest_title, record._name, record.id)
                 dest_user.notify_success(title=dest_title, message=dest_message)
             else:
-                _logger.warning(f"No user_id for dest_location_id {record.dest_location_id.name} on voucher {record.name}. Notification not sent.")
+                _logger.warning(f"No user_id for dest_employee_id {record.dest_employee_id.name} on voucher {record.name}. Notification not sent.")
 
     def action_store_refused(self):
         for record in self:
@@ -212,7 +231,7 @@ class AssetTransfer(models.Model):
                 'state': 'store_refused',
             })
             title = "Transfer Refused by Store Head"
-            message = f"Transfer request from {record.source_location_id.name} to {record.dest_location_id.name} refused"
+            message = f"Transfer request from {record.source_employee_id.name} to {record.dest_employee_id.name} refused"
             record.send_notification(message, record.create_uid, title, record._name, record.id)
             return {
                 'type': 'ir.actions.act_window',
@@ -237,7 +256,7 @@ class AssetTransfer(models.Model):
             })
             manager_user = record.manager_id.user_id
             title = "Transfer Requested"
-            message = f"A transfer request from {record.source_location_id.name} has been submitted."
+            message = f"A transfer request from {record.source_employee_id.name} has been submitted."
             record.send_notification(message, manager_user, title, record._name, record.id)
             manager_user.notify_success(title=title, message=message)
             record.env.user.notify_success("Transfer request submitted successfully.")
@@ -256,7 +275,7 @@ class AssetTransfer(models.Model):
                 'state': 'received'
             })
             title = "Transfer Received"
-            message = f"Transfer {record.name} from {record.source_location_id.name} to {record.dest_location_id.name} has been received."
+            message = f"Transfer {record.name} from {record.source_employee_id.name} to {record.dest_employee_id.name} has been received."
             record.send_notification(message, record.create_uid, title, record._name, record.id)
             self.env.user.notify_success(title=title, message=message)
 
@@ -281,11 +300,8 @@ class AssetTransfer(models.Model):
             else:
                 record.transfer_date_formatted = "N/A"
 
-    def _get_user_card(self):
-        employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
-        if employee:
-            return self.env['user.card'].search([('employee_id', '=', employee.id)], limit=1)
-        return False
+    def _get_current_employee(self):
+        return self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
 
     @api.depends('create_uid')
     def _check_is_creator(self):
@@ -302,11 +318,11 @@ class AssetTransfer(models.Model):
     #     for record in self:
     #         record.is_director = self.env.user.has_group("store.group_director")
 
-    @api.constrains('source_location_id', 'dest_location_id')
+    @api.constrains('source_employee_id', 'dest_employee_id')
     def _check_locations(self):
         for record in self:
-            if record.source_location_id == record.dest_location_id:
-                raise ValidationError(_('Source and Destination locations must be different.'))
+            if record.source_employee_id == record.dest_employee_id:
+                raise ValidationError(_('Source and Destination employees must be different.'))
 
     def _compute_refusal_reason_director_is_visible(self):
         for record in self:
@@ -319,13 +335,13 @@ class AssetTransfer(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('name', 'OSPM') == 'OSPM':
-                vals['name'] = self.env['ir.sequence'].next_by_code('store.asset.transfer') or 'OSPM'
+            if vals.get('name', 'OTECH') == 'OTECH':
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.asset.transfer') or 'OTECH'
         records = super(AssetTransfer, self).create(vals_list)
         for record in records:
             director_users = self.env.ref("store.group_director").users
             title = "Transfer Requested"
-            message = f"A transfer request from {record.source_location_id.name} has been created."
+            message = f"A transfer request from {record.source_employee_id.name} has been created."
             for user in director_users:
                 if user:
                     record.send_notification(message, user, title, record._name, record.id)
@@ -346,10 +362,10 @@ class AssetTransfer(models.Model):
             for line in record.line_ids:
                 if not line.product_id or line.quantity <= 0:
                     raise ValidationError(_('Invalid product or quantity in transfer lines'))
-            source_card = record.source_location_id
+            source_card = record.source_card_id
             if not source_card:
                 raise ValidationError(_('Source user card not found'))
-            dest_card = record.dest_location_id
+            dest_card = record.dest_card_id
             if not dest_card:
                 raise ValidationError(_('Destination user card not found'))
             for line in record.line_ids:
@@ -371,9 +387,9 @@ class AssetTransfer(models.Model):
                         'status': 'onhand'
                     })
 
-    @api.onchange('source_location_id')
+    @api.onchange('source_employee_id')
     def _onchange_source_location(self):
-        if self.source_location_id:
+        if self.source_employee_id:
             self.line_ids = False
 
 class AssetTransferLine(models.Model):
@@ -382,26 +398,26 @@ class AssetTransferLine(models.Model):
 
     transfer_id = fields.Many2one('store.asset.transfer', string='Transfer', required=True, ondelete='cascade')
     product_id = fields.Many2one('product.product', string='Product', required=True, domain="[('id', 'in', transfer_id.available_product_ids)]")
-    quantity = fields.Float(string='Quantity', required=True)
+    quantity = fields.Float(string='Quantity', default=1.0, required=True)
     serial_number = fields.Char(string='Serial Number', compute='_compute_serial_number', store=True)
     product_uom_id = fields.Many2one('uom.uom', string='UOM', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_quantity = fields.Float(compute='_compute_available_quantity', readonly=True)
     # item_no = fields.Char(string="Item No.")
     # parent_combined_state = fields.Selection(related='transfer_id.state', string='Parent Combined State', readonly=True)
 
-    @api.depends('product_id', 'transfer_id.source_location_id')
+    @api.depends('product_id', 'transfer_id.source_card_id')
     def _compute_available_quantity(self):
         for line in self:
-            if line.product_id and line.transfer_id.source_location_id:
-                line.available_quantity = line.transfer_id.source_location_id.property_ids.filtered(lambda p: p.product_id == line.product_id).quantity
+            if line.product_id and line.transfer_id.source_card_id:
+                line.available_quantity = line.transfer_id.source_card_id.property_ids.filtered(lambda p: p.product_id == line.product_id).quantity
             else:
                 line.available_quantity = 0
 
-    @api.depends('product_id', 'transfer_id.source_location_id')
+    @api.depends('product_id', 'transfer_id.source_card_id')
     def _compute_serial_number(self):
         for line in self:
-            if line.product_id and line.transfer_id.source_location_id:
-                product_line = line.transfer_id.source_location_id.property_ids.filtered(lambda p: p.product_id == line.product_id)
+            if line.product_id and line.transfer_id.source_card_id:
+                product_line = line.transfer_id.source_card_id.property_ids.filtered(lambda p: p.product_id == line.product_id)
                 if product_line:
                     line.serial_number = product_line[0].serial_no
                 else:
