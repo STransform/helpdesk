@@ -22,10 +22,10 @@
             <form string="Maintain Item Gate Pass">
                 <header>
                     <button name="action_approve_store_head" string="Approve" type="object"
-                        groups="group_store_head"
+                        groups="store.group_store_head"
                         invisible="is_creator or state_by_store_head in ['approved', 'draft', 'refused']" />
                     <button name="action_reject_store_head" string="Refuse" type="object"
-                        groups="group_store_head"
+                        groups="store.group_store_head"
                         invisible="is_creator or state_by_store_head in ['approved', 'draft', 'refused']" />
                     <button name="reset_to_draft" string="Reset to Draft" type="object"
                         invisible="state_by_store_head != 'refused' or not is_creator" />

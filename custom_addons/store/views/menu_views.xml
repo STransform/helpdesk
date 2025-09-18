@@ -18,7 +18,7 @@
         sequence="1"
     />
 
-    <!-- Store Return Notes -->
+    <!-- Old Store Return Notes -->
     <!-- <menuitem
         id="menu_store_return"
         name="Store Returns"
@@ -27,8 +27,10 @@
         sequence="2"
     /> -->
     
-    <!-- Store to Store Transfers -->
-    
+
+
+
+    <!-- Asset Operations -->
     <menuitem
         id="menu_asset_operations"
         name="Asset"
@@ -36,6 +38,7 @@
         sequence="3"
     />
 
+    <!-- Store Return -->
     <menuitem
         id="menu_store_return_main"
         name="Store Return"
@@ -43,11 +46,15 @@
         action="action_store_return"
         sequence="2"
     />
+
+    <!-- Asset Transfer -->
+    
+
     <menuitem
-        id="menu_store_to_store_voucher"
-        name="Asset Transfer"
+        id="menu_asset_transfer"
+        name="Transfer"
         parent="menu_asset_operations"
-        action="action_store_to_store_voucher"
+        action="action_asset_transfer"
         sequence="3"
     />
 

@@ -89,6 +89,6 @@
     </record>
 
     <menuitem id="menu_material_inspection" name="Inspections"
-        groups="group_stock_inspection,group_stock_manager" parent="menu_stock_warehouse_mgmt"
+        groups="stock.group_stock_manager" parent="menu_stock_warehouse_mgmt"
         action="action_material_inspection" sequence="10" />
 </odoo>

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- List View -->
-    <record id="view_store_to_store_voucher_tree" model="ir.ui.view">
-        <field name="name">store.to.store.voucher.tree</field>
-        <field name="model">store.to.store.voucher</field>
+    <record id="view_asset_transfer_tree" model="ir.ui.view">
+        <field name="name">store.asset.transfer.tree</field>
+        <field name="model">store.asset.transfer</field>
         <field name="arch" type="xml">
-            <list string="Store to Store Vouchers">
+            <list string="Asset Transfers">
                 <field name="name" />
                 <field name="transfer_date_formatted" />
                 <field name="source_location_id" />
@@ -18,35 +18,50 @@
     </record>
 
     <!-- Form View -->
-    <record id="view_store_to_store_voucher_form" model="ir.ui.view">
-        <field name="name">store.to.store.voucher.form</field>
-        <field name="model">store.to.store.voucher</field>
+    <record id="view_asset_transfer_form" model="ir.ui.view">
+        <field name="name">store.asset.transfer.form</field>
+        <field name="model">store.asset.transfer</field>
         <field name="arch" type="xml">
-            <form string="Store to Store Voucher">
+            <form string="Asset Transfer">
                 <header>
+
                     <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"
                         name="action_dept_approve"
-                        invisible="state_by_director != 'submitted' or not is_manager" />
+                        invisible="state != 'requested' or not is_manager" />
                     <button string="Refuse" class="btn-primary" icon="fa-times" type="object"
                         name="action_dept_refuse"
-                        invisible="state_by_director != 'submitted' or not is_manager" />
+                        invisible="state != 'requested' or not is_manager" />
 
                     <button name="reset_to_draft" string="Reset to Draft" type="object"
-                        invisible="state != 'refused' or not is_creator" />
+                        invisible="state not in ['dept_refused', 'store_refused', 'refused'] or not is_creator" />
                     <button name="action_submit" string="Submit" type="object" class="btn-secondary"
                         invisible="not is_creator or state != 'draft'" />
 
                     <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"
                         name="action_approve_store_head"
-                        invisible="state_by_store_head != 'submitted' or not is_store_head" />
+                        invisible="state != 'dept_approved'"
+                        groups="store.group_store_head" />
                     <button string="Refuse" class="btn-primary" icon="fa-times" type="object"
                         name="action_store_refused"
-                        invisible="state_by_store_head != 'submitted' or not is_store_head" />
+                        invisible="state != 'dept_approved'"
+                        groups="store.group_store_head" />
 
                     <button name="action_receive" string="Receive" type="object"
                         class="btn-success me-2" icon="fa-check"
-                        invisible="not is_receiver or state != 'approved'" />
-                    <field name="state" widget="statusbar" readonly="1" />
+                        invisible="not is_receiver or state != 'store_approved'" />
+                    <!-- Status Bars -->
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_approved,received"
+                        invisible="state in ['dept_refused', 'store_refused', 'refused']" />
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_refused"
+                        invisible="state not in ['dept_refused']" />
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_approved,store_refused"
+                        invisible="state not in ['store_refused']" />
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,refused"
+                        invisible="state not in ['refused']" />
                     <field name="available_product_ids" invisible="1" />
                 </header>
                 <sheet>
@@ -56,50 +71,48 @@
                         <field name="department_id" readonly="1" options="{'no_open':True}" />
                         <field name="manager_id" readonly="1" options="{'no_open':True}" />
                         <field name="dest_location_id"
-                            readonly="state in ['pending', 'refused', 'approved', 'received']" />
-                        <!-- Updated to include 'received' -->
+                            readonly="state in ['dept_refused', 'store_refused', 'store_approved', 'received', 'refused']" />
+                        <!-- Updated to match new state values -->
                         <field name="is_creator" invisible="1" />
                         <field name="is_manager" invisible="1" />
-                        <field name="is_director" invisible="1" />
-                        <field name="is_store_head" invisible="1" />
                         <field name="is_receiver" invisible="1" />
                         <!-- Added for button visibility -->
                         <field name="state" invisible="1" />
-                        <field name="state_by_director" invisible="1" />
-                        <field name="state_by_store_head" invisible="1" />
-                        <field name="state_by_receiver" invisible="1" />
-                        <!-- Added for completeness -->
                     </group>
                     <notebook>
                         <page string="Items">
                             <field name="line_ids">
                                 <list editable="bottom" delete="0">
-                                    <field name="parent_combined_state" invisible="1" />
-                                    <field name="item_no"
-                                        readonly="parent_combined_state != 'draft'" />
+                                    <!-- <field name="parent_combined_state" invisible="1" /> -->
+                                    <!-- <field name="item_no"
+                                        readonly="parent_combined_state != 'draft'" /> -->
                                     <field name="product_id"
                                         domain="[('id', 'in', parent.available_product_ids)]"
-                                        readonly="parent_combined_state != 'draft'" />
+                                        readonly="parent.state != 'draft'" />
                                     <field name="available_quantity" readonly="1" />
                                     <field name="quantity"
-                                        readonly="parent_combined_state != 'draft'" />
+                                        readonly="parent.state != 'draft'" />
                                     <field name="product_uom_id"
-                                        readonly="parent_combined_state != 'draft'" />
+                                        readonly="parent.state != 'draft'" />
                                 </list>
                             </field>
                         </page>
-                        <page string="Director comment"
-                            invisible="not refusal_reason_director_is_visible">
+                        <page string="Department Refusal Reason"
+                            invisible="not dept_refusal_reason">
                             <group>
-                                <field name="refusal_reason_director_is_visible" invisible="1" />
-                                <field name="refusal_reason_director" readonly="1" />
+                                <field name="dept_refusal_reason" readonly="1" />
                             </group>
                         </page>
-                        <page string="Store head comment"
-                            invisible="not refusal_reason_store_head_is_visible">
+                        <page string="Store Refusal Reason"
+                            invisible="not store_refusal_reason">
                             <group>
-                                <field name="refusal_reason_store_head_is_visible" invisible="1" />
-                                <field name="refusal_reason_store_head" readonly="1" />
+                                <field name="store_refusal_reason" readonly="1" />
+                            </group>
+                        </page>
+                        <page string="Receiver Refusal Reason"
+                            invisible="not receiver_refusal_reason">
+                            <group>
+                                <field name="receiver_refusal_reason" readonly="1" />
                             </group>
                         </page>
                         <page string="Description">
@@ -115,13 +128,13 @@
         </field>
     </record>
 
-    <record id="action_store_to_store_voucher" model="ir.actions.act_window">
+    <record id="action_asset_transfer" model="ir.actions.act_window">
         <field name="name">Fixed Asset Transfer</field>
-        <field name="res_model">store.to.store.voucher</field>
+        <field name="res_model">store.asset.transfer</field>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
-                Employee to Employee Transfer!
+                User Card to User Card Transfer!
             </p>
         </field>
     </record>
