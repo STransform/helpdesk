@@ -26,38 +26,55 @@
         action="action_store_return_note"
         sequence="2"
     /> -->
+    
+    <!-- Store to Store Transfers -->
+    
+    <menuitem
+        id="menu_asset_operations"
+        name="Asset"
+        parent="menu_stock_store"
+        sequence="3"
+    />
+
     <menuitem
         id="menu_store_return_main"
         name="Store Return"
-        parent="menu_stock_store"
+        parent="menu_asset_operations"
         action="action_store_return"
         sequence="2"
     />
-
-    <!-- Store to Store Transfers -->
     <menuitem
         id="menu_store_to_store_voucher"
-        name="Inter-Store Transfers"
-        parent="menu_stock_store"
+        name="Asset Transfer"
+        parent="menu_asset_operations"
         action="action_store_to_store_voucher"
         sequence="3"
     />
+
 
     <!-- Requisition Requests -->
     <menuitem
         id="menu_store_requisition"
         name="Requisitions"
-        parent="menu_stock_store"
+        parent="menu_asset_operations"
         action="action_store_requisition"
         sequence="4"
         groups="base.group_user"
+    />
+
+
+    <menuitem
+        id="menu_lost_item_operations"
+        name="Lost Items"
+        parent="menu_stock_store"
+        sequence="4"
     />
 
     <!-- Lost Items -->
     <menuitem
         id="menu_lost_items"
         name="Lost Items"
-        parent="menu_stock_store"
+        parent="menu_lost_item_operations"
         action="action_lost_items"
         sequence="5"
         groups="base.group_user"
@@ -67,11 +84,23 @@
     <menuitem
         id="menu_lost_items_handle"
         name="Lost Items - Manager Handle"
-        parent="menu_stock_store"
+        parent="menu_lost_item_operations"
         action="action_lost_items_handle"
         sequence="6"
         groups="stock.group_stock_manager"
     />
+
+    <!-- Issue voucher menu -->
+    <menuitem id="menu_good_issue_voucher_root"
+        name="Good Issue Vouchers"
+        sequence="10"
+        parent="menu_stock_store" />
+
+    <menuitem id="menu_good_issue_voucher"
+        name="Vouchers"
+        action="action_good_issue_voucher"
+        parent="menu_good_issue_voucher_root"
+        sequence="10" />
 
     <!-- Removed duplicate/incorrect Store Return menu item -->
 

@@ -99,15 +99,5 @@
         </field>
     </record>
 
-    <!-- Menu Items -->
-    <menuitem id="menu_good_issue_voucher_root"
-        name="Good Issue Vouchers"
-        sequence="10"
-        parent="stock.menu_stock_inventory_control" />
-
-    <menuitem id="menu_good_issue_voucher"
-        name="Vouchers"
-        action="action_good_issue_voucher"
-        parent="menu_good_issue_voucher_root"
-        sequence="10" />
+    
 </odoo>
