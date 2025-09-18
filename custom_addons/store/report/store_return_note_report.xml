@@ -1,12 +1,12 @@
 <odoo>
-<!-- Report Action -->
+    <!-- Report Action -->
     <record id="action_report_store_return_note" model="ir.actions.report">
         <field name="name">Store Return Report</field>
         <field name="model">store.return</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">stock.report_store_return_note</field>
         <field name="report_file">stock.report_store_return_note</field>
-        <field name="binding_model_id" ref="model_store_return"/>
+        <field name="binding_model_id" ref="model_store_return" />
         <field name="binding_type">report</field>
     </record>
 </odoo>
