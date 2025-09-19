@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View for Good Issue Voucher -->
+    <record id="view_good_issue_voucher_tree" model="ir.ui.view">
+        <field name="name">good.issue.voucher.cost.tree</field>
+        <field name="model">good.issue.voucher.cost</field>
+        <field name="arch" type="xml">
+            <list string="Good Issue Vouchers">
+                <field name="name" string="Voucher Number" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="manager_id" />
+                <field name="reason" />
+                <field name="journal_entry_id" readonly="1" />
+                <field name="is_editable" invisible="1" />
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View for Good Issue Voucher -->
+    <record id="view_good_issue_voucher_form" model="ir.ui.view">
+        <field name="name">good.issue.voucher.cost.form</field>
+        <field name="model">good.issue.voucher.cost</field>
+        <field name="arch" type="xml">
+            <form string="Good Issue Voucher">
+                <header>
+                <!-- report_good_issue_voucher_cost -->
+                    <button name="%(report_good_issue_voucher_cost)d"
+                        string="Print Good Issue Voucher"
+                        type="action"
+                        class="btn-primary"/>
+
+                    <button name="generate_journal_template" string="Generate Journal Template"
+                        type="object" class="oe_highlight" groups="store.group_cost_Accountant"
+                        invisible="not is_editable" />
+
+                    <button name="post_journal_entries" string="Post Journal Entries" type="object"
+                        class="btn-success" groups="store.group_cost_Accountant"
+                        invisible="not is_editable" />
+                        
+                    <field name="is_editable" invisible="1" />
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" readonly="1" />
+                            <field name="employee_id" readonly="1" />
+                            <field name="department_id" readonly="1" />
+                        </group>
+                        <group>
+                            <field name="manager_id" readonly="1" />
+                            <field name="requisition_id" readonly="1" />
+                            <field name="journal_entry_id" readonly="1" widget="many2one" />
+                        </group>
+                    </group>
+                    <group>
+                        <field name="reason" readonly="1" placeholder="Enter reason for issue..." />
+                    </group>
+                    <notebook>
+                        <page string="Voucher Lines">
+                            <field name="issue_voucher_cost_line_ids" readonly="1">
+                                <list editable="bottom">
+                                    <field name="product_id" />
+                                    <field name="product_qty" />
+                                    <field name="product_uom_id" />
+                                    <field name="unit_cost" />
+                                    <field name="total_cost" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Journal Template Lines" groups="store.group_cost_Accountant">
+                            <field name="journal_template_line_ids" readonly="not is_editable">
+                                <list editable="bottom">
+                                    <field name="account_id" />
+                                    <field name="name" />
+                                    <field name="debit" />
+                                    <field name="credit" />
+                                    <field name="product_id" />
+                                    <field name="quantity" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action for Good Issue Voucher -->
+    <record id="action_good_issue_voucher" model="ir.actions.act_window">
+        <field name="name">Good Issue Vouchers</field>
+        <field name="res_model">good.issue.voucher.cost</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_good_issue_voucher_tree" />
+        <field name="help" type="html">
+            <p class="oe_view_nocontent_create">
+                Click to create a new Good Issue Voucher.
+            </p>
+        </field>
+    </record>
+
+    
+</odoo>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_store_to_store_voucher" model="ir.actions.report">
+        <field name="name">Fixed asset transfer report</field>
+        <field name="model">store.asset.transfer</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock.report_store_to_store_voucher</field>
+        <field name="report_file">stock.report_store_to_store_voucher</field>
+        <field name="binding_model_id" ref="model_store_asset_transfer" />
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

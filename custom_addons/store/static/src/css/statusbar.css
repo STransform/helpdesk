@@ -1,0 +1,177 @@
+/* Custom styles for statusbar colors (Odoo 16/17/18)
+   Try multiple selectors to match current DOM: buttons have classes
+   .o_arrow_button or .o_arrow_button_current and may carry data-value or data-state. */
+
+/* Received -> green ONLY when current */
+.o_statusbar_status .o_arrow_button_current[data-value="received"],
+.o_statusbar_status .o_arrow_button_current[data-state="received"],
+.o_statusbar_status .o_arrow_button[aria-current="step"][data-value="received"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="received"] {
+  background-color: #28a745 !important;
+  background-image: none !important;
+  border-color: #28a745 !important;
+  color: #fff !important;
+}
+
+/* Draft -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="draft"],
+.o_statusbar_status .o_arrow_button_current[data-state="draft"],
+.o_statusbar_status .o_arrow_button[aria-current="step"][data-value="draft"],
+.o_statusbar_status .o_arrow_button[aria-current="step"][data-state="draft"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* Requested -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="requested"],
+.o_statusbar_status .o_arrow_button_current[data-state="requested"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="requested"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="requested"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* Department Approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="dept_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="dept_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="dept_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="dept_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* Store Approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="store_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="store_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="store_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="store_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* Make received gray by default when not current */
+.o_statusbar_status .o_arrow_button[data-value="received"],
+.o_statusbar_status .o_arrow_button[data-state="received"] {
+  background-color: #dee2e6 !important; /* Bootstrap gray-500 */
+  background-image: none !important;
+  border-color: #dee2e6 !important;
+  color: #6d7379 !important; /* dark text */
+}
+
+/* Department Refused -> red */
+.o_statusbar_status .o_arrow_button[data-value="dept_refused"],
+.o_statusbar_status .o_arrow_button_current[data-value="dept_refused"],
+.o_statusbar_status .o_arrow_button[data-state="dept_refused"],
+.o_statusbar_status .o_arrow_button_current[data-state="dept_refused"] {
+  background-color: #dc3545 !important;
+  background-image: none !important;
+  border-color: #dc3545 !important;
+  color: #fff !important;
+}
+
+/* Store Refused -> red */
+.o_statusbar_status .o_arrow_button[data-value="store_refused"],
+.o_statusbar_status .o_arrow_button_current[data-value="store_refused"],
+.o_statusbar_status .o_arrow_button[data-state="store_refused"],
+.o_statusbar_status .o_arrow_button_current[data-state="store_refused"] {
+  background-color: #dc3545 !important;
+  background-image: none !important;
+  border-color: #dc3545 !important;
+  color: #fff !important;
+}
+
+/* Rejected by Employee -> red */
+.o_statusbar_status .o_arrow_button[data-value="rejected"],
+.o_statusbar_status .o_arrow_button_current[data-value="rejected"],
+.o_statusbar_status .o_arrow_button[data-state="rejected"],
+.o_statusbar_status .o_arrow_button_current[data-state="rejected"] {
+  background-color: #dc3545 !important;
+  background-image: none !important;
+  border-color: #dc3545 !important;
+  color: #fff !important;
+}
+
+/* Store Received(in store return) -> green ONLY when current */
+.o_statusbar_status .o_arrow_button_current[data-value="store_received"],
+.o_statusbar_status .o_arrow_button_current[data-state="store_received"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="store_received"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="store_received"] {
+  background-color: #28a745 !important;
+  background-image: none !important;
+  border-color: #28a745 !important;
+  color: #fff !important;
+}
+
+/* inspector_approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="inspector_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="inspector_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="inspector_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="inspector_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* department_approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="department_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="department_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/* department_approved -> green when current */
+.o_statusbar_status .o_arrow_button_current[data-value="department_approved"],
+.o_statusbar_status .o_arrow_button_current[data-state="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-value="department_approved"],
+.o_statusbar_status
+  .o_arrow_button[aria-current="step"][data-state="department_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+  .o_arrow_button[aria-current="step"][data-state="inspector_approved"] {
+  background-color: #497289 !important;
+  background-image: none !important;
+  border-color: #497289 !important;
+  color: #fff !important;
+}
+
+/*inspector_rejected -> red */
+.o_statusbar_status .o_arrow_button[data-value="inspector_rejected"],
+.o_statusbar_status .o_arrow_button_current[data-value="inspector_rejected"],
+.o_statusbar_status .o_arrow_button[data-state="inspector_rejected"],
+.o_statusbar_status .o_arrow_button_current[data-state="inspector_rejected"] {
+  background-color: #dc3545 !important;
+  background-image: none !important;
+  border-color: #dc3545 !important;
+  color: #fff !important;
+}

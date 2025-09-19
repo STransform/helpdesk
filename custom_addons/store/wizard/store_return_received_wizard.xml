@@ -1,0 +1,25 @@
+<odoo>
+    <record id="view_store_return_receive_wizard_form" model="ir.ui.view">
+        <field name="name">store.return.receive.wizard.form</field>
+        <field name="model">store.return.receive.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Select Destination Location">
+                <group>
+                    <field name="return_id" invisible="1"/>
+                    <field name="to_location_id" options="{'no_quick_create': True, 'no_create_edit': True}"/>
+                </group>
+                <footer>
+                    <button name="action_confirm_receive" string="Confirm Receive" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_store_return_receive_wizard" model="ir.actions.act_window">
+        <field name="name">Receive Store Return</field>
+        <field name="res_model">store.return.receive.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

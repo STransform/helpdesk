@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+  <!-- FORM VIEW -->
+  <record id="view_store_return_form" model="ir.ui.view">
+    <field name="name">store.return.form</field>
+    <field name="model">store.return</field>
+    <field name="arch" type="xml">
+      <form string="Store Return">
+        <header>
+          <button string="Request" type="object" name="action_request"
+            invisible="not is_creator or state not in ['draft']"
+            class="btn-primary" />
+
+          <!-- Department Manager Actions -->
+          <button string="Approve" type="object"
+            name="action_dept_approve"
+            invisible="not is_manager or state not in ['requested']"
+            class="btn-success" />
+          <button string="Refuse" type="object"
+            name="action_dept_refuse_wizard"
+            invisible="not is_manager or state not in ['requested']"
+            class="btn-danger" />
+
+          <!-- Inspector Actions -->
+          <button string="Approve" type="object" name="action_inspector_approve"
+            invisible="inspector_id != uid or state not in ['department_approved']"
+            class="btn-success" />
+          <button string="Reject" type="object" name="action_inspector_reject_wizard"
+            invisible="inspector_id != uid or state not in ['department_approved']"
+            class="btn-danger" />
+
+          <!-- Store Keeper Actions -->
+          <button name="action_store_approve"
+            string="Receive"
+            groups="store.group_stock_keeper"
+            type="object"
+            invisible="state not in ['inspector_approved']"
+            class="btn-success" />
+          <button name="action_store_refuse_wizard"
+            string="Refuse"
+            type="object"
+            groups="store.group_stock_keeper"
+            invisible="state not in ['inspector_approved']"
+            class="btn-danger" />
+
+          <button string="Set to Draft" type="object"
+            name="action_set_to_draft"
+            invisible="not is_creator or state not in ['dpt_refused', 'store_refused', 'inspector_rejected']"
+            class="btn-primary" />
+
+          <!-- Status Bars -->
+          <field name="state" widget="statusbar" readonly="1"
+            statusbar_visible="draft,requested,department_approved,inspector_approved,store_received"
+            invisible="state in ['dpt_refused', 'store_refused', 'inspector_rejected']" />
+          <field name="state" widget="statusbar" readonly="1"
+            statusbar_visible="draft,requested,dpt_refused"
+            invisible="state not in ['dpt_refused']" />
+          <field name="state" widget="statusbar" readonly="1"
+            statusbar_visible="draft,requested,department_approved,inspector_approved,store_refused"
+            invisible="state not in ['store_refused']" />
+          <field name="state" widget="statusbar" readonly="1"
+            statusbar_visible="draft,requested,inspector_rejected"
+            invisible="state not in ['inspector_rejected']" />
+        </header>
+
+        <field name="is_creator" invisible="1" />
+        <field name="is_manager" invisible="1" />
+
+        <sheet>
+          <div class="row">
+            <div class="col-md-4">
+              <group>
+                <field name="name" readonly="1" />
+                <field name="employee_id" readonly="1" />
+                <field name="department_id" readonly="1" />
+                <field name="manager_id" readonly="1" />
+                <field name="reason" readonly="state not in ['draft']" />
+                <field name="state" readonly="1" />
+                <field name="employee_reject_reason" readonly="1" invisible="state != 'rejected'" />
+                <field name="dept_refusal_reason" readonly="1" invisible="state != 'dpt_refused'" />
+                <field name="store_refusal_reason" readonly="1" invisible="state != 'store_refused'" />
+                <field name="inspector_notes" readonly="1" invisible="state != 'inspector_rejected'" />
+              </group>
+            </div>
+            <div class="col-md-4">
+              <group string="Inspector Assignment">
+                <field name="inspector_id"
+                  readonly="not is_manager or state not in ['requested']"
+                  domain="[('department_id', '!=', False)]" />
+              </group>
+            </div>
+          </div>
+          <notebook>
+            <page string="Return Lines">
+              <field name="return_line_ids"
+                readonly="state not in ['draft']">
+                <list editable="bottom">
+                  <field name="product_id" width="15%" domain="[('id', 'in', allowed_product_ids)]" />
+                  <field name="product_code" width="15%" />
+                  <field name="product_uom_id" width="15%" />
+                  <field name="quantity_returned" width="10%" />
+                  <field name="available_in_card" readonly="1" width="10%" />
+                  <field name="price_unit" readonly="1" width="10%" />
+                </list>
+              </field>
+            </page>
+          </notebook>
+        </sheet>
+
+      </form>
+    </field>
+  </record>
+
+  <!-- TREE VIEW -->
+  <record
+    id="view_store_return_tree" model="ir.ui.view">
+    <field name="name">store.return.tree</field>
+    <field name="model">store.return</field>
+    <field name="arch" type="xml">
+      <list string="Store Returns">
+        <field name="name" width="5%" />
+        <field name="employee_id" width="15%" />
+        <field name="department_id" width="25%" />
+        <field name="state" width="25%" />
+      </list>
+    </field>
+  </record>
+
+  <!-- ACTION -->
+  <record id="action_store_return"
+    model="ir.actions.act_window">
+    <field name="name">Store Returns</field>
+    <field name="res_model">store.return</field>
+    <field name="view_mode">list,form</field>
+  </record>
+
+  <!-- Reject Wizard Form -->
+  <record
+    id="view_store_return_reject_wizard_form" model="ir.ui.view">
+    <field name="name">store.return.reject.wizard.form</field>
+    <field name="model">store.return.reject.wizard</field>
+    <field name="arch" type="xml">
+      <form string="Reject Return">
+        <group>
+          <field name="reject_reason" />
+        </group>
+        <footer>
+          <button string="Reject" type="object" name="action_reject"
+            class="btn-danger" />
+          <button string="Cancel" special="cancel" />
+        </footer>
+      </form>
+    </field>
+  </record>
+
+  <!-- Department Refuse Wizard Form -->
+  <record
+    id="view_store_return_dept_refuse_wizard_form" model="ir.ui.view">
+    <field name="name">store.return.dept.refuse.wizard.form</field>
+    <field name="model">store.return.dept.refuse.wizard</field>
+    <field name="arch" type="xml">
+      <form string="Department Refusal">
+        <group>
+          <field name="refusal_reason" />
+        </group>
+        <footer>
+          <button string="Refuse" type="object" name="action_refuse"
+            class="btn-danger" />
+          <button string="Cancel" special="cancel" />
+        </footer>
+      </form>
+    </field>
+  </record>
+
+  <!-- Store Refuse Wizard Form -->
+  <record
+    id="view_store_return_store_refuse_wizard_form" model="ir.ui.view">
+    <field name="name">store.return.store.refuse.wizard.form</field>
+    <field name="model">store.return.store.refuse.wizard</field>
+    <field name="arch" type="xml">
+      <form string="Store Refusal">
+        <group>
+          <field name="refusal_reason" />
+        </group>
+        <footer>
+          <button string="Refuse" type="object" name="action_refuse"
+            class="btn-danger" />
+          <button string="Cancel" special="cancel" />
+        </footer>
+      </form>
+    </field>
+  </record>
+
+  <!-- Inspector Reject Wizard Form -->
+  <record
+    id="view_store_return_inspector_reject_wizard_form" model="ir.ui.view">
+    <field name="name">store.return.inspector.reject.wizard.form</field>
+    <field name="model">store.return.inspector.reject.wizard</field>
+    <field name="arch" type="xml">
+      <form string="Reject Return">
+        <group>
+          <field name="reject_reason" />
+        </group>
+        <footer>
+          <button string="Reject" type="object" name="action_reject"
+            class="btn-danger" />
+          <button string="Cancel" special="cancel" />
+        </footer>
+      </form>
+    </field>
+  </record>
+</odoo>
