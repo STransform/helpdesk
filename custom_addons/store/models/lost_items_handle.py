@@ -8,10 +8,11 @@ class LostItemsHandle(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'name'
 
-    name = fields.Many2one('lost.items', string='Reference Lost Items', required=True, readonly=True)
+    name = fields.Char(string='Reference', required=True)
+    lost_item_id = fields.Many2one('lost.items', string='Reference Lost Items', required=True, readonly=True)
     department_id = fields.Many2one('hr.department', string='Department',  readonly=True)
     manager_id = fields.Many2one('hr.employee', string='Manager', readonly=True)
-    requisition_line_ids = fields.One2many('lost.items.line.handle', 'requisition_id', string='Lost Items Lines', required=True,  readonly=True)
+    lost_item_handle_line_ids = fields.One2many('lost.items.line.handle', 'lost_item_handle_id', string='Lost Items Lines', required=True,  readonly=True)
     reason = fields.Text(string='Source', required=True,  readonly=True)
     state = fields.Selection([
         ('unpaid', 'Unpaid'),
@@ -70,9 +71,9 @@ class LostItemsLineHandle(models.Model):
     _name = 'lost.items.line.handle'
     _description = 'lost items Line'
 
-    requisition_id = fields.Many2one(
+    lost_item_handle_id = fields.Many2one(
         'lost.items.handle',
-        string='Requisition Reference',
+        string='Lost Item Handle Reference',
         required=True,
         ondelete='cascade',
         index=True,

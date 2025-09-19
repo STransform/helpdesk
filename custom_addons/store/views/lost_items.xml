@@ -1,53 +1,132 @@
 <odoo>
-    <record id="view_lost_items_form" model="ir.ui.view">
-        <field name="name">lost.items.form</field>
-        <field name="model">lost.items</field>
-        <field name="arch" type="xml">
-            <form string="Los Items">
-                <header>
-                    <button string="Request" type="object" name="action_make_request"
-                        invisible="not is_creator or state not in ['draft', 'refused']"
-                        class="btn-success" />
-                    <button string="Approve" type="object" name="action_dept_approve"
-                        invisible="not is_manager or state not in ['requested']" class="btn-success" />
-                    <button string="Refuse" type="object" name="action_dept_refuse"
-                        invisible="not is_manager or state not in ['requested']"
-                        confirm="Are you sure! Do you wish to proceed ?" class="btn-danger" />
-                    <field name="state" widget="statusbar" readonly="1" />
-                </header>
+        <record id="view_lost_items_form" model="ir.ui.view">
+            <field name="name">lost.items.form</field>
+            <field name="model">lost.items</field>
+            <field name="arch" type="xml">
+                <form string="Los Items">
+                    <header>
 
-                <field name="is_creator" invisible="1" />
-                <field name="is_manager" invisible="1" />
-                <sheet>
-                    <group>
-                        <field name="name" />
-                        <field name="department_id" readonly="state not in ['draft', 'refused']" />
-                        <field name="manager_id" readonly="state not in ['draft', 'refused']" />
-                        <field name="category" readonly="state not in ['draft', 'refused']" />
-                        <field name="requestor_id" />
-                        <field name="reason" readonly="state not in ['draft', 'refused']" />
-                    </group>
-                    <notebook>
-                        <page string="Requisition Lines">
-                            <field name="requisition_line_ids"
-                                readonly="state not in ['draft', 'refused']">
-                                <list editable="bottom">
-                                    <field name="product_id" />
-                                    <field name="product_uom_id" />
-                                    <field name="price_unit" />
-                                    <field name="product_qty" />
-                                    <field name="total_price" />
-                                </list>
-                            </field>
-                        </page>
-                    </notebook>
-                </sheet>
+                        <!-- Visible to creator when in draft -->
+                        <button string="Request" type="object" name="action_make_request"
+                            invisible="not is_creator or state not in ['draft', 'refused']"
+                         />
 
-                <chatter />
+                        <!-- Visible to manager when in requested state -->
+                        <button string="Approve" type="object" name="action_dept_approve"
+                            invisible="not is_manager or state not in ['requested']" 
+                        />
 
-            </form>
-        </field>
-    </record>
+                        <button string="Refuse" type="object" name="action_dept_refuse"
+                            invisible="not is_manager or state not in ['requested']"
+                            confirm="Are you sure! Do you wish to proceed ?"
+                        />
+                        
+                        <!-- Visible to store man when department approved -->
+                        <button string="Approve" groups="store.group_stock_keeper" type="object"
+                            name="action_store_approve"
+                            invisible="state not in ['dept_approved']"
+                        />
+                            
+                        <button string="Refuse" groups="store.group_stock_keeper" type="object"
+                            name="action_store_refuse"
+                            invisible="state not in ['dept_approved']"
+                            confirm="Are you sure! Do you wish to proceed ?" 
+                        />
+
+                        <!-- Visible to DCEO when store approved -->
+                        <button string="Approve" type="object"
+                            groups="user_group.group_dceo"
+                            name="action_dceo_approve"
+                            invisible="state not in ['store_approved']"
+                        />
+
+                        <button string="Refuse" type="object"
+                            groups="user_group.group_dceo"
+                            name="action_dceo_refuse"
+                            invisible="state not in ['store_approved']"
+                            confirm="Are you sure! Do you wish to proceed ?" 
+                        />
+
+                        <!-- Visible to CEO when dceo approved -->
+                        <button string="Approve" type="object" name="action_approve"
+                            groups="user_group.group_ceo"
+                            invisible="not is_manager or state not in ['dceo_approved']" 
+                        />
+                        <button string="Refuse" type="object" name="action_refuse"
+                            groups="user_group.group_ceo"
+                            invisible="not is_manager or state not in ['dceo_approved']"
+                            confirm="Are you sure! Do you wish to proceed ?"
+                        />
+                        
+                        
+                        <!-- <field name="state" widget="statusbar" readonly="1" /> -->
+
+                        <!-- Normal flow until received -->
+                        <field name="state" widget="statusbar" readonly="1"
+                            statusbar_visible="draft,requested,dept_approved,store_approved,dceo_approved,approved"
+                            invisible="state in ['dept_refused','store_refused','dceo_refused','refused']"
+                        />
+
+                        <!-- Department refused branch -->
+                        <field name="state" widget="statusbar" readonly="1"
+                            statusbar_visible="draft,requested,dept_refused"
+                            invisible="state not in ['dept_refused']"
+                        />
+
+                        <!-- Store refused branch -->
+                        <field name="state" widget="statusbar" readonly="1"
+                            statusbar_visible="draft,requested,dept_approved,store_refused"
+                            invisible="state not in ['store_refused']"
+                        />
+
+                        <!-- DCEO refused branch -->
+                        <field name="state" widget="statusbar" readonly="1"
+                            statusbar_visible="draft,requested,dept_approved,store_approved,dceo_refused"
+                            invisible="state not in ['dceo_refused']"
+                        />
+
+                        <!-- Final refused branch -->
+                        <field name="state" widget="statusbar" readonly="1"
+                            statusbar_visible="draft,requested,dept_approved,store_approved,dceo_approved,refused"
+                            invisible="state not in ['refused']"
+                        />
+
+                        
+                    </header>
+
+                    <field name="is_creator" invisible="1" />
+                    <field name="is_manager" invisible="1" />
+                    <sheet>
+                        <group>
+                            <field name="name" readonly="1" />
+                            <field name="employee_id" readonly="1" />
+                            <field name="department_id" readonly="1" />
+                            <field name="manager_id" readonly="1" />
+                            <field name="reason" readonly="state not in ['draft', 'refused']" />
+                        </group>
+                        <notebook>
+                            <page string="Lost Item Lines">
+                                <field name="lost_item_line_ids"
+                                    readonly="state not in ['draft', 'refused']">
+                                    <list editable="bottom">
+                                        <field name="product_id" />
+                                        <field name="product_code" />
+                                        <field name="available_in_card" />
+                                        <field name="product_uom_id" />
+                                        <field name="price_unit" />
+                                        <field name="product_qty" />
+                                        <field name="total_price" />
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+
+                    <chatter />
+
+                </form>
+            </field>
+        </record>
 
     <record id="view_lost_items_tree" model="ir.ui.view">
         <field name="name">lost.items.tree</field>
@@ -59,7 +138,6 @@
                 <field name="manager_id" />
                 <field name="category" />
                 <field name="state" />
-
             </list>
         </field>
     </record>
@@ -69,7 +147,7 @@
         <field name="model">lost.items.line</field>
         <field name="arch" type="xml">
             <list string="Store Requisition Line">
-                <field name="requisition_id" />
+                <field name="lost_item_id" />
                 <field name="product_id" />
                 <field name="product_qty" />
 
