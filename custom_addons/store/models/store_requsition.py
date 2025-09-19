@@ -139,10 +139,19 @@ class StoreRequisition(models.Model):
 
     def action_store_approve(self):
         for record in self:
+            # Check if serials are properly selected for lines that have them
+            for line in record.requisition_line_ids:
+                if line.serial_line_ids:
+                    if len(line.serial_line_ids) != int(line.product_qty):
+                        raise UserError(_(
+                            "Please ensure all serial numbers are selected for product '%s'. "
+                            "Required: %s, Selected: %s"
+                        ) % (line.product_id.display_name, line.product_qty, len(line.serial_line_ids)))
+            
             record.state = 'store_approved'
             title = "Store Request Approved by Store Keeper"
-            message = f"Strore Request for {record.employee_id.name} has been approved."
-            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+            message = f"Store Request for {record.employee_id.name} has been approved."
+            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
     def action_store_refuse_wizard(self):
         return {
@@ -195,20 +204,42 @@ class StoreRequisition(models.Model):
             })
 
             for line in record.requisition_line_ids:
-                self.env['stock.move'].create({
-                    'name': f'Requisition: {record.name}',
-                    'product_id': line.product_id.id,
-                    'product_uom_qty': line.product_qty,
-                    'product_uom': line.product_uom_id.id,
-                    'picking_id': picking.id,
-                    'location_id': source_location.id,
-                    'location_dest_id': dest_location.id,
-                })
+                if line.serial_line_ids:
+                    # Create separate moves for each serial
+                    for serial_line in line.serial_line_ids:
+                        move = self.env['stock.move'].create({
+                            'name': f'Requisition: {record.name} - {serial_line.lot_id.name}',
+                            'product_id': line.product_id.id,
+                            'product_uom_qty': 1,
+                            'product_uom': line.product_uom_id.id,
+                            'picking_id': picking.id,
+                            'location_id': source_location.id,
+                            'location_dest_id': dest_location.id,
+                        })
+                        # Create move line with lot
+                        self.env['stock.move.line'].create({
+                            'move_id': move.id,
+                            'product_id': line.product_id.id,
+                            'product_uom_id': line.product_uom_id.id,
+                            'location_id': source_location.id,
+                            'location_dest_id': dest_location.id,
+                            'lot_id': serial_line.lot_id.id,
+                            'quantity': 1,
+                        })
+                else:
+                    # Normal move without serials
+                    self.env['stock.move'].create({
+                        'name': f'Requisition: {record.name}',
+                        'product_id': line.product_id.id,
+                        'product_uom_qty': line.product_qty,
+                        'product_uom': line.product_uom_id.id,
+                        'picking_id': picking.id,
+                        'location_id': source_location.id,
+                        'location_dest_id': dest_location.id,
+                    })
             
             picking.action_confirm()
             picking.action_assign()
-            for move in picking.move_ids_without_package:
-                move.quantity = move.product_uom_qty
             picking.button_validate()
 
             # create or update user card for the employee after requisition is received
@@ -222,17 +253,34 @@ class StoreRequisition(models.Model):
                 })
 
             for line in record.requisition_line_ids:
-                if line.is_user_card_product:  # Only add if flagged for user card
-                    self.env['user.card.product.line'].create({
-                        'card_id': user_card.id,
-                        'product_id': line.product_id.id,
-                        'quantity': line.product_qty,
-                        'uom_id': line.product_uom_id.id,
-                        'serial_no': line.serial_no,
-                        'specification': line.specification,
-                        'product_code': line.product_code,
-                        'price_unit': line.product_id.standard_price,
-                    })
+                if line.is_user_card_product:
+                    if line.serial_line_ids:
+                        # Create one line per serial
+                        for serial_line in line.serial_line_ids:
+                            self.env['user.card.product.line'].create({
+                                'card_id': user_card.id,
+                                'product_id': line.product_id.id,
+                                'quantity': 1,
+                                'uom_id': line.product_uom_id.id,
+                                'serial_no': serial_line.lot_id.name,
+                                'specification': serial_line.specification,
+                                'product_code': line.product_code,
+                                'price_unit': line.product_id.standard_price,
+                            })
+                    else:
+                        # No serials, create lines for each unit
+                        qty = int(line.product_qty)
+                        for _ in range(qty):
+                            self.env['user.card.product.line'].create({
+                                'card_id': user_card.id,
+                                'product_id': line.product_id.id,
+                                'quantity': 1,
+                                'uom_id': line.product_uom_id.id,
+                                'serial_no': False,
+                                'specification': False,
+                                'product_code': line.product_code,
+                                'price_unit': line.product_id.standard_price,
+                            })
 
 
     def action_reject_wizard(self):
@@ -254,6 +302,16 @@ class StoreRequisition(models.Model):
                     record.dept_refusal_reason = False
                 elif record.state == 'store_refused':
                     record.store_refusal_reason = False
+        
+    def action_select_serials_wizard(self):
+        return {
+            'name': 'Select Serial Numbers',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.requisition.serial.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_requisition_id': self.id}
+        }
         
 class StoreRequisitionLine(models.Model):
     _name = 'store.requisition.line'
@@ -286,8 +344,21 @@ class StoreRequisitionLine(models.Model):
     )
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available = fields.Float(string='On Hand Quantity', compute='_compute_available', store=False)
-    serial_no = fields.Char(string='Serial No')
-    specification = fields.Char(string='Specification')
+    serial_line_ids = fields.One2many(
+        'store.requisition.line.serial',
+        'line_id',
+        string='Serial Lines'
+    )
+    serial_no = fields.Char(
+        string='Serial No',
+        compute='_compute_serial_info',
+        store=True
+    )
+    specification = fields.Char(
+        string='Specification',
+        compute='_compute_serial_info',
+        store=True
+    )
     product_code = fields.Char(string='Product Code',related='product_id.default_code', readonly=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
     parent_state = fields.Selection(related='requisition_id.state', string='Requisition State', store=False, readonly=True)    
@@ -326,6 +397,30 @@ class StoreRequisitionLine(models.Model):
                     'message': f"The requested quantity ({self.product_qty}) exceeds the available stock ({self.available}). Please adjust the quantity or make a purchase request."
                 }
             }
+
+    @api.depends('serial_line_ids')
+    def _compute_serial_info(self):
+        for rec in self:
+            if rec.serial_line_ids:
+                serials = rec.serial_line_ids.mapped('lot_id.name')
+                rec.serial_no = ', '.join(serials) if serials else ''
+                specs = rec.serial_line_ids.mapped('specification')
+                rec.specification = ', '.join(filter(None, specs)) if specs else ''
+            else:
+                rec.serial_no = ''
+                rec.specification = ''
+
+    @api.constrains('product_qty', 'serial_line_ids')
+    def _check_serial_lines_count(self):
+        for rec in self:
+            if rec.serial_line_ids:
+                if len(rec.serial_line_ids) != int(rec.product_qty):
+                    raise ValidationError(_(
+                        "The number of serial lines (%s) must match the product quantity (%s)."
+                    ) % (len(rec.serial_line_ids), rec.product_qty))
+
+    def action_open_serial_wizard(self):
+        return self.requisition_id.action_select_serials_wizard()
 
 
 class StoreRequisitionRejectWizard(models.TransientModel):
@@ -385,3 +480,87 @@ class StoreRequisitionStoreRefuseWizard(models.TransientModel):
         title = "Store Request Refused by Store Keeper"
         message = f"Your stock Request has been refused by store keeper. Reason: {self.refusal_reason}"
         self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+
+
+class StoreRequisitionLineSerial(models.Model):
+    _name = 'store.requisition.line.serial'
+    _description = 'Store Requisition Line Serial'
+
+    line_id = fields.Many2one(
+        'store.requisition.line',
+        string='Requisition Line',
+        required=True,
+        ondelete='cascade'
+    )
+    lot_id = fields.Many2one(
+        'stock.lot',
+        string='Serial/Lot Number',
+        required=True,
+        domain="[('product_id', '=', parent.product_id)]"
+    )
+    specification = fields.Char(string='Specification')
+
+    @api.onchange('lot_id')
+    def _onchange_lot_id(self):
+        if self.lot_id:
+            # Set specification from lot's product description if available
+            self.specification = self.lot_id.product_id.description or ''
+
+
+class StoreRequisitionSerialSelection(models.TransientModel):
+    _name = 'store.requisition.serial.selection'
+    _description = 'Store Requisition Serial Selection'
+
+    wizard_id = fields.Many2one('store.requisition.serial.wizard', required=True)
+    line_id = fields.Many2one('store.requisition.line', string='Requisition Line', required=True)
+    lot_id = fields.Many2one('stock.lot', string='Serial/Lot', domain="[('product_id', '=', product_id)]")
+    specification = fields.Char(string='Specification')
+    product_id = fields.Many2one('product.product', related='line_id.product_id', readonly=True)
+    product_qty = fields.Float(related='line_id.product_qty', readonly=True)
+
+
+class StoreRequisitionSerialWizard(models.TransientModel):
+    _name = 'store.requisition.serial.wizard'
+    _description = 'Store Requisition Serial Selection Wizard'
+
+    requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
+    serial_selection_ids = fields.One2many(
+        'store.requisition.serial.selection',
+        'wizard_id',
+        string='Available Serials'
+    )
+
+    @api.model
+    def default_get(self, fields):
+        res = super().default_get(fields)
+        req_id = self._context.get('default_requisition_id')
+        if req_id:
+            req = self.env['store.requisition'].browse(req_id)
+            selections = []
+            for line in req.requisition_line_ids:
+                for _ in range(int(line.product_qty)):
+                    selections.append({
+                        'line_id': line.id,
+                        'lot_id': False,
+                        'specification': '',
+                    })
+            res['serial_selection_ids'] = [(0, 0, selection) for selection in selections]
+        return res
+
+    def action_confirm(self):
+        # Clear existing serial lines
+        self.requisition_id.requisition_line_ids.serial_line_ids.unlink()
+        
+        # Create new serial lines for selected items
+        for selection in self.serial_selection_ids:
+            if selection.lot_id:
+                self.env['store.requisition.line.serial'].create({
+                    'line_id': selection.line_id.id,
+                    'lot_id': selection.lot_id.id,
+                    'specification': selection.specification
+                })
+        
+        # Auto-approve after selecting serials
+        self.requisition_id.action_store_approve()
+        
+        return {'type': 'ir.actions.act_window_close'}

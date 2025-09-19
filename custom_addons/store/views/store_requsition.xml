@@ -92,27 +92,37 @@
                     <notebook>
                         <page string="Requisition Lines">
                             <field name="requisition_line_ids"
-                                >
+                            >
                                 <list editable="bottom">
-                                    <field name="product_id" width="15%" readonly="parent_state not in ['draft']" />
-                                    <field name="product_code" width="15%" readonly="parent_state not in ['draft']"/>
-                                    <field name="product_uom_id" width="15%" readonly="parent_state not in ['draft']"/>
-                                    <field
+                                    <field name="product_id" width="15%"
+                                        readonly="parent_state not in ['draft']" />
+                                    <field name="product_code" width="15%"
+                                        readonly="parent_state not in ['draft']" />
+                                    <field name="product_uom_id" width="15%"
+                                        readonly="parent_state not in ['draft']" />
+
+                                    <!-- <field
                                         name="serial_no"
                                         groups="store.group_stock_keeper"
-                                        width="15%" />
+                                        width="15%" readonly="1" /> -->
                                     <field
                                         name="specification"
                                         groups="store.group_stock_keeper"
-                                        width="15%" />
+                                        width="15%" readonly="1" />
                                     <field
                                         name="product_qty"
-                                        width="10%" readonly="parent_state not in ['draft']"/>
+                                        width="10%" readonly="parent_state not in ['draft']" />
+                                    <button name="action_open_serial_wizard" type="object"
+                                        string=""
+                                        icon="fa-list"
+                                        groups="store.group_stock_keeper"
+                                        invisible="parent_state not in ['dept_approved']"
+                                        width="5%" />
                                     <field name="available"
                                         readonly="1" width="10%" />
                                     <field name="price_unit"
-                                        readonly="1" 
-                                        groups="store.group_stock_keeper" 
+                                        readonly="1"
+                                        groups="store.group_stock_keeper"
                                         width="10%" />
                                 </list>
                             </field>
@@ -188,16 +198,40 @@
         </field>
     </record>
 
-    <record id="view_store_requisition_line_tree" model="ir.ui.view">
-        <field name="name">store.requisition.line.tree</field>
-        <field name="model">store.requisition.line</field>
+    <record id="view_store_requisition_line_serial_tree" model="ir.ui.view">
+        <field name="name">store.requisition.line.serial.tree</field>
+        <field name="model">store.requisition.line.serial</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition Line">
-                <field name="requisition_id" />
-                <field name="product_id" />
-                <field name="product_qty" />
-
+            <list string="Serial Lines">
+                <field name="line_id" />
+                <field name="lot_id" />
+                <field name="specification" />
             </list>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_serial_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.serial.wizard.form</field>
+        <field name="model">store.requisition.serial.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Select Serial Numbers">
+                <group>
+                    <field name="requisition_id" readonly="1" />
+                </group>
+                <field name="serial_selection_ids">
+                    <list editable="bottom">
+                        <field name="line_id" column_invisible="1" />
+                        <field name="product_id" readonly="1" />
+                        <field name="lot_id" />
+                        <field name="specification" />
+                    </list>
+                </field>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm"
+                        class="btn-primary" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
         </field>
     </record>
 
