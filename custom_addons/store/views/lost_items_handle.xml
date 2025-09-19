@@ -5,6 +5,7 @@
         <field name="arch" type="xml">
             <form string="Los Items">
                 <header>
+                    <!-- This is mark as done by stock manager -->
                     <button string="Mark as Paid" type="object" name="action_dept_approve"
                         groups="stock.group_stock_manager" invisible="state not in ['unpaid']"
                         class="btn-success" />
@@ -17,20 +18,22 @@
                 <sheet>
                     <group>
                         <field name="name" />
+                        <field name="employee_id" />
                         <field name="department_id" />
                         <field name="manager_id" />
                         <field name="category" />
-                        <field name="requestor_id" />
+                        <!-- <field name="requestor_id" /> -->
                         <field name="reason" />
                     </group>
                     <notebook>
                         <page string="Requisition Lines" readonly="1">
-                            <field name="requisition_line_ids">
+                            <field name="lost_item_handle_line_ids">
                                 <list editable="bottom">
                                     <field name="product_id" />
                                     <field name="product_uom_id" />
+                                    <field name="quantity_lost" />
                                     <field name="price_unit" />
-                                    <field name="product_qty" />
+                                    <field name="quantity_lost" />
                                     <field name="total_price" />
                                 </list>
                             </field>
@@ -47,7 +50,7 @@
         <field name="name">lost.items.handle.tree</field>
         <field name="model">lost.items.handle</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition">
+            <list string="Lost Item Handle">
                 <field name="name" />
                 <field name="department_id" />
                 <field name="manager_id" />
@@ -62,10 +65,10 @@
         <field name="name">lost.items.handle.line.tree</field>
         <field name="model">lost.items.line.handle</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition Line">
-                <field name="requisition_id" />
+            <list string="Lost Item Handle Line">
+                <field name="lost_item_handle_id" />
                 <field name="product_id" />
-                <field name="product_qty" />
+                <field name="quantity_lost" />
                 <field name="price_unit" />
                 <field name="total_price" />
             </list>

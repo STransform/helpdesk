@@ -8,7 +8,7 @@
         goods receiving notes, store requisitions, store return notes, store-to-store vouchers,
         lost items handling, material inspections, and custom reports.
     """,
-    'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification','product'],
+    'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification','product', 'user_group'],
     "data": [
         "data/sequence_data.xml",
 
