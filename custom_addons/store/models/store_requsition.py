@@ -204,7 +204,7 @@ class StoreRequisition(models.Model):
             })
 
             for line in record.requisition_line_ids:
-                self.env['stock.move'].create({
+                move = self.env['stock.move'].create({
                     'name': f'Requisition: {record.name}',
                     'product_id': line.product_id.id,
                     'product_uom_qty': line.product_qty,
@@ -213,11 +213,40 @@ class StoreRequisition(models.Model):
                     'location_id': source_location.id,
                     'location_dest_id': dest_location.id,
                 })
+                
+                # Create move lines for serial numbers if they exist
+                if line.serial_line_ids:
+                    for serial_line in line.serial_line_ids:
+                        self.env['stock.move.line'].create({
+                            'move_id': move.id,
+                            'product_id': line.product_id.id,
+                            'product_uom_id': line.product_uom_id.id,
+                            'location_id': source_location.id,
+                            'location_dest_id': dest_location.id,
+                            'lot_id': serial_line.lot_id.id,
+                            'quantity': 1.0,
+                        })
+                else:
+                    # For non-serialized products, create a single move line
+                    self.env['stock.move.line'].create({
+                        'move_id': move.id,
+                        'product_id': line.product_id.id,
+                        'product_uom_id': line.product_uom_id.id,
+                        'location_id': source_location.id,
+                        'location_dest_id': dest_location.id,
+                        'quantity': line.product_qty,
+                    })
             
             picking.action_confirm()
             picking.action_assign()
+            
+            # For moves with serial numbers, the move lines are already created with qty_done
+            # For non-serial moves, we need to set the quantity on the move
             for move in picking.move_ids_without_package:
-                move.quantity = move.product_uom_qty
+                if not move.move_line_ids:
+                    # Only set quantity for moves without move lines (non-serialized products)
+                    move.quantity = move.product_uom_qty
+            
             picking.button_validate()
 
             # create or update user card for the employee after requisition is received
@@ -502,6 +531,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
             
             for line in req.requisition_line_ids:
                 # Find available lots for this product with positive available quantity
+                # and not already assigned to pending stock moves
                 quants = self.env['stock.quant'].search([
                     ('product_id', '=', line.product_id.id),
                     ('location_id', 'child_of', source_location.id),
@@ -511,7 +541,25 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                 
                 # Filter to only available quants (quantity > reserved_quantity)
                 available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity > 0)
-                available_lot_ids = available_quants.mapped('lot_id.id')
+                
+                # Further filter out lots that are already assigned to confirmed/assigned pickings
+                # that are not yet done or cancelled
+                assigned_lot_ids = set()
+                pending_moves = self.env['stock.move.line'].search([
+                    ('product_id', '=', line.product_id.id),
+                    ('location_id', 'child_of', source_location.id),
+                    ('lot_id', '!=', False),
+                    ('state', 'not in', ['done', 'cancel']),
+                    ('move_id.state', 'not in', ['done', 'cancel'])
+                ])
+                assigned_lot_ids = set(pending_moves.mapped('lot_id.id'))
+                
+                # Filter available quants to exclude those with lots already in pending moves
+                final_available_quants = available_quants.filtered(
+                    lambda q: q.lot_id.id not in assigned_lot_ids
+                )
+                
+                available_lot_ids = final_available_quants.mapped('lot_id.id')
                 available_lots = self.env['stock.lot'].browse(available_lot_ids)
                 
                 # Only add selections if there are available serials
