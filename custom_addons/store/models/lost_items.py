@@ -66,7 +66,7 @@ class LostItems(models.Model):
         for rec in self:
             if not rec.lost_item_line_ids:
                 raise ValidationError("There must be at least one lost item line.")
-            if rec.lost_item_line_ids.filtered(lambda x: x.product_qty <= 0):
+            if rec.lost_item_line_ids.filtered(lambda x: x.quantity_lost <= 0):
                 raise ValidationError("Quantity must be greater than zero.")
 
     @api.depends('employee_id')
@@ -226,10 +226,11 @@ class LostItems(models.Model):
             lost_item_handle = self.env['lost.items.handle'].create({
                 'name': "H-" + record.name,
                 'lost_item_id': record.id,
+                'employee_id': record.employee_id.id,
                 'department_id': record.department_id.id,
                 'manager_id': record.manager_id.id,
                 'reason': 'Auto-generated due to final approval',
-                'requestor_id': record.requestor_id.id,
+                # 'requestor_id': record.requestor_id.id,
             })
 
             # Log the change in chatter
@@ -243,7 +244,8 @@ class LostItems(models.Model):
                 self.env['lost.items.line.handle'].create({
                     'lost_item_handle_id': lost_item_handle.id,
                     'product_id': line.product_id.id,
-                    'product_qty': line.product_qty,
+                    'quantity_lost': line.quantity_lost,
+                    # 'quantity_lost': line.quantity_lost,
                     'product_uom_id': line.product_uom_id.id,
                     'price_unit': line.price_unit,
                     'total_price': line.total_price,
@@ -292,15 +294,16 @@ class LostItemsLine(models.Model):
     available_in_card = fields.Float(string='Available in Card', compute='_compute_available_in_card', store=False)
     serial_no = fields.Char(string='Serial No')
     product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
+    quantity_lost = fields.Float(string='Quantity Lost', default=1.0,required=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
     total_price = fields.Float(string='Total Price', compute='_compute_total_price', store=True)
-    product_qty = fields.Float(string='Quantity', default=1, required=True)
+    quantity_lost = fields.Float(string='Quantity', default=1, required=True)
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True)
 
-    @api.depends('product_qty', 'price_unit')
+    @api.depends('quantity_lost', 'price_unit')
     def _compute_total_price(self):
         for rec in self:
-            rec.total_price = rec.product_qty * rec.price_unit
+            rec.total_price = rec.quantity_lost * rec.price_unit
 
     @api.depends('product_id', 'lost_item_id')
     def _compute_available_in_card(self):
@@ -329,12 +332,12 @@ class LostItemsLine(models.Model):
             self.product_uom_id = self.product_id.uom_id
             self.price_unit = self.product_id.lst_price
 
-    @api.constrains('product_id', 'product_qty')
+    @api.constrains('product_id', 'quantity_lost')
     def _check_quantity_available(self):
         for rec in self:
-            if rec.product_qty and rec.product_id:
-                if rec.product_qty > rec.available_in_card:
+            if rec.quantity_lost and rec.product_id:
+                if rec.quantity_lost > rec.available_in_card:
                     raise ValidationError(
                         _("The reported quantity (%s) exceeds the available quantity in your card (%s) for product '%s'.") % (
-                            rec.product_qty, rec.available_in_card, rec.product_id.display_name
+                            rec.quantity_lost, rec.available_in_card, rec.product_id.display_name
                         ))

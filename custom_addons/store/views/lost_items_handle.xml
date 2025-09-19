@@ -5,6 +5,7 @@
         <field name="arch" type="xml">
             <form string="Los Items">
                 <header>
+                    <!-- This is mark as done by stock manager -->
                     <button string="Mark as Paid" type="object" name="action_dept_approve"
                         groups="stock.group_stock_manager" invisible="state not in ['unpaid']"
                         class="btn-success" />
@@ -17,10 +18,11 @@
                 <sheet>
                     <group>
                         <field name="name" />
+                        <field name="employee_id" />
                         <field name="department_id" />
                         <field name="manager_id" />
                         <field name="category" />
-                        <field name="requestor_id" />
+                        <!-- <field name="requestor_id" /> -->
                         <field name="reason" />
                     </group>
                     <notebook>
@@ -29,8 +31,9 @@
                                 <list editable="bottom">
                                     <field name="product_id" />
                                     <field name="product_uom_id" />
+                                    <field name="quantity_lost" />
                                     <field name="price_unit" />
-                                    <field name="product_qty" />
+                                    <field name="quantity_lost" />
                                     <field name="total_price" />
                                 </list>
                             </field>
@@ -65,7 +68,7 @@
             <list string="Lost Item Handle Line">
                 <field name="lost_item_handle_id" />
                 <field name="product_id" />
-                <field name="product_qty" />
+                <field name="quantity_lost" />
                 <field name="price_unit" />
                 <field name="total_price" />
             </list>
