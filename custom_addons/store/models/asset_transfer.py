@@ -366,38 +366,68 @@ class AssetTransfer(models.Model):
             source_card = record.source_card_id
             if not source_card:
                 raise ValidationError(_('Source user card not found'))
+            
+            # Get or create destination card
             dest_card = record.dest_card_id
             if not dest_card:
-                raise ValidationError(_('Destination user card not found'))
+                # Create user card for destination employee if it doesn't exist
+                dest_card = self.env['user.card'].create({
+                    'employee_id': record.dest_employee_id.id,
+                })
+                _logger.info(f"Created new user card {dest_card.name} for employee {record.dest_employee_id.name}")
+                
+                # Invalidate the computed field cache so it gets updated
+                record.invalidate_recordset(['dest_card_id'])
+            
             for line in record.line_ids:
-                source_lines = source_card.property_ids.filtered(lambda l: l.product_id == line.product_id)
-                total_available = sum(source_lines.mapped('quantity'))
-                if total_available < line.quantity:
-                    raise ValidationError(_('Insufficient quantity for %s') % line.product_id.name)
-                
-                # Deduct from source lines
-                remaining_qty = line.quantity
-                for src_line in source_lines.sorted('create_date'):
-                    if remaining_qty <= 0:
-                        break
-                    deduct_qty = min(src_line.quantity, remaining_qty)
-                    src_line.quantity -= deduct_qty
-                    remaining_qty -= deduct_qty
-                    if src_line.quantity <= 0:
-                        src_line.unlink()
-                
-                # Add to destination
-                dest_lines = dest_card.property_ids.filtered(lambda l: l.product_id == line.product_id)
-                if dest_lines:
-                    dest_lines[0].quantity += line.quantity
-                else:
+                if line.is_serialized and line.serial_no:
+                    # For serialized items, transfer the specific serial line
+                    if line.serial_no.card_id != source_card:
+                        raise ValidationError(_('Serial number %s does not belong to source employee') % line.serial_no.serial_no)
+                    
+                    # Create new line in destination card with the same serial
                     self.env['user.card.product.line'].create({
                         'card_id': dest_card.id,
-                        'product_id': line.product_id.id,
-                        'quantity': line.quantity,
-                        'uom_id': line.product_uom_id.id or line.product_id.uom_id.id,
+                        'product_id': line.serial_no.product_id.id,
+                        'quantity': 1.0,
+                        'uom_id': line.serial_no.uom_id.id,
+                        'serial_no': line.serial_no.serial_no,
                         'status': 'onhand'
                     })
+                    
+                    # Remove the serial line from source card
+                    line.serial_no.unlink()
+                    
+                else:
+                    # For non-serialized items, use the original logic
+                    source_lines = source_card.property_ids.filtered(lambda l: l.product_id == line.product_id and not l.serial_no)
+                    total_available = sum(source_lines.mapped('quantity'))
+                    if total_available < line.quantity:
+                        raise ValidationError(_('Insufficient quantity for %s') % line.product_id.name)
+                    
+                    # Deduct from source lines
+                    remaining_qty = line.quantity
+                    for src_line in source_lines.sorted('create_date'):
+                        if remaining_qty <= 0:
+                            break
+                        deduct_qty = min(src_line.quantity, remaining_qty)
+                        src_line.quantity -= deduct_qty
+                        remaining_qty -= deduct_qty
+                        if src_line.quantity <= 0:
+                            src_line.unlink()
+                    
+                    # Add to destination
+                    dest_lines = dest_card.property_ids.filtered(lambda l: l.product_id == line.product_id and not l.serial_no)
+                    if dest_lines:
+                        dest_lines[0].quantity += line.quantity
+                    else:
+                        self.env['user.card.product.line'].create({
+                            'card_id': dest_card.id,
+                            'product_id': line.product_id.id,
+                            'quantity': line.quantity,
+                            'uom_id': line.product_uom_id.id or line.product_id.uom_id.id,
+                            'status': 'onhand'
+                        })
 
     @api.onchange('source_employee_id')
     def _onchange_source_location(self):
@@ -411,9 +441,10 @@ class AssetTransferLine(models.Model):
     transfer_id = fields.Many2one('store.asset.transfer', string='Transfer', required=True, ondelete='cascade')
     product_id = fields.Many2one('product.product', string='Product', required=True, domain="[('id', 'in', transfer_id.available_product_ids)]")
     quantity = fields.Float(string='Quantity', default=1.0, required=True)
-    serial_number = fields.Char(string='Serial Number', compute='_compute_serial_number', store=True)
+    serial_no = fields.Many2one('user.card.product.line', string='Serial No', domain="[('serial_no', '!=', False), ('serial_no', '!=', '')]")
     product_uom_id = fields.Many2one('uom.uom', string='UOM', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_quantity = fields.Float(compute='_compute_available_quantity', readonly=True)
+    is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
     # item_no = fields.Char(string="Item No.")
     # parent_combined_state = fields.Selection(related='transfer_id.state', string='Parent Combined State', readonly=True)
 
@@ -422,27 +453,59 @@ class AssetTransferLine(models.Model):
         for line in self:
             if line.product_id and line.transfer_id.source_card_id:
                 matching_lines = line.transfer_id.source_card_id.property_ids.filtered(lambda p: p.product_id == line.product_id)
-                line.available_quantity = sum(matching_lines.mapped('quantity'))
+                if line.is_serialized:
+                    line.available_quantity = len(matching_lines.filtered(lambda p: p.serial_no))
+                else:
+                    line.available_quantity = sum(matching_lines.filtered(lambda p: not p.serial_no).mapped('quantity'))
             else:
                 line.available_quantity = 0
 
-    @api.depends('product_id', 'transfer_id.source_card_id')
-    def _compute_serial_number(self):
+    @api.depends('product_id', 'transfer_id.source_employee_id')
+    def _compute_is_serialized(self):
         for line in self:
-            if line.product_id and line.transfer_id.source_card_id:
-                product_line = line.transfer_id.source_card_id.property_ids.filtered(lambda p: p.product_id == line.product_id)
-                if product_line:
-                    line.serial_number = product_line[0].serial_no
+            if line.transfer_id.source_employee_id and line.product_id:
+                user_card = self.env['user.card'].search([('employee_id', '=', line.transfer_id.source_employee_id.id)], limit=1)
+                if user_card:
+                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and p.serial_no)
+                    line.is_serialized = bool(product_lines)
                 else:
-                    line.serial_number = False
+                    line.is_serialized = False
             else:
-                line.serial_number = False
+                line.is_serialized = False
 
-    @api.constrains('quantity')
+    def _get_serial_domain(self):
+        if self.transfer_id and self.transfer_id.source_employee_id and self.product_id:
+            domain = [
+                ('card_id.employee_id', '=', self.transfer_id.source_employee_id.id),
+                ('product_id', '=', self.product_id.id),
+                ('serial_no', '!=', False),
+                ('serial_no', '!=', '')
+            ]
+            return domain
+        return [('id', '=', False)]
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        if self.product_id and self.transfer_id and self.transfer_id.source_employee_id:
+            user_card = self.env['user.card'].search([('employee_id', '=', self.transfer_id.source_employee_id.id)], limit=1)
+            if user_card:
+                product_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.serial_no)
+                if product_lines:
+                    self.quantity = 1.0
+                    self.serial_no = False  # Reset to let user choose
+
+    @api.constrains('quantity', 'product_id', 'serial_no', 'is_serialized')
     def _check_quantity(self):
         for line in self:
             if line.quantity <= 0:
                 raise ValidationError(_('Quantity must be greater than zero for product %s.') % line.product_id.name)
-            if line.quantity > line.available_quantity:
-                raise ValidationError(_('Transferred quantity (%s) exceeds available quantity (%s) for %s.') % 
-                                   (line.quantity, line.available_quantity, line.product_id.name))
+            
+            if line.is_serialized:
+                if not line.serial_no:
+                    raise ValidationError(_('Serial number is required for serialized product %s.') % line.product_id.name)
+                if line.quantity != 1.0:
+                    raise ValidationError(_('Quantity must be 1 for serialized product %s.') % line.product_id.name)
+            else:
+                if line.quantity > line.available_quantity:
+                    raise ValidationError(_('Transferred quantity (%s) exceeds available quantity (%s) for %s.') % 
+                                       (line.quantity, line.available_quantity, line.product_id.name))
