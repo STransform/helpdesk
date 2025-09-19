@@ -503,10 +503,48 @@ class StoreRequisitionSerialSelection(models.TransientModel):
 
     wizard_id = fields.Many2one('store.requisition.serial.wizard', required=True)
     line_id = fields.Many2one('store.requisition.line', string='Requisition Line', required=True)
-    lot_id = fields.Many2one('stock.lot', string='Serial/Lot', domain="[('product_id', '=', product_id)]")
+    lot_id = fields.Many2one('stock.lot', string='Serial/Lot', domain="[('product_id', '=', product_id), ('id', 'in', available_lot_ids)]")
     specification = fields.Char(string='Specification')
     product_id = fields.Many2one('product.product', related='line_id.product_id', readonly=True)
     product_qty = fields.Float(related='line_id.product_qty', readonly=True)
+    available_lot_ids = fields.Many2many('stock.lot', string='Available Lots', compute='_compute_available_lot_ids', store=False)
+
+    @api.depends('product_id')
+    def _compute_available_lot_ids(self):
+        for rec in self:
+            if rec.product_id:
+                # Find available lots for this product with positive available quantity
+                # Only include internal stock locations where the product is actually located
+                quants = self.env['stock.quant'].search([
+                    ('product_id', '=', rec.product_id.id),
+                    ('location_id.usage', '=', 'internal'),  # Only internal locations
+                    ('quantity', '>', 0),
+                    ('lot_id', '!=', False)
+                ])
+                
+                # Filter to only available quants (quantity > reserved_quantity)
+                available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity > 0)
+                
+                # Further filter out lots that are already assigned to confirmed/assigned pickings
+                # that are not yet done or cancelled
+                assigned_lot_ids = set()
+                pending_moves = self.env['stock.move.line'].search([
+                    ('product_id', '=', rec.product_id.id),
+                    ('location_id.usage', '=', 'internal'),  # Only internal locations
+                    ('lot_id', '!=', False),
+                    ('state', 'not in', ['done', 'cancel']),
+                    ('move_id.state', 'not in', ['done', 'cancel'])
+                ])
+                assigned_lot_ids = set(pending_moves.mapped('lot_id.id'))
+                
+                # Filter available quants to exclude those with lots already in pending moves
+                final_available_quants = available_quants.filtered(
+                    lambda q: q.lot_id.id not in assigned_lot_ids
+                )
+                
+                rec.available_lot_ids = final_available_quants.mapped('lot_id')
+            else:
+                rec.available_lot_ids = self.env['stock.lot']
 
 
 class StoreRequisitionSerialWizard(models.TransientModel):
@@ -533,11 +571,10 @@ class StoreRequisitionSerialWizard(models.TransientModel):
             for line in req.requisition_line_ids:
                 # Find available lots for this product with positive available quantity
                 # and not already assigned to pending stock moves
-                # Only include internal stock locations, exclude partner/customer locations
+                # Only include internal stock locations where the product is actually located
                 quants = self.env['stock.quant'].search([
                     ('product_id', '=', line.product_id.id),
                     ('location_id.usage', '=', 'internal'),  # Only internal locations
-                    ('location_id', 'child_of', source_location.id),  # Under the source location tree
                     ('quantity', '>', 0),
                     ('lot_id', '!=', False)
                 ])
@@ -551,7 +588,6 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                 pending_moves = self.env['stock.move.line'].search([
                     ('product_id', '=', line.product_id.id),
                     ('location_id.usage', '=', 'internal'),  # Only internal locations
-                    ('location_id', 'child_of', source_location.id),
                     ('lot_id', '!=', False),
                     ('state', 'not in', ['done', 'cancel']),
                     ('move_id.state', 'not in', ['done', 'cancel'])
