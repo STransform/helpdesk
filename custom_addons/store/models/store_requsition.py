@@ -204,42 +204,20 @@ class StoreRequisition(models.Model):
             })
 
             for line in record.requisition_line_ids:
-                if line.serial_line_ids:
-                    # Create separate moves for each serial
-                    for serial_line in line.serial_line_ids:
-                        move = self.env['stock.move'].create({
-                            'name': f'Requisition: {record.name} - {serial_line.lot_id.name}',
-                            'product_id': line.product_id.id,
-                            'product_uom_qty': 1,
-                            'product_uom': line.product_uom_id.id,
-                            'picking_id': picking.id,
-                            'location_id': source_location.id,
-                            'location_dest_id': dest_location.id,
-                        })
-                        # Create move line with lot
-                        self.env['stock.move.line'].create({
-                            'move_id': move.id,
-                            'product_id': line.product_id.id,
-                            'product_uom_id': line.product_uom_id.id,
-                            'location_id': source_location.id,
-                            'location_dest_id': dest_location.id,
-                            'lot_id': serial_line.lot_id.id,
-                            'quantity': 1,
-                        })
-                else:
-                    # Normal move without serials
-                    self.env['stock.move'].create({
-                        'name': f'Requisition: {record.name}',
-                        'product_id': line.product_id.id,
-                        'product_uom_qty': line.product_qty,
-                        'product_uom': line.product_uom_id.id,
-                        'picking_id': picking.id,
-                        'location_id': source_location.id,
-                        'location_dest_id': dest_location.id,
-                    })
+                self.env['stock.move'].create({
+                    'name': f'Requisition: {record.name}',
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.product_qty,
+                    'product_uom': line.product_uom_id.id,
+                    'picking_id': picking.id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                })
             
             picking.action_confirm()
             picking.action_assign()
+            for move in picking.move_ids_without_package:
+                move.quantity = move.product_uom_qty
             picking.button_validate()
 
             # create or update user card for the employee after requisition is received
@@ -253,35 +231,17 @@ class StoreRequisition(models.Model):
                 })
 
             for line in record.requisition_line_ids:
-                if line.is_user_card_product:
-                    if line.serial_line_ids:
-                        # Create one line per serial
-                        for serial_line in line.serial_line_ids:
-                            self.env['user.card.product.line'].create({
-                                'card_id': user_card.id,
-                                'product_id': line.product_id.id,
-                                'quantity': 1,
-                                'uom_id': line.product_uom_id.id,
-                                'serial_no': serial_line.lot_id.name,
-                                'specification': serial_line.specification,
-                                'product_code': line.product_code,
-                                'price_unit': line.product_id.standard_price,
-                            })
-                    else:
-                        # No serials, create lines for each unit
-                        qty = int(line.product_qty)
-                        for _ in range(qty):
-                            self.env['user.card.product.line'].create({
-                                'card_id': user_card.id,
-                                'product_id': line.product_id.id,
-                                'quantity': 1,
-                                'uom_id': line.product_uom_id.id,
-                                'serial_no': False,
-                                'specification': False,
-                                'product_code': line.product_code,
-                                'price_unit': line.product_id.standard_price,
-                            })
-
+                if line.is_user_card_product:  # Only add if flagged for user card
+                    self.env['user.card.product.line'].create({
+                        'card_id': user_card.id,
+                        'product_id': line.product_id.id,
+                        'quantity': line.product_qty,
+                        'uom_id': line.product_uom_id.id,
+                        'serial_no': line.serial_no,
+                        'specification': line.specification,
+                        'product_code': line.product_code,
+                        'price_unit': line.product_id.standard_price,
+                    })
 
     def action_reject_wizard(self):
         return {
@@ -537,27 +497,72 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         if req_id:
             req = self.env['store.requisition'].browse(req_id)
             selections = []
+            picking_type = self.env.ref('stock.picking_type_out')
+            source_location = picking_type.default_location_src_id
+            
             for line in req.requisition_line_ids:
-                for _ in range(int(line.product_qty)):
-                    selections.append({
-                        'line_id': line.id,
-                        'lot_id': False,
-                        'specification': '',
-                    })
+                # Find available lots for this product with positive available quantity
+                quants = self.env['stock.quant'].search([
+                    ('product_id', '=', line.product_id.id),
+                    ('location_id', 'child_of', source_location.id),
+                    ('quantity', '>', 0),
+                    ('lot_id', '!=', False)
+                ])
+                
+                # Filter to only available quants (quantity > reserved_quantity)
+                available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity > 0)
+                available_lot_ids = available_quants.mapped('lot_id.id')
+                available_lots = self.env['stock.lot'].browse(available_lot_ids)
+                
+                # Only add selections if there are available serials
+                if available_lots:
+                    for _ in range(int(line.product_qty)):
+                        selections.append({
+                            'line_id': line.id,
+                            'lot_id': False,
+                            'specification': '',
+                        })
             res['serial_selection_ids'] = [(0, 0, selection) for selection in selections]
         return res
 
     def action_confirm(self):
-        # Clear existing serial lines
-        self.requisition_id.requisition_line_ids.serial_line_ids.unlink()
-        
-        # Create new serial lines for selected items
+        # Collect information before clearing
+        line_info = {}
         for selection in self.serial_selection_ids:
             if selection.lot_id:
-                self.env['store.requisition.line.serial'].create({
-                    'line_id': selection.line_id.id,
+                line_id = selection.line_id.id
+                if line_id not in line_info:
+                    line_info[line_id] = {
+                        'product_id': selection.line_id.product_id.id,
+                        'product_uom_id': selection.line_id.product_uom_id.id,
+                        'is_user_card_product': selection.line_id.is_user_card_product,
+                        'remark': selection.line_id.remark,
+                        'serials': []
+                    }
+                line_info[line_id]['serials'].append({
                     'lot_id': selection.lot_id.id,
                     'specification': selection.specification
+                })
+        
+        # Clear existing requisition lines
+        self.requisition_id.requisition_line_ids.unlink()
+        
+        # Create new requisition lines
+        for line_id, info in line_info.items():
+            for serial in info['serials']:
+                new_line = self.env['store.requisition.line'].create({
+                    'requisition_id': self.requisition_id.id,
+                    'product_id': info['product_id'],
+                    'product_qty': 1,
+                    'product_uom_id': info['product_uom_id'],
+                    'is_user_card_product': info['is_user_card_product'],
+                    'remark': info['remark'],
+                })
+                # Create serial line
+                self.env['store.requisition.line.serial'].create({
+                    'line_id': new_line.id,
+                    'lot_id': serial['lot_id'],
+                    'specification': serial['specification']
                 })
         
         # Auto-approve after selecting serials
