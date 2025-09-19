@@ -105,13 +105,14 @@ class AssetTransfer(models.Model):
 
     @api.model
     def send_notification(self, message, user, title, model, res_id):
-        self.env['custom.notification'].create({
-            'title': title,
-            'message': message,
-            'user_id': user.id,
-            'action_model': model,
-            'action_res_id': res_id
-        })
+        if user:
+            self.env['custom.notification'].create({
+                'title': title,
+                'message': message,
+                'user_id': user.id,
+                'action_model': model,
+                'action_res_id': res_id
+            })
 
     @api.depends('manager_id')
     def _compute_is_manager(self):
@@ -369,15 +370,26 @@ class AssetTransfer(models.Model):
             if not dest_card:
                 raise ValidationError(_('Destination user card not found'))
             for line in record.line_ids:
-                source_line = source_card.property_ids.filtered(lambda l: l.product_id == line.product_id)
-                if not source_line or source_line.quantity < line.quantity:
+                source_lines = source_card.property_ids.filtered(lambda l: l.product_id == line.product_id)
+                total_available = sum(source_lines.mapped('quantity'))
+                if total_available < line.quantity:
                     raise ValidationError(_('Insufficient quantity for %s') % line.product_id.name)
-                source_line.quantity -= line.quantity
-                if source_line.quantity <= 0:
-                    source_line.unlink()
-                dest_line = dest_card.property_ids.filtered(lambda l: l.product_id == line.product_id)
-                if dest_line:
-                    dest_line.quantity += line.quantity
+                
+                # Deduct from source lines
+                remaining_qty = line.quantity
+                for src_line in source_lines.sorted('create_date'):
+                    if remaining_qty <= 0:
+                        break
+                    deduct_qty = min(src_line.quantity, remaining_qty)
+                    src_line.quantity -= deduct_qty
+                    remaining_qty -= deduct_qty
+                    if src_line.quantity <= 0:
+                        src_line.unlink()
+                
+                # Add to destination
+                dest_lines = dest_card.property_ids.filtered(lambda l: l.product_id == line.product_id)
+                if dest_lines:
+                    dest_lines[0].quantity += line.quantity
                 else:
                     self.env['user.card.product.line'].create({
                         'card_id': dest_card.id,
@@ -409,7 +421,8 @@ class AssetTransferLine(models.Model):
     def _compute_available_quantity(self):
         for line in self:
             if line.product_id and line.transfer_id.source_card_id:
-                line.available_quantity = line.transfer_id.source_card_id.property_ids.filtered(lambda p: p.product_id == line.product_id).quantity
+                matching_lines = line.transfer_id.source_card_id.property_ids.filtered(lambda p: p.product_id == line.product_id)
+                line.available_quantity = sum(matching_lines.mapped('quantity'))
             else:
                 line.available_quantity = 0
 

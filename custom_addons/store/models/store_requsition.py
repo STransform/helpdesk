@@ -99,13 +99,14 @@ class StoreRequisition(models.Model):
 
     @api.model
     def send_notification(self, message, user, title, model,res_id):
-        self.env['custom.notification'].create({
-            'title': title,
-            'message': message,
-            'user_id': user.id,
-            'action_model': model,
-            'action_res_id': res_id
-        })
+        if user:
+            self.env['custom.notification'].create({
+                'title': title,
+                'message': message,
+                'user_id': user.id,
+                'action_model': model,
+                'action_res_id': res_id
+            })
 
     def action_make_request(self):
         for record in self:
