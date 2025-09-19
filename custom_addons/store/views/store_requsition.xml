@@ -4,6 +4,7 @@
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
             <form string="Store Requisition">
+
                 <header>
 
                     <!-- Visible to creator when in draft -->
@@ -41,9 +42,9 @@
                         class="btn-danger" />
 
                     <!-- Visible to creator when in dept_refused or store_refused -->
-                    <button string="Set to Draft" type="object" name="action_set_to_draft"
+                    <!-- <button string="Set to Draft" type="object" name="action_set_to_draft"
                         invisible="not is_creator or state not in ['dept_refused', 'store_refused']"
-                        class="btn-primary" />
+                        class="btn-primary" /> -->
 
 
                     <field name="state" widget="statusbar" readonly="1"
@@ -71,53 +72,59 @@
                 <field name="is_manager" invisible="1" />
 
                 <sheet>
-                    <group>
-                        <field name="name" readonly="1" />
-                        <field name="employee_id"
-                            readonly="1" />
-                        <field name="department_id"
-                            readonly="1" />
-                        <field name="manager_id"
-                            readonly="1" />
-                        <field name="reason"
-                            readonly="state not in ['draft']" />
-                        <field name="state" readonly="1" />
-                        <field name="employee_reject_reason" readonly="1"
-                            invisible="state != 'rejected'" />
-                        <field name="dept_refusal_reason" readonly="1"
-                            invisible="state != 'dept_refused'" />
-                        <field name="store_refusal_reason" readonly="1"
-                            invisible="state != 'store_refused'" />
-                    </group>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <group>
+                                <field name="name" readonly="1" />
+                                <field name="employee_id"
+                                    readonly="1" />
+                                <field name="department_id"
+                                    readonly="1" />
+                                <field name="manager_id"
+                                    readonly="1" />
+                                <field name="reason"
+                                    readonly="state not in ['draft']" />
+                                <field name="state" readonly="1" />
+                                <field name="employee_reject_reason" readonly="1"
+                                    invisible="state != 'rejected'" />
+                                <field name="dept_refusal_reason" readonly="1"
+                                    invisible="state != 'dept_refused'" />
+                                <field name="store_refusal_reason" readonly="1"
+                                    invisible="state != 'store_refused'" />
+                            </group>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="oe_button_box">
+                                <button name="action_select_serials_wizard"
+                                    type="object"
+                                    groups="store.group_stock_keeper"
+                                    invisible="state not in ['dept_approved', 'store_approved']"
+                                    class="oe_stat_button"
+                                    icon="fa-list"
+                                    string="Serial Numbers" />
+                            </div>
+                        </div>
+                    </div>
                     <notebook>
                         <page string="Requisition Lines">
                             <field name="requisition_line_ids"
                             >
-                                <list editable="bottom">
-                                    <field name="product_id" width="15%"
+                                <list editable="bottom" delete="false">
+                                    <field name="product_id" width="20%"
                                         readonly="parent_state not in ['draft']" />
-                                    <field name="product_code" width="15%"
+                                    <field name="product_code" width="14%"
                                         readonly="parent_state not in ['draft']" />
-                                    <field name="product_uom_id" width="15%"
+                                    <field name="product_uom_id" width="10%"
                                         readonly="parent_state not in ['draft']" />
-
-                                    <!-- <field
-                                        name="serial_no"
-                                        groups="store.group_stock_keeper"
-                                        width="15%" readonly="1" /> -->
                                     <field
                                         name="specification"
-                                        groups="store.group_stock_keeper"
-                                        width="15%" readonly="1" />
+                                        width="17%" readonly="1" />
+                                    <field
+                                        name="serial_no"
+                                        width="17%" readonly="1" />
                                     <field
                                         name="product_qty"
                                         width="10%" readonly="parent_state not in ['draft']" />
-                                    <button name="action_open_serial_wizard" type="object"
-                                        string=""
-                                        icon="fa-list"
-                                        groups="store.group_stock_keeper"
-                                        invisible="parent_state not in ['dept_approved']"
-                                        width="5%" />
                                     <field name="available"
                                         readonly="1" width="10%" />
                                     <field name="price_unit"
@@ -219,7 +226,7 @@
                     <field name="requisition_id" readonly="1" />
                 </group>
                 <field name="serial_selection_ids">
-                    <list editable="bottom">
+                    <list editable="bottom" delete="false">
                         <field name="line_id" column_invisible="1" />
                         <field name="product_id" readonly="1" />
                         <field name="lot_id" />
@@ -227,7 +234,7 @@
                     </list>
                 </field>
                 <footer>
-                    <button string="Confirm" type="object" name="action_confirm"
+                    <button string="Save Changes" type="object" name="action_confirm"
                         class="btn-primary" />
                     <button string="Cancel" special="cancel" />
                 </footer>

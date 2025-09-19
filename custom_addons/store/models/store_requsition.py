@@ -140,9 +140,16 @@ class StoreRequisition(models.Model):
 
     def action_store_approve(self):
         for record in self:
-            # Check if serials are properly selected for lines that have them
+            # Check if serials are properly selected for products that require serial tracking
             for line in record.requisition_line_ids:
-                if line.serial_line_ids:
+                # Only require serial numbers for products tracked by serial numbers
+                if line.product_id.tracking == 'serial':
+                    if not line.serial_line_ids:
+                        raise UserError(_(
+                            "Serial numbers must be entered for product '%s' before approval. "
+                            "Please select serial numbers for this product."
+                        ) % (line.product_id.display_name))
+                    
                     if len(line.serial_line_ids) != int(line.product_qty):
                         raise UserError(_(
                             "Please ensure all serial numbers are selected for product '%s'. "
@@ -509,6 +516,12 @@ class StoreRequisitionSerialSelection(models.TransientModel):
     product_qty = fields.Float(related='line_id.product_qty', readonly=True)
     available_lot_ids = fields.Many2many('stock.lot', string='Available Lots', compute='_compute_available_lot_ids', store=False)
 
+    @api.onchange('lot_id')
+    def _onchange_lot_id(self):
+        if self.lot_id:
+            # Set specification from lot's product description if available
+            self.specification = self.lot_id.product_id.description or ''
+
     @api.depends('product_id')
     def _compute_available_lot_ids(self):
         for rec in self:
@@ -517,7 +530,7 @@ class StoreRequisitionSerialSelection(models.TransientModel):
                 # Only include internal stock locations where the product is actually located
                 quants = self.env['stock.quant'].search([
                     ('product_id', '=', rec.product_id.id),
-                    ('location_id.usage', '=', 'internal'),  # Only internal locations
+                    ('location_id.usage', '=', 'internal'), 
                     ('quantity', '>', 0),
                     ('lot_id', '!=', False)
                 ])
@@ -530,7 +543,7 @@ class StoreRequisitionSerialSelection(models.TransientModel):
                 assigned_lot_ids = set()
                 pending_moves = self.env['stock.move.line'].search([
                     ('product_id', '=', rec.product_id.id),
-                    ('location_id.usage', '=', 'internal'),  # Only internal locations
+                    ('location_id.usage', '=', 'internal'), 
                     ('lot_id', '!=', False),
                     ('state', 'not in', ['done', 'cancel']),
                     ('move_id.state', 'not in', ['done', 'cancel'])
@@ -565,55 +578,109 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         if req_id:
             req = self.env['store.requisition'].browse(req_id)
             selections = []
-            picking_type = self.env.ref('stock.picking_type_out')
-            source_location = picking_type.default_location_src_id
             
-            for line in req.requisition_line_ids:
-                # Find available lots for this product with positive available quantity
-                # and not already assigned to pending stock moves
-                # Only include internal stock locations where the product is actually located
-                quants = self.env['stock.quant'].search([
-                    ('product_id', '=', line.product_id.id),
-                    ('location_id.usage', '=', 'internal'),  # Only internal locations
-                    ('quantity', '>', 0),
-                    ('lot_id', '!=', False)
-                ])
+            # Check if we're in edit mode (requisition already approved with serials)
+            if req.state == 'store_approved' and req.requisition_line_ids:
+                # Edit mode: pre-populate with existing serial selections
+                for line in req.requisition_line_ids:
+                    if line.serial_line_ids:
+                        for serial_line in line.serial_line_ids:
+                            selections.append({
+                                'line_id': line.id,
+                                'lot_id': serial_line.lot_id.id,
+                                'specification': serial_line.specification or '',
+                            })
+                    else:
+                        # Handle case where line has no serials but should have them
+                        for _ in range(int(line.product_qty)):
+                            selections.append({
+                                'line_id': line.id,
+                                'lot_id': False,
+                                'specification': '',
+                            })
+            else:
+                # Initial selection mode
+                picking_type = self.env.ref('stock.picking_type_out')
+                source_location = picking_type.default_location_src_id
                 
-                # Filter to only available quants (quantity > reserved_quantity)
-                available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity > 0)
-                
-                # Further filter out lots that are already assigned to confirmed/assigned pickings
-                # that are not yet done or cancelled
-                assigned_lot_ids = set()
-                pending_moves = self.env['stock.move.line'].search([
-                    ('product_id', '=', line.product_id.id),
-                    ('location_id.usage', '=', 'internal'),  # Only internal locations
-                    ('lot_id', '!=', False),
-                    ('state', 'not in', ['done', 'cancel']),
-                    ('move_id.state', 'not in', ['done', 'cancel'])
-                ])
-                assigned_lot_ids = set(pending_moves.mapped('lot_id.id'))
-                
-                # Filter available quants to exclude those with lots already in pending moves
-                final_available_quants = available_quants.filtered(
-                    lambda q: q.lot_id.id not in assigned_lot_ids
-                )
-                
-                available_lot_ids = final_available_quants.mapped('lot_id.id')
-                available_lots = self.env['stock.lot'].browse(available_lot_ids)
-                
-                # Only add selections if there are available serials
-                if available_lots:
-                    for _ in range(int(line.product_qty)):
-                        selections.append({
-                            'line_id': line.id,
-                            'lot_id': False,
-                            'specification': '',
-                        })
+                for line in req.requisition_line_ids:
+                    # Find available lots for this product with positive available quantity
+                    # and not already assigned to pending stock moves
+                    # Only include internal stock locations where the product is actually located
+                    quants = self.env['stock.quant'].search([
+                        ('product_id', '=', line.product_id.id),
+                        ('location_id.usage', '=', 'internal'), 
+                        ('quantity', '>', 0),
+                        ('lot_id', '!=', False)
+                    ])
+                    
+                    # Filter to only available quants (quantity > reserved_quantity)
+                    available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity > 0)
+                    
+                    # Further filter out lots that are already assigned to confirmed/assigned pickings
+                    # that are not yet done or cancelled
+                    assigned_lot_ids = set()
+                    pending_moves = self.env['stock.move.line'].search([
+                        ('product_id', '=', line.product_id.id),
+                        ('location_id.usage', '=', 'internal'), 
+                        ('lot_id', '!=', False),
+                        ('state', 'not in', ['done', 'cancel']),
+                        ('move_id.state', 'not in', ['done', 'cancel'])
+                    ])
+                    assigned_lot_ids = set(pending_moves.mapped('lot_id.id'))
+                    
+                    # Filter available quants to exclude those with lots already in pending moves
+                    final_available_quants = available_quants.filtered(
+                        lambda q: q.lot_id.id not in assigned_lot_ids
+                    )
+                    
+                    available_lot_ids = final_available_quants.mapped('lot_id.id')
+                    available_lots = self.env['stock.lot'].browse(available_lot_ids)
+                    
+                    # Only add selections if there are available serials
+                    if available_lots:
+                        for _ in range(int(line.product_qty)):
+                            selections.append({
+                                'line_id': line.id,
+                                'lot_id': False,
+                                'specification': '',
+                            })
             res['serial_selection_ids'] = [(0, 0, selection) for selection in selections]
         return res
 
     def action_confirm(self):
+        # Check for empty serial selections
+        empty_selections = self.serial_selection_ids.filtered(lambda s: not s.lot_id)
+        if empty_selections:
+            empty_products = empty_selections.mapped('line_id.product_id.display_name')
+            raise UserError(_(
+                "Please assign serial numbers to all products before confirming:\n%s\n\n"
+                "All products require a serial number to be selected."
+            ) % '\n'.join(set(empty_products)))
+        
+        # Check for duplicate serial numbers across different products
+        lot_usage = {}
+        for selection in self.serial_selection_ids:
+            if selection.lot_id:
+                lot_id = selection.lot_id.id
+                if lot_id in lot_usage:
+                    lot_usage[lot_id].append(selection.line_id.product_id.display_name)
+                else:
+                    lot_usage[lot_id] = [selection.line_id.product_id.display_name]
+        
+        # Check for duplicates
+        duplicate_lots = []
+        for lot_id, products in lot_usage.items():
+            if len(products) > 1:
+                lot_name = self.env['stock.lot'].browse(lot_id).name
+                duplicate_lots.append(f"Serial '{lot_name}' is used for products: {', '.join(products)}")
+        
+        if duplicate_lots:
+            raise UserError(_(
+                "Duplicate serial numbers detected:\n%s\n\n"
+                "Each serial number can only be assigned to one product."
+            ) % '\n'.join(duplicate_lots))
+        
         # Collect information before clearing
         line_info = {}
         for selection in self.serial_selection_ids:
@@ -652,8 +719,5 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     'lot_id': serial['lot_id'],
                     'specification': serial['specification']
                 })
-        
-        # Auto-approve after selecting serials
-        self.requisition_id.action_store_approve()
         
         return {'type': 'ir.actions.act_window_close'}
