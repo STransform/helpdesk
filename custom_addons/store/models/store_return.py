@@ -164,16 +164,21 @@ class StoreReturn(models.Model):
 
             # Delete items from user card and increase on-hand
             for line in record.return_line_ids:
-                # Find user card
-                user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
-                if user_card:
-                    # Find and update the product line in user card
-                    product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
-                    if product_line:
-                        # Assuming only one line per product, deduct quantity
-                        product_line[0].quantity -= line.quantity_returned
-                        if product_line[0].quantity <= 0:
-                            product_line[0].unlink()
+                if line.serial_no:
+                    # Remove the selected serial line from user card
+                    line.serial_no.unlink()
+                else:
+                    # Find user card
+                    user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+                    if user_card:
+                        # Find and update the product line in user card
+                        product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
+                        if product_lines:
+                            # Assuming one line for non-serialized
+                            product_line = product_lines[0]
+                            product_line.quantity -= line.quantity_returned
+                            if product_line.quantity <= 0:
+                                product_line.unlink()
 
                 # Increase on-hand quantity using proper stock.quant method
                 warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
@@ -220,16 +225,14 @@ class StoreReturnLine(models.Model):
         copy=False
     )
     product_id = fields.Many2one('product.product', string='Product', required=True)
-    allowed_product_ids = fields.Many2many( 'product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
-   
     quantity_returned = fields.Float(string='Quantity Returned', default=1.0,required=True)
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_in_card = fields.Float(string='Available in Card', compute='_compute_available_in_card', store=False)
-    serial_no = fields.Char(string='Serial No')
-    specification = fields.Char(string='Specification')
+    serial_no = fields.Many2one('user.card.product.line', string='Serial No', domain=[('serial_no', '!=', False), ('serial_no', '!=', '')])
     product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
     parent_state = fields.Selection(related='return_id.state', string='Return State', store=False, readonly=True)
+    is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
 
 
     @api.depends('product_id', 'return_id')
@@ -238,9 +241,12 @@ class StoreReturnLine(models.Model):
             if rec.return_id and rec.return_id.employee_id:
                 user_card = self.env['user.card'].search([('employee_id', '=', rec.return_id.employee_id.id)], limit=1)
                 if user_card:
-                    product_line = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id)
-                    if product_line:
-                        rec.available_in_card = product_line[0].quantity
+                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id)
+                    if product_lines:
+                        if rec.is_serialized:
+                            rec.available_in_card = len(product_lines.filtered(lambda p: p.serial_no))
+                        else:
+                            rec.available_in_card = sum(product_lines.filtered(lambda p: not p.serial_no).mapped('quantity'))
                     else:
                         rec.available_in_card = 0.0
                 else:
@@ -248,32 +254,63 @@ class StoreReturnLine(models.Model):
             else:
                 rec.available_in_card = 0.0
 
-    @api.constrains('product_id', 'quantity_returned')
+    @api.depends('product_id', 'return_id')
+    def _compute_is_serialized(self):
+        for rec in self:
+            if rec.return_id and rec.return_id.employee_id and rec.product_id:
+                user_card = self.env['user.card'].search([('employee_id', '=', rec.return_id.employee_id.id)], limit=1)
+                if user_card:
+                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id and p.serial_no)
+                    rec.is_serialized = bool(product_lines)
+                else:
+                    rec.is_serialized = False
+            else:
+                rec.is_serialized = False
+
+    def _get_serial_domain(self):
+        if self.return_id and self.return_id.employee_id and self.product_id:
+            domain = [
+                ('card_id.employee_id', '=', self.return_id.employee_id.id),
+                ('product_id', '=', self.product_id.id),
+                ('serial_no', '!=', False),
+                ('serial_no', '!=', '')
+            ]
+            # For debugging, let's try a simpler domain
+            simple_domain = [('serial_no', '!=', False), ('serial_no', '!=', '')]
+            print(f"Serial domain for product {self.product_id.name}: {domain}")
+            print(f"Simple domain: {simple_domain}")
+            return simple_domain  # Use simple domain for testing
+        return [('id', '=', False)]
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        if self.product_id and self.return_id and self.return_id.employee_id:
+            user_card = self.env['user.card'].search([('employee_id', '=', self.return_id.employee_id.id)], limit=1)
+            if user_card:
+                product_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.serial_no)
+                if product_lines:
+                    self.quantity_returned = 1.0
+                    self.serial_no = False  # Reset to let user choose
+
+    @api.constrains('product_id', 'quantity_returned', 'serial_no', 'is_serialized')
     def _check_quantity_available(self):
         for rec in self:
             if not rec.product_id or not rec.quantity_returned:
                 continue
-            if rec.quantity_returned > rec.available_in_card:
-                raise ValidationError(_(
-                    "The returned quantity (%s) exceeds the available quantity in your card (%s) for product '%s'."
-                ) % (
-                    rec.quantity_returned,
-                    rec.available_in_card,
-                    rec.product_id.display_name
-                ))
-
-    @api.depends('return_id.employee_id')
-    def _compute_allowed_products(self):
-        for record in self:
-            if record.return_id and record.return_id.employee_id:
-                employee = record.return_id.employee_id
-                user_card = self.env['user.card'].search([('employee_id', '=', employee.id)], limit=1)
-                if user_card:
-                    record.allowed_product_ids = user_card.property_ids.mapped('product_id')
-                else:
-                    record.allowed_product_ids = False
+            if rec.is_serialized:
+                if rec.quantity_returned != 1:
+                    raise ValidationError("For serialized products, quantity must be 1.")
+                if not rec.serial_no:
+                    raise ValidationError("Please select a serial number for serialized products.")
             else:
-                record.allowed_product_ids = False
+                if rec.quantity_returned > rec.available_in_card:
+                    raise ValidationError(_(
+                        "The returned quantity (%s) exceeds the available quantity in your card (%s) for product '%s'."
+                    ) % (
+                        rec.quantity_returned,
+                        rec.available_in_card,
+                        rec.product_id.display_name
+                    ))
 
 
 class StoreReturnRejectWizard(models.TransientModel):

@@ -53,6 +53,7 @@ class UserCard(models.Model):
 class UserCardProductLine(models.Model):
     _name = 'user.card.product.line'
     _description = 'User Card Product Line'
+    _rec_name = 'serial_no'
 
     card_id = fields.Many2one('user.card', string='User Card', required=True, ondelete='cascade')
     product_id = fields.Many2one('product.product', string='Product', required=True)
@@ -87,10 +88,6 @@ class UserCardProductLine(models.Model):
             if rec.quantity < 0:
                 raise UserError("Quantity must be greater than zero")
 
-    @api.depends('quantity', 'price_unit')
-    def _compute_total_price(self):
-        for rec in self:
-            rec.total_price = rec.quantity * rec.price_unit
 
 class UserCardProduct(models.Model):
     _inherit = 'product.template'

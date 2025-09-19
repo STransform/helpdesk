@@ -95,10 +95,12 @@
               <field name="return_line_ids"
                 readonly="state not in ['draft']">
                 <list editable="bottom">
-                  <field name="product_id" width="15%" domain="[('id', 'in', allowed_product_ids)]" />
-                  <field name="product_code" width="15%" />
-                  <field name="product_uom_id" width="15%" />
-                  <field name="quantity_returned" width="10%" />
+                  <field name="product_id" width="15%"
+                    domain="[('id', 'in', parent.allowed_product_ids)]" />
+                  <field name="product_code" width="10%" />
+                  <field name="product_uom_id" width="10%" />
+                  <field name="serial_no" width="15%" />
+                  <field name="quantity_returned" width="10%" readonly="parent_state != 'draft'" />
                   <field name="available_in_card" readonly="1" width="10%" />
                   <field name="price_unit" readonly="1" width="10%" />
                 </list>
