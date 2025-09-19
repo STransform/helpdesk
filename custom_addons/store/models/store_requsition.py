@@ -532,9 +532,11 @@ class StoreRequisitionSerialWizard(models.TransientModel):
             for line in req.requisition_line_ids:
                 # Find available lots for this product with positive available quantity
                 # and not already assigned to pending stock moves
+                # Only include internal stock locations, exclude partner/customer locations
                 quants = self.env['stock.quant'].search([
                     ('product_id', '=', line.product_id.id),
-                    ('location_id', 'child_of', source_location.id),
+                    ('location_id.usage', '=', 'internal'),  # Only internal locations
+                    ('location_id', 'child_of', source_location.id),  # Under the source location tree
                     ('quantity', '>', 0),
                     ('lot_id', '!=', False)
                 ])
@@ -547,6 +549,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                 assigned_lot_ids = set()
                 pending_moves = self.env['stock.move.line'].search([
                     ('product_id', '=', line.product_id.id),
+                    ('location_id.usage', '=', 'internal'),  # Only internal locations
                     ('location_id', 'child_of', source_location.id),
                     ('lot_id', '!=', False),
                     ('state', 'not in', ['done', 'cancel']),
