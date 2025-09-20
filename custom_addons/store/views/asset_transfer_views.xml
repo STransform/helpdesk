@@ -32,19 +32,19 @@
                         name="action_dept_refuse"
                         invisible="state != 'requested' or not is_manager" />
 
-                    <button name="reset_to_draft" string="Reset to Draft" type="object"
-                        invisible="state not in ['dept_refused', 'store_refused', 'refused'] or not is_creator" />
+                    <!-- <button name="reset_to_draft" string="Reset to Draft" type="object"
+                        invisible="state not in ['dept_refused', 'store_refused', 'refused'] or not is_creator" /> -->
                     <button name="action_submit" string="Submit" type="object" class="btn-secondary"
                         invisible="not is_creator or state != 'draft'" />
 
                     <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"
                         name="action_approve_store_head"
-                        invisible="state != 'dept_approved'"
-                        groups="store.group_store_head" />
+                        invisible="state != 'dept_approved' or is_manager"
+                        groups="store.group_stock_keeper" />
                     <button string="Refuse" class="btn-primary" icon="fa-times" type="object"
                         name="action_store_refused"
-                        invisible="state != 'dept_approved'"
-                        groups="store.group_store_head" />
+                        invisible="state != 'dept_approved' or is_manager"
+                        groups="store.group_stock_keeper" />
 
                     <button name="action_receive" string="Receive" type="object"
                         class="btn-success me-2" icon="fa-check"

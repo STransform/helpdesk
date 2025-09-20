@@ -16,6 +16,7 @@
         "security/ir.model.access.csv",
         "security/store_requstition_access.xml",
         "security/store_return_note_access.xml",
+        "security/user_card_rule.xml",
 
         "reports/good_issue_voucher_cost_report.xml",
 

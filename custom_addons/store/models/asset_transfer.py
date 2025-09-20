@@ -37,7 +37,7 @@ class AssetTransfer(models.Model):
     # is_director = fields.Boolean(compute="_compute_is_director", store=False)
     # is_store_head = fields.Boolean(compute="_compute_is_store_head", store=False)
     is_receiver = fields.Boolean(compute="_compute_is_receiver", store=False)
-    store_approved_date = fields.Datetime(string="Store Head Approved Date", readonly=True, tracking=True)
+    store_approved_date = fields.Datetime(string="Store Keeper Approved Date", readonly=True, tracking=True)
     dept_approved_date = fields.Datetime(string="Director Approved Date", readonly=True, tracking=True)
     is_creator = fields.Boolean(compute='_check_is_creator', store=False)
     description = fields.Text(string='Description')
@@ -162,10 +162,10 @@ class AssetTransfer(models.Model):
                 'state': 'dept_approved',
                 'dept_approved_date': fields.Datetime.now()
             })
-            store_heads = self.env.ref("store.group_store_head").users
+            store_keepers = self.env.ref("store.group_stock_keeper").users
             title = "Transfer Approved by Director"
             message = f"Transfer from {record.source_employee_id.name} has been approved by Director and is pending your approval."
-            for user in store_heads:
+            for user in store_keepers:
                 if user:
                     record.send_notification(message, user, title, record._name, record.id)
                     user.notify_success(title=title, message=message)
@@ -201,8 +201,8 @@ class AssetTransfer(models.Model):
         for record in self:
             if record.state != 'dept_approved':
                 raise UserError(_("Store Head can only approve from Department Approved state"))
-            if not self.env.user.has_group("store.group_store_head"):
-                raise UserError(_("Only Store Head can approve."))
+            if not self.env.user.has_group("store.group_stock_keeper"):
+                raise UserError(_("Only Store Keeper can approve."))
             if not record.line_ids:
                 raise ValidationError(_('Cannot approve transfer without any items'))
             record.write({
@@ -224,14 +224,14 @@ class AssetTransfer(models.Model):
 
     def action_store_refused(self):
         for record in self:
-            if not self.env.user.has_group("store.group_store_head"):
-                raise UserError(_("Only Store Head can refuse."))
+            if not self.env.user.has_group("store.group_stock_keeper"):
+                raise UserError(_("Only Store Keeper can refuse."))
             if record.state != 'dept_approved':
                 raise UserError(_("Store Head can only refuse from Department Approved state"))
             record.write({
                 'state': 'store_refused',
             })
-            title = "Transfer Refused by Store Head"
+            title = "Transfer Refused by Store Keeper"
             message = f"Transfer request from {record.source_employee_id.name} to {record.dest_employee_id.name} refused"
             record.send_notification(message, record.create_uid, title, record._name, record.id)
             return {
@@ -340,10 +340,10 @@ class AssetTransfer(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('store.asset.transfer') or 'OTECH'
         records = super(AssetTransfer, self).create(vals_list)
         for record in records:
-            director_users = self.env.ref("store.group_director").users
+            store_keeper_users = self.env.ref("store.group_stock_keeper").users
             title = "Transfer Requested"
             message = f"A transfer request from {record.source_employee_id.name} has been created."
-            for user in director_users:
+            for user in store_keeper_users:
                 if user:
                     record.send_notification(message, user, title, record._name, record.id)
                     user.notify_success(title=title, message=message)
