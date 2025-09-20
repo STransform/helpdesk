@@ -25,15 +25,19 @@
             <form string="Department Quarter Plan">
                 <header>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,planning_approved,approved,rejected"/>
-                    <button name="action_submit" type="object" string="Submit" class="btn btn-primary" invisible="state != 'draft'"/>
-                    <button name="action_set_to_draft" type="object" string="Set to Draft" class="btn btn-secondary" invisible="state != 'rejected'"/>
-                    <button name="action_planning_approve" type="object" string="Approve" class="btn btn-success" invisible="state != 'submitted'"/>
-                    <button name="action_approve" type="object" string="Approve CEO" class="btn btn-success" invisible="state != 'planning_approved'"/>
-                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state not in ['submitted','planning_approved']"/>
+                    <button name="action_submit" type="object" string="Submit" class="btn btn-primary" invisible="state != 'draft' or not is_department_manager"/>
+                    <button name="action_set_to_draft" type="object" string="Set to Draft" class="btn btn-secondary" invisible="state != 'rejected' or not is_department_manager" />
+
+                    <button name="action_planning_approve" type="object" string="Approve" class="btn btn-success" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
+                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
+
+                    <button name="action_approve" type="object" string="Approve CEO" class="btn btn-success" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
+                    <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
                 </header>
                 <sheet>
                     <group>
                         <group>
+                            <field name="is_department_manager" invisible="1"/>
                             <field name="department_id" readonly="state != 'draft'"/>
                             <field name="name" readonly="1"/>
                             <field name="strategic_plan_id" readonly="state != 'draft'"/>
@@ -55,6 +59,28 @@
                                     <field name="quarter_target" sum="Total Quarter Target"/>
                                     <button name="action_open_form" type="object" string="View"/>
                                 </list>
+                                <form string="Quarter Plan Objective">
+                                    <sheet>
+                                        <group>
+                                            <field name="available_objective_ids" invisible="1"/>
+                                            <field name="available_kpi_ids" invisible="1"/>
+                                            <field name="objective_id" domain="[('id','in',available_objective_ids)]"/>
+                                            <field name="kpi_id" domain="[('annual_objective_id','=',objective_id),('id','in',available_kpi_ids)]"/>
+                                            <field name="quarter_target"/>
+                                        </group>
+                                        <notebook>
+                                            <page string="Details">
+                                                <field name="department_objective_detail_ids" >
+                                                    <list>
+                                                        <field name="major_activity"/>
+                                                        <field name="total_weight" sum="Total Weight"/>
+                                                        <button name="action_open_form" type="object" string="View"/>
+                                                    </list>
+                                                </field>
+                                            </page>
+                                        </notebook>
+                                    </sheet>
+                                </form>
                             </field>
                         </page>
                         <page name="plan_detail_description" string="Detail Description">
@@ -65,8 +91,8 @@
                         </page>
                         <page name="rejection_reason" string="Rejection Reason">
                             <group>
-                                <field name="rejection_reason_planning" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
-                                <field name="rejection_reason_ceo" placeholder="Enter the rejection reason..." readonly="state != 'draft'"/>
+                                <field name="rejection_reason_planning" placeholder="Enter the rejection reason..." />
+                                <field name="rejection_reason_ceo" placeholder="Enter the rejection reason..." />
                             </group>
                         </page>
                     </notebook>

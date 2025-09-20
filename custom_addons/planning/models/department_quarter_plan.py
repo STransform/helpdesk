@@ -80,12 +80,24 @@ class DepartmentQuarterPlan(models.Model):
     rejection_reason_planning = fields.Text(string="Planning Directorate Rejection Reason", tracking=True, readonly=True)
     rejection_reason_ceo = fields.Text(string="CEO Rejection Reason", tracking=True, readonly=True)
 
+    is_department_manager = fields.Boolean(
+        string='Is Department Manager',
+        compute='_compute_is_department_manager',
+        store=False
+    )
+    
+    
     # === Constraints ===
     _sql_constraints  = [
         ('unique_department_quarter_plan',
          'unique(year, quarter, department_id)',
          'The quarter plan must be unique per department, year, and quarter!')
     ]
+    
+    @api.depends('department_id')
+    def _compute_is_department_manager(self):
+        for record in self:
+            record.is_department_manager = self.env.user.id == record.department_id.manager_id.user_id.id
 
     @api.depends('year', 'quarter', 'department_id')
     def _compute_name(self):

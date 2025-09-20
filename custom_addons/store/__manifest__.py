@@ -8,7 +8,7 @@
         goods receiving notes, store requisitions, store return notes, store-to-store vouchers,
         lost items handling, material inspections, and custom reports.
     """,
-    'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification','product', 'user_group'],
+    'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification','product', 'user_group', 'account', 'purchase', 'base'],
     "data": [
         "data/sequence_data.xml",
 
@@ -16,6 +16,7 @@
         "security/ir.model.access.csv",
         "security/store_requstition_access.xml",
         "security/store_return_note_access.xml",
+        "security/lost_item_rules.xml",
         "security/user_card_rule.xml",
 
         "reports/good_issue_voucher_cost_report.xml",

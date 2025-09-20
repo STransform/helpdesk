@@ -3,16 +3,20 @@
         <field name="name">lost.items.handle.form</field>
         <field name="model">lost.items.handle</field>
         <field name="arch" type="xml">
-            <form string="Los Items">
+            <form string="Lost Items">
                 <header>
-                    <!-- This is mark as done by stock manager -->
-                    <button string="Mark as Paid" type="object" name="action_dept_approve"
-                        groups="stock.group_stock_manager" invisible="state not in ['unpaid']"
+                    <button string="Choose Method" type="object" name="action_choose_method"
+                        groups="stock.group_stock_manager" invisible="state != 'draft'"
+                        class="btn-primary" />
+                    <button string="Process Handling" type="object" name="action_process_handling"
+                        groups="stock.group_stock_user,purchase.group_purchase_user" invisible="state != 'in_progress'"
+                        class="btn-primary" />
+                    <button string="Approve" type="object" name="action_approve"
+                        groups="stock.group_stock_manager" invisible="state != 'in_progress'"
                         class="btn-success" />
-                    <button string="Mark as UnPaid" type="object" name="action_dept_refuse"
-                        groups="stock.group_stock_manager" invisible="state not in ['paid']"
+                    <button string="Cancel" type="object" name="action_cancel"
+                        groups="stock.group_stock_manager" invisible="state in ['approved', 'cancelled']"
                         class="btn-danger" />
-
                     <field name="state" widget="statusbar" readonly="1" />
                 </header>
                 <sheet>
@@ -22,9 +26,24 @@
                         <field name="department_id" />
                         <field name="manager_id" />
                         <field name="category" />
-                        <!-- <field name="requestor_id" /> -->
                         <field name="reason" />
+                        <field name="handling_method" widget="selection" readonly="state != 'draft'" force_save="1" />
+                        <field name="lost_item_count" readonly="1" />
                     </group>
+                    <group string="Handling Details" invisible="state == 'draft'">
+                        <field name="handling_method" readonly="1" />
+                        <field name="total_amount" readonly="1" />
+                        <field name="payment_amount" invisible="handling_method != 'payment'" />
+                        <field name="purchase_order_id" invisible="handling_method != 'replacement'" widget="many2one" />
+                        <field name="tolerate_reason" invisible="handling_method != 'tolerate'" />
+                        <field name="attachment_ids" widget="many2many_binary" invisible="handling_method != 'payment'" />
+                    </group>
+                    <!-- Card for Purchase Order -->
+                    <div class="oe_card" invisible="not purchase_order_id or handling_method != 'replacement'" style="border: 1px solid #d3d3d3; border-radius: 8px; padding: 10px; background-color: #f8f9fa; margin: 10px 0;">
+                        <h3>Purchase Order Details</h3>
+                        <p><strong>Status:</strong> Purchase Order Created</p>
+                        <p><strong>Purchase Order Number:</strong> <field name="purchase_order_id" widget="many2one" options="{'no_open': False, 'no_create': True}" readonly="1"/></p>
+                    </div>
                     <notebook>
                         <page string="Requisition Lines" readonly="1">
                             <field name="lost_item_handle_line_ids">
@@ -33,14 +52,12 @@
                                     <field name="product_uom_id" />
                                     <field name="quantity_lost" />
                                     <field name="price_unit" />
-                                    <field name="quantity_lost" />
                                     <field name="total_price" />
                                 </list>
                             </field>
                         </page>
                     </notebook>
                 </sheet>
-
                 <chatter />
             </form>
         </field>
@@ -55,8 +72,9 @@
                 <field name="department_id" />
                 <field name="manager_id" />
                 <field name="category" />
+                <field name="handling_method" />
                 <field name="state" />
-
+                <field name="lost_item_count" />
             </list>
         </field>
     </record>
@@ -81,7 +99,4 @@
         <field name="view_mode">list,form</field>
         <field name="context">{'group_by': ['state']}</field>
     </record>
-
-    <!-- Child Menu visible to base.group_user -->
-
 </odoo>
