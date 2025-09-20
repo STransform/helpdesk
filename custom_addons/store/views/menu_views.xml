@@ -94,7 +94,7 @@
         parent="menu_lost_item_operations"
         action="action_lost_items_handle"
         sequence="6"
-        groups="stock.group_stock_manager"
+        groups="base.group_user"
     />
 
     <!-- Issue voucher menu -->

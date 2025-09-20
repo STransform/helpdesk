@@ -31,6 +31,7 @@ class LostItems(models.Model):
     ], string='Category', default="fixed", required=True)
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
     is_manager = fields.Boolean(string='Is Manager', compute='_compute_is_manager', store=False)
+    
     requestor_id = fields.Many2one(
         'hr.employee', 
         string='Requestor', 
@@ -73,11 +74,12 @@ class LostItems(models.Model):
     def _compute_department_id(self):
         for record in self:
             record.department_id = record.employee_id.department_id if record.employee_id else False
-
-    @api.depends('department_id')
+    
+    @api.depends('employee_id')
     def _compute_manager_id(self):
         for rec in self:
-            rec.manager_id = rec.department_id.manager_id if rec.department_id else False
+            rec.manager_id = rec.employee_id.parent_id if hasattr(rec.employee_id, 'parent_id') else False
+
 
     @api.depends('create_uid')
     def _compute_is_creator(self):
