@@ -128,6 +128,7 @@
         <field name="model">planning.strategic.plan</field>
         <field name="arch" type="xml">
             <form string="Annual Plan">
+                
                 <header>
                     <button string="Submit" type="object" name="action_submit" class="btn-success" invisible="state != 'draft'" groups="user_group.group_planning_directorate" />
                     <button string="Set to Draft" type="object" name="action_set_to_draft" class="btn-secondary" invisible="state != 'rejected'" groups="user_group.group_planning_directorate" />
@@ -136,13 +137,23 @@
                     <button string="Reject" type="object" name="action_reject" class="btn-danger" groups="user_group.group_ceo" invisible="state != 'submitted'" />
 
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected" statusbar_colors='{"draft":"grey","submitted":"blue","approved":"green","rejected":"red"}'/>
+
+                    <button string="Create Revision" type="object" name="action_revise" class="btn-primary" invisible="state != 'approved'" groups="user_group.group_planning_directorate"/>
+                    
                 </header>
+
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button string="Revisions" type="object" name="action_planning_strategic_plan_revision" class="oe_stat_button" icon="fa-history" invisible="not revision_ids">
+                            <field name="revision_ids" widget="statinfo" string="Revisions"/>
+                        </button>
+                    </div>
                     <group>
                         <field name="name" readonly="state != 'draft'"/>
                         <field name="year" readonly="state != 'draft'"/>
                         <field name="date" readonly="state != 'draft'"/>
                         <field name="total_target" invisible="1"/>
+                        <field name="version" readonly="1"/>
                     </group>
                     <notebook>
                         <page string="Plan Objective">

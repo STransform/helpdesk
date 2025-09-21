@@ -4,3 +4,4 @@ from . import strategic_plan
 from . import hr_quarter_plan
 from . import department_quarter_plan
 from . import procurement_quarter_plan
+from . import strategic_plan_revised
