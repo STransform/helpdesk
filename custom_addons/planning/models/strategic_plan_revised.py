@@ -1,5 +1,3 @@
-# In models/planning_revision.py
-
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 

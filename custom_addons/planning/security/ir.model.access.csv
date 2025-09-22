@@ -1,4 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
 access_need_assessment,access_need_assessment,model_need_assessment,base.group_user,1,1,1,1
 access_hr_need,access_hr_need,model_hr_need_assessment,base.group_user,1,1,1,1
 access_procurement_need,access_procurement_need,model_procurement_need_assessment,base.group_user,1,1,1,1
@@ -64,3 +65,6 @@ access_planning_strategic_plan_line_objective_revision,planning.strategic.plan.l
 access_planning_hr_recruitment_plan_revision,planning.hr.strategic.recruitment.plan.revision,model_planning_hr_strategic_recruitment_plan_revision,user_group.group_planning_directorate,1,1,1,0
 access_planning_hr_training_plan_revision,planning.hr.strategic.training.plan.revision,model_planning_hr_strategic_training_plan_revision,user_group.group_planning_directorate,1,1,1,0
 access_planning_procurement_annual_item_plan_revision,planning.procurement.annual.item.plan.revision,model_planning_procurement_annual_item_plan_revision,user_group.group_planning_directorate,1,1,1,0
+
+
+access_department_annual_plan_user,access.department.annual.plan.user,model_planning_department_annual_plan,base.group_user,1,1,1,1

@@ -61,8 +61,21 @@ class DepartmentQuarterPlan(models.Model):
         default='draft',
         tracking=True
     )
+    
+    available_department_ids = fields.Many2many(
+        'hr.department',
+        string="Available Departments",
+        compute="_compute_available_departments",
+        store=False
+    )
 
     # === Relations ===
+    annual_plan_id = fields.Many2one(
+        'planning.department.annual.plan',
+        string="Annual Plan",
+        tracking=True
+    )
+    
     department_plan_quarter_objective_ids = fields.One2many(
         'planning.department.quarter.plan.objective',
         'department_quarter_plan_id',
@@ -93,6 +106,14 @@ class DepartmentQuarterPlan(models.Model):
          'unique(year, quarter, department_id)',
          'The quarter plan must be unique per department, year, and quarter!')
     ]
+    
+    @api.depends()
+    def _compute_available_departments(self):
+        for rec in self:
+            departments = self.env['hr.department'].search([
+                ('manager_id.user_id', '=', self.env.uid)
+            ])
+            rec.available_department_ids = departments
     
     @api.depends('department_id')
     def _compute_is_department_manager(self):
@@ -171,6 +192,16 @@ class DepartmentQuarterPlan(models.Model):
         self.ensure_one()
         if self.state != 'planning_approved':
             raise ValidationError(_("Only Plans in Planning Approved state can be approved"))
+        
+        # === Link to Annual Plan if exists ===
+        annual_plan = self.env['planning.department.annual.plan'].search([
+            ('department_id', '=', self.department_id.id),
+            ('year', '=', self.year)
+        ], limit=1)
+
+        if annual_plan:
+            self.annual_plan_id = annual_plan.id
+        
         self.state = 'approved'
         message = f"CEO approved the {self.year} {self.quarter} plan for {self.department_id.name}"
         title = "Quarter Plan Approved by CEO"
