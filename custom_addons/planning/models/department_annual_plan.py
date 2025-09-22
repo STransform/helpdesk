@@ -17,7 +17,7 @@ class DepartmentAnnualPlan(models.Model):
     
     strategic_plan_id = fields.Many2one(
         'planning.strategic.plan',
-        string='Strategic Plan',
+        string='Annual Company Plan',
         required=True,
         tracking=True
     )
@@ -86,7 +86,7 @@ class DepartmentAnnualPlan(models.Model):
             else:
                 rec.quarter_plan_ids = False
     
-    @api.depends()
+    @api.depends('strategic_plan_id')
     def _compute_available_departments(self):
         for rec in self:
             departments = self.env['hr.department'].search([
