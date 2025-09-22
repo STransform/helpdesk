@@ -10,10 +10,10 @@ _logger = logging.getLogger(__name__)
 class AssetTransfer(models.Model):
     _name = 'store.asset.transfer'
     _description = 'Fixed Asset Transfer'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin'] 
     _order = 'create_date desc'
 
-    name = fields.Char(string="Transfer Reference", default="OTECH", required=True, readonly=True)
+    name = fields.Char(string="Transfer Reference", default="OTECH", required=True, readonly=True, tracking = True)
     
     # checked_by = fields.Many2one('res.users', string="Transferred By", default=lambda self: self.env.user, readonly=True)
     transfer_date = fields.Datetime(string='Transfer Date', default=fields.Datetime.now, required=True, readonly=True)

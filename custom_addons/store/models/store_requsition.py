@@ -4,8 +4,9 @@ from odoo.exceptions import ValidationError, UserError
 class StoreRequisition(models.Model):
     _name = 'store.requisition'
     _description = 'Store Requisition'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    name = fields.Char(string="Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference Number of store requisition")
+    name = fields.Char(string="Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference Number of store requisition", tracking = True)
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
     department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
     manager_id = fields.Many2one(

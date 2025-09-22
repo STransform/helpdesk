@@ -4,8 +4,9 @@ from odoo.exceptions import UserError
 class UserCard(models.Model):
     _name = 'user.card'
     _description = 'User Card'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    name = fields.Char(string="Card NO.", default="New", readonly=True, copy=False)
+    name = fields.Char(string="Card NO.", default="New", readonly=True, copy=False, tracking = True)
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
     property_ids = fields.One2many('user.card.product.line', 'card_id', string='Properties')
     department_id = fields.Many2one('hr.department', string='Department', related='employee_id.department_id', store=True)

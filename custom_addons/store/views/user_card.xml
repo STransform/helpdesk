@@ -22,7 +22,7 @@
                         </div>
 
                         <group>
-                            <field name="employee_id" required="1" readonly = "1"/>
+                            <field name="employee_id" required="1" readonly="1" />
                             <field name="department_id" readonly="1" />
                             <field name="manager_id" readonly="1" />
                         </group>
@@ -55,6 +55,7 @@
                         <field name="create_date" readonly="1" />
                     </div>
                 </sheet>
+                <chatter />
             </form>
         </field>
     </record>
