@@ -9,9 +9,7 @@
                 <field name="name"/>
                 <field name="year"/>
                 <field name="date"/>
-                <field name="created_by"/>
-                <field name="created_at"/>
-                <field name="original_plan_id"/>
+                <field name="version"/>
             </list>
         </field>
     </record>
@@ -32,9 +30,7 @@
                         <field name="original_plan_id" readonly="1"/>
                         <field name="year" readonly="1"/>
                         <field name="date" readonly="1"/>
-                        <field name="created_by" readonly="1"/>
-                        <field name="created_at" readonly="1"/>
-                        <field name="total_target" readonly="1"/>
+                        <field name="version" readonly="1"/>
                     </group>
                     <notebook>
                         <page string="Plan Objective">

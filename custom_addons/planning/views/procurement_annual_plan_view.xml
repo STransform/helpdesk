@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ========================== -->
+    <!-- Procurement Annual Plan -->
+    <!-- ========================== -->
+    <record id="view_procurement_annual_plan_list" model="ir.ui.view">
+        <field name="name">planning.procurement.annual.plan.list</field>
+        <field name="model">planning.procurement.annual.plan</field>
+        <field name="arch" type="xml">
+            <list string="Procurement Annual Plans" default_order="year desc">
+                <field name="name"/>
+                <field name="strategic_plan_id"/>
+                <field name="year"/>
+                <field name="date"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_procurement_annual_plan_form" model="ir.ui.view">
+        <field name="name">planning.procurement.annual.plan.form</field>
+        <field name="model">planning.procurement.annual.plan</field>
+        <field name="arch" type="xml">
+            <form string="Procurement Annual Plan">
+                <sheet>
+                    <group>
+                        <field name="name" readonly="1"/>
+                        <field name="strategic_plan_id"/>
+                        <field name="year" readonly="1"/>
+                        <field name="date"/>
+                    </group>
+                    <notebook>
+                        <page string="Quarter Plans">
+                            <field name="quarter_plan_ids" readonly="1">
+                                <list string="Procurement Quarter Plans">
+                                    <field name="name"/>
+                                    <field name="quarter"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="state"/>
+                                    <button name="action_open_form" type="object" string="View" icon="fa-eye" class="btn-link"/>
+                                </list>
+                                <form string="Procurement Quarter Plan">
+                                    <sheet>
+                                        <group>
+                                            <field name="name"/>
+                                            <field name="quarter"/>
+                                            <field name="start_date"/>
+                                            <field name="end_date"/>
+                                            <field name="state"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Description">
+                            <field name="description"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_procurement_annual_plan" model="ir.actions.act_window">
+        <field name="name">Procurement Annual Plans</field>
+        <field name="res_model">planning.procurement.annual.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+</odoo>

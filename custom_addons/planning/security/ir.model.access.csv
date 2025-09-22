@@ -69,3 +69,4 @@ access_planning_procurement_annual_item_plan_revision,planning.procurement.annua
 
 access_department_annual_plan_user,access.department.annual.plan.user,model_planning_department_annual_plan,base.group_user,1,1,1,1
 access_hr_annual_plan_user,access.hr.annual.plan.user,model_planning_hr_annual_plan,base.group_user,1,1,1,1
+access_procurement_annual_plan_user,access.procurement.annual.plan.user,model_planning_procurement_annual_plan,base.group_user,1,1,1,1
