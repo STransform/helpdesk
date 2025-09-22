@@ -1,0 +1,429 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Strategic Plan Revision -->
+    <record id="view_planning_strategic_plan_revision_list" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.revision.list</field>
+        <field name="model">planning.strategic.plan.revision</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="year"/>
+                <field name="date"/>
+                <field name="created_by"/>
+                <field name="created_at"/>
+                <field name="original_plan_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_strategic_plan_revision_form" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.revision.form</field>
+        <field name="model">planning.strategic.plan.revision</field>
+        <field name="arch" type="xml">
+            <form string="Annual Plan Revision">
+                <sheet>
+                    <div class="oe_button_box h-5" name="button_box">
+                        <button string="Original Plan" type="object" name="action_open_original_plan" class="oe_stat_button" icon="fa-link">
+                            <field name="original_plan_id" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <group>
+                        <field name="name" readonly="1"/>
+                        <field name="original_plan_id" readonly="1"/>
+                        <field name="year" readonly="1"/>
+                        <field name="date" readonly="1"/>
+                        <field name="created_by" readonly="1"/>
+                        <field name="created_at" readonly="1"/>
+                        <field name="total_target" readonly="1"/>
+                    </group>
+                    <notebook>
+                        <page string="Plan Objective">
+                            <field name="strategic_plan_line_ids" readonly="1">
+                                <list>
+                                    <field name="theme_id" readonly="1"/>
+                                    <field name="weight" readonly="1" sum="total weight"/>
+                                    <field name="total_sub_weight" readonly="1"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                                <form string="Annual Plan Line Revision">
+                                    <sheet>
+                                        <group>
+                                            <field name="theme_id" readonly="1"/>
+                                            <field name="weight" readonly="1"/>
+                                            <field name="total_sub_weight" readonly="1"/>
+                                        </group>
+                                        <notebook>
+                                            <page name="name" string="Plan Objectives">
+                                                <field name="strategic_plan_line_objective_ids" readonly="1">
+                                                    <list>
+                                                        <field name="annual_objective_id" readonly="1"/>
+                                                        <field name="kpi_id" readonly="1"/>
+                                                        <field name="last_year_weight" readonly="1"/>
+                                                        <field name="current_year_weight" readonly="1" sum="total current weight"/>
+                                                        <field name="first_quarter_target_weight" readonly="1"/>
+                                                        <field name="second_quarter_target_weight" readonly="1"/>
+                                                        <field name="third_quarter_target_weight" readonly="1"/>
+                                                        <field name="fourth_quarter_target_weight" readonly="1"/>
+                                                        <field name="total_target_weight" readonly="1"/>
+                                                        <button name="action_open_form" type="object" string="View"/>
+                                                    </list>
+                                                    <form string="Annual Plan Line Objective Revision">
+                                                        <sheet>
+                                                            <group>
+                                                                <field name="annual_objective_id" readonly="1"/>
+                                                                <field name="kpi_id" readonly="1"/>
+                                                                <field name="last_year_weight" readonly="1"/>
+                                                                <field name="current_year_weight" readonly="1"/>
+                                                                <field name="first_quarter_target_weight" readonly="1"/>
+                                                                <field name="second_quarter_target_weight" readonly="1"/>
+                                                                <field name="third_quarter_target_weight" readonly="1"/>
+                                                                <field name="fourth_quarter_target_weight" readonly="1"/>
+                                                                <field name="total_target_weight" readonly="1"/>
+                                                            </group>
+                                                        </sheet>
+                                                    </form>
+                                                </field>
+                                            </page>
+                                        </notebook>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page name="procurement_plan" string="Procurement Plan">
+                            <field name="strategic_procurement_item_plan_ids" readonly="1">
+                                <list>
+                                    <field name="department_id" readonly="1"/>
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="quantity" readonly="1"/>
+                                    <field name="uom_id" readonly="1"/>
+                                    <field name="estimated_unit_price" readonly="1"/>
+                                    <field name="total_estimated_price" readonly="1"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                                <form>
+                                    <sheet>
+                                        <group>
+                                            <field name="department_id" readonly="1"/>
+                                            <field name="product_id" readonly="1"/>
+                                            <field name="quantity" readonly="1"/>
+                                            <field name="uom_id" readonly="1"/>
+                                            <field name="estimated_unit_price" readonly="1"/>
+                                            <field name="total_estimated_price" readonly="1"/>
+                                            <field name="procurement_method" readonly="1"/>
+                                            <field name="description" readonly="1"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page name="recruitment_plan" string="Recruitment Plan">
+                            <field name="strategic_recruitment_plan_ids" readonly="1">
+                                <list>
+                                    <field name="department_id" readonly="1"/>
+                                    <field name="job_position_id" readonly="1"/>
+                                    <field name="employment_type" widget="many2many_tags" readonly="1"/>
+                                    <field name="number_of_recruitment" readonly="1"/>
+                                    <field name="gender" readonly="1"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                                <form>
+                                    <sheet>
+                                        <group>
+                                            <field name="department_id" readonly="1"/>
+                                            <field name="job_position_id" readonly="1"/>
+                                            <field name="employment_type" widget="many2many_tags" readonly="1"/>
+                                            <field name="number_of_recruitment" readonly="1"/>
+                                            <field name="gender" readonly="1"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page name="training_plan" string="Training Plan">
+                            <field name="strategic_training_plan_ids" readonly="1">
+                                <list>
+                                    <field name="department_id" readonly="1"/>
+                                    <field name="topic" readonly="1"/>
+                                    <field name="term" readonly="1"/>
+                                    <field name="female_trainee" readonly="1"/>
+                                    <field name="male_trainee" readonly="1"/>
+                                    <field name="total_trainee" readonly="1"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                                <form>
+                                    <sheet>
+                                        <group>
+                                            <field name="department_id" readonly="1"/>
+                                            <field name="topic" readonly="1"/>
+                                            <field name="term" readonly="1"/>
+                                            <field name="female_trainee" readonly="1"/>
+                                            <field name="male_trainee" readonly="1"/>
+                                            <field name="total_trainee" readonly="1"/>
+                                            <field name="description" readonly="1"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page name="description" string="Description">
+                            <field name="description" readonly="1"/>
+                        </page>
+                        <page string="Attachments">
+                            <field name="attachment_ids" widget="many2many_binary" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Strategic Plan Line Revision -->
+    <record id="view_planning_strategic_plan_line_revision_list" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.revision.list</field>
+        <field name="model">planning.strategic.plan.line.revision</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="revision_plan_id" readonly="1"/>
+                <field name="theme_id" readonly="1"/>
+                <field name="weight" readonly="1"/>
+                <field name="total_sub_weight" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_strategic_plan_line_revision_form" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.revision.form</field>
+        <field name="model">planning.strategic.plan.line.revision</field>
+        <field name="arch" type="xml">
+            <form string="Annual Plan Line Revision">
+                <sheet>
+                    <group>
+                        <field name="revision_plan_id" readonly="1"/>
+                        <field name="theme_id" readonly="1"/>
+                        <field name="weight" readonly="1"/>
+                        <field name="total_sub_weight" readonly="1"/>
+                    </group>
+                    <notebook>
+                        <page name="name" string="Plan Objectives">
+                            <field name="strategic_plan_line_objective_ids" readonly="1">
+                                <list>
+                                    <field name="annual_objective_id" readonly="1"/>
+                                    <field name="kpi_id" readonly="1"/>
+                                    <field name="last_year_weight" readonly="1"/>
+                                    <field name="current_year_weight" readonly="1" sum="total current weight"/>
+                                    <field name="first_quarter_target_weight" readonly="1"/>
+                                    <field name="second_quarter_target_weight" readonly="1"/>
+                                    <field name="third_quarter_target_weight" readonly="1"/>
+                                    <field name="fourth_quarter_target_weight" readonly="1"/>
+                                    <field name="total_target_weight" readonly="1"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                                <form string="Annual Plan Line Objective Revision">
+                                    <sheet>
+                                        <group>
+                                            <field name="annual_objective_id" readonly="1"/>
+                                            <field name="kpi_id" readonly="1"/>
+                                            <field name="last_year_weight" readonly="1"/>
+                                            <field name="current_year_weight" readonly="1"/>
+                                            <field name="first_quarter_target_weight" readonly="1"/>
+                                            <field name="second_quarter_target_weight" readonly="1"/>
+                                            <field name="third_quarter_target_weight" readonly="1"/>
+                                            <field name="fourth_quarter_target_weight" readonly="1"/>
+                                            <field name="total_target_weight" readonly="1"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Strategic Plan Line Objective Revision -->
+    <record id="view_planning_strategic_plan_line_objective_revision_list" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.objective.revision.list</field>
+        <field name="model">planning.strategic.plan.line.objective.revision</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="revision_plan_line_id" readonly="1"/>
+                <field name="annual_objective_id" readonly="1"/>
+                <field name="kpi_id" readonly="1"/>
+                <field name="last_year_weight" readonly="1"/>
+                <field name="current_year_weight" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_strategic_plan_line_objective_revision_form" model="ir.ui.view">
+        <field name="name">planning.strategic.plan.line.objective.revision.form</field>
+        <field name="model">planning.strategic.plan.line.objective.revision</field>
+        <field name="arch" type="xml">
+            <form string="Annual Plan Line Objective Revision">
+                <sheet>
+                    
+                    <group>
+                        <field name="revision_plan_line_id" readonly="1"/>
+                        <field name="annual_objective_id" readonly="1"/>
+                        <field name="kpi_id" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="last_year_weight" readonly="1"/>
+                        <field name="current_year_weight" readonly="1"/>
+                        <field name="first_quarter_target_weight" readonly="1"/>
+                        <field name="second_quarter_target_weight" readonly="1"/>
+                        <field name="third_quarter_target_weight" readonly="1"/>
+                        <field name="fourth_quarter_target_weight" readonly="1"/>
+                        <field name="total_target_weight" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- HR Annual Recruitment Plan Revision -->
+    <record id="view_planning_hr_recruitment_plan_revision_list" model="ir.ui.view">
+        <field name="name">planning.hr.strategic.recruitment.plan.revision.list</field>
+        <field name="model">planning.hr.strategic.recruitment.plan.revision</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="revision_plan_id" readonly="1"/>
+                <field name="department_id" readonly="1"/>
+                <field name="job_position_id" readonly="1"/>
+                <field name="employment_type" widget="many2many_tags" readonly="1"/>
+                <field name="number_of_recruitment" readonly="1"/>
+                <field name="gender" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_hr_recruitment_plan_revision_form" model="ir.ui.view">
+        <field name="name">planning.hr.strategic.recruitment.plan.revision.form</field>
+        <field name="model">planning.hr.strategic.recruitment.plan.revision</field>
+        <field name="arch" type="xml">
+            <form string="HR Recruitment Plan Revision">
+                <sheet>
+                    <group>
+                        <field name="revision_plan_id" readonly="1"/>
+                        <field name="department_id" readonly="1"/>
+                        <field name="job_position_id" readonly="1"/>
+                        <field name="employment_type" widget="many2many_tags" readonly="1"/>
+                        <field name="number_of_recruitment" readonly="1"/>
+                        <field name="gender" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- HR Annual Training Plan Revision -->
+    <record id="view_planning_hr_training_plan_revision_list" model="ir.ui.view">
+        <field name="name">planning.hr.strategic.training.plan.revision.list</field>
+        <field name="model">planning.hr.strategic.training.plan.revision</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="revision_plan_id" readonly="1"/>
+                <field name="department_id" readonly="1"/>
+                <field name="topic" readonly="1"/>
+                <field name="term" readonly="1"/>
+                <field name="female_trainee" readonly="1"/>
+                <field name="male_trainee" readonly="1"/>
+                <field name="total_trainee" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_hr_training_plan_revision_form" model="ir.ui.view">
+        <field name="name">planning.hr.strategic.training.plan.revision.form</field>
+        <field name="model">planning.hr.strategic.training.plan.revision</field>
+        <field name="arch" type="xml">
+            <form string="HR Training Plan Revision">
+                <sheet>
+                    <group>
+                        <field name="revision_plan_id" readonly="1"/>
+                        <field name="department_id" readonly="1"/>
+                        <field name="topic" readonly="1"/>
+                        <field name="term" readonly="1"/>
+                        <field name="female_trainee" readonly="1"/>
+                        <field name="male_trainee" readonly="1"/>
+                        <field name="total_trainee" readonly="1"/>
+                        <field name="description" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Procurement Annual Item Plan Revision -->
+    <record id="view_planning_procurement_annual_item_plan_revision_list" model="ir.ui.view">
+        <field name="name">planning.procurement.annual.item.plan.revision.list</field>
+        <field name="model">planning.procurement.annual.item.plan.revision</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="revision_plan_id" readonly="1"/>
+                <field name="department_id" readonly="1"/>
+                <field name="product_id" readonly="1"/>
+                <field name="quantity" readonly="1"/>
+                <field name="uom_id" readonly="1"/>
+                <field name="estimated_unit_price" readonly="1"/>
+                <field name="total_estimated_price" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_procurement_annual_item_plan_revision_form" model="ir.ui.view">
+        <field name="name">planning.procurement.annual.item.plan.revision.form</field>
+        <field name="model">planning.procurement.annual.item.plan.revision</field>
+        <field name="arch" type="xml">
+            <form string="Procurement Annual Item Plan Revision">
+                <sheet>
+                    <group>
+                        <field name="revision_plan_id" readonly="1"/>
+                        <field name="department_id" readonly="1"/>
+                        <field name="product_id" readonly="1"/>
+                        <field name="quantity" readonly="1"/>
+                        <field name="uom_id" readonly="1"/>
+                        <field name="estimated_unit_price" readonly="1"/>
+                        <field name="total_estimated_price" readonly="1"/>
+                        <field name="procurement_method" readonly="1"/>
+                        <field name="description" readonly="1"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_planning_strategic_plan_revision" model="ir.actions.act_window">
+        <field name="name">Annual Plan Revision History</field>
+        <field name="res_model">planning.strategic.plan.revision</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_planning_hr_recruitment_plan_revision" model="ir.actions.act_window">
+        <field name="name">HR Recruitment Plan Revision History</field>
+        <field name="res_model">planning.hr.strategic.recruitment.plan.revision</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_planning_hr_training_plan_revision" model="ir.actions.act_window">
+        <field name="name">HR Training Plan Revision History</field>
+        <field name="res_model">planning.hr.strategic.training.plan.revision</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_planning_procurement_annual_item_plan_revision" model="ir.actions.act_window">
+        <field name="name">Procurement Annual Item Plan Revision History</field>
+        <field name="res_model">planning.procurement.annual.item.plan.revision</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    
+</odoo>
