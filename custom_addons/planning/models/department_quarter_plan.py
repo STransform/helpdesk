@@ -107,7 +107,7 @@ class DepartmentQuarterPlan(models.Model):
          'The quarter plan must be unique per department, year, and quarter!')
     ]
     
-    @api.depends()
+    @api.depends('strategic_plan_id')
     def _compute_available_departments(self):
         for rec in self:
             departments = self.env['hr.department'].search([

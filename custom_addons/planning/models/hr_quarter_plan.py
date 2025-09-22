@@ -51,6 +51,11 @@ class HRQuarterPlan(models.Model):
         readonly=True
     )
     
+    annual_plan_id = fields.Many2one(
+        'planning.hr.annual.plan',
+        string="Annual HR Plan",
+        tracking=True
+    )
     
     
     _sql_constraints  = [
@@ -140,6 +145,11 @@ class HRQuarterPlan(models.Model):
         if not self.env.user.has_group('user_group.group_ceo'):
             raise ValidationError(_("Only CEO can Approve the Plan"))
         
+        annual_plan = self.env['planning.hr.annual.plan'].search([('year', '=', self.year)], limit=1)
+        
+        if annual_plan:
+            self.annual_plan_id = annual_plan.id
+            
         self.state = 'approved'
         message = f"CEO approved the {self.year} {self.quarter} plan"
         title = "Quarter Plan Approved by CEO"
@@ -176,6 +186,15 @@ class HRQuarterPlan(models.Model):
             'view_mode': 'form',
             'target': 'new',
             'context': {'active_id': self.id}
+        }
+    
+    def action_open_form(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
         }
 
                 

@@ -49,12 +49,17 @@ class ProcurementQuarterPlan(models.Model):
     rejection_reason_planning = fields.Text(string="Planning Directorate Rejection Reason", tracking=True, readonly=True)
     rejection_reason_ceo = fields.Text(string="CEO Rejection Reason", tracking=True, readonly=True)
 
+    annual_plan_id = fields.Many2one(
+        'planning.procurement.annual.plan',
+        string="Annual procurement Plan",
+        tracking=True
+    )
+    
     _sql_constraints  = [
         ('unique_quarter_plan_procurement', 'unique(year, quarter)', 'The procurement quarter plan must be unique per year and quarter!'),
     ]
 
     def send_notification(self, message, user, title, model, res_id):
-        # reuse the same helper used in HR plan - assumes custom.notification exists
         self.env['custom.notification'].create({
             'title': title,
             'message': message,
@@ -136,6 +141,11 @@ class ProcurementQuarterPlan(models.Model):
         if not self.env.user.has_group('user_group.group_ceo'):
             raise ValidationError(_("Only CEO can Approve the Plan"))
 
+        annual_plan = self.env['planning.procurement.annual.plan'].search([('year', '=', self.year)], limit=1)
+        
+        if annual_plan:
+            self.annual_plan_id = annual_plan.id
+            
         self.state = 'approved'
         message = f"CEO approved the {self.year} {self.quarter} procurement plan"
         title = "Procurement Quarter Plan Approved by CEO"
@@ -172,6 +182,15 @@ class ProcurementQuarterPlan(models.Model):
             'view_mode': 'form',
             'target': 'new',
             'context': {'active_id': self.id}
+        }
+    
+    def action_open_form(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': self.id,
+            'view_mode': 'form',
+            'target': 'current',
         }
 
 

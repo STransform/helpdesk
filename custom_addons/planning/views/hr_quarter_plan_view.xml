@@ -30,7 +30,7 @@
                     <button name="action_planning_approve" type="object" string="Approve" class="btn btn-success" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
                     <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'submitted'" groups="user_group.group_planning_directorate"/>
 
-                    <button name="action_approve" type="object" string="Approve ceo" class="btn btn-success" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
+                    <button name="action_approve" type="object" string="Approve" class="btn btn-success" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
                     <button name="action_reject" type="object" string="Reject" class="btn btn-danger" invisible="state != 'planning_approved'" groups="user_group.group_ceo"/>
 
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,planning_approved,approved,rejected"/>
