@@ -18,6 +18,7 @@
         'views/procurement_quarter_plan_view.xml',
         'wizard/procurement_quarter_rejection_reason.xml',
         'views/department_annual_plan_view.xml',
+        'views/hr_annual_plan_view.xml',
         'wizard/strategic_plan_rejection_reason.xml',
         'views/strategic_plan_view_revised.xml',
         'views/menu.xml',

@@ -94,12 +94,3 @@ class DepartmentAnnualPlan(models.Model):
             ])
             rec.available_department_ids = departments
             
-
-class DepartmentQuarterPlan(models.Model):
-    _inherit = 'planning.department.quarter.plan'
-
-    annual_plan_id = fields.Many2one(
-        'planning.department.annual.plan',
-        string="Annual Plan",
-        tracking=True
-    )
