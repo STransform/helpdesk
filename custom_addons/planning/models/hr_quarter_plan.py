@@ -295,11 +295,26 @@ class HRQuarterPlanObjectiveDetail(models.Model):
 
     @api.depends('hr_detail_quarter_plan_ids.weight')
     def _compute_total_weight(self):
+        """Just compute the total weight, no validation here"""
         for record in self:
             record.total_weight = sum(record.hr_detail_quarter_plan_ids.mapped('weight'))
-            sub_total = sum(record.hr_quarter_plan_objective_id.hr_quarter_plan_objective_detail_ids.mapped('total_weight'))
-            if sub_total > record.hr_quarter_plan_objective_id.quarter_target:
-                raise ValidationError(_('The total sub weight exceeds the quarter target.'))
+        for record in self:
+            if record.hr_quarter_plan_objective_id:
+                sub_total = sum(record.hr_quarter_plan_objective_id.hr_quarter_plan_objective_detail_ids.mapped('total_weight'))
+                if sub_total > record.hr_quarter_plan_objective_id.quarter_target:
+                    raise ValidationError(_('The total sub weight exceeds the quarter target for objective %s.') % record.hr_quarter_plan_objective_id.kpi_id.name)
+
+    @api.constrains('total_weight')
+    def _check_total_weight(self):
+        """Validate that total weight under this objective does not exceed target"""
+        for record in self:
+            if record.hr_quarter_plan_objective_id:
+                sub_total = sum(
+                    record.hr_quarter_plan_objective_id.hr_quarter_plan_objective_detail_ids.mapped('total_weight')
+                )
+                if sub_total > record.hr_quarter_plan_objective_id.quarter_target:
+                    raise ValidationError(_('The total sub weight exceeds the quarter target.'))
+
 
     def action_open_form(self):
         return {
@@ -323,6 +338,7 @@ class HRQuarterPlanObjectiveDetailActivity(models.Model):
     def _onchange_weight(self):
         if self.weight and self.weight < 0:
             raise ValidationError(_("The weight must be non negetive"))
+    
 
 class HRQuarterRecruitmentPlan(models.Model):
     _name = 'planning.hr.quarter.recuritment.plan'
