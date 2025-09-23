@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+
+    <record id="cron_update_states" model="ir.cron">
+        <field name="name">Update Contract States</field>
+        <field name="model_id" ref="model_customer_contract"/>
+        <field name="state">code</field>
+        <field name="code">model.update_contract_states()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+    </record>
+
+</odoo>

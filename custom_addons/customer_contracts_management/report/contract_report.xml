@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <report
+        id="action_report_contract"
+        model="customer.contract"
+        string="Contract Report"
+        report_type="qweb-pdf"
+        name="customer_contracts_management.report_contract_template"
+        file="customer_contracts_management.report_contract_template"
+        groups="base.group_user"
+    />
+</odoo>

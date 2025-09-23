@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Action for Contract Renewal Wizard -->
+    <record id="action_contract_renew_wizard" model="ir.actions.act_window">
+        <field name="name">Renew Contract</field>
+        <field name="res_model">contract.renew.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Form View for Contract Renewal Wizard -->
+    <record id="view_contract_renew_wizard_form" model="ir.ui.view">
+        <field name="name">contract.renew.wizard.form</field>
+        <field name="model">contract.renew.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Renew Contract">
+                <group>
+                    <field name="contract_id" invisible="1"/>
+                    <field name="new_start_date" required="1"/>
+                    <field name="new_end_date" required="1"/>
+                </group>
+                <footer>
+                    <button name="action_renew" string="Renew" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

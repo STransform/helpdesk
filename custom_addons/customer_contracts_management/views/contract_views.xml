@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Contract Actions -->
+    <record id="action_contracts" model="ir.actions.act_window">
+        <field name="name">Contracts</field>
+        <field name="res_model">customer.contract</field>
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_contract_kanban" model="ir.ui.view">
+        <field name="name">customer.contract.kanban</field>
+        <field name="model">customer.contract</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id">
+                <field name="customer_id"/>
+                <field name="stage_id"/>
+                <field name="name"/>
+                <field name="end_date"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="oe_kanban_details">
+                                <strong>
+                                    <field name="name"/>
+                                </strong>
+                                <field name="customer_id" widget="many2one_avatar_user"/>
+                                <field name="end_date"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- list View -->
+    <record id="view_contract_list" model="ir.ui.view">
+        <field name="name">customer.contract.list</field>
+        <field name="model">customer.contract</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="customer_id"/>
+                <field name="contract_type_id"/>
+                <field name="stage_id" widget="badge"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="state" invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_contract_form" model="ir.ui.view">
+        <field name="name">customer.contract.form</field>
+        <field name="model">customer.contract</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'draft'"/>
+                    <button name="action_create_invoice" string="Create Invoice" type="object" invisible="state != 'active'"/>
+                    <button name="action_send_email" string="Send by Email" type="object" class="oe_highlight" invisible="state in ['active', 'expired_soon', 'expired']"/>
+                    <button name="action_renew" string="Renew" type="object" invisible="state in ['expired_soon', 'expired']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,active,expired_soon,expired"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="customer_id"/>
+                            <field name="responsible_uid" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="contract_type_id"/>
+                            <field name="tag_ids" widget="many2many_tags"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                        </group>
+                        <group>
+                            <field name="product_id"/>
+                            <field name="price"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Description">
+                            <field name="description"/>
+                        </page>
+                        <page string="Attachments">
+                            <field name ="contract_document" widget="pdf_viewer"/>
+                        </page>
+                        <!-- <page string="Invoices">
+                            <field name="invoice_ids" nolabel="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="invoice_date"/>
+                                    <field name="amount_total"/>
+                                </list>
+                            </field>
+                        </page> -->
+                        <page string="Sub Contracts">
+                            <field name="child_contract_ids" nolabel="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="start_date"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Calendar View -->
+    <record id="view_contract_calendar" model="ir.ui.view">
+        <field name="name">customer.contract.calendar</field>
+        <field name="model">customer.contract</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start_date" date_stop="end_date" color="customer_id">
+                <field name="name"/>
+                <field name="customer_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Pivot/Graph Views (built-in, no custom arch needed) -->
+
+    <!-- Menu -->
+    <menuitem id="menu_contract_root" name="Contracts" parent="sale.sale_menu_root" sequence="50"/>
+    <menuitem id="menu_contracts" name="Contracts" action="action_contracts" parent="menu_contract_root" sequence="10"/>
+    <menuitem id="menu_contracts_configuration" name="Configuration" parent="menu_contract_root" sequence="100"/>
+</odoo>

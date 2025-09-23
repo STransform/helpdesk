@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_contract_user,customer.contract.user,model_customer_contract,,1,1,1,0
+access_contract_manager,customer.contract.manager,model_customer_contract,,1,1,1,1
+access_stage,contract.stage.user,model_contract_stage,,1,1,1,1
+access_plan,contract.plan.user,model_contract_plan,,1,1,1,1
+access_type,contract.type.user,model_contract_type,,1,1,1,1
+access_tag,contract.tag.user,model_contract_tag,,1,1,1,1
+access_contract_renew_wizard_manager,contract_renew_wizard_manager,model_contract_renew_wizard,,1,1,1,1
