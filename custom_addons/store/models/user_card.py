@@ -63,12 +63,12 @@ class UserCardProductLine(models.Model):
     serial_no = fields.Char(string='Serial No')
     specification = fields.Char(string='Specification')
     product_code = fields.Char(string='Product Code')
-    price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
+    unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
     
 
     total_price = fields.Float(
         string='Total Price',
-        compute='_compute_total_price',
+        # compute='_compute_total_price',
         store=True
     )
     status = fields.Selection([
@@ -80,7 +80,10 @@ class UserCardProductLine(models.Model):
         ('onhand', 'On Hand')
     ], string='Status', default='onhand')
 
-
+    # @api.onchange('unit_price', 'quantity')
+    # def _compute_total_price(self):
+    #     for rec in self:
+    #         rec.total_price = rec.unit_price * rec.quantity
 
     # qunaity must be greater than zero
     @api.constrains('quantity')
@@ -94,4 +97,3 @@ class UserCardProduct(models.Model):
     _inherit = 'product.template'
 
     is_user_card_product = fields.Boolean(string='Is User Card Product', default=False)
-    

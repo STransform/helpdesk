@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="res_config_settings_view_form_inherit_store" model="ir.ui.view">
+    <field name="name">res.config.settings.view.form.inherit.store</field>
+    <field name="model">res.config.settings</field>
+    <field name="priority" eval="40" />
+    <field name="inherit_id" ref="stock.res_config_settings_view_form" />
+    <field name="arch" type="xml">
+      <!-- Find the 'Inventory' app settings and specifically the 'product_setting_container' -->
+      <xpath expr="//app[@name='stock']//block[@name='product_setting_container']" position="inside">
+        <div class="col-12 col-lg-6 o_setting_box" id="store_requisition_stock_visibility_setting">
+          <div class="o_setting_left_pane">
+            <!-- The field, visible only to store keepers -->
+            <field name="show_available_stock_on_requisition" groups="store.group_stock_keeper" />
+          </div>
+          <div class="o_setting_right_pane">
+            <label for="show_available_stock_on_requisition" />
+            <div class="text-muted">
+              Control visibility of 'In Stock Quantity' on store requisition lines.
+            </div>
+          </div>
+        </div>
+      </xpath>
+    </field>
+  </record>
+</odoo>

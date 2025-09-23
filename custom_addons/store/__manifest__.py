@@ -31,6 +31,7 @@
         "views/user_card_views.xml",
         "views/user_card.xml",
         "views/menu_views.xml",
+        'views/res_config_settings_views.xml',
         
         "report/gate_pass_report_template.xml",
         "report/gate_pass_report.xml",

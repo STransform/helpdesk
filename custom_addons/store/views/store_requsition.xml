@@ -114,6 +114,9 @@
                                         readonly="parent_state not in ['draft']" />
                                     <field name="product_code" width="14%"
                                         readonly="parent_state not in ['draft']" />
+                                    <field
+                                        name="product_qty"
+                                        width="10%" readonly="parent_state not in ['draft']" />
                                     <field name="product_uom_id" width="10%"
                                         readonly="parent_state not in ['draft']" />
                                     <field
@@ -122,11 +125,9 @@
                                     <field
                                         name="serial_no"
                                         width="17%" readonly="1" />
-                                    <field
-                                        name="product_qty"
-                                        width="10%" readonly="parent_state not in ['draft']" />
                                     <field name="available"
-                                        readonly="1" width="10%" />
+                                        readonly="1" width="10%"
+                                        invisible="not _show_available_stock_on_requisition" />
                                     <field name="unit_price"
                                         readonly="1"
                                         width="10%" />

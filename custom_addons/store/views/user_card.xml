@@ -40,7 +40,7 @@
                                     <field name="uom_id" />
                                     <field name="serial_no" />
                                     <field name="specification" />
-                                    <field name="price_unit" />
+                                    <field name="unit_price" />
                                     <field name="total_price" />
                                     <field name="status" />
                                 </list>

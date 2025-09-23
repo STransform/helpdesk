@@ -278,7 +278,8 @@ class StoreRequisition(models.Model):
                         'serial_no': line.serial_no,
                         'specification': line.specification,
                         'product_code': line.product_code,
-                        'price_unit': line.product_id.standard_price,
+                        'unit_price': line.product_id.standard_price,
+                        'total_price': line.product_qty * line.product_id.standard_price,
                     })
 
     def action_reject_wizard(self):
@@ -341,12 +342,13 @@ class StoreRequisitionLine(models.Model):
         required=True
     )
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
-    available = fields.Float(string='On Hand Quantity', compute='_compute_available', store=False)
+    available = fields.Float(string='In Stock Quantity', compute='_compute_available', store=False)
     serial_line_ids = fields.One2many(
         'store.requisition.line.serial',
         'line_id',
         string='Serial Lines'
     )
+   
     serial_no = fields.Char(
         string='Serial No',
         compute='_compute_serial_info',
@@ -357,13 +359,22 @@ class StoreRequisitionLine(models.Model):
         compute='_compute_serial_info',
         store=True
     )
+    
     product_code = fields.Char(string='Product Code',related='product_id.default_code', readonly=True)
     unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
     parent_state = fields.Selection(related='requisition_id.state', string='Requisition State', store=False, readonly=True)    
     remark = fields.Text(string='Remarks')
     total_price = fields.Float(string='Total Price', compute='_compute_total_price', store=True)
 
-    @api.onchange('unit_price', 'product_qty')
+    _show_available_stock_on_requisition = fields.Boolean(
+        string='Show Available Stock (Setting)',
+        compute='_compute_show_available_stock_on_requisition',
+        compute_sudo=True,
+        store=False,
+        help="Reflects the global setting to show 'In Stock Quantity' on requisition lines."
+    )
+
+    @api.depends('unit_price', 'product_qty')
     def _compute_total_price(self):
         for rec in self:
             rec.total_price = rec.unit_price * rec.product_qty
@@ -372,6 +383,19 @@ class StoreRequisitionLine(models.Model):
     def _compute_available(self):
         for rec in self:
             rec.available = rec.product_id.qty_available if rec.product_id else 0.0
+
+    @api.depends()
+    def _compute_show_available_stock_on_requisition(self):
+        # Read system parameter, default to 'False' if not set
+        value = self.env['ir.config_parameter'].sudo().get_param('store.show_available_stock_on_requisition', 'False')
+        flag = str(value).strip().lower() in ('1', 'true', 'yes', 'y', 't')
+        for rec in self:
+            rec._show_available_stock_on_requisition = flag
+
+    @api.depends()
+    def _compute_is_stock_keeper(self):
+        for rec in self:
+            rec.is_stock_keeper = self.env.user.has_group('store.group_stock_keeper')
 
     @api.constrains('product_id', 'product_qty')
     def _check_qty_available(self):

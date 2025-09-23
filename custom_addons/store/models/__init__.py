@@ -5,6 +5,7 @@ from . import lost_items
 from . import lost_items_handle
 from . import material_inspection
 from . import store_requsition
+from . import res_config_settings
 from . import store_return
 from . import user_card
 from . import issue_voucher
