@@ -13,13 +13,11 @@ class ContractRenewWizard(models.TransientModel):
             'name': self.contract_id.name + '-Renewed',
             'customer_id': self.contract_id.customer_id.id,
             'contract_type_id': self.contract_id.contract_type_id.id,
-            'plan_id': self.contract_id.plan_id.id,
             'tag_ids': [(6, 0, self.contract_id.tag_ids.ids)],
             'start_date': self.new_start_date,
             'end_date': self.new_end_date,
             'parent_contract_id': self.contract_id.id,
             'state': 'confirmed',
-            # Copy other fields as needed
         })
         return {
             'type': 'ir.actions.act_window',

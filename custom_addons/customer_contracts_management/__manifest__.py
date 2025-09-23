@@ -14,7 +14,7 @@
     """,
     'author': 'Your Name (inspired by Probuse Consulting)',
     'website': 'http://www.yourwebsite.com',
-    'depends': ['account', 'sale', 'mail'],
+    'depends': ['account', 'sale', 'mail',],
     'data': [
         'security/ir.model.access.csv',
         'data/contract_data.xml',

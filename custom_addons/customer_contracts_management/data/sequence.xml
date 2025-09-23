@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <record id="seq_contract_code" model="ir.sequence">
-        <field name="name">Contract Code</field>
-        <field name="code">customer.contract</field>
-        <field name="prefix">CONTR/</field>
-        <field name="padding">5</field>
-        <field name="number_next">1</field>
+    <data>
+        <record id="seq_contract_code" model="ir.sequence">
+            <field name="name">Contract Code</field>
+            <field name="code">customer.contract</field>
+            <field name="prefix">CONTR/</field>
+            <field name="padding">5</field>
+            <field name="number_next">1</field>
             <field name="number_increment">1</field>
-    </record>
+        </record>
+    </data>
 </odoo>

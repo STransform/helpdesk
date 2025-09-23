@@ -22,7 +22,7 @@ class Contract(models.Model):
     responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True)
     parent_contract_id = fields.Many2one('customer.contract', string='Parent Contract', tracking=True)
     child_contract_ids = fields.One2many('customer.contract', 'parent_contract_id', string='Child Contracts')
-    description = fields.Text('Description', tracking=True)
+    description = fields.Html('Description', tracking=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
@@ -33,9 +33,10 @@ class Contract(models.Model):
 
     # invoice_ids = fields.One2many('account.move', 'contract_id', string='Invoices')
     product_id = fields.Many2one('product.product', string='Product', domain=[('type', '=', 'service')])
-    price = fields.Monetary('Price', currency_field='currency_id')
+    price = fields.Monetary('Price', compute='_compute_price', currency_field='currency_id')
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
     renew_wizard_ids = fields.One2many('contract.renew.wizard', 'contract_id', string='Renewal Wizards')
+    payment_term_id = fields.Many2one('account.payment.term', string='Payment Terms')
     
     
     contract_document = fields.Binary(string="Contract Document (PDF)")
@@ -46,9 +47,17 @@ class Contract(models.Model):
         inverse='_inverse_contract_attachment_id',
         readonly=False,
     )
+    
+    
+    @api.depends('product_id')
+    def _compute_price(self):
+        for record in self:
+            if record.product_id:
+                record.price = record.product_id.lst_price
+            else:
+                record.price = 0.0
 
-
-    # create pro
+   
     @api.depends('contract_document')
     def _compute_contract_attachment_id(self):
         Attachment = self.env['ir.attachment']
@@ -85,7 +94,14 @@ class Contract(models.Model):
     def create(self, vals):
         if vals.get('name', 'New') == 'New':
             vals['name'] = self.env['ir.sequence'].next_by_code('customer.contract') or 'New'
+        self.update_contract_states()
         return super().create(vals)
+    
+    @api.model
+    def write(self, values):
+        res = super().write(values)
+        self.update_contract_states()
+        return res
 
     @api.depends('end_date', 'state')
     def _compute_state(self):
