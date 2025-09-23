@@ -358,10 +358,15 @@ class StoreRequisitionLine(models.Model):
         store=True
     )
     product_code = fields.Char(string='Product Code',related='product_id.default_code', readonly=True)
-    price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
+    unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
     parent_state = fields.Selection(related='requisition_id.state', string='Requisition State', store=False, readonly=True)    
     remark = fields.Text(string='Remarks')
+    total_price = fields.Float(string='Total Price', compute='_compute_total_price', store=True)
 
+    @api.onchange('unit_price', 'product_qty')
+    def _compute_total_price(self):
+        for rec in self:
+            rec.total_price = rec.unit_price * rec.product_qty
 
     @api.depends('product_id')
     def _compute_available(self):
