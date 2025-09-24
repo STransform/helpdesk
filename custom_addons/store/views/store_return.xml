@@ -23,15 +23,21 @@
 
           <!-- Inspector Actions -->
           <button string="Approve" type="object" name="action_inspector_approve"
-            invisible="inspector_id != uid or state not in ['department_approved']"
+            invisible="inspector_id != uid or state not in ['inspection_assigned']"
             class="btn-success" />
           <button string="Reject" type="object" name="action_inspector_reject_wizard"
-            invisible="inspector_id != uid or state not in ['department_approved']"
+            invisible="inspector_id != uid or state not in ['inspection_assigned']"
             class="btn-danger" />
 
           <!-- Store Keeper Actions -->
+          <button name="action_store_inspect"
+            string="Send for Inspection"
+            groups="store.group_stock_keeper"
+            type="object"
+            invisible="state not in ['department_approved']"
+            class="btn-primary" />
           <button name="action_store_approve"
-            string="Receive"
+            string="Approve"
             groups="store.group_stock_keeper"
             type="object"
             invisible="state not in ['inspector_approved']"
@@ -43,14 +49,11 @@
             invisible="state not in ['inspector_approved']"
             class="btn-danger" />
 
-          <button string="Set to Draft" type="object"
-            name="action_set_to_draft"
-            invisible="not is_creator or state not in ['dpt_refused', 'store_refused', 'inspector_rejected']"
-            class="btn-primary" />
+          <!-- Removed Set to Draft per new workflow -->
 
           <!-- Status Bars -->
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,department_approved,inspector_approved,store_received"
+            statusbar_visible="draft,requested,department_approved,inspection_assigned,inspector_approved,store_received"
             invisible="state in ['dpt_refused', 'store_refused', 'inspector_rejected']" />
           <field name="state" widget="statusbar" readonly="1"
             statusbar_visible="draft,requested,dpt_refused"
@@ -65,6 +68,7 @@
 
         <field name="is_creator" invisible="1" />
         <field name="is_manager" invisible="1" />
+        <field name="is_store_keeper" invisible="1" />
 
         <sheet>
           <div class="row">
@@ -85,7 +89,7 @@
             <div class="col-md-4">
               <group string="Inspector Assignment">
                 <field name="inspector_id"
-                  readonly="not is_manager or state not in ['requested']"
+                  readonly="state != 'department_approved' or not is_store_keeper"
                   domain="[('department_id', '!=', False)]" />
               </group>
             </div>
@@ -101,7 +105,7 @@
                   <field name="product_uom_id" width="10%" />
                   <field name="serial_no" width="15%"
                     domain="[('card_id.employee_id', '=', parent.employee_id), ('product_id', '=', product_id), ('serial_no', '!=', False), ('serial_no', '!=', '')]"
-                    attrs="{'invisible': [('is_serialized', '=', False)]}" />
+                    invisible="not is_serialized" />
                   <field name="quantity_returned" width="10%" readonly="parent_state != 'draft'" />
                   <field name="available_in_card" readonly="1" width="10%" />
                   <field name="price_unit" readonly="1" width="10%" />

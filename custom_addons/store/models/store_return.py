@@ -29,6 +29,7 @@ class StoreReturn(models.Model):
         ('requested', 'Requested'),
         ('department_approved', 'Department Approved'),
         ('dpt_refused', 'Department Refused'),
+        ('inspection_assigned', 'Inspection Assigned'),
         ('inspector_approved', 'Inspector Approved'),
         ('inspector_rejected', 'Inspector Rejected'),
         ('store_received', 'Store Received'),
@@ -40,6 +41,7 @@ class StoreReturn(models.Model):
         store=False
     )
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
+    is_store_keeper = fields.Boolean(string='Is Store Keeper', compute='_compute_is_store_keeper', store=False)
     active = fields.Boolean(string='Active', default=True, copy=False)
     allowed_product_ids = fields.Many2many('product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
 
@@ -68,6 +70,11 @@ class StoreReturn(models.Model):
     def _compute_is_manager(self):
         for record in self:
             record.is_manager = record.manager_id.user_id.id == self.env.uid
+
+    def _compute_is_store_keeper(self):
+        has_group = self.env.user.has_group('store.group_stock_keeper')
+        for record in self:
+            record.is_store_keeper = has_group
 
     @api.depends('employee_id')
     def _compute_department_id(self):
@@ -119,13 +126,15 @@ class StoreReturn(models.Model):
 
     def action_dept_approve(self):
         for record in self:
-            if not record.inspector_id:
-                raise UserError("Please assign an inspector before approving the return request.")
+            # Department approval no longer requires inspector assignment.
             record.state = 'department_approved'
-            # Notify inspector
-            title = "Store Return Assigned for Inspection"
-            message = f"You have been assigned to inspect the return request from {record.employee_id.name}."
-            self.send_notification(message, record.inspector_id, title, model=self._name, res_id=self.id)
+            # Notify store keepers to Inspect
+            store_keeper_group = self.env.ref("store.group_stock_keeper", raise_if_not_found=False)
+            if store_keeper_group:
+                title = "Store Return Ready for Inspection Assignment"
+                message = f"Store return for {record.employee_id.name} was approved by Department. Please assign an inspector and start inspection."
+                for user in store_keeper_group.users:
+                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
 
     def action_dept_refuse_wizard(self):
         return {
@@ -203,16 +212,18 @@ class StoreReturn(models.Model):
             'context': {'default_return_id': self.id}
         }
 
-    
-
-    def action_set_to_draft(self):
+    def action_store_inspect(self):
+        """Store keeper assigns inspector and moves state to inspection_assigned."""
         for record in self:
-            if record.state in ['dpt_refused', 'store_refused', 'inspector_rejected']:
-                record.state = 'draft'
-                record.dept_refusal_reason = False
-                record.store_refusal_reason = False
-                record.inspector_id = False
-                record.inspector_notes = False
+            if record.state != 'department_approved':
+                raise UserError(_("You can only start inspection after department approval."))
+            if not record.inspector_id:
+                raise UserError(_("Please set an Inspector before starting inspection."))
+            record.state = 'inspection_assigned'
+            # Notify inspector
+            title = "Store Return Assigned for Inspection"
+            message = f"You have been assigned to inspect the return request from {record.employee_id.name}."
+            self.send_notification(message, record.inspector_id, title, model=self._name, res_id=self.id)
 
 
 class StoreReturnLine(models.Model):
