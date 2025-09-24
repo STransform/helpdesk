@@ -278,22 +278,24 @@ class StoreReturnLine(models.Model):
                 ('serial_no', '!=', False),
                 ('serial_no', '!=', '')
             ]
-            # For debugging, let's try a simpler domain
-            simple_domain = [('serial_no', '!=', False), ('serial_no', '!=', '')]
-            print(f"Serial domain for product {self.product_id.name}: {domain}")
-            print(f"Simple domain: {simple_domain}")
-            return simple_domain  # Use simple domain for testing
+            return domain
         return [('id', '=', False)]
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
-        if self.product_id and self.return_id and self.return_id.employee_id:
+        domain = [('id', '=', False)]
+        if self.return_id and self.return_id.employee_id and self.product_id:
+            # If the product is serialized in the user's card, force qty=1 and reset serial for a fresh choice
             user_card = self.env['user.card'].search([('employee_id', '=', self.return_id.employee_id.id)], limit=1)
             if user_card:
                 product_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.serial_no)
                 if product_lines:
                     self.quantity_returned = 1.0
                     self.serial_no = False  # Reset to let user choose
+            # Build domain for valid serial numbers for this employee and product
+            domain = self._get_serial_domain()
+        # Apply domain so that only current employee's serials for the selected product appear
+        return {'domain': {'serial_no': domain}}
 
     @api.constrains('product_id', 'quantity_returned', 'serial_no', 'is_serialized')
     def _check_quantity_available(self):
