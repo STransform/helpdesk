@@ -8,3 +8,4 @@ from . import strategic_plan_revised
 from . import department_annual_plan
 from . import hr_annual_plan
 from . import procurement_annual_plan
+from . import employee_monthly_report

@@ -1,0 +1,123 @@
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
+
+class EmployeeMonthlyReport(models.Model):
+    _name = 'planning.employee.monthly.report'
+    _description = 'Employee Monthly Report'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'year desc, start_date desc, employee_id'
+    _rec_name = 'employee_id'
+    
+    def _default_employee(self):
+        return self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
+
+    def _get_list_of_year(self):
+        current_year = fields.Date.today().year
+        return [(str(y), str(y)) for y in range(current_year - 2, current_year + 5)]
+    
+    employee_id = fields.Many2one(
+        'hr.employee',
+        string="Employee",
+        default=_default_employee,
+        required=True,
+        tracking=True
+    )
+    department_id = fields.Many2one(
+        'hr.department',
+        string="Department",
+        related='employee_id.department_id',
+        store=True,
+        tracking=True
+    )
+    
+    start_date = fields.Date(
+        string="Start Date",
+        required=True,
+        tracking=True
+    )
+    end_date = fields.Date(
+        string="End Date",
+        required=True,
+        tracking=True
+    )
+
+    year = fields.Selection(selection=_get_list_of_year, string="Year", required=True, tracking=True)
+    
+    detail_report_ids = fields.One2many(
+        'planning.employee.monthly.report.detail',
+        'report_id',
+        string="Detail Report",
+        tracking=True
+    )
+
+    @api.constrains('start_date', 'end_date', 'year', 'employee_id')
+    def _check_dates_and_year(self):
+        """Validate start_date, end_date, year, and check for date overlaps when saving the record."""
+        for record in self:
+            # Check if start_date and end_date are set
+            if not record.start_date or not record.end_date:
+                raise ValidationError(_("Start Date and End Date are required."))
+            
+            # Check if end_date is not before start_date
+            if record.end_date < record.start_date:
+                raise ValidationError(_("End Date cannot be before Start Date."))
+            
+            # Check if start_date and end_date years match the selected year
+            start_year = record.start_date.year
+            end_year = record.end_date.year
+            selected_year = int(record.year)
+            
+            if start_year != selected_year or end_year != selected_year:
+                raise ValidationError(
+                    _("Start Date and End Date must be in the selected year (%s).") % record.year
+                )
+
+            # Check for date overlaps with other reports for the same employee
+            overlapping_reports = self.env['planning.employee.monthly.report'].search([
+                ('employee_id', '=', record.employee_id.id),
+                ('id', '!=', record.id),  # Exclude the current record
+                ('start_date', '<=', record.end_date),
+                ('end_date', '>=', record.start_date),
+            ])
+            if overlapping_reports:
+                raise ValidationError(
+                    _("The date range overlaps with another report for the same employee.")
+                )
+
+    
+class EmployeeMonthlyReportDetail(models.Model):
+    _name = 'planning.employee.monthly.report.detail'
+    _description = 'Employee Monthly Report Detail'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    
+    
+    report_id = fields.Many2one(
+        'planning.employee.monthly.report',
+        string="Report",
+        required=True,
+        tracking=True
+    )
+    major_activity = fields.Char(
+        string="Major Activity",
+        required=True,
+        tracking=True
+    )
+    detail_activity = fields.Html(
+        string="Detail Activity",
+        required=True,
+    )
+    
+    activity_type = fields.Selection(
+        string="Activity Type",
+        selection=[
+            ('planned', 'Planned'),
+            ('unplanned', 'Unplanned'),
+        ],
+        required=True,
+        tracking=True
+    )
+    
+    result = fields.Html(
+        string="Result",
+        required=True,
+    )

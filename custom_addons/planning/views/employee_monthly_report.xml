@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- list View -->
+    <record id="view_employee_monthly_report_list" model="ir.ui.view">
+        <field name="name">planning.employee.monthly.report.list</field>
+        <field name="model">planning.employee.monthly.report</field>
+        <field name="arch" type="xml">
+            <list string="Employee Monthly Reports" default_order="year desc, start_date desc">
+                <field name="employee_id"/>
+                <field name="department_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_employee_monthly_report_form" model="ir.ui.view">
+        <field name="name">planning.employee.monthly.report.form</field>
+        <field name="model">planning.employee.monthly.report</field>
+        <field name="arch" type="xml">
+            <form string="Employee Monthly Report">
+                <sheet>
+                    <group>
+                        <field name="employee_id"/>
+                        <field name="department_id" readonly="1"/>
+                        <field name="year" />
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                    </group>
+                    <notebook>
+                        <page string="Detail Reports">
+                            <field name="detail_report_ids">
+                                <list>
+                                    <field name="major_activity"/>
+                                    <field name="detail_activity"/>
+                                    <field name="activity_type"/>
+                                    <field name="result"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <field name="major_activity"/>
+                                        <field name="activity_type"/>
+                                    </group>
+                                    <group>
+                                        <field name="detail_activity"/>
+                                        <field name="result"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_employee_monthly_report" model="ir.actions.act_window">
+        <field name="name">Employee Monthly Reports</field>
+        <field name="res_model">planning.employee.monthly.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create the first Employee Monthly Report
+            </p>
+        </field>
+    </record>
+
+</odoo>
