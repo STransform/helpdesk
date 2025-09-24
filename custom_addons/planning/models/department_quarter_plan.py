@@ -341,10 +341,15 @@ class DepartmentQuarterPlanObjectiveDetail(models.Model):
     @api.depends('department_detail_quarter_plan_ids.weight')
     def _compute_total_weight(self):
         for rec in self:
+            # Compute the total weight for the current record
             rec.total_weight = sum(rec.department_detail_quarter_plan_ids.mapped('weight'))
-            sub_total = sum(rec.department_quarter_plan_objective_id.department_objective_detail_ids.mapped('total_weight'))
-            if sub_total > rec.department_quarter_plan_objective_id.quarter_target:
-                raise ValidationError(_('The total sub weight exceeds the quarter target.'))
+
+        # Validate total weight against quarter_target after computation
+        for rec in self:
+            if rec.department_quarter_plan_objective_id:
+                sub_total = sum(rec.department_quarter_plan_objective_id.department_objective_detail_ids.mapped('total_weight'))
+                if sub_total > rec.department_quarter_plan_objective_id.quarter_target:
+                    raise ValidationError(_('The total sub weight exceeds the quarter target for objective %s.') % rec.department_quarter_plan_objective_id.kpi_id.name)
 
     def action_open_form(self):
         return {
