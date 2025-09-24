@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="store_return_note_rule_creator" model="ir.rule">
+        <field name="name">Employee to Employee: Created by User</field>
+        <field name="model_id" ref="model_store_return" />
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+    </record>
+
+    <record id="store_return_note_director" model="ir.rule">
+        <field name="name">Employee to Employee: Director</field>
+        <field name="model_id" ref="model_store_return" />
+        <field name="domain_force">[]</field>
+        <field name="groups" eval="[(4, ref('store.group_director'))]" />
+    </record>
+    <record id="store_return_note_store_head" model="ir.rule">
+        <field name="name">Employee to Employee: Store head</field>
+        <field name="model_id" ref="model_store_return" />
+        <field name="domain_force">[]</field>
+        <field name="groups" eval="[(4, ref('store.group_store_head'))]" />
+    </record>
+    <record id="store_return_note_store_keeper" model="ir.rule">
+        <field name="name">Employee to Employee: Store keeper</field>
+        <field name="model_id" ref="model_store_return" />
+        <field name="domain_force">[]</field>
+        <field name="groups" eval="[(4, ref('store.group_stock_keeper'))]" />
+    </record>
+
+    <record id="store_return_note_rule_manager" model="ir.rule">
+        <field name="name">Employee to Employee: manager</field>
+        <field name="model_id" ref="model_store_return" />
+        <field name="domain_force">[]</field>
+        <field name="groups" eval="[(4, ref('stock.group_stock_manager'))]" />
+    </record>
+
+
+    <record id="store_return_note_request_by_manager" model="ir.rule">
+        <field name="name">Employee to Employee: Only Manager Access</field>
+        <field name="model_id" ref="model_store_return" />
+        <field name="domain_force">[('manager_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+    </record>
+
+    <!--for
+    fixed assset transfer access rights -->
+    <!-- Rule for Creator: Access only their own records -->
+    <record id="store_to_store_voucher_rule_creator" model="ir.rule">
+        <field name="name">Store to Store Voucher: Created by User</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="True" />
+        <field name="perm_create" eval="True" />
+        <field name="perm_unlink" eval="True" />
+    </record>
+
+    <!-- Rule for Director: Unrestricted access -->
+    <record id="store_to_store_voucher_rule_director" model="ir.rule">
+        <field name="name">Store to Store Voucher: Director</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[]</field>
+        <field name="groups" eval="[(4, ref('store.group_director'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="True" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <!-- Rule for Store Head: Unrestricted access -->
+    <record id="store_to_store_voucher_rule_store_head" model="ir.rule">
+        <field name="name">Store to Store Voucher: Store Head</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[]</field>
+        <field name="groups" eval="[(4, ref('store.group_store_head'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="True" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <!-- Rule for Manager: Unrestricted access -->
+    <record id="store_to_store_voucher_rule_manager" model="ir.rule">
+        <field name="name">Store to Store Voucher: Manager</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[]</field>
+        <field name="groups" eval="[(4, ref('stock.group_stock_manager'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <!-- Rule for Manager: Access records where they are the manager -->
+    <record id="store_to_store_voucher_rule_manager_access" model="ir.rule">
+        <field name="name">Store to Store Voucher: Only Manager Access</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[('manager_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="False" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <!-- Rule for Receiver: Access records where they are the destination employee -->
+    <record id="store_to_store_voucher_rule_receiver" model="ir.rule">
+        <field name="name">Store to Store Voucher: Receiver</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[('dest_employee_id.user_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="True" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
+
+    <!-- Rule for Draft Records: Full access for creators in draft state -->
+    <record id="store_to_store_voucher_rule_draft" model="ir.rule">
+        <field name="name">Store to Store Voucher: Draft Records</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[('state', '=', 'draft'), ('create_uid', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="True" />
+        <field name="perm_create" eval="True" />
+        <field name="perm_unlink" eval="True" />
+    </record>
+
+
+</odoo>

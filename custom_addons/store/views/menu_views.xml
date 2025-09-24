@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    
+    <!-- Store Root Menu -->
+    <menuitem
+        id="menu_stock_store"
+        name="Store"
+        parent="stock.menu_stock_root"
+        sequence="23"
+    />
+
+    <!-- User Cards -->
+    <menuitem
+        id="menu_user_card_sub"
+        name="User Cards"
+        parent="menu_stock_store"
+        action="action_user_card"
+        sequence="1"
+    />
+
+    <!-- Old Store Return Notes -->
+    <!-- <menuitem
+        id="menu_store_return"
+        name="Store Returns"
+        parent="menu_stock_store"
+        action="action_store_return_note"
+        sequence="2"
+    /> -->
+    
+
+
+
+    <!-- Asset Operations -->
+    <menuitem
+        id="menu_asset_operations"
+        name="Asset"
+        parent="menu_stock_store"
+        sequence="3"
+    />
+
+    <!-- Store Return -->
+    <menuitem
+        id="menu_store_return_main"
+        name="Store Return"
+        parent="menu_asset_operations"
+        action="action_store_return"
+        sequence="2"
+    />
+
+    <!-- Asset Transfer -->
+    
+
+    <menuitem
+        id="menu_asset_transfer"
+        name="Transfer"
+        parent="menu_asset_operations"
+        action="action_asset_transfer"
+        sequence="3"
+    />
+
+
+    <!-- Requisition Requests -->
+    <menuitem
+        id="menu_store_requisition"
+        name="Requisitions"
+        parent="menu_asset_operations"
+        action="action_store_requisition"
+        sequence="4"
+        groups="base.group_user"
+    />
+
+
+    <menuitem
+        id="menu_lost_item_operations"
+        name="Lost Items"
+        parent="menu_stock_store"
+        sequence="4"
+    />
+
+    <!-- Lost Items -->
+    <menuitem
+        id="menu_lost_items"
+        name="Lost Items"
+        parent="menu_lost_item_operations"
+        action="action_lost_items"
+        sequence="5"
+        groups="base.group_user"
+    />
+
+    <!-- Lost Items (Manager Handle) -->
+    <menuitem
+        id="menu_lost_items_handle"
+        name="Lost Items - Manager Handle"
+        parent="menu_lost_item_operations"
+        action="action_lost_items_handle"
+        sequence="6"
+        groups="base.group_user"
+    />
+
+    <!-- Issue voucher menu -->
+    <menuitem id="menu_good_issue_voucher_root"
+        name="Good Issue Vouchers"
+        sequence="10"
+        parent="menu_stock_store" />
+
+    <menuitem id="menu_good_issue_voucher"
+        name="Vouchers"
+        action="action_good_issue_voucher"
+        parent="menu_good_issue_voucher_root"
+        sequence="10" />
+
+    <!-- Removed duplicate/incorrect Store Return menu item -->
+
+</odoo>

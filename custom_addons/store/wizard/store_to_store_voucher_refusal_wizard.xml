@@ -1,0 +1,17 @@
+<odoo>
+    <record id="view_store_to_store_voucher_refusal_wizard" model="ir.ui.view">
+        <field name="name">store.to.store.voucher.refusal.wizard.form</field>
+        <field name="model">store.to.store.voucher.refusal.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Provide Refusal Reason">
+                <group>
+                    <field name="refusal_reason" placeholder="Enter the reason for refusal"/>
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,78 @@
+<odoo>
+    <record id="view_good_recieving_mfc_form" model="ir.ui.view">
+        <field name="name">mfc.good.recieving.note.form</field>
+        <field name="model">mfc.good.recieving.note</field>
+        <field name="arch" type="xml">
+            <form string="Material Inspection">
+                <!-- <header> 
+                 <button name="update_stock" string="Update Products" type="object" class="btn-primary" confirm="Are
+                you sure! Do you wish to proceed?" />
+
+                </header> -->
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field class="text-break" name="name" placeholder="GRN Identifier Name" />
+                        </h1>
+                    </div>
+                    <div class="row">
+                        <div class="col-6">
+                            <group>
+                                <field name="recieved_by_id" />
+                                <field name="date" />
+                            </group>
+                        </div>
+                        <div class="col-6">
+                            <group>
+                                <field name="source" />
+                                <field name="description" />
+                            </group>
+                        </div>
+                    </div>
+                    <notebook>
+                        <page string="Product Details">
+                            <field name="material_inspection_line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id" />
+
+                                    <field name="tickness" />
+                                    <field name="tickness_uom" />
+
+                                    <field name="width" />
+                                    <field name="width_uom" />
+
+                                    <field name="length" />
+                                    <field name="length_uom" />
+
+
+                                    <field name="quantity" />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_good_recieving_mfc_tree" model="ir.ui.view">
+        <field name="name">mfc.good.recieving.note.tree</field>
+        <field name="model">mfc.good.recieving.note</field>
+        <field name="arch" type="xml">
+            <list string="Material Inspections">
+                <field name="name" />
+                <field name="recieved_by_id" />
+                <field name="date" />
+            </list>
+        </field>
+    </record>
+
+    <record id="action_good_recieving_note_mfc" model="ir.actions.act_window">
+        <field name="name">Good Recieving Note(From mfc)</field>
+        <field name="res_model">mfc.good.recieving.note</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_good_recieving_note_mfc" name="Manufacturing GRN"
+        parent="menu_stock_good_recieve" action="action_good_recieving_note_mfc" sequence="11" />
+</odoo>

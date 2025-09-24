@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_item_gate_pass" model="ir.actions.report">
+        <field name="name">Item Gate pass report</field>
+        <field name="model">maintain.item.gate.pass</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">stock.report_gate_pass</field> <!-- Must match
+        template -->
+        <field name="report_file">stock.report_gate_pass</field> <!-- Must match
+        template -->
+        <field name="binding_model_id" ref="model_maintain_item_gate_pass" />
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,385 @@
+from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError, UserError
+
+class StoreReturn(models.Model):
+    _name = 'store.return'
+    _description = 'Store Return'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+
+    name = fields.Char(string="Return Reference", default="New", readonly=True, copy=False, tracking = True)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
+    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
+    manager_id = fields.Many2one(
+        'hr.employee', 
+        string='Manager', 
+        compute="_compute_manager_id",
+        store=True
+    )
+    return_line_ids = fields.One2many('store.return.line', 'return_id', string='Return Lines', required=True)
+    reason = fields.Text(string='Reason')
+    employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
+    dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
+    store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
+    inspector_id = fields.Many2one('res.users', string='Inspector User')
+    inspector_notes = fields.Text(string='Inspector Notes', readonly=True)
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('requested', 'Requested'),
+        ('department_approved', 'Department Approved'),
+        ('dpt_refused', 'Department Refused'),
+        ('inspection_assigned', 'Inspection Assigned'),
+        ('inspector_approved', 'Inspector Approved'),
+        ('inspector_rejected', 'Inspector Rejected'),
+        ('store_received', 'Store Received'),
+        ('store_refused', 'Store Refused')
+    ], string='Status', readonly=True, copy=False, index=True, default='draft')
+    is_manager = fields.Boolean(
+        string='Is Manager',
+        compute='_compute_is_manager',
+        store=False
+    )
+    is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
+    is_store_keeper = fields.Boolean(string='Is Store Keeper', compute='_compute_is_store_keeper', store=False)
+    active = fields.Boolean(string='Active', default=True, copy=False)
+    allowed_product_ids = fields.Many2many('product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
+
+    @api.depends('employee_id')
+    def _compute_manager_id(self):
+        for rec in self:
+            rec.manager_id = rec.employee_id.parent_id if hasattr(rec.employee_id, 'parent_id') else False
+
+    @api.constrains('return_line_ids')
+    def _check_return_line_ids(self):
+        for rec in self:
+            if not rec.return_line_ids:
+                raise ValidationError("There must be atleast one return line")
+            if rec.return_line_ids.filtered(lambda x: x.quantity_returned <= 0):
+                raise ValidationError("Quantity must be greater than zero")
+
+    def _get_employee(self):
+        return self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
+
+    @api.depends('create_uid')
+    def _compute_is_creator(self):
+        for record in self:
+            record.is_creator = record.create_uid.id == self.env.user.id
+
+    @api.depends('manager_id')
+    def _compute_is_manager(self):
+        for record in self:
+            record.is_manager = record.manager_id.user_id.id == self.env.uid
+
+    def _compute_is_store_keeper(self):
+        has_group = self.env.user.has_group('store.group_stock_keeper')
+        for record in self:
+            record.is_store_keeper = has_group
+
+    @api.depends('employee_id')
+    def _compute_department_id(self):
+        for record in self:
+            record.department_id = record.employee_id.department_id if record.employee_id else False
+
+    @api.depends('employee_id')
+    def _compute_allowed_products(self):
+        for record in self:
+            employee = self.env['hr.employee'].search([('user_id', '=', record.employee_id.user_id.id)], limit=1)
+            if employee:
+                user_card = self.env['user.card'].search([('employee_id', '=', employee.id)], limit=1)
+                if user_card:
+                    record.allowed_product_ids = user_card.property_ids.mapped('product_id')
+                else:
+                    record.allowed_product_ids = False
+            else:
+                record.allowed_product_ids = False
+
+    @api.model
+    def create(self, vals):
+        if not vals.get('name'):
+            last_record = self.search([], order="id desc", limit=1)
+            last_number = 0
+            if last_record and last_record.name.startswith('SR'):
+                last_number = int(last_record.name[4:])
+            new_name = 'SR' + str(last_number + 1).zfill(4)
+            vals['name'] = new_name
+        return super(StoreReturn, self).create(vals)
+
+    @api.model
+    def send_notification(self, message, user, title, model, res_id):
+        if user:
+            self.env['custom.notification'].create({
+                'title': title,
+                'message': message,
+                'user_id': user.id,
+                'action_model': model,
+                'action_res_id': res_id
+            })
+
+    def action_request(self):
+        for record in self:
+            record.state = 'requested'
+            service_manager = record.manager_id.user_id
+            title = "Store Return Requested"
+            message = f"{record.employee_id.name} requested to return some products"
+            self.send_notification(message, service_manager, title, model=self._name, res_id=self.id)
+
+    def action_dept_approve(self):
+        for record in self:
+            # Department approval no longer requires inspector assignment.
+            record.state = 'department_approved'
+            # Notify store keepers to Inspect
+            store_keeper_group = self.env.ref("store.group_stock_keeper", raise_if_not_found=False)
+            if store_keeper_group:
+                title = "Store Return Ready for Inspection Assignment"
+                message = f"Store return for {record.employee_id.name} was approved by Department. Please assign an inspector and start inspection."
+                for user in store_keeper_group.users:
+                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+
+    def action_dept_refuse_wizard(self):
+        return {
+            'name': 'Department Refusal',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.return.dept.refuse.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_return_id': self.id}
+        }
+
+    def action_inspector_approve(self):
+        for record in self:
+            record.state = 'inspector_approved'
+            store_keeper = self.env.ref("store.group_stock_keeper").users
+            title = "Store Return Approved by Inspector"
+            message = f"Store Return for {record.employee_id.name} has been approved by inspector and is ready for store receipt."
+            for user in store_keeper:
+                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+
+    def action_inspector_reject_wizard(self):
+        return {
+            'name': 'Inspector Rejection',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.return.inspector.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_return_id': self.id}
+        }
+
+    def action_store_approve(self):
+        for record in self:
+            if record.state != 'inspector_approved':
+                raise UserError("Cannot receive return that hasn't been approved by inspector.")
+            record.state = 'store_received'
+            title = "Store Return Received by Store Keeper"
+            message = f"Store Return for {record.employee_id.name} has been received."
+            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
+
+            # Delete items from user card and increase on-hand
+            for line in record.return_line_ids:
+                if line.serial_no:
+                    # Remove the selected serial line from user card
+                    line.serial_no.unlink()
+                else:
+                    # Find user card
+                    user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+                    if user_card:
+                        # Find and update the product line in user card
+                        product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
+                        if product_lines:
+                            # Assuming one line for non-serialized
+                            product_line = product_lines[0]
+                            product_line.quantity -= line.quantity_returned
+                            if product_line.quantity <= 0:
+                                product_line.unlink()
+
+                # Increase on-hand quantity using proper stock.quant method
+                warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+                if warehouse:
+                    stock_location = warehouse.lot_stock_id
+                    self.env['stock.quant']._update_available_quantity(
+                        line.product_id, 
+                        stock_location, 
+                        line.quantity_returned
+                    )
+
+    def action_store_refuse_wizard(self):
+        return {
+            'name': 'Store Refusal',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.return.store.refuse.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_return_id': self.id}
+        }
+
+    def action_store_inspect(self):
+        """Store keeper assigns inspector and moves state to inspection_assigned."""
+        for record in self:
+            if record.state != 'department_approved':
+                raise UserError(_("You can only start inspection after department approval."))
+            if not record.inspector_id:
+                raise UserError(_("Please set an Inspector before starting inspection."))
+            record.state = 'inspection_assigned'
+            # Notify inspector
+            title = "Store Return Assigned for Inspection"
+            message = f"You have been assigned to inspect the return request from {record.employee_id.name}."
+            self.send_notification(message, record.inspector_id, title, model=self._name, res_id=self.id)
+
+
+class StoreReturnLine(models.Model):
+    _name = 'store.return.line'
+    _description = 'Store Return Line'
+
+    return_id = fields.Many2one(
+        'store.return',
+        string='Return Reference',
+        required=True,
+        ondelete='cascade',
+        index=True,
+        copy=False
+    )
+    product_id = fields.Many2one('product.product', string='Product', required=True)
+    quantity_returned = fields.Float(string='Quantity Returned', default=1.0,required=True)
+    product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
+    available_in_card = fields.Float(string='Available in Card', compute='_compute_available_in_card', store=False)
+    serial_no = fields.Many2one('user.card.product.line', string='Serial No', domain=[('serial_no', '!=', False), ('serial_no', '!=', '')])
+    product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
+    price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
+    parent_state = fields.Selection(related='return_id.state', string='Return State', store=False, readonly=True)
+    is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
+
+
+    @api.depends('product_id', 'return_id')
+    def _compute_available_in_card(self):
+        for rec in self:
+            if rec.return_id and rec.return_id.employee_id:
+                user_card = self.env['user.card'].search([('employee_id', '=', rec.return_id.employee_id.id)], limit=1)
+                if user_card:
+                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id)
+                    if product_lines:
+                        if rec.is_serialized:
+                            rec.available_in_card = len(product_lines.filtered(lambda p: p.serial_no))
+                        else:
+                            rec.available_in_card = sum(product_lines.filtered(lambda p: not p.serial_no).mapped('quantity'))
+                    else:
+                        rec.available_in_card = 0.0
+                else:
+                    rec.available_in_card = 0.0
+            else:
+                rec.available_in_card = 0.0
+
+    @api.depends('product_id', 'return_id')
+    def _compute_is_serialized(self):
+        for rec in self:
+            if rec.return_id and rec.return_id.employee_id and rec.product_id:
+                user_card = self.env['user.card'].search([('employee_id', '=', rec.return_id.employee_id.id)], limit=1)
+                if user_card:
+                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id and p.serial_no)
+                    rec.is_serialized = bool(product_lines)
+                else:
+                    rec.is_serialized = False
+            else:
+                rec.is_serialized = False
+
+    def _get_serial_domain(self):
+        if self.return_id and self.return_id.employee_id and self.product_id:
+            domain = [
+                ('card_id.employee_id', '=', self.return_id.employee_id.id),
+                ('product_id', '=', self.product_id.id),
+                ('serial_no', '!=', False),
+                ('serial_no', '!=', '')
+            ]
+            return domain
+        return [('id', '=', False)]
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        domain = [('id', '=', False)]
+        if self.return_id and self.return_id.employee_id and self.product_id:
+            # If the product is serialized in the user's card, force qty=1 and reset serial for a fresh choice
+            user_card = self.env['user.card'].search([('employee_id', '=', self.return_id.employee_id.id)], limit=1)
+            if user_card:
+                product_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.serial_no)
+                if product_lines:
+                    self.quantity_returned = 1.0
+                    self.serial_no = False  # Reset to let user choose
+            # Build domain for valid serial numbers for this employee and product
+            domain = self._get_serial_domain()
+        # Apply domain so that only current employee's serials for the selected product appear
+        return {'domain': {'serial_no': domain}}
+
+    @api.constrains('product_id', 'quantity_returned', 'serial_no', 'is_serialized')
+    def _check_quantity_available(self):
+        for rec in self:
+            if not rec.product_id or not rec.quantity_returned:
+                continue
+            if rec.is_serialized:
+                if rec.quantity_returned != 1:
+                    raise ValidationError("For serialized products, quantity must be 1.")
+                if not rec.serial_no:
+                    raise ValidationError("Please select a serial number for serialized products.")
+            else:
+                if rec.quantity_returned > rec.available_in_card:
+                    raise ValidationError(_(
+                        "The returned quantity (%s) exceeds the available quantity in your card (%s) for product '%s'."
+                    ) % (
+                        rec.quantity_returned,
+                        rec.available_in_card,
+                        rec.product_id.display_name
+                    ))
+
+
+class StoreReturnRejectWizard(models.TransientModel):
+    _name = 'store.return.reject.wizard'
+    _description = 'Store Return Reject Wizard'
+
+    reject_reason = fields.Text(string='Rejection Reason', required=True)
+    return_id = fields.Many2one('store.return', string='Return', required=True)
+
+    def action_reject(self):
+        self.return_id.write({
+            'state': 'rejected',
+            'employee_reject_reason': self.reject_reason
+        })
+
+
+class StoreReturnDeptRefuseWizard(models.TransientModel):
+    _name = 'store.return.dept.refuse.wizard'
+    _description = 'Store Return Department Refuse Wizard'
+
+    refusal_reason = fields.Text(string='Refusal Reason', required=True)
+    return_id = fields.Many2one('store.return', string='Return', required=True)
+
+    def action_refuse(self):
+        self.return_id.write({
+            'state': 'dpt_refused',
+            'dept_refusal_reason': self.refusal_reason
+        })
+
+
+class StoreReturnStoreRefuseWizard(models.TransientModel):
+    _name = 'store.return.store.refuse.wizard'
+    _description = 'Store Return Store Refuse Wizard'
+
+    refusal_reason = fields.Text(string='Refusal Reason', required=True)
+    return_id = fields.Many2one('store.return', string='Return', required=True)
+
+    def action_refuse(self):
+        self.return_id.write({
+            'state': 'store_refused',
+            'store_refusal_reason': self.refusal_reason
+        })
+
+
+class StoreReturnInspectorRejectWizard(models.TransientModel):
+    _name = 'store.return.inspector.reject.wizard'
+    _description = 'Store Return Inspector Reject Wizard'
+
+    reject_reason = fields.Text(string='Rejection Reason', required=True)
+    return_id = fields.Many2one('store.return', string='Return', required=True)
+
+    def action_reject(self):
+        self.return_id.write({
+            'state': 'inspector_rejected',
+            'inspector_notes': self.reject_reason
+        })

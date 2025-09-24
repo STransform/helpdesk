@@ -1,0 +1,51 @@
+<odoo>
+    <!-- Record Rule for lost.items model -->
+    <!-- Rule for Stock Manager and Store Keeper (See all records) -->
+    <record id="rule_lost_items_manager_keeper" model="ir.rule">
+        <field name="name">Lost Items: Managers and Store Keepers see all</field>
+        <field name="model_id" ref="model_lost_items"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_manager')), (4, ref('store.group_stock_keeper'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Rule for Normal Employees (See only their own records) -->
+    <record id="rule_lost_items_employee" model="ir.rule">
+        <field name="name">Lost Items: Employees see own records</field>
+        <field name="model_id" ref="model_lost_items"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Record Rule for lost.items.handle model -->
+    <!-- Rule for Stock Manager and Store Keeper (See all records) -->
+    <record id="rule_lost_items_handle_manager_keeper" model="ir.rule">
+        <field name="name">Lost Items Handle: Managers and Store Keepers see all</field>
+        <field name="model_id" ref="model_lost_items_handle"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_manager')), (4, ref('store.group_stock_keeper'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Rule for Normal Employees (See only their own records) -->
+    <record id="rule_lost_items_handle_employee" model="ir.rule">
+        <field name="name">Lost Items Handle: Employees see own records</field>
+        <field name="model_id" ref="model_lost_items_handle"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

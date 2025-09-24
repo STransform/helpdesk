@@ -1,0 +1,258 @@
+<odoo>
+    <record id="view_store_requisition_form" model="ir.ui.view">
+        <field name="name">store.requisition.form</field>
+        <field name="model">store.requisition</field>
+        <field name="arch" type="xml">
+            <form string="Store Requisition">
+
+                <header>
+
+                    <!-- Visible to creator when in draft -->
+                    <button string="Request" type="object" name="action_make_request"
+                        invisible="not is_creator or state not in ['draft']"
+                        class="btn-primary" />
+
+                    <!-- Visible to manager when in requested -->
+                    <button string="Approve" type="object" name="action_dept_approve"
+                        invisible="not is_manager or state not in ['requested']"
+                        class="btn-success" />
+                    <!-- Visible to manager when in requested -->
+                    <button string="Refuse" type="object" name="action_dept_refuse_wizard"
+                        invisible="not is_manager or state not in ['requested']"
+                        class="btn-danger" />
+
+                    <!-- Visible to stock keeper when in dept_approved -->
+                    <button string="Approve" groups="store.group_stock_keeper" type="object"
+                        name="action_store_approve"
+                        invisible="state not in ['dept_approved']"
+                        class="btn-success" />
+                    <!-- Visible to stock keeper when in dept_approved -->
+                    <button string="Refuse" groups="store.group_stock_keeper" type="object"
+                        name="action_store_refuse_wizard"
+                        invisible="state not in ['dept_approved']"
+                        class="btn-danger" />
+
+                    <!-- Visible to creator when in store_approved -->
+                    <button string="Received" type="object" name="action_received"
+                        invisible="not is_creator or state not in ['store_approved']"
+                        class="btn-success" />
+                    <!-- Visible to creator when in store_approved -->
+                    <button string="Reject" type="object" name="action_reject_wizard"
+                        invisible="not is_creator or state not in ['store_approved']"
+                        class="btn-danger" />
+
+                    <!-- Visible to creator when in dept_refused or store_refused -->
+                    <!-- <button string="Set to Draft" type="object" name="action_set_to_draft"
+                        invisible="not is_creator or state not in ['dept_refused', 'store_refused']"
+                        class="btn-primary" /> -->
+
+
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_approved,received"
+                        invisible="state in ['dept_refused', 'store_refused', 'rejected']"
+                    />
+
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_refused,store_approved,received"
+                        invisible="state not in ['dept_refused']"
+                    />
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_refused,received"
+                        invisible="state not in ['store_refused']"
+                    />
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,store_approved,rejected"
+                        invisible="state not in ['rejected']"
+                    />
+
+
+                </header>
+
+                <field name="is_creator" invisible="1" />
+                <field name="is_manager" invisible="1" />
+
+                <sheet>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <group>
+                                <field name="name" readonly="1" />
+                                <field name="employee_id"
+                                    readonly="1" />
+                                <field name="department_id"
+                                    readonly="1" />
+                                <field name="manager_id"
+                                    readonly="1" />
+                                <field name="reason"
+                                    readonly="state not in ['draft']" />
+                                <!-- <field name="state" readonly="1" /> -->
+                                <field name="employee_reject_reason" readonly="1"
+                                    invisible="state != 'rejected'" />
+                                <field name="dept_refusal_reason" readonly="1"
+                                    invisible="state != 'dept_refused'" />
+                                <field name="store_refusal_reason" readonly="1"
+                                    invisible="state != 'store_refused'" />
+                            </group>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="oe_button_box">
+                                <button name="action_select_serials_wizard"
+                                    type="object"
+                                    groups="store.group_stock_keeper"
+                                    invisible="state not in ['dept_approved', 'store_approved']"
+                                    class="oe_stat_button"
+                                    icon="fa-list"
+                                    string="Serial Numbers" />
+                            </div>
+                        </div>
+                    </div>
+                    <notebook>
+                        <page string="Requisition Lines">
+                            <field name="requisition_line_ids"
+                            >
+                                <list editable="bottom" delete="false">
+                                    <field name="product_id" width="20%"
+                                        readonly="parent_state not in ['draft']" />
+                                    <field name="product_code" width="14%"
+                                        readonly="parent_state not in ['draft']" />
+                                    <field
+                                        name="product_qty"
+                                        width="10%" readonly="parent_state not in ['draft']" />
+                                    <field name="product_uom_id" width="10%"
+                                        readonly="parent_state not in ['draft']" />
+                                    <field
+                                        name="specification"
+                                        width="17%" readonly="1" />
+                                    <field
+                                        name="serial_no"
+                                        width="17%" readonly="1" />
+                                    <field name="unit_price"
+                                        readonly="1"
+                                        width="10%" />
+                                    <field name="total_price"
+                                        readonly="1"
+                                        width="10%" />
+                                    <field name="available"
+                                        readonly="1" width="10%"
+                                        invisible="not show_available_stock_on_requisition"
+                                        optional = "hide"
+                                    />
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter />
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_tree" model="ir.ui.view">
+        <field name="name">store.requisition.tree</field>
+        <field name="model">store.requisition</field>
+        <field name="arch" type="xml">
+            <list string="Store Requisition">
+                <field name="name" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="state" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_reject_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.reject.wizard.form</field>
+        <field name="model">store.requisition.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Requisition">
+                <group>
+                    <field name="reject_reason" />
+                </group>
+                <footer>
+                    <button string="Reject" type="object" name="action_reject"
+                        class="btn-danger" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_dept_refuse_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.dept.refuse.wizard.form</field>
+        <field name="model">store.requisition.dept.refuse.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Department Refusal">
+                <group>
+                    <field name="refusal_reason" />
+                </group>
+                <footer>
+                    <button string="Refuse" type="object" name="action_refuse"
+                        class="btn-danger" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_store_refuse_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.store.refuse.wizard.form</field>
+        <field name="model">store.requisition.store.refuse.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Store Refusal">
+                <group>
+                    <field name="refusal_reason" />
+                </group>
+                <footer>
+                    <button string="Refuse" type="object" name="action_refuse"
+                        class="btn-danger" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_line_serial_tree" model="ir.ui.view">
+        <field name="name">store.requisition.line.serial.tree</field>
+        <field name="model">store.requisition.line.serial</field>
+        <field name="arch" type="xml">
+            <list string="Serial Lines">
+                <field name="line_id" />
+                <field name="lot_id" />
+                <field name="specification" />
+            </list>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_serial_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.serial.wizard.form</field>
+        <field name="model">store.requisition.serial.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Select Serial Numbers">
+                <group>
+                    <field name="requisition_id" readonly="1" />
+                </group>
+                <field name="serial_selection_ids">
+                    <list editable="bottom" delete="false">
+                        <field name="line_id" column_invisible="1" />
+                        <field name="product_id" readonly="1" />
+                        <field name="lot_id" />
+                        <field name="specification" />
+                    </list>
+                </field>
+                <footer>
+                    <button string="Save Changes" type="object" name="action_confirm"
+                        class="btn-primary" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_store_requisition" model="ir.actions.act_window">
+        <field name="name">Store Requisitions</field>
+        <field name="res_model">store.requisition</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <!-- New Parent Menu without groups -->
+    <menuitem id="menu_store_root" name="Store" sequence="100" />
+
+</odoo>
