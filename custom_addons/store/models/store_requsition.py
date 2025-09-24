@@ -36,7 +36,7 @@ class StoreRequisition(models.Model):
         store=False
     )
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
-    active = fields.Boolean(string='Active', default=True, copy=False)
+    # active = fields.Boolean(string='Active', default=True, copy=False)
 
 
     @api.depends('employee_id')
@@ -366,7 +366,7 @@ class StoreRequisitionLine(models.Model):
     remark = fields.Text(string='Remarks')
     total_price = fields.Float(string='Total Price', compute='_compute_total_price', store=True)
 
-    _show_available_stock_on_requisition = fields.Boolean(
+    show_available_stock_on_requisition = fields.Boolean(
         string='Show Available Stock (Setting)',
         compute='_compute_show_available_stock_on_requisition',
         compute_sudo=True,
@@ -387,10 +387,10 @@ class StoreRequisitionLine(models.Model):
     @api.depends()
     def _compute_show_available_stock_on_requisition(self):
         # Read system parameter, default to 'False' if not set
-        value = self.env['ir.config_parameter'].sudo().get_param('store.show_available_stock_on_requisition', 'False')
-        flag = str(value).strip().lower() in ('1', 'true', 'yes', 'y', 't')
+        value = self.env['ir.config_parameter'].sudo().get_param('store.show_available_stock_on_requisition')
+        
         for rec in self:
-            rec._show_available_stock_on_requisition = flag
+            rec.show_available_stock_on_requisition = value
 
     @api.depends()
     def _compute_is_stock_keeper(self):

@@ -84,11 +84,11 @@
                                     readonly="1" />
                                 <field name="reason"
                                     readonly="state not in ['draft']" />
-                                <field name="state" readonly="1" />
+                                <!-- <field name="state" readonly="1" /> -->
                                 <field name="employee_reject_reason" readonly="1"
                                     invisible="state != 'rejected'" />
-                                <!-- <field name="dept_refusal_reason" readonly="1"
-                                    invisible="state != 'dept_refused'" /> -->
+                                <field name="dept_refusal_reason" readonly="1"
+                                    invisible="state != 'dept_refused'" />
                                 <field name="store_refusal_reason" readonly="1"
                                     invisible="state != 'store_refused'" />
                             </group>
@@ -133,8 +133,8 @@
                                         width="10%" />
                                     <field name="available"
                                         readonly="1" width="10%"
-                                        invisible="not _show_available_stock_on_requisition"
-                                        optional="hide"
+                                        invisible="not show_available_stock_on_requisition"
+                                        optional = "hide"
                                     />
                                 </list>
                             </field>

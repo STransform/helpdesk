@@ -87,7 +87,7 @@
               </group>
             </div>
             <div class="col-md-4">
-              <group string="Inspector Assignment">
+              <group string="Inspector Assignment" groups="store.group_stock_keeper">
                 <field name="inspector_id"
                   readonly="state != 'department_approved' or not is_store_keeper"
                   domain="[('department_id', '!=', False)]" />
