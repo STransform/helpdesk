@@ -9,5 +9,15 @@
             <field name="number_next">1</field>
             <field name="number_increment">1</field>
         </record>
+
+        <!-- Subcontract Sequence -->
+        <record id="seq_subcontract_code" model="ir.sequence">
+            <field name="name">Subcontract Code</field>
+            <field name="code">sub.contract</field>
+            <field name="prefix">SUBCONTR/</field>
+            <field name="padding">5</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+        </record>
     </data>
 </odoo>

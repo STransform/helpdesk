@@ -3,3 +3,7 @@ from . import contract_stage
 from . import contract_plan
 from . import contract_type
 from . import contract_tag
+from . import sub_contract
+from . import deliverable
+from . import milestone
+from . import sale_order

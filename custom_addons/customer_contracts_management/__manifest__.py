@@ -19,6 +19,7 @@
         'security/ir.model.access.csv',
         'data/contract_data.xml',
         'views/contract_views.xml',
+        'views/sub_contract_views.xml',
         'views/contract_stage_views.xml',
         'views/contract_plan_views.xml',
         'views/contract_type_views.xml',
@@ -28,6 +29,7 @@
         'report/contract_report_template.xml',
         'data/cron.xml',
         'data/sequence.xml',
+        'views/sale_order_view.xml',
     ],
     'demo': [],  # Add demo data if needed
     'installable': True,

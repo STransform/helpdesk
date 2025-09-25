@@ -9,6 +9,16 @@
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
         </record>
+
+        <!-- Update Subcontract States -->
+        <record id="cron_update_subcontract_states" model="ir.cron">
+            <field name="name">Update Subcontract States</field>
+            <field name="model_id" ref="model_sub_contract"/>
+            <field name="state">code</field>
+            <field name="code">model.update_contract_states()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
     </data>
 
 </odoo>

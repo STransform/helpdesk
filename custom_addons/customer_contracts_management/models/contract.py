@@ -12,17 +12,19 @@ class Contract(models.Model):
     _order = 'id desc'
 
     name = fields.Char('Contract Reference', required=True, default='New', tracking=True, readonly=True)
+    title = fields.Char('Title', required=True, tracking=True)
     customer_id = fields.Many2one('res.partner', string='Client', required=True, tracking=True)
     contract_type_id = fields.Many2one('contract.type', string='Contract Type', tracking=True)
     tag_ids = fields.Many2many('contract.tag', string='Tags', tracking=True)
     stage_id = fields.Many2one('contract.stage', string='Stage', default=lambda self: self.env['contract.stage'].search([('name', '=', 'Draft')], limit=1).id, group_expand='_read_group_stage_ids', tracking=True)
+    contract_signing_date = fields.Date('Contract Signing Date', default=fields.Date.today(), tracking=True)
     start_date = fields.Date('Start Date', required=True, tracking=True)
     end_date = fields.Date('End Date', required=True, tracking=True)
     created_date = fields.Date('Created Date', default=fields.Date.today())
     responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True)
     parent_contract_id = fields.Many2one('customer.contract', string='Parent Contract', tracking=True)
     child_contract_ids = fields.One2many('customer.contract', 'parent_contract_id', string='Child Contracts')
-    description = fields.Html('Description', tracking=True)
+    description = fields.Html('Description')
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
@@ -32,11 +34,10 @@ class Contract(models.Model):
     ], string='Status', default='draft', tracking=True)
 
     # invoice_ids = fields.One2many('account.move', 'contract_id', string='Invoices')
-    product_id = fields.Many2one('product.product', string='Product', domain=[('type', '=', 'service')])
-    price = fields.Monetary('Price', compute='_compute_price', currency_field='currency_id')
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
     renew_wizard_ids = fields.One2many('contract.renew.wizard', 'contract_id', string='Renewal Wizards')
     payment_term_id = fields.Many2one('account.payment.term', string='Payment Terms')
+    total_contract_value = fields.Monetary('Total Contract Value', currency_field='currency_id', tracking=True)
     
     
     contract_document = fields.Binary(string="Contract Document (PDF)")
@@ -49,14 +50,20 @@ class Contract(models.Model):
     )
     
     
-    @api.depends('product_id')
-    def _compute_price(self):
-        for record in self:
-            if record.product_id:
-                record.price = record.product_id.lst_price
-            else:
-                record.price = 0.0
+    # Project Scope and Deliverable Fields
+    deliverable_ids = fields.One2many('contract.deliverable', 'contract_id', string='Deliverables')
+    
+    # Payment and Milestone Fields
+    milestone_ids = fields.One2many('contract.milestone', 'contract_id', string='Milestones')
 
+
+    # date validations
+    @api.constrains('start_date', 'end_date')
+    def _check_dates(self):
+        for record in self:
+            if record.start_date and record.end_date:
+                if record.start_date > record.end_date:
+                    raise UserError(_("Start Date must be before End Date."))
    
     @api.depends('contract_document')
     def _compute_contract_attachment_id(self):
@@ -71,7 +78,7 @@ class Contract(models.Model):
                 ], limit=1)
                 if not attachment:
                     attachment = Attachment.create({
-                        'name': f"{record.contract_name or 'Main Contract'}_Template.pdf",
+                        'name': f"{record.name or 'Main Contract'}_Template.pdf",
                         'datas': record.contract_document,
                         'res_model': 'contract.contract',
                         'res_id': record.id,
@@ -118,7 +125,7 @@ class Contract(models.Model):
     @api.model
     def update_contract_states(self):
         """Cron job to update expired/soon states"""
-        contracts = self.search([('state', 'in', ['draft', 'confirmed', 'active'])])
+        contracts = self.search([('state', 'in', ['confirmed', 'active'])])
         contracts._compute_state()
         # Send email for expired soon
         expired_soon = contracts.filtered(lambda c: c.state == 'expired_soon')
@@ -127,6 +134,10 @@ class Contract(models.Model):
 
     def action_confirm(self):
         self.state = 'confirmed'
+        
+    def action_set_to_draft(self):
+        self.ensure_one()
+        self.state = 'draft'
 
     def action_send_email(self):
         self.ensure_one()
@@ -186,3 +197,5 @@ class Contract(models.Model):
     def _get_report_base_filename(self):
         self.ensure_one()
         return 'customer-contract-%s' % self.name
+
+

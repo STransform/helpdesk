@@ -6,3 +6,6 @@ access_plan,contract.plan.user,model_contract_plan,,1,1,1,1
 access_type,contract.type.user,model_contract_type,,1,1,1,1
 access_tag,contract.tag.user,model_contract_tag,,1,1,1,1
 access_contract_renew_wizard_manager,contract_renew_wizard_manager,model_contract_renew_wizard,,1,1,1,1
+access_contract_milestone_manager,contract_milestone_manager,model_contract_milestone,,1,1,1,1
+access_contract_deliverable_manager,contract_deliverable_manager,model_contract_deliverable,,1,1,1,1
+access_sub_contract_manager,sub_contract_manager,model_sub_contract,,1,1,1,1

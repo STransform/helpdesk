@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Subcontract Actions -->
+    <record id="action_sub_contracts" model="ir.actions.act_window">
+        <field name="name">Subcontracts</field>
+        <field name="res_model">sub.contract</field>
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_sub_contract_kanban" model="ir.ui.view">
+        <field name="name">sub.contract.kanban</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id" class="o_kanban_mobile" sample="1" quick_create="false">
+                <field name="subcontractor_id"/>
+                <field name="stage_id"/>
+                <field name="name"/>
+                <field name="end_date"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex mb-2" style="justify-content: space-between;">
+                            <field name="name" class="fw-bolder fs-5" />
+                            <field name="subcontractor_id" widget="many2one_avatar_user"/>
+                        </div>
+                        <footer style="justify-content: space-between;">
+                            <div class="d-flex text-muted">
+                                <field name="end_date"/>
+                            </div>
+                            <div>
+                                <field name="state" widget="label_selection" options="{'classes': {'draft': 'info', 'confirmed': 'default', 'active': 'success', 'expired_soon': 'warning', 'expired': 'danger'}}" class="ms-auto"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- List View -->
+    <record id="view_sub_contract_list" model="ir.ui.view">
+        <field name="name">sub.contract.list</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="parent_contract_id"/>
+                <field name="subcontractor_id"/>
+                <field name="contract_type_id"/>
+                <field name="stage_id" widget="badge"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="total_contract_value"/>
+                <field name="state" invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_sub_contract_form" model="ir.ui.view">
+        <field name="name">sub.contract.form</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'draft'"/>
+                    <!-- <button name="action_create_invoice" string="Create Invoice" type="object" invisible="state != 'active'"/> -->
+                    <button name="action_send_email" string="Send by Email" type="object" class="oe_highlight" invisible="state in ['active', 'expired_soon', 'expired']"/>
+                    <!-- <button name="action_renew" string="Renew" type="object" invisible="state in ['expired_soon', 'expired']"/> -->
+                    <button name="action_set_to_draft" string="Set to Draft" type="object" invisible="state in ['draft']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,active,expired_soon,expired"/>
+                </header>
+                <sheet>
+                    <group col="2">
+                        <group>
+                            <field name="name"/>
+                            <field name="title" readonly = "state != 'draft'"/>
+                            <field name="parent_contract_id" options="{'no_create': True}"  readonly = "state != 'draft'"/>
+                            <field name="subcontractor_id"  readonly = "state != 'draft'"/>
+                            <field name="consultant_ids" widget="many2many_tags"  readonly = "state != 'draft'"/>
+                            <field name="responsible_uid" options="{'no_create': True}"  readonly = "state != 'draft'"/>
+                            <field name="contract_type_id"  readonly = "state != 'draft'"/>
+                            <field name="tag_ids" widget="many2many_tags"  readonly = "state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="contract_signing_date"   readonly = "state != 'draft'"/>
+                            <label for="start_date" string="Subcontract Period"/>
+                            <div name="dates" class="o_row">
+                                <field name="start_date"  readonly = "state != 'draft'"/>
+                                <i class="fa fa-long-arrow-right mx-2 oe_edit_only" aria-label="Arrow icon" title="Arrow"/>
+                                <i class="fa fa-long-arrow-right mx-2 oe_read_only" aria-label="Arrow icon" title="Arrow" invisible="start_date == False and end_date == False"/>
+                                <field name="end_date"  readonly = "state != 'draft'"/>
+                            </div>
+                            <field name="total_contract_value"  readonly = "state != 'draft'"/>
+                            <field name="payment_term_id"  readonly = "state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Attachments">
+                            <field name="contract_document" widget="pdf_viewer"  readonly = "state != 'draft'"/>
+                        </page>
+                        <page string="Description">
+                            <field name="description"  readonly = "state != 'draft'"/>
+                        </page>
+                        <page string="Deliverables">
+                            <field name="deliverable_ids" nolabel="1"  readonly = "state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="description"/>
+                                    <field name="planned_completion_date"/>
+                                    <field name="technical_documents"/>
+                                    <field name="delivery_date"/>
+                                    <field name="proof_acceptance"/>
+                                    <field name="client_feedback"/>
+                                    <field name="acceptance_status" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Milestones">
+                            <field name="milestone_ids" nolabel="1"  readonly = "state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="description"/>
+                                    <field name="planned_amount"/>
+                                    <field name="due_date"/>
+                                    <field name="invoice_id"/>
+                                    <field name="paid_amount"/>
+                                    <field name="remaining_amount" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Calendar View -->
+    <record id="view_sub_contract_calendar" model="ir.ui.view">
+        <field name="name">sub.contract.calendar</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start_date" date_stop="end_date" color="subcontractor_id">
+                <field name="name"/>
+                <field name="subcontractor_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_sub_contracts" name="Subcontracts" action="action_sub_contracts" parent="menu_contract_root" sequence="20"/>
+</odoo>
