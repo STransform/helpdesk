@@ -18,6 +18,7 @@
         "security/store_return_note_access.xml",
         "security/lost_item_rules.xml",
         "security/user_card_rule.xml",
+    "security/quality_inspection_rules.xml",
 
         "reports/good_issue_voucher_cost_report.xml",
 
@@ -30,6 +31,7 @@
         "views/asset_transfer_views.xml",
         "views/user_card_views.xml",
         "views/user_card.xml",
+    "views/quality_inspection_views.xml",
         "views/menu_views.xml",
         'views/res_config_settings_views.xml',
         

@@ -10,3 +10,4 @@ from . import store_return
 from . import user_card
 from . import issue_voucher
 from . import asset_transfer
+from . import quality_inspection
