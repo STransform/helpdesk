@@ -21,7 +21,7 @@ class Contract(models.Model):
     start_date = fields.Date('Start Date', required=True, tracking=True)
     end_date = fields.Date('End Date', required=True, tracking=True)
     created_date = fields.Date('Created Date', default=fields.Date.today())
-    responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True)
+    responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True, default=lambda self: self.env.user)
     consultant_ids = fields.Many2one('res.partner', string='Consultants', tracking=True)
     parent_contract_id = fields.Many2one('customer.contract', string='Parent Contract', tracking=True)
     child_contract_ids = fields.One2many('customer.contract', 'parent_contract_id', string='Child Contracts')

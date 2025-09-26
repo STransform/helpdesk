@@ -23,7 +23,7 @@ class SubContract(models.Model):
     start_date = fields.Date('Start Date', required=True, tracking=True)
     end_date = fields.Date('End Date', required=True, tracking=True)
     created_date = fields.Date('Created Date', default=fields.Date.today())
-    responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True)
+    responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True,  default=lambda self: self.env.user)
     description = fields.Html('Description')
     state = fields.Selection([
         ('draft', 'Draft'),
