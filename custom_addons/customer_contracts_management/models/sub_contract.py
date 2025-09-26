@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from datetime import datetime, timedelta
 import logging
 
@@ -27,10 +27,14 @@ class SubContract(models.Model):
     description = fields.Html('Description')
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('submitted_legal', 'Submitted for Legal Review'),
+        ('legal_approved', 'Approved by Legal'),
+        ('ceo_approved', 'Approved by CEO'),
         ('confirmed', 'Confirmed'),
         ('active', 'Active'),
         ('expired_soon', 'Expired Soon'),
         ('expired', 'Expired'),
+        ('rejected', 'Rejected'),
     ], string='Status', default='draft', tracking=True)
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
     payment_term_id = fields.Many2one('account.payment.term', string='Payment Terms')
@@ -45,9 +49,56 @@ class SubContract(models.Model):
     )
     deliverable_ids = fields.One2many('contract.deliverable', 'subcontract_id', string='Deliverables')
     milestone_ids = fields.One2many('contract.milestone', 'subcontract_id', string='Milestones')
+    paid_amount = fields.Monetary('Paid Amount', currency_field='currency_id', compute='_compute_paid_amount', store=True)
+    remaining_amount = fields.Monetary('Remaining Amount', currency_field='currency_id', compute='_compute_paid_amount', store=True)
+    legal_checker = fields.Many2one('hr.employee', string="Legal Checker", required=True)
+    ceo_approver = fields.Many2one('hr.employee', string="CEO Approver", required=True)
+    rejection_reason = fields.Text(string="Rejection Reason")
+    is_legal_checker = fields.Boolean(compute='_compute_is_legal_checker', string="Is Legal Checker", store=False)
+    is_ceo_approver = fields.Boolean(compute='_compute_is_ceo_approver', string="Is CEO Approver", store=False)
+    is_creator = fields.Boolean(compute='_compute_is_creator', string="Is Creator", store=False)
+
+    # Computed fields for role checks
+    @api.depends('legal_checker')
+    def _compute_is_legal_checker(self):
+        for record in self:
+            record.is_legal_checker = record.legal_checker.user_id == self.env.user
+
+    @api.depends('ceo_approver')
+    def _compute_is_ceo_approver(self):
+        for record in self:
+            record.is_ceo_approver = record.ceo_approver.user_id == self.env.user
+
+    @api.depends('responsible_uid')
+    def _compute_is_creator(self):
+        for record in self:
+            record.is_creator = record.responsible_uid == self.env.user
+
+    # Notification method
+    def send_notification(self, message, user, title, model, res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
+        user.notify_info(message=message, title=title)
+
+    # Computed fields
+    @api.depends('milestone_ids')
+    def _compute_paid_amount(self):
+        for record in self:
+            paid = sum(record.milestone_ids.mapped('paid_amount'))
+            record.paid_amount = paid
+            record.remaining_amount = (record.total_contract_value or 0) - paid
     
-    
-    # date validations
+    @api.depends('paid_amount')
+    def _compute_remaining_amount(self):
+        for record in self:
+            record.remaining_amount = (record.total_contract_value or 0) - (record.paid_amount or 0)
+
+    # Date validations
     @api.constrains('start_date', 'end_date')
     def _check_dates(self):
         for record in self:
@@ -55,14 +106,22 @@ class SubContract(models.Model):
                 if record.start_date > record.end_date:
                     raise UserError(_("Start Date must be before End Date."))
 
+    @api.constrains('start_date', 'end_date', 'parent_contract_id')
+    def _check_dates_within_parent(self):
+        for record in self:
+            if record.parent_contract_id:
+                if not (record.parent_contract_id.start_date <= record.start_date <= record.parent_contract_id.end_date):
+                    raise UserError(_("Subcontract Start Date must be within the Parent Contract's date range."))
+                if not (record.parent_contract_id.start_date <= record.end_date <= record.parent_contract_id.end_date):
+                    raise UserError(_("Subcontract End Date must be within the Parent Contract's date range."))
+
     @api.depends('contract_document')
     def _compute_contract_attachment_id(self):
         Attachment = self.env['ir.attachment']
         for record in self:
             if record.contract_document:
-                # Create or update attachment
                 attachment = Attachment.search([
-                    ('res_model', '=', 'contract.contract'),
+                    ('res_model', '=', 'sub.contract'),
                     ('res_id', '=', record.id),
                     ('res_field', '=', 'contract_document'),
                 ], limit=1)
@@ -102,7 +161,7 @@ class SubContract(models.Model):
     @api.depends('end_date', 'state')
     def _compute_state(self):
         for record in self:
-            if record.state == 'expired':
+            if record.state in ['expired', 'submitted_legal', 'legal_approved', 'ceo_approved', 'rejected']:
                 continue
             if record.end_date and record.end_date < fields.Date.today():
                 record.state = 'expired'
@@ -117,13 +176,89 @@ class SubContract(models.Model):
         contracts._compute_state()
         expired_soon = contracts.filtered(lambda c: c.state == 'expired_soon')
         for contract in expired_soon:
-            contract.message_post(body=_("Subcontract nearing expiration. Please renew or update."), subject=_("Expired Soon Notification"))
+            message = _("Subcontract nearing expiration. Please renew or update.")
+            title = _("Expired Soon Notification")
+            contract.message_post(body=message, subject=title)
+            if contract.responsible_uid:
+                contract.send_notification(message=message, user=contract.responsible_uid, title=title, model=self._name, res_id=contract.id)
+
+    def action_submit_for_legal(self):
+        for record in self:
+            if record.state != 'draft':
+                raise ValidationError(_("Only draft subcontracts can be submitted for legal review."))
+            if record.responsible_uid != self.env.user:
+                raise ValidationError(_("Only the responsible user can submit the subcontract."))
+            record.state = 'submitted_legal'
+            record.title = f"Subcontract {record.name} submitted by {record.responsible_uid.name} on {fields.Date.today()}"
+            message = f"Subcontract {record.name} needs your legal review."
+            title = f"Subcontract {record.name} Legal Review"
+            self.env.user.notify_success(message="Subcontract submitted successfully", title="Success")
+            if record.legal_checker.user_id:
+                record.send_notification(message=message, user=record.legal_checker.user_id, title=title, model=self._name, res_id=record.id)
+
+    def action_legal_approve(self):
+        for record in self:
+            if record.state != 'submitted_legal':
+                raise ValidationError(_("Only subcontracts submitted for legal review can be approved by legal."))
+            if not record.is_legal_checker:
+                raise ValidationError(_("You are not authorized to approve this subcontract for legal review."))
+            record.state = 'legal_approved'
+            message = f"Subcontract {record.name} needs CEO approval."
+            title = f"Subcontract {record.name} CEO Approval"
+            self.env.user.notify_success(message="Subcontract approved by legal successfully", title="Success")
+            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
+            if record.ceo_approver.user_id:
+                record.send_notification(message=message, user=record.ceo_approver.user_id, title=title, model=self._name, res_id=record.id)
+
+    def action_ceo_approve(self):
+        for record in self:
+            if record.state != 'legal_approved':
+                raise ValidationError(_("Only subcontracts approved by legal can be approved by CEO."))
+            if not record.is_ceo_approver:
+                raise ValidationError(_("You are not authorized to approve this subcontract as CEO."))
+            record.state = 'ceo_approved'
+            message = f"Subcontract {record.name} has been approved by CEO."
+            title = f"Subcontract {record.name} Approved"
+            self.env.user.notify_success(message="Subcontract approved by CEO successfully", title="Success")
+            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
 
     def action_confirm(self):
-        self.state = 'confirmed'
+        for record in self:
+            if record.state != 'ceo_approved':
+                raise ValidationError(_("Only subcontracts approved by CEO can be confirmed."))
+            record.state = 'confirmed'
+            message = f"Subcontract {record.name} has been confirmed."
+            title = f"Subcontract {record.name} Confirmed"
+            self.env.user.notify_success(message="Subcontract confirmed successfully", title="Success")
+            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
 
-    def action_set_to_draft(self):
-        self.state = 'draft'
+    def action_reject(self):
+        for record in self:
+            if record.state not in ['submitted_legal', 'legal_approved']:
+                raise ValidationError(_("You can only reject a subcontract in the 'Submitted for Legal Review' or 'Approved by Legal' state."))
+            return {
+                'name': 'Reject Subcontract',
+                'type': 'ir.actions.act_window',
+                'res_model': 'wizard.reject.contract',
+                'view_mode': 'form',
+                'view_type': 'form',
+                'target': 'new',
+                'context': {'default_rejection_reason': record.rejection_reason},
+            }
+
+    def action_reset_to_draft(self):
+        for record in self:
+            if record.state != 'rejected':
+                raise ValidationError(_("Only rejected subcontracts can be reset to draft."))
+            if record.responsible_uid != self.env.user:
+                raise ValidationError(_("Only the responsible user can reset the subcontract to draft."))
+            record.state = 'draft'
+            record.rejection_reason = False
+            message = f"Subcontract {record.name} has been reset to draft."
+            title = f"Subcontract {record.name} Reset to Draft"
+            self.env.user.notify_success(message="Subcontract reset to draft successfully", title="Success")
+            if record.legal_checker.user_id:
+                record.send_notification(message=message, user=record.legal_checker.user_id, title=title, model=self._name, res_id=record.id)
 
     def action_send_email(self):
         self.ensure_one()
@@ -178,12 +313,3 @@ class SubContract(models.Model):
     def _get_report_base_filename(self):
         self.ensure_one()
         return 'sub-contract-%s' % self.name
-
-    @api.constrains('start_date', 'end_date', 'parent_contract_id')
-    def _check_dates_within_parent(self):
-        for record in self:
-            if record.parent_contract_id:
-                if not (record.parent_contract_id.start_date <= record.start_date <= record.parent_contract_id.end_date):
-                    raise UserError(_("Subcontract Start Date must be within the Parent Contract's date range."))
-                if not (record.parent_contract_id.start_date <= record.end_date <= record.parent_contract_id.end_date):
-                    raise UserError(_("Subcontract End Date must be within the Parent Contract's date range."))

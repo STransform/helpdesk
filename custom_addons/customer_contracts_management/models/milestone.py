@@ -10,7 +10,7 @@ class ContractMilestone(models.Model):
     subcontract_id = fields.Many2one('sub.contract', string='Subcontract', ondelete='cascade')
     description = fields.Text('Milestone Description', required=True)
     planned_amount = fields.Monetary('Planned Amount', currency_field='currency_id', required=True)
-    paid_amount = fields.Monetary('Paid Amount', currency_field='currency_id', compute='_compute_paid_amount')
+    paid_amount = fields.Monetary('Paid Amount', currency_field='currency_id')
     remaining_amount = fields.Monetary('Remaining Amount', currency_field='currency_id', compute='_compute_remaining_amount')
     due_date = fields.Date('Due Date', required=True)
     invoice_id = fields.Many2one('account.move', string='Invoice Reference')

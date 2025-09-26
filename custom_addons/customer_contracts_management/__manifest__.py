@@ -14,7 +14,7 @@
     """,
     'author': 'Your Name (inspired by Probuse Consulting)',
     'website': 'http://www.yourwebsite.com',
-    'depends': ['account', 'sale', 'mail',],
+    'depends': ['account', 'sale', 'mail', 'custom_notification', 'web_notify'],
     'data': [
         'security/ir.model.access.csv',
         'data/contract_data.xml',
@@ -30,6 +30,7 @@
         'data/cron.xml',
         'data/sequence.xml',
         'views/sale_order_view.xml',
+        'wizards/wizard_reject_contract_view.xml',
     ],
     'demo': [],  # Add demo data if needed
     'installable': True,

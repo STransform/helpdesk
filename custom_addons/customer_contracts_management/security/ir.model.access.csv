@@ -9,3 +9,4 @@ access_contract_renew_wizard_manager,contract_renew_wizard_manager,model_contrac
 access_contract_milestone_manager,contract_milestone_manager,model_contract_milestone,,1,1,1,1
 access_contract_deliverable_manager,contract_deliverable_manager,model_contract_deliverable,,1,1,1,1
 access_sub_contract_manager,sub_contract_manager,model_sub_contract,,1,1,1,1
+access_wizard_reject_contract_manager,wizard_reject_contract_manager,model_wizard_reject_contract,,1,1,1,1

@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from datetime import datetime, timedelta
 import logging
 
@@ -22,24 +22,25 @@ class Contract(models.Model):
     end_date = fields.Date('End Date', required=True, tracking=True)
     created_date = fields.Date('Created Date', default=fields.Date.today())
     responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True)
+    consultant_ids = fields.Many2one('res.partner', string='Consultants', tracking=True)
     parent_contract_id = fields.Many2one('customer.contract', string='Parent Contract', tracking=True)
     child_contract_ids = fields.One2many('customer.contract', 'parent_contract_id', string='Child Contracts')
     description = fields.Html('Description')
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('submitted_legal', 'Submitted for Legal Review'),
+        ('legal_approved', 'Approved by Legal'),
+        ('ceo_approved', 'Approved by CEO'),
         ('confirmed', 'Confirmed'),
         ('active', 'Active'),
         ('expired_soon', 'Expired Soon'),
         ('expired', 'Expired'),
+        ('rejected', 'Rejected'),
     ], string='Status', default='draft', tracking=True)
-
-    # invoice_ids = fields.One2many('account.move', 'contract_id', string='Invoices')
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
     renew_wizard_ids = fields.One2many('contract.renew.wizard', 'contract_id', string='Renewal Wizards')
     payment_term_id = fields.Many2one('account.payment.term', string='Payment Terms')
     total_contract_value = fields.Monetary('Total Contract Value', currency_field='currency_id', tracking=True)
-    
-    
     contract_document = fields.Binary(string="Contract Document (PDF)")
     contract_attachment_id = fields.Many2many(
         'ir.attachment',
@@ -48,16 +49,58 @@ class Contract(models.Model):
         inverse='_inverse_contract_attachment_id',
         readonly=False,
     )
-    
-    
-    # Project Scope and Deliverable Fields
     deliverable_ids = fields.One2many('contract.deliverable', 'contract_id', string='Deliverables')
-    
-    # Payment and Milestone Fields
     milestone_ids = fields.One2many('contract.milestone', 'contract_id', string='Milestones')
+    paid_amount = fields.Monetary('Paid Amount', currency_field='currency_id', compute='_compute_paid_amount', store=True)
+    remaining_amount = fields.Monetary('Remaining Amount', currency_field='currency_id', compute='_compute_paid_amount', store=True)
+    legal_checker = fields.Many2one('hr.employee', string="Legal Checker", required=True)
+    ceo_approver = fields.Many2one('hr.employee', string="CEO Approver", required=True)
+    rejection_reason = fields.Text(string="Rejection Reason")
+    is_legal_checker = fields.Boolean(compute='_compute_is_legal_checker', string="Is Legal Checker", store=False)
+    is_ceo_approver = fields.Boolean(compute='_compute_is_ceo_approver', string="Is CEO Approver", store=False)
+    is_creator = fields.Boolean(compute='_compute_is_creator', string="Is Creator", store=False)
 
+    # Computed fields for role checks
+    @api.depends('legal_checker')
+    def _compute_is_legal_checker(self):
+        for record in self:
+            record.is_legal_checker = record.legal_checker.user_id == self.env.user
 
-    # date validations
+    @api.depends('ceo_approver')
+    def _compute_is_ceo_approver(self):
+        for record in self:
+            record.is_ceo_approver = record.ceo_approver.user_id == self.env.user
+
+    @api.depends('responsible_uid')
+    def _compute_is_creator(self):
+        for record in self:
+            record.is_creator = record.responsible_uid == self.env.user
+
+    # Notification method
+    def send_notification(self, message, user, title, model, res_id):
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
+        user.notify_info(message=message, title=title)
+
+    # Computed fields
+    @api.depends('milestone_ids')
+    def _compute_paid_amount(self):
+        for record in self:
+            paid = sum(record.milestone_ids.mapped('paid_amount'))
+            record.paid_amount = paid
+            record.remaining_amount = (record.total_contract_value or 0) - paid
+    
+    @api.depends('paid_amount')
+    def _compute_remaining_amount(self):
+        for record in self:
+            record.remaining_amount = (record.total_contract_value or 0) - (record.paid_amount or 0)
+
+    # Date validations
     @api.constrains('start_date', 'end_date')
     def _check_dates(self):
         for record in self:
@@ -70,7 +113,6 @@ class Contract(models.Model):
         Attachment = self.env['ir.attachment']
         for record in self:
             if record.contract_document:
-                # Create or update attachment
                 attachment = Attachment.search([
                     ('res_model', '=', 'contract.contract'),
                     ('res_id', '=', record.id),
@@ -113,7 +155,7 @@ class Contract(models.Model):
     @api.depends('end_date', 'state')
     def _compute_state(self):
         for record in self:
-            if record.state == 'expired':
+            if record.state in ['expired', 'submitted_legal', 'legal_approved', 'ceo_approved']:
                 continue
             if record.end_date and record.end_date < fields.Date.today():
                 record.state = 'expired'
@@ -127,17 +169,91 @@ class Contract(models.Model):
         """Cron job to update expired/soon states"""
         contracts = self.search([('state', 'in', ['confirmed', 'active'])])
         contracts._compute_state()
-        # Send email for expired soon
         expired_soon = contracts.filtered(lambda c: c.state == 'expired_soon')
         for contract in expired_soon:
-            contract.message_post(body=_("Contract nearing expiration. Please renew or update."), subject=_("Expired Soon Notification"))
+            message = _("Contract nearing expiration. Please renew or update.")
+            title = _("Expired Soon Notification")
+            contract.message_post(body=message, subject=title)
+            if contract.responsible_uid:
+                contract.send_notification(message=message, user=contract.responsible_uid, title=title, model=self._name, res_id=contract.id)
+
+    def action_submit_for_legal(self):
+        for record in self:
+            if record.state != 'draft':
+                raise ValidationError(_("Only draft contracts can be submitted for legal review."))
+            if record.responsible_uid != self.env.user:
+                raise ValidationError(_("Only the responsible user can submit the contract."))
+            record.state = 'submitted_legal'
+            record.title = f"Contract {record.name} submitted by {record.responsible_uid.name} on {fields.Date.today()}"
+            message = f"Contract {record.name} needs your legal review."
+            title = f"Contract {record.name} Legal Review"
+            self.env.user.notify_success(message="Contract submitted successfully", title="Success")
+            if record.legal_checker.user_id:
+                record.send_notification(message=message, user=record.legal_checker.user_id, title=title, model=self._name, res_id=record.id)
+
+    def action_legal_approve(self):
+        for record in self:
+            if record.state != 'submitted_legal':
+                raise ValidationError(_("Only contracts submitted for legal review can be approved by legal."))
+            if not record.is_legal_checker:
+                raise ValidationError(_("You are not authorized to approve this contract for legal review."))
+            record.state = 'legal_approved'
+            message = f"Contract {record.name} needs CEO approval."
+            title = f"Contract {record.name} CEO Approval"
+            self.env.user.notify_success(message="Contract approved by legal successfully", title="Success")
+            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
+            if record.ceo_approver.user_id:
+                record.send_notification(message=message, user=record.ceo_approver.user_id, title=title, model=self._name, res_id=record.id)
+
+    def action_ceo_approve(self):
+        for record in self:
+            if record.state != 'legal_approved':
+                raise ValidationError(_("Only contracts approved by legal can be approved by CEO."))
+            if not record.is_ceo_approver:
+                raise ValidationError(_("You are not authorized to approve this contract as CEO."))
+            record.state = 'ceo_approved'
+            message = f"Contract {record.name} has been approved by CEO."
+            title = f"Contract {record.name} Approved"
+            self.env.user.notify_success(message="Contract approved by CEO successfully", title="Success")
+            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
 
     def action_confirm(self):
-        self.state = 'confirmed'
-        
-    def action_set_to_draft(self):
-        self.ensure_one()
-        self.state = 'draft'
+        for record in self:
+            if record.state != 'ceo_approved':
+                raise ValidationError(_("Only contracts approved by CEO can be confirmed."))
+            record.state = 'confirmed'
+            message = f"Contract {record.name} has been confirmed."
+            title = f"Contract {record.name} Confirmed"
+            self.env.user.notify_success(message="Contract confirmed successfully", title="Success")
+            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
+
+    def action_reject(self):
+        for record in self:
+            if record.state not in ['submitted_legal', 'legal_approved']:
+                raise ValidationError(_("You can only reject a contract in the 'Submitted for Legal Review' or 'Approved by Legal' state."))
+            return {
+                'name': 'Reject Contract',
+                'type': 'ir.actions.act_window',
+                'res_model': 'wizard.reject.contract',
+                'view_mode': 'form',
+                'view_type': 'form',
+                'target': 'new',
+                'context': {'default_rejection_reason': record.rejection_reason},
+            }
+
+    def action_reset_to_draft(self):
+        for record in self:
+            if record.state != 'rejected':
+                raise ValidationError(_("Only rejected contracts can be reset to draft."))
+            if record.responsible_uid != self.env.user:
+                raise ValidationError(_("Only the responsible user can reset the contract to draft."))
+            record.state = 'draft'
+            record.rejection_reason = False
+            message = f"Contract {record.name} has been reset to draft."
+            title = f"Contract {record.name} Reset to Draft"
+            self.env.user.notify_success(message="Contract reset to draft successfully", title="Success")
+            if record.legal_checker.user_id:
+                record.send_notification(message=message, user=record.legal_checker.user_id, title=title, model=self._name, res_id=record.id)
 
     def action_send_email(self):
         self.ensure_one()
@@ -147,7 +263,6 @@ class Contract(models.Model):
         if template:
             template.send_mail(self.id, force_send=True)
         else:
-            # Fallback email
             mail = self.env['mail.mail'].create({
                 'subject': _('Contract Notification: %s') % self.name,
                 'body_html': _('Please find your contract attached: <a href="/web/content/?id=%s&model=customer.contract&field=datas&filename=%s.pdf">Download</a>') % (self.id, self.name),
@@ -169,9 +284,8 @@ class Contract(models.Model):
                 'quantity': 1,
                 'price_unit': self.price,
             })],
-            # 'contract_id': self.id,  # Link back to contract
         })
-        self.next_billing_date = invoice.invoice_date + timedelta(days=30)  # Monthly
+        self.next_billing_date = invoice.invoice_date + timedelta(days=30)
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'account.move',
@@ -193,9 +307,6 @@ class Contract(models.Model):
     def _read_group_stage_ids(self, stages, domain, order=None):
         return stages.search([], order=order or 'sequence asc')
 
-    # PDF Report
     def _get_report_base_filename(self):
         self.ensure_one()
         return 'customer-contract-%s' % self.name
-
-
