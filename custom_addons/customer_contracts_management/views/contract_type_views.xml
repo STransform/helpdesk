@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Action for Contract Types -->
+    <record id="action_contract_types" model="ir.actions.act_window">
+        <field name="name">Contract Types</field>
+        <field name="res_model">contract.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- list View for Contract Types -->
+    <record id="view_contract_type_list" model="ir.ui.view">
+        <field name="name">contract.type.list</field>
+        <field name="model">contract.type</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="billing_interval"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View for Contract Types -->
+    <record id="view_contract_type_form" model="ir.ui.view">
+        <field name="name">contract.type.form</field>
+        <field name="model">contract.type</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="name" required="1"/>
+                    <field name="billing_interval"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menu for Contract Types -->
+    <menuitem id="menu_contract_types" name="Types" action="action_contract_types" parent="customer_contracts_management.menu_contracts_configuration" sequence="30"/>
+</odoo>

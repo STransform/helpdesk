@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Subcontract Actions -->
+    <record id="action_sub_contracts" model="ir.actions.act_window">
+        <field name="name">Subcontracts</field>
+        <field name="res_model">sub.contract</field>
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
+        <field name="view_id" ref="view_sub_contract_list"/>
+        <field name="help" type="html">
+            <p class="oe_view_nocontent_create">
+                Click New to create a new Subcontract.
+            </p>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_sub_contract_kanban" model="ir.ui.view">
+        <field name="name">sub.contract.kanban</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id" class="o_kanban_mobile" sample="1" quick_create="false">
+                <field name="subcontractor_id"/>
+                <field name="stage_id"/>
+                <field name="name"/>
+                <field name="end_date"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex mb-2" style="justify-content: space-between;">
+                            <field name="name" class="fw-bolder fs-5"/>
+                            <field name="subcontractor_id" widget="many2one_avatar_user"/>
+                        </div>
+                        <footer style="justify-content: space-between;">
+                            <div class="d-flex text-muted">
+                                <field name="end_date"/>
+                            </div>
+                            <div>
+                                <field name="state" widget="label_selection" options="{'classes': {'draft': 'info', 'submitted_legal': 'primary', 'legal_approved': 'primary', 'ceo_approved': 'primary', 'confirmed': 'default', 'active': 'success', 'expired_soon': 'warning', 'expired': 'danger', 'rejected': 'danger'}}" class="ms-auto"/>
+                            </div>
+                        </footer>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- List View -->
+    <record id="view_sub_contract_list" model="ir.ui.view">
+        <field name="name">sub.contract.list</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <list string="Subcontracts">
+                <field name="name"/>
+                <field name="title"/>
+                <field name="parent_contract_id"/>
+                <field name="subcontractor_id"/>
+                <field name="contract_type_id"/>
+                <field name="legal_checker"/>
+                <field name="ceo_approver"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="total_contract_value"/>
+                <field name="rejection_reason" invisible="state != 'rejected'"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_sub_contract_form" model="ir.ui.view">
+        <field name="name">sub.contract.form</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <form string="Subcontract">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted_legal,legal_approved,ceo_approved,confirmed,active,expired_soon,expired,rejected"/>
+                    <button name="action_submit_for_legal" string="Submit for Legal Review" type="object" invisible="state != 'draft' or not is_creator" class="btn-primary" confirm="Are you sure you want to submit the subcontract for legal review? Please double check it."/>
+                    <button name="action_legal_approve" string="Legal Approve" type="object" invisible="state != 'submitted_legal' or not is_legal_checker" class="btn-success" confirm="Are you sure you want to approve the subcontract for legal review? Please double check it."/>
+                    <button name="action_ceo_approve" string="CEO Approve" type="object" invisible="state != 'legal_approved' or not is_ceo_approver" class="btn-success" confirm="Are you sure you want to approve the subcontract as CEO? Please double check it."/>
+                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'ceo_approved'" class="btn-primary" confirm="Are you sure you want to confirm the subcontract? Please double check it."/>
+                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('submitted_legal', 'legal_approved') or not (is_legal_checker or is_ceo_approver)" class="btn-danger" confirm="Are you sure you want to reject the subcontract? Please double check it."/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" invisible="state != 'rejected' or not is_creator" class="btn-primary" confirm="Are you sure you want to reset the subcontract to draft? Please double check it."/>
+                    <button name="action_send_email" string="Send by Email" type="object" class="oe_highlight" invisible="state in ['active', 'expired_soon', 'expired', 'rejected']"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Approved" bg_color="bg-success" invisible="state != 'active'"/>
+                    <widget name="web_ribbon" title="Rejected" bg_color="bg-danger" invisible="state != 'rejected'"/>
+                    <group col="2">
+                        <group>
+                            <field name="state" invisible="1"/>
+                            <field name="is_creator" invisible="1"/>
+                            <field name="is_legal_checker" invisible="1"/>
+                            <field name="is_ceo_approver" invisible="1"/>
+                            <field name="name" readonly="1"/>
+                            <field name="title" readonly="state != 'draft'"/>
+                            <field name="parent_contract_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="subcontractor_id" readonly="state != 'draft'"/>
+                            <field name="consultant_ids" widget="many2many_tags" readonly="state != 'draft'"/>
+                            <field name="responsible_uid" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="contract_type_id" readonly="state != 'draft'"/>
+                            <field name="tag_ids" widget="many2many_tags" readonly="state != 'draft'"/>
+                            <field name="legal_checker" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="ceo_approver" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group>
+                            <field name="contract_signing_date" readonly="state != 'draft'"/>
+                            <label for="start_date" string="Subcontract Period"/>
+                            <div name="dates" class="o_row">
+                                <field name="start_date" readonly="state != 'draft'"/>
+                                <i class="fa fa-long-arrow-right mx-2 oe_edit_only" aria-label="Arrow icon" title="Arrow"/>
+                                <i class="fa fa-long-arrow-right mx-2 oe_read_only" aria-label="Arrow icon" title="Arrow" invisible="start_date == False and end_date == False"/>
+                                <field name="end_date" readonly="state != 'draft'"/>
+                            </div>
+                            <field name="total_contract_value" readonly="state != 'draft'"/>
+                            <field name="payment_term_id" readonly="state != 'draft'"/>
+                            <field name="paid_amount"/>
+                            <field name="remaining_amount"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="rejection_reason" readonly="1" invisible="state != 'rejected'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Attachments">
+                            <field name="contract_document" widget="pdf_viewer" readonly="state != 'draft'"/>
+                        </page>
+                        <page string="Description">
+                            <field name="description" readonly="state != 'draft'"/>
+                        </page>
+                        <page string="Deliverables">
+                            <field name="deliverable_ids" nolabel="1" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="description"/>
+                                    <field name="planned_completion_date"/>
+                                    <field name="technical_documents"/>
+                                    <field name="delivery_date"/>
+                                    <field name="proof_acceptance"/>
+                                    <field name="client_feedback"/>
+                                    <field name="acceptance_status"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Milestones">
+                            <field name="milestone_ids" nolabel="1" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="description"/>
+                                    <field name="planned_amount"/>
+                                    <field name="due_date"/>
+                                    <field name="invoice_id"/>
+                                    <field name="paid_amount"/>
+                                    <field name="remaining_amount" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Calendar View -->
+    <record id="view_sub_contract_calendar" model="ir.ui.view">
+        <field name="name">sub.contract.calendar</field>
+        <field name="model">sub.contract</field>
+        <field name="arch" type="xml">
+            <calendar date_start="start_date" date_stop="end_date" color="subcontractor_id">
+                <field name="name"/>
+                <field name="subcontractor_id"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_sub_contracts" name="Subcontracts" action="action_sub_contracts" parent="menu_contract_root" sequence="20"/>
+</odoo>
