@@ -66,6 +66,8 @@
     'assets': {
         'web.assets_backend': [
             'store/static/src/css/statusbar.css',
+            'store/static/src/js/quality_result_widget.js',
+            'store/static/src/xml/quality_result_widget.xml',
         ],
     },
     'installable': True,

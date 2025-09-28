@@ -240,15 +240,35 @@ class StoreQualityInspection(models.Model):
     def _validate_lines_before_submit(self):
         for inspection in self:
             missing = []
+            invalid = []
             for line in inspection.line_ids:
                 if not line.has_response:
                     missing.append(line.name)
+                else:
+                    # Additional lightweight validation based on check_type
+                    if line.check_type == "boolean" and line.response_boolean not in (False, None, "pass", "fail"):
+                        invalid.append(_("%s (invalid boolean)") % line.name)
+                    elif line.check_type == "numeric":
+                        # If user entered something unparsable it would already be False
+                        if line.response_number in (False, None):
+                            # Treat as missing rather than invalid; skip because already covered by has_response check
+                            pass
+                    elif line.check_type == "text":
+                        # No extra validation for text presently
+                        pass
             if missing:
                 raise ValidationError(
                     _(
                         "The following required checks are missing responses: %s"
                     )
                     % ", ".join(missing)
+                )
+            if invalid:
+                raise ValidationError(
+                    _(
+                        "The following checks have invalid responses: %s"
+                    )
+                    % ", ".join(invalid)
                 )
 
     @api.onchange("store_return_id")
@@ -323,6 +343,19 @@ class StoreQualityInspectionLine(models.Model):
     )
     response_number = fields.Float(string="Result", default=True)
     response_text = fields.Text(string="Result")
+    # Unified virtual result field to expose a single editable column in the UI
+    # regardless of underlying response type. It is NOT stored; it simply
+    # proxies to one of the concrete response_* fields based on check_type.
+    result_value = fields.Char(
+        string="Result",
+        compute="_compute_result_value",
+        inverse="_inverse_result_value",
+        store=False,
+        help=(
+            "Unified value used by custom widget. For boolean types returns 'pass' or 'fail'. "
+            "For numeric types returns the string form of the float (or empty). For text types returns the text."
+        ),
+    )
     has_response = fields.Boolean(
         string="Has Response",
         compute="_compute_has_response",
@@ -340,11 +373,72 @@ class StoreQualityInspectionLine(models.Model):
             if line.check_type == "boolean":
                 line.has_response = bool(line.response_boolean)
             elif line.check_type == "numeric":
-                line.has_response = line.response_number is not False
+                # Consider any number (including 0.0) as a response, only None/False meaning no input
+                line.has_response = line.response_number not in (False, None)
             elif line.check_type == "text":
                 line.has_response = bool(line.response_text)
             else:
                 line.has_response = False
+
+    # ------------------------------------------------------------------
+    # Unified result compute / inverse
+    # ------------------------------------------------------------------
+    @api.depends("check_type", "response_boolean", "response_number", "response_text")
+    def _compute_result_value(self):
+        for line in self:
+            if line.check_type == "boolean":
+                line.result_value = line.response_boolean or False
+            elif line.check_type == "numeric":
+                if line.response_number not in (False, None):
+                    # Use repr style that matches user input simplicity
+                    line.result_value = str(line.response_number)
+                else:
+                    line.result_value = False
+            elif line.check_type == "text":
+                line.result_value = line.response_text or False
+            else:
+                line.result_value = False
+
+    def _clear_all_responses(self):
+        for line in self:
+            line.response_boolean = False
+            line.response_number = False
+            line.response_text = False
+
+    def _inverse_result_value(self):
+        for line in self:
+            value = line.result_value
+            # If check_type changed externally, we always clear first
+            line._clear_all_responses()
+            if not value:
+                continue  # Nothing to set
+            if line.check_type == "boolean":
+                v = (value or "").strip().lower()
+                if v in ("pass", "p", "true", "1", "yes", "y"):
+                    line.response_boolean = "pass"
+                elif v in ("fail", "f", "false", "0", "no", "n"):
+                    line.response_boolean = "fail"
+                else:
+                    # Fallback: keep empty to avoid invalid state; could raise ValidationError if desired
+                    line.response_boolean = False
+            elif line.check_type == "numeric":
+                try:
+                    line.response_number = float(value)
+                except (TypeError, ValueError):
+                    line.response_number = False
+            elif line.check_type == "text":
+                line.response_text = value
+            # Other types (e.g., attachment future) ignored here
+
+    # ------------------------------------------------------------------
+    # Future Enhancements (not implemented yet):
+    #  * Add support for 'attachment' type: custom widget variant showing a many2many binary thumbnail / upload.
+    #  * Color-coded display (e.g., Pass = green badge, Fail = red badge) via small QWeb/OWL styling.
+    #  * Numeric validation ranges (min/max) re-introduced if business rules require.
+    #  * Per-line comments or rich-text notes using a popover launched from the unified cell.
+    #  * Batch fill actions (e.g., set all empty boolean lines to Pass).
+    #  * Performance optimization: mark widget as readonly when parent inspection state != 'ongoing'.
+    # ------------------------------------------------------------------
 
     @api.depends(
         "check_type",

@@ -55,9 +55,7 @@
                 <list editable="bottom">
                   <field name="name" readonly="1" />
                   <field name="check_type" readonly="1" />
-                  <field name="response_boolean" invisible="check_type not in ['boolean']" />
-                  <field name="response_number" invisible="check_type not in ['number']" />
-                  <field name="response_text" invisible="check_type not in ['text']" />
+                  <field name="result_value" widget="quality_result" />
                 </list>
               </field>
             </page>
