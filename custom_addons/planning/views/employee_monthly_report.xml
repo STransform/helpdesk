@@ -20,18 +20,35 @@
         <field name="model">planning.employee.monthly.report</field>
         <field name="arch" type="xml">
             <form string="Employee Monthly Report">
-                <button string="Get Task" name="action_fetch_tasks" type="object" class="oe_highlight"/>
+                <header>
+                    <button string="Get Task" name="action_fetch_tasks" type="object" 
+                        class="btn-primary" invisible="is_employee == False or state != 'draft'"/>
+                    <button name="action_submit" type="object" string="Submit"
+                        class="btn-primary" invisible="is_employee == False or state != 'draft'"/>
+                    <button name="action_approve" type="object" string="Approve"
+                        class="btn-success" invisible="is_manager == False or state != 'submitted'"/>
+                    <button name="action_reject" type="object" string="Reject"
+                        class="btn-danger" invisible="is_manager == False or state != 'submitted'"/>
+
+                    <button name="action_set_to_draft" type="object" string="Set To Draft"
+                        class="btn-primary" invisible="is_employee == False or state != 'rejected'"/>
+
+                    <field name="state" widget="statusbar"
+                        statusbar_visible="draft,submitted,approved,rejected"/>
+                </header>
                 <sheet>
                     <group>
-                        <field name="employee_id"/>
+                        <field name="is_employee" invisible="1"/>
+                        <field name="is_manager" invisible="1"/>
+                        <field name="employee_id" readonly="1"/>
                         <field name="department_id" readonly="1"/>
-                        <field name="year" />
-                        <field name="start_date"/>
-                        <field name="end_date"/>
+                        <field name="year" readonly="is_employee == False or state != 'draft'"/>
+                        <field name="start_date" readonly="is_employee == False or state != 'draft'"/>
+                        <field name="end_date" readonly="is_employee == False or state != 'draft'"/>
                     </group>
                     <notebook>
                         <page string="Detail Reports">
-                            <field name="detail_report_ids">
+                            <field name="detail_report_ids" readonly="is_employee == False or state != 'draft'">
                                 <list>
                                     <field name="major_activity"/>
                                     <field name="detail_activity"/>
@@ -40,7 +57,7 @@
                                 </list>
                                 <form>
                                     <group>
-                                        <field name="task_id" />
+                                        <field name="task_id" readonly="1"/>
                                         <field name="major_activity"/>
                                         <field name="activity_type"/>
                                         <field name="detail_activity"/>
@@ -48,6 +65,11 @@
                                     </group>
                                 </form>
                             </field>
+                        </page>
+                        <page name="rejection_reason" string="Rejection Reason">
+                            <group>
+                                <field name="rejection_reason" readonly="1"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>

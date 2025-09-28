@@ -49,6 +49,76 @@ class EmployeeMonthlyReport(models.Model):
         string="Detail Report",
         tracking=True
     )
+    
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('submitted', 'Submitted'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+    ], string="Status", default="draft", tracking=True)
+
+    rejection_reason = fields.Text(
+        string="Rejection Reason",
+        readonly=True,
+        tracking=True
+    )
+
+    is_employee = fields.Boolean(
+        string="Is Editable",
+        compute="_compute_is_employee",
+        store=False,
+        tracking=True
+    )
+    is_manager = fields.Boolean(
+        string="Is Manager",
+        compute="_compute_is_manager",
+        store=False,
+        tracking=True
+    )
+    def _compute_is_employee(self):
+        for rec in self:
+            rec.is_employee = rec.employee_id.user_id == self.env.user
+    
+    def _compute_is_manager(self):
+        for rec in self:
+            rec.is_manager = rec.employee_id.department_id.manager_id.user_id == self.env.user
+            
+    def action_submit(self):
+        for rec in self:
+            if rec.employee_id.user_id != self.env.user:
+                raise ValidationError(_("You can only submit your own report."))
+            rec.state = 'submitted'
+
+    def action_approve(self):
+        for rec in self:
+            manager = rec.employee_id.department_id.manager_id
+            if not manager or manager.user_id != self.env.user:
+                raise ValidationError(_("Only the department manager can approve this report."))
+            rec.state = 'approved'
+    
+    def action_set_to_draft(self):
+        """Reset report to draft state"""
+        for rec in self:
+            if rec.state != 'rejected':
+                raise ValidationError(_("Only Rejected reports can be set to draft."))
+            rec.state = 'draft'
+
+
+    def action_reject(self):
+        """Open wizard for rejection comment"""
+        self.ensure_one()
+        manager = self.employee_id.department_id.manager_id
+        if not manager or manager.user_id != self.env.user:
+            raise ValidationError(_("Only the department manager can reject this report."))
+
+        return {
+        'type': 'ir.actions.act_window',
+        'name': _('Reject Report'), 
+        'res_model': 'employee.monthly.report.reject.wizard',
+        'view_mode': 'form',
+        'target': 'new',
+        'context': {'default_report_id': self.id},
+    }
 
     @api.constrains('start_date', 'end_date', 'year', 'employee_id')
     def _check_dates_and_year(self):
@@ -96,17 +166,14 @@ class EmployeeMonthlyReport(models.Model):
                 ('state', '=', '1_done'),
             ])
             
-            print("tasks ====================++++++++++++>>>>>>>>>", tasks)
-            
             for task in tasks:
-                print("task state================+>>>>>>>>>>>>>>>>>>", task,task.state)
                 self.env['planning.employee.monthly.report.detail'].create({
                     'report_id': report.id,
                     'task_id': task.id,
-                    'major_activity': task.project_id.name or "Task",
+                    'major_activity': task.name or "Task",
                     'detail_activity': task.description or "",
                     'activity_type': 'planned',
-                    'result': task.description or '',
+                    'result': task.expected_result or '',
                 })
 
                 
@@ -153,3 +220,5 @@ class EmployeeMonthlyReportDetail(models.Model):
         string="Task",
         tracking=True
     )
+    
+    
