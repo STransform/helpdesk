@@ -22,6 +22,8 @@
         'views/procurement_annual_plan_view.xml',
         'views/employee_monthly_report.xml',
         'views/project_task.xml',
+        'views/department_monthly_report_views.xml',
+        'wizard/department_report_reject_wizard_view.xml',
         'wizard/strategic_plan_rejection_reason.xml',
         'wizard/employee_report_rejection_reason.xml',
         'views/strategic_plan_view_revised.xml',

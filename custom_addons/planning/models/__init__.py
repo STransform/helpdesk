@@ -10,3 +10,4 @@ from . import hr_annual_plan
 from . import procurement_annual_plan
 from . import employee_monthly_report
 from . import project_task
+from . import department_monthly_report
