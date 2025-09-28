@@ -20,6 +20,7 @@
         <field name="model">planning.employee.monthly.report</field>
         <field name="arch" type="xml">
             <form string="Employee Monthly Report">
+                <button string="Get Task" name="action_fetch_tasks" type="object" class="oe_highlight"/>
                 <sheet>
                     <group>
                         <field name="employee_id"/>
@@ -39,10 +40,9 @@
                                 </list>
                                 <form>
                                     <group>
+                                        <field name="task_id" />
                                         <field name="major_activity"/>
                                         <field name="activity_type"/>
-                                    </group>
-                                    <group>
                                         <field name="detail_activity"/>
                                         <field name="result"/>
                                     </group>

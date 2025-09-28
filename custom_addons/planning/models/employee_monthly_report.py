@@ -84,7 +84,32 @@ class EmployeeMonthlyReport(models.Model):
                     _("The date range overlaps with another report for the same employee.")
                 )
 
-    
+    def action_fetch_tasks(self):
+        for report in self:
+            # Remove existing lines from tasks
+            report.detail_report_ids.filtered(lambda r: r.task_id).unlink()
+
+            tasks = self.env['project.task'].search([
+                ('user_ids', 'in', report.employee_id.user_id.id),
+                ('date_deadline', '>=', report.start_date),
+                ('date_deadline', '<=', report.end_date),
+                ('state', '=', '1_done'),
+            ])
+            
+            print("tasks ====================++++++++++++>>>>>>>>>", tasks)
+            
+            for task in tasks:
+                print("task state================+>>>>>>>>>>>>>>>>>>", task,task.state)
+                self.env['planning.employee.monthly.report.detail'].create({
+                    'report_id': report.id,
+                    'task_id': task.id,
+                    'major_activity': task.project_id.name or "Task",
+                    'detail_activity': task.description or "",
+                    'activity_type': 'planned',
+                    'result': task.description or '',
+                })
+
+                
 class EmployeeMonthlyReportDetail(models.Model):
     _name = 'planning.employee.monthly.report.detail'
     _description = 'Employee Monthly Report Detail'
@@ -120,4 +145,11 @@ class EmployeeMonthlyReportDetail(models.Model):
     result = fields.Html(
         string="Result",
         required=True,
+    )
+    
+    ## link with project task if the task is planned
+    task_id = fields.Many2one(
+        'project.task',
+        string="Task",
+        tracking=True
     )

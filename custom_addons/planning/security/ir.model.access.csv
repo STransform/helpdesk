@@ -72,4 +72,4 @@ access_hr_annual_plan_user,access.hr.annual.plan.user,model_planning_hr_annual_p
 access_procurement_annual_plan_user,access.procurement.annual.plan.user,model_planning_procurement_annual_plan,base.group_user,1,1,1,1
 
 access_employee_monthly_report_user,access.employee.monthly.report.user,model_planning_employee_monthly_report,base.group_user,1,1,1,0
-access_employee_monthly_report_detail_user,access.employee.monthly.report.detail.user,model_planning_employee_monthly_report_detail,base.group_user,1,1,1,0
+access_employee_monthly_report_detail_user,access.employee.monthly.report.detail.user,model_planning_employee_monthly_report_detail,base.group_user,1,1,1,1
