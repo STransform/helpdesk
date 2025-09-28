@@ -32,6 +32,7 @@
         "views/user_card_views.xml",
         "views/user_card.xml",
     "views/quality_inspection_views.xml",
+        "views/quality_inspection_template_views.xml",
         "views/menu_views.xml",
         'views/res_config_settings_views.xml',
         

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    
+
     <!-- Store Root Menu -->
     <menuitem
         id="menu_stock_store"
@@ -26,8 +26,6 @@
         action="action_store_return_note"
         sequence="2"
     /> -->
-    
-
 
 
     <!-- Asset Operations -->
@@ -48,7 +46,7 @@
     />
 
     <!-- Asset Transfer -->
-    
+
 
     <menuitem
         id="menu_asset_transfer"
@@ -109,6 +107,25 @@
         parent="menu_good_issue_voucher_root"
         sequence="10" />
 
-    <!-- Removed duplicate/incorrect Store Return menu item -->
+
+    <!-- QUALITY INSPECTION MENU -->
+    <menuitem id="menu_store_quality_root"
+        name="Quality Check"
+        parent="store.menu_stock_store"
+        sequence="20" />
+
+    <menuitem id="menu_store_quality_templates"
+        name="Checklist Templates"
+        parent="menu_store_quality_root"
+        action="action_store_quality_checklist_template"
+        sequence="1"
+        groups="store.group_stock_keeper" />
+
+    <menuitem id="menu_store_quality_inspections"
+        name="Inspections"
+        parent="menu_store_quality_root"
+        action="action_store_quality_inspection"
+        sequence="2"
+        groups="store.group_stock_keeper,store.group_quality_inspector" />
 
 </odoo>

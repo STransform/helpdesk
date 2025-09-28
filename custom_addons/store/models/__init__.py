@@ -11,3 +11,4 @@ from . import user_card
 from . import issue_voucher
 from . import asset_transfer
 from . import quality_inspection
+from . import quality_inspection_template
