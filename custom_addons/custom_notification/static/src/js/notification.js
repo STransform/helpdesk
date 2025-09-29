@@ -113,6 +113,7 @@ export class Notification extends Component {
 
     async onClickNotification(notification) {
         try {
+            await this.markAsRead(notification.id);
             this.state.showDropdown = false;
             if (
                 notification.action_model &&
