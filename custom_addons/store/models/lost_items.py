@@ -13,6 +13,25 @@ class LostItems(models.Model):
     manager_id = fields.Many2one('hr.employee', string='Manager', compute='_compute_manager_id', store=True)
     lost_item_line_ids = fields.One2many('lost.items.line', 'lost_item_id', string='Lost Item Lines', required=True)
     reason = fields.Text(string='Reason For Loss', required=True)
+    attachment_ids = fields.One2many(
+        'ir.attachment', 'res_id',
+        string='Attachments',
+        domain=[('res_model', '=', 'lost.items'), ('res_field', '=', False)],
+        help="Attachments for evidence or descriptions of the cause of the loss (e.g., photos, incident reports)."
+    )
+    dept_comments = fields.Html(string='Department Comments', states={'requested': [('readonly', False)]}, help="Comments added by the department head about the requestor or the lost item.")
+    dceo_decision = fields.Selection([
+        ('replace', 'Replace'),
+        ('payment', 'Payment'),
+        ('deduct_from_salary', 'Deduct From Salary'),
+        ('no_action', 'No Action'),
+    ], string='Management Decision', states={'dept_approved': [('readonly', False)]}, help="Management's decision on how to handle the lost item.")
+    dceo_attachment_ids = fields.One2many(
+        'ir.attachment', 'res_id',
+        string='DCEO Attachments',
+        domain=[('res_model', '=', 'lost.items'), ('res_field', '=', 'dceo_attachment_ids')],
+        help="Supporting documents uploaded by DCEO (e.g., committee meeting notes)."
+    )
     state = fields.Selection([
         ('draft', 'Draft'),
         ('requested', 'Requested'),
@@ -31,7 +50,8 @@ class LostItems(models.Model):
     ], string='Category', default="fixed", required=True)
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
     is_manager = fields.Boolean(string='Is Manager', compute='_compute_is_manager', store=False)
-    
+    is_dceo = fields.Boolean(string='Is DCEO', compute='_compute_is_dceo', store=False)
+
     requestor_id = fields.Many2one(
         'hr.employee', 
         string='Requestor', 
@@ -70,6 +90,28 @@ class LostItems(models.Model):
             if rec.lost_item_line_ids.filtered(lambda x: x.quantity_lost <= 0):
                 raise ValidationError("Quantity must be greater than zero.")
 
+    @api.constrains('attachment_ids')
+    def _check_attachment_type_and_size(self):
+        allowed_mimetypes = ['application/pdf', 'image/jpeg', 'image/png']
+        max_size = 5 * 1024 * 1024  # 5MB
+        for record in self:
+            for attachment in record.attachment_ids:
+                if attachment.mimetype not in allowed_mimetypes:
+                    raise ValidationError("Only PDF, JPEG, and PNG files are allowed.")
+                if attachment.file_size > max_size:
+                    raise ValidationError("File size must not exceed 5MB.")
+
+    @api.constrains('dceo_attachment_ids')
+    def _check_dceo_attachment_type_and_size(self):
+        allowed_mimetypes = ['application/pdf', 'image/jpeg', 'image/png']
+        max_size = 5 * 1024 * 1024  # 5MB
+        for record in self:
+            for attachment in record.dceo_attachment_ids:
+                if attachment.mimetype not in allowed_mimetypes:
+                    raise ValidationError("Only PDF, JPEG, and PNG files are allowed for DCEO attachments.")
+                if attachment.file_size > max_size:
+                    raise ValidationError("DCEO attachment file size must not exceed 5MB.")
+
     @api.depends('employee_id')
     def _compute_department_id(self):
         for record in self:
@@ -79,6 +121,11 @@ class LostItems(models.Model):
     def _compute_manager_id(self):
         for rec in self:
             rec.manager_id = rec.employee_id.parent_id if hasattr(rec.employee_id, 'parent_id') else False
+    @api.depends('employee_id')
+    def _compute_is_dceo(self):
+        dceo_group = self.env.ref("user_group.group_dceo")
+        for record in self:
+            record.is_dceo = dceo_group and self.env.user in dceo_group.users
 
 
     @api.depends('create_uid')
@@ -123,14 +170,16 @@ class LostItems(models.Model):
                 raise ValidationError("Only requested lost item reports can be approved by the department.")
             # if not self.env.user.has_group('your_module.group_department_manager'):
             #     raise ValidationError("Only department managers can approve this lost item report.")
+            if not record.dept_comments:
+                raise ValidationError("Department comments are required before approving.")
             record.state = 'dept_approved'
             try:
-                store_keepers = self.env.ref("store.group_stock_keeper").users
+                dceo_users = self.env.ref("user_group.group_dceo").users
             except ValueError:
-                store_keepers = self.env['res.users']
+                dceo_users = self.env['res.users']
             title = "Lost Item Report Approved by Department"
             message = f"Lost item report for {record.name} has been approved."
-            for user in store_keepers:
+            for user in dceo_users:
                 self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
                 user.notify_success(title=title, message=message)
             record.message_post(body=f"Lost item report {record.name} approved by department.", subtype_xmlid="mail.mt_comment")
@@ -153,37 +202,12 @@ class LostItems(models.Model):
                 pass
             record.message_post(body=f"Lost item report {record.name} refused by department.", subtype_xmlid="mail.mt_comment")
 
-    def action_store_approve(self):
-        for record in self:
-            if record.state != 'dept_approved':
-                raise ValidationError("Only department-approved lost item reports can be approved by the store.")
-            record.state = 'store_approved'
-            title = "Lost Item Report Approved by Store Keeper"
-            message = f"Lost item report for {record.name} has been approved."
-            try:
-                dceo_users = self.env.ref("user_group.group_dceo").users
-            except ValueError:
-                dceo_users = self.env['res.users']
-            for user in dceo_users:
-                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
-                user.notify_success(title=title, message=message)
-            record.message_post(body=f"Lost item report {record.name} approved by store.", subtype_xmlid="mail.mt_comment")
-
-    def action_store_refuse(self):
-        for record in self:
-            if record.state != 'dept_approved':
-                raise ValidationError("Only department-approved lost item reports can be refused by the store.")
-            record.state = 'store_refused'
-            title = "Lost Item Report Refused by Store Keeper"
-            message = f"Lost item report for {record.name} has been refused."
-            employee = record.employee_id.user_id
-            self.send_notification(message, employee, title, model=self._name, res_id=record.id)
-            record.message_post(body=f"Lost item report {record.name} refused by store.", subtype_xmlid="mail.mt_comment")
-
     def action_dceo_approve(self):
         for record in self:
-            if record.state != 'store_approved':
-                raise ValidationError("Only store-approved lost item reports can be approved by DCEO.")
+            if record.state != 'dept_approved':
+                raise ValidationError("Only department-approved lost item reports can be approved by DCEO.")
+            if not record.dceo_decision:
+                raise ValidationError("Management decision is required before approving.")
             record.state = 'dceo_approved'
             title = "Lost Item Report Approved by DCEO"
             message = f"Lost item report for {record.name} has been approved."
@@ -198,8 +222,8 @@ class LostItems(models.Model):
 
     def action_dceo_refuse(self):
         for record in self:
-            if record.state != 'store_approved':
-                raise ValidationError("Only store-approved lost item reports can be refused by DCEO.")
+            if record.state != 'dept_approved':
+                raise ValidationError("Only department-approved lost item reports can be refused by DCEO.")
             record.state = 'dceo_refused'
             title = "Lost Item Report Refused by DCEO"
             message = f"Lost item report for {record.name} has been refused."
@@ -223,6 +247,13 @@ class LostItems(models.Model):
             title = "Lost Item Report Approved"
             message = f"Lost item report for {record.name} has been approved."
             self.send_notification(message, employee, title, model=self._name, res_id=record.id)
+            try:
+                store_keepers = self.env.ref("store.group_stock_keeper").users
+                for user in store_keepers:
+                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+                    user.notify_success(title=title, message=message)
+            except ValueError:
+                pass
 
             # Create a new LostItemsHandle record
             lost_item_handle = self.env['lost.items.handle'].create({
@@ -232,6 +263,8 @@ class LostItems(models.Model):
                 'department_id': record.department_id.id,
                 'manager_id': record.manager_id.id,
                 'reason': 'Auto-generated due to final approval',
+                'handling_method': record.dceo_decision,
+                'state': 'in_progress',
                 # 'requestor_id': record.requestor_id.id,
             })
 
@@ -258,8 +291,8 @@ class LostItems(models.Model):
 
     def action_refuse(self):
         for record in self:
-            if record.state not in ['dceo_approved', 'store_approved', 'dept_approved', 'requested']:
-                raise ValidationError("Only requested, department-approved, store-approved, or DCEO-approved lost item reports can be refused.")
+            if record.state not in ['dceo_approved', 'dept_approved', 'requested']:
+                raise ValidationError("Only requested, department-approved, or DCEO-approved lost item reports can be refused.")
             record.state = 'refused'
             title = "Lost Item Report Refused"
             message = f"Lost item report for {record.name} has been refused."

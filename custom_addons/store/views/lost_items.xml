@@ -25,31 +25,20 @@
                         />
                         
                         <!-- Visible to store man when department approved -->
-                        <button string="Approve" groups="store.group_stock_keeper" type="object"
-                            name="action_store_approve"
-                            invisible="state not in ['dept_approved']"
-                            class="btn-success"
-                        />
-                            
-                        <button string="Refuse" groups="store.group_stock_keeper" type="object"
-                            name="action_store_refuse"
-                            invisible="state not in ['dept_approved']"
-                            class="btn-danger"
-                            confirm="Are you sure! Do you wish to proceed ?" 
-                        />
+                        <!-- Store keeper removed from workflow -->
 
                         <!-- Visible to DCEO when store approved -->
                         <button string="Approve" type="object"
                             groups="user_group.group_dceo"
                             name="action_dceo_approve"
-                            invisible="state not in ['store_approved']"
+                            invisible="state not in ['dept_approved']"
                             class="btn-success"
                         />
 
                         <button string="Refuse" type="object"
                             groups="user_group.group_dceo"
                             name="action_dceo_refuse"
-                            invisible="state not in ['store_approved']"
+                            invisible="state not in ['dept_approved']"
                             confirm="Are you sure! Do you wish to proceed ?" 
                             class="btn-danger"
                         />
@@ -72,8 +61,8 @@
 
                         <!-- Normal flow until received -->
                         <field name="state" widget="statusbar" readonly="1"
-                            statusbar_visible="draft,requested,dept_approved,store_approved,dceo_approved,approved"
-                            invisible="state in ['dept_refused','store_refused','dceo_refused','refused']"
+                            statusbar_visible="draft,requested,dept_approved,dceo_approved,approved"
+                            invisible="state in ['dept_refused','dceo_refused','refused']"
                         />
 
                         <!-- Department refused branch -->
@@ -82,21 +71,15 @@
                             invisible="state not in ['dept_refused']"
                         />
 
-                        <!-- Store refused branch -->
-                        <field name="state" widget="statusbar" readonly="1"
-                            statusbar_visible="draft,requested,dept_approved,store_refused"
-                            invisible="state not in ['store_refused']"
-                        />
-
                         <!-- DCEO refused branch -->
                         <field name="state" widget="statusbar" readonly="1"
-                            statusbar_visible="draft,requested,dept_approved,store_approved,dceo_refused"
+                            statusbar_visible="draft,requested,dept_approved,dceo_refused"
                             invisible="state not in ['dceo_refused']"
                         />
 
                         <!-- Final refused branch -->
                         <field name="state" widget="statusbar" readonly="1"
-                            statusbar_visible="draft,requested,dept_approved,store_approved,dceo_approved,refused"
+                            statusbar_visible="draft,requested,dept_approved,dceo_approved,refused"
                             invisible="state not in ['refused']"
                         />
 
@@ -112,6 +95,10 @@
                             <field name="department_id" readonly="1" />
                             <field name="manager_id" readonly="1" />
                             <field name="reason" readonly="state not in ['draft', 'refused']" />
+                            <field name="attachment_ids" widget="many2many_binary" readonly="state not in ['draft', 'refused']" />
+                            <field name="dept_comments" widget="html" invisible="state == 'draft'" />
+                            <field name="dceo_decision" readonly="not is_dceo" invisible="state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" />
+                            <field name="dceo_attachment_ids" widget="many2many_binary" invisible="state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" />
                         </group>
                         <notebook>
                             <page string="Lost Item Lines">
