@@ -71,6 +71,16 @@
         <field name="is_store_keeper" invisible="1" />
 
         <sheet>
+          <div class="oe_button_box" name="button_box">
+            <button name="%(store.action_store_quality_inspection)d"
+              type="action"
+              class="oe_stat_button"
+              icon="fa-check-square-o"
+              context="{'search_default_store_return_id': id}"
+              invisible="inspection_count == 0">
+              <field name="inspection_count" widget="statinfo" string="Inspections" />
+            </button>
+          </div>
           <div class="row">
             <div class="col-md-4">
               <group>
@@ -83,7 +93,8 @@
                 <field name="employee_reject_reason" readonly="1" invisible="state != 'rejected'" />
                 <field name="dept_refusal_reason" readonly="1" invisible="state != 'dpt_refused'" />
                 <field name="store_refusal_reason" readonly="1" invisible="state != 'store_refused'" />
-                <field name="inspector_notes" readonly="1" invisible="state != 'inspector_rejected'" />
+                <field name="inspector_notes"
+                  readonly="state in ['draft', 'requested', 'department_approved']" />
               </group>
             </div>
             <div class="col-md-4">

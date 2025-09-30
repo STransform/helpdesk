@@ -23,9 +23,17 @@ class StoreQualityInspection(models.Model):
         tracking=True,
     )
     product_id = fields.Many2one("product.product", string="Product", required=True, tracking=True)
+    return_line_id = fields.Many2one(
+        "store.return.line",
+        string="Store Return Line",
+        tracking=True,
+        help="Optional link to the store return line that triggered this inspection.",
+    )
     store_return_id = fields.Many2one(
         "store.return",
         string="Store Return",
+        related="return_line_id.return_id",
+        store=True,
         tracking=True,
         help="Optional link to the store return that triggered this inspection.",
     )
@@ -196,39 +204,53 @@ class StoreQualityInspection(models.Model):
         return res
 
     def action_submit(self):
-        for inspection in self:
-            if inspection.state != "ongoing":
-                raise UserError(_("Only ongoing inspections can be submitted."))
-            if not (
-                inspection.inspector_id == self.env.user
-                or self.env.user.has_group("store.group_stock_keeper")
-            ):
-                raise UserError(
-                    _("Only the assigned inspector or a store keeper can submit this inspection.")
+        self.ensure_one()
+        self._validate_lines_before_submit()
+
+        summary_parts = [f"Inspection '{self.name}' submitted by {self.inspector_id.name} on {fields.Datetime.now()}:"]
+        for line in self.line_ids:
+            result = line.result_value or "Not provided"
+            if line.check_type == 'boolean':
+                result = dict(line._fields['response_boolean'].selection).get(line.response_boolean, "Not provided")
+            summary_parts.append(f"- {line.name}: {result}")
+
+        if self.inspector_notes:
+            summary_parts.append(f"\nInspector Notes:\n{self.inspector_notes}")
+
+        summary = "\n".join(summary_parts)
+
+        # Update the store return
+        if self.store_return_id:
+            self.store_return_id.write({
+                'inspector_notes': summary,
+            })
+            self.store_return_id.message_post(
+                body=_("Inspection completed and submitted. See inspection notes for details."),
+                subject=_("Inspection Submitted"),
+                message_type='comment',
+                subtype_xmlid='mail.mt_comment',
+            )
+
+        self.write({
+            "state": "submitted",
+            "submitted_on": fields.Datetime.now(),
+        })
+
+        # Notify storekeeper
+        if self.storekeeper_id:
+            self.activity_schedule(
+                "mail.mail_activity_data_todo",
+                user_id=self.storekeeper_id.id,
+                summary=_("Review Inspection: %s") % self.product_id.display_name,
+                note=_(
+                    "Inspection for product '%s' has been submitted. Please review and proceed."
                 )
-            if (
-                inspection.store_return_id
-                and self.search_count(
-                    [
-                        ("id", "!=", inspection.id),
-                        ("store_return_id", "=", inspection.store_return_id.id),
-                        ("state", "=", "submitted"),
-                    ]
-                )
-            ):
-                raise ValidationError(
-                    _("A submitted inspection already exists for this store return.")
-                )
-            inspection._validate_lines_before_submit()
-            inspection.write(
-                {
-                    "state": "submitted",
-                    "submitted_on": fields.Datetime.now(),
-                }
+                % (self.product_id.display_name),
             )
         return True
 
     def action_reset_to_ongoing(self):
+        self.ensure_one()
         for inspection in self:
             if not self.env.user.has_group("store.group_stock_keeper"):
                 raise UserError(
@@ -238,6 +260,7 @@ class StoreQualityInspection(models.Model):
         return True
 
     def _validate_lines_before_submit(self):
+        """Ensures all required checklist items have a response."""
         for inspection in self:
             missing = []
             invalid = []
@@ -253,6 +276,10 @@ class StoreQualityInspection(models.Model):
                         if line.response_number in (False, None):
                             # Treat as missing rather than invalid; skip because already covered by has_response check
                             pass
+                        elif line.template_line_id.max_value and line.response_number > line.template_line_id.max_value:
+                            invalid.append(
+                                _("Value for '%s' must not exceed %s.") % (line.name, line.template_line_id.max_value)
+                            )
                     elif line.check_type == "text":
                         # No extra validation for text presently
                         pass
@@ -271,17 +298,11 @@ class StoreQualityInspection(models.Model):
                     % ", ".join(invalid)
                 )
 
-    @api.onchange("store_return_id")
-    def _onchange_store_return_id(self):
-        if self.store_return_id:
-            self.employee_id = self.store_return_id.employee_id.id
-            if (
-                not self.product_id
-                and len(self.store_return_id.return_line_ids) == 1
-            ):
-                self.product_id = self.store_return_id.return_line_ids.product_id.id
-        else:
-            self.employee_id = False
+    @api.onchange("return_line_id")
+    def _onchange_return_line_id(self):
+        if self.return_line_id:
+            self.product_id = self.return_line_id.product_id
+            self.employee_id = self.return_line_id.return_id.employee_id
 
     @api.onchange("template_id")
     def _onchange_template_id(self):

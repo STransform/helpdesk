@@ -24,6 +24,11 @@ class StoreReturn(models.Model):
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
     inspector_id = fields.Many2one('res.users', string='Inspector User')
     inspector_notes = fields.Text(string='Inspector Notes', readonly=True)
+    inspection_count = fields.Integer(
+        compute="_compute_inspection_count",
+        string="Inspection Count",
+        store=False,
+    )
     state = fields.Selection([
         ('draft', 'Draft'),
         ('requested', 'Requested'),
@@ -214,16 +219,50 @@ class StoreReturn(models.Model):
 
     def action_store_inspect(self):
         """Store keeper assigns inspector and moves state to inspection_assigned."""
+        self.ensure_one()
+        if self.state != 'department_approved':
+            raise UserError(_("You can only start inspection after department approval."))
+        if not self.inspector_id:
+            raise UserError(_("Please set an Inspector before starting inspection."))
+
+        inspections_to_open = self.env['store.quality.inspection']
+        for line in self.return_line_ids:
+            if line.inspection_ids:
+                inspections_to_open |= line.inspection_ids
+                continue  # Skip creating a new one
+
+            template = self.env['store.quality.checklist.template'].search([('product_id', '=', line.product_id.id)], limit=1)
+            if not template:
+                raise UserError(_("No quality checklist template found for product: %s") % line.product_id.display_name)
+
+            inspection = self.env['store.quality.inspection'].create({
+                'return_line_id': line.id,
+                'product_id': line.product_id.id,
+                'inspector_id': self.inspector_id.id,
+                'storekeeper_id': self.env.uid,
+            })
+            inspections_to_open |= inspection
+
+        self.write({'state': 'inspection_assigned'})
+
+        # Notify inspector
+        title = "Store Return Assigned for Inspection"
+        message = f"You have been assigned to inspect the return request from {self.employee_id.name}."
+        self.send_notification(message, self.inspector_id, title, model=self._name, res_id=self.id)
+
+        # Return action to open the created/existing inspections
+        action = self.env["ir.actions.actions"]._for_xml_id("store.action_store_quality_inspection")
+        if len(inspections_to_open) > 1:
+            action['domain'] = [('id', 'in', inspections_to_open.ids)]
+        else:
+            action['views'] = [(self.env.ref('store.view_store_quality_inspection_form').id, 'form')]
+            action['res_id'] = inspections_to_open.id
+        return action
+
+    @api.depends('return_line_ids.inspection_ids')
+    def _compute_inspection_count(self):
         for record in self:
-            if record.state != 'department_approved':
-                raise UserError(_("You can only start inspection after department approval."))
-            if not record.inspector_id:
-                raise UserError(_("Please set an Inspector before starting inspection."))
-            record.state = 'inspection_assigned'
-            # Notify inspector
-            title = "Store Return Assigned for Inspection"
-            message = f"You have been assigned to inspect the return request from {record.employee_id.name}."
-            self.send_notification(message, record.inspector_id, title, model=self._name, res_id=self.id)
+            record.inspection_count = sum(len(line.inspection_ids) for line in record.return_line_ids)
 
 
 class StoreReturnLine(models.Model):
@@ -237,6 +276,11 @@ class StoreReturnLine(models.Model):
         ondelete='cascade',
         index=True,
         copy=False
+    )
+    inspection_ids = fields.One2many(
+        "store.quality.inspection",
+        "return_line_id",
+        string="Inspections",
     )
     product_id = fields.Many2one('product.product', string='Product', required=True)
     quantity_returned = fields.Float(string='Quantity Returned', default=1.0,required=True)
