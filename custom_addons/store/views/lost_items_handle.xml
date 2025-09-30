@@ -32,20 +32,14 @@
                     </group>
                     <group string="Handling Details" invisible="state == 'draft'">
                         <field name="handling_method" readonly="1" />
+                        <field name="replace_option" invisible="handling_method != 'replace'" />
                         <field name="total_amount" readonly="1" />
-                        <field name="payment_amount" invisible="handling_method != 'payment'" />
-                        <field name="purchase_order_id" invisible="handling_method != 'replacement'" widget="many2one" />
-                        <field name="tolerate_reason" invisible="handling_method != 'tolerate'" />
-                        <field name="attachment_ids" widget="many2many_binary" invisible="handling_method != 'payment'" />
+                        <field name="payment_amount" invisible="handling_method not in ['payment', 'deduct_from_salary']" />
+                        <field name="tolerate_reason" invisible="handling_method != 'no_action'" />
+                        <field name="attachment_ids" widget="many2many_binary" invisible="handling_method not in ['payment', 'deduct_from_salary']" />
                     </group>
-                    <!-- Card for Purchase Order -->
-                    <div class="oe_card" invisible="not purchase_order_id or handling_method != 'replacement'" style="border: 1px solid #d3d3d3; border-radius: 8px; padding: 10px; background-color: #f8f9fa; margin: 10px 0;">
-                        <h3>Purchase Order Details</h3>
-                        <p><strong>Status:</strong> Purchase Order Created</p>
-                        <p><strong>Purchase Order Number:</strong> <field name="purchase_order_id" widget="many2one" options="{'no_open': False, 'no_create': True}" readonly="1"/></p>
-                    </div>
                     <notebook>
-                        <page string="Requisition Lines" readonly="1">
+                        <page string="Lost Items Lines" readonly="1">
                             <field name="lost_item_handle_line_ids">
                                 <list editable="bottom">
                                     <field name="product_id" />

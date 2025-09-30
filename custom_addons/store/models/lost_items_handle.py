@@ -29,10 +29,15 @@ class LostItemsHandle(models.Model):
         ('nonfixed', 'Non-Fixed'),
     ], string='Category', default="fixed", required=True, readonly=True)
     handling_method = fields.Selection([
+        ('replace', 'Replace'),
         ('payment', 'Payment'),
-        ('replacement', 'Replacement'),
-        ('tolerate', 'Tolerate'),
+        ('deduct_from_salary', 'Deduct From Salary'),
+        ('no_action', 'No Action'),
     ], string='Handling Method', required=True, readonly=True, states={'draft': [('readonly', False)]})
+    replace_option = fields.Selection([
+        ('buy_by_self', 'Buy by Self'),
+        ('buy_from_company', 'Buy from Company'),
+    ], string='Replace Option', states={'in_progress': [('readonly', False)]})
     attachment_ids = fields.One2many(
         'ir.attachment', 'res_id',
         string='Proof of Payment',
@@ -52,7 +57,6 @@ class LostItemsHandle(models.Model):
         help="Number of lost item incidents for this employee."
     )
     last_reminder_date = fields.Date(string='Last Reminder Date', readonly=True)
-    purchase_order_id = fields.Many2one('purchase.order', string='Replacement Purchase Order', readonly=True)
     tolerate_reason = fields.Text(string='Tolerate Reason', readonly=True, states={'in_progress': [('readonly', False)]})
 
     @api.depends('lost_item_handle_line_ids.total_price')
@@ -115,37 +119,37 @@ class LostItemsHandle(models.Model):
                         _("The entered payment amount (%s) does not match the total amount owed (%s).") % 
                         (record.payment_amount, record.total_amount)
                     )
-            elif record.handling_method == 'replacement':
-                if not record.purchase_order_id:
-                    # Find a vendor with supplier category
-                    vendor = self.env['res.partner'].search([('supplier_rank', '>', 0)], limit=1)
-                    if not vendor:
-                        raise ValidationError(_("No vendor found. Please configure a supplier in the system."))
-                    purchase_order = self.env['purchase.order'].create({
-                        'partner_id': vendor.id,
-                        'order_line': [(0, 0, {
-                            'product_id': line.product_id.id,
-                            'product_qty': line.quantity_lost,
-                            'price_unit': line.price_unit,
-                        }) for line in record.lost_item_handle_line_ids],
-                    })
-                    record.purchase_order_id = purchase_order.id
-                    # Only update stock when purchase order is created
-                    warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-                    if warehouse:
-                        stock_location = warehouse.lot_stock_id
-                        for line in record.lost_item_handle_line_ids:
-                            self.env['stock.quant']._update_available_quantity(
-                                line.product_id,
-                                stock_location,
-                                line.quantity_lost
-                            )
-            elif record.handling_method == 'tolerate':
+            elif record.handling_method == 'replace':
+                if not record.replace_option:
+                    raise ValidationError(_("Please select a replace option."))
+                if record.replace_option == 'buy_by_self':
+                    # Employee presents the product physically - no digital validation needed
+                    # Store manager will inspect and approve
+                    pass
+                elif record.replace_option == 'buy_from_company':
+                    # Temporarily disabled - not yet applicable
+                    raise ValidationError(_("Buy from Company is not yet available. Please select 'Buy by Self' instead."))
+            elif record.handling_method == 'deduct_from_salary':
+                # Similar to payment, require proof
+                proof_attachments = record.attachment_ids.filtered(
+                    lambda att: att.res_model == 'lost.items.handle' and att.res_id == record.id
+                )
+                if not proof_attachments:
+                    raise ValidationError(_("Please upload a proof of deduction document."))
+                if not record.payment_amount:
+                    raise ValidationError(_("Please enter the deduction amount."))
+                if record.payment_amount != record.total_amount:
+                    raise ValidationError(
+                        _("The entered deduction amount (%s) does not match the total amount owed (%s).") % 
+                        (record.payment_amount, record.total_amount)
+                    )
+            elif record.handling_method == 'no_action':
                 if not record.tolerate_reason:
-                    raise ValidationError(_("Please provide a reason for tolerating the lost item."))
+                    raise ValidationError(_("Please provide a reason for no action."))
                 # Only reduce from user card, do not update stock
-            # For payment and tolerate, only reduce from user card, do not update stock
-            if record.handling_method in ['payment', 'tolerate']:
+            # For payment, deduct_from_salary, no_action, reduce from user card
+            card_reduction_methods = ['payment', 'deduct_from_salary', 'no_action']
+            if record.handling_method in card_reduction_methods:
                 for line in record.lost_item_handle_line_ids:
                     user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
                     if user_card:
@@ -160,6 +164,8 @@ class LostItemsHandle(models.Model):
 
     def action_approve(self):
         for record in self:
+            if not self.env.user.has_group("store.group_stock_keeper"):
+                raise ValidationError(_("Only store keepers can approve lost item handles."))
             if record.state != 'in_progress':
                 raise ValidationError(_("This action is only available in In Progress state."))
             if record.handling_method == 'payment':
@@ -168,38 +174,31 @@ class LostItemsHandle(models.Model):
                 )
                 if not proof_attachments:
                     raise ValidationError(_("No proof of payment attachment found."))
-            elif record.handling_method == 'replacement':
-                if not record.purchase_order_id:
-                    raise ValidationError(_("No purchase order found for this replacement."))
-                if record.purchase_order_id.state not in ['purchase', 'done']:
-                    self._cr.execute("SELECT state FROM purchase_order WHERE id = %s", (record.purchase_order_id.id,))
-                    po_state = self._cr.fetchone()[0]
-                    _logger.info("Purchase Order %s state: %s", record.purchase_order_id.name, po_state)
-                    raise ValidationError(
-                        _("The purchase order %s is in state '%s'. Please confirm and receive it in the Purchase module before proceeding.") % 
-                        (record.purchase_order_id.name, po_state)
-                    )
-            elif record.handling_method == 'tolerate':
+            elif record.handling_method == 'replace':
+                if record.replace_option == 'buy_by_self':
+                    # After physical inspection and approval, deduct from user card
+                    for line in record.lost_item_handle_line_ids:
+                        user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+                        if user_card:
+                            product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
+                            if product_line:
+                                product_line[0].quantity -= line.quantity_lost
+                                if product_line[0].quantity <= 0:
+                                    product_line[0].unlink()
+                elif record.replace_option == 'buy_from_company':
+                    # Temporarily disabled - not yet applicable
+                    raise ValidationError(_("Buy from Company is not yet available. Please select 'Buy by Self' instead."))
+            elif record.handling_method == 'deduct_from_salary':
+                proof_attachments = record.attachment_ids.filtered(
+                    lambda att: att.res_model == 'lost.items.handle' and att.res_id == record.id
+                )
+                if not proof_attachments:
+                    raise ValidationError(_("No proof of deduction attachment found."))
+            elif record.handling_method == 'no_action':
                 if not record.tolerate_reason:
                     raise ValidationError(_("Tolerate reason is required for approval."))
             
-            # Common inventory adjustment
-            for line in record.lost_item_handle_line_ids:
-                user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
-                if user_card:
-                    product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
-                    if product_line:
-                        product_line[0].quantity -= line.quantity_lost
-                        if product_line[0].quantity <= 0:
-                            product_line[0].unlink()
-                warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-                if warehouse:
-                    stock_location = warehouse.lot_stock_id
-                    self.env['stock.quant']._update_available_quantity(
-                        line.product_id, 
-                        stock_location, 
-                        line.quantity_lost
-                    )
+            # No inventory adjustments needed for current implementation
             
             record.state = 'approved'
             title = f"Lost Item Approved: {record.handling_method.capitalize()}"
@@ -211,16 +210,6 @@ class LostItemsHandle(models.Model):
             if record.state == 'approved':
                 raise ValidationError(_("Cannot cancel an approved record."))
             record.state = 'cancelled'
-            if record.purchase_order_id:
-                if record.purchase_order_id.state in ['draft', 'sent']:
-                    try:
-                        record.purchase_order_id.button_cancel()
-                        _logger.info("Purchase Order %s cancelled successfully", record.purchase_order_id.name)
-                    except Exception as e:
-                        _logger.error("Failed to cancel Purchase Order %s: %s", record.purchase_order_id.name, str(e))
-                        raise ValidationError(_("Failed to cancel Purchase Order %s: %s") % (record.purchase_order_id.name, str(e)))
-                else:
-                    _logger.info("Purchase Order %s not cancelled as it is in state: %s", record.purchase_order_id.name, record.purchase_order_id.state)
             title = "Lost Item Cancelled"
             message = f"The lost item handling for {record.name} has been cancelled."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
