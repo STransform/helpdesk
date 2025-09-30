@@ -109,17 +109,17 @@ class StoreQualityInspection(models.Model):
                 inspection.state == "ongoing" and inspection.inspector_id == user
             ) or user.has_group("store.group_stock_keeper")
 
-    @api.constrains("template_id", "product_id")
-    def _check_template_product(self):
-        for inspection in self:
-            template_product = inspection.template_id.product_id
-            if template_product and inspection.product_id and template_product != inspection.product_id:
-                raise ValidationError(
-                    _(
-                        "Template '%s' is restricted to product '%s'."
-                    )
-                    % (inspection.template_id.name, template_product.display_name)
-                )
+    @api.onchange("product_id")
+    def _onchange_product_id(self):
+        if self.product_id:
+            template = self.env["store.quality.checklist.template"].search(
+                [("product_id", "=", self.product_id.id)], limit=1
+            )
+            if template and template.line_ids:
+                self.line_ids = [(5, 0, 0)] + [
+                    self._prepare_line_vals_from_template(line)
+                    for line in template.line_ids.sorted("id")
+                ]
 
     def _prepare_line_vals_from_template(self, template_line):
         return (
@@ -323,11 +323,10 @@ class StoreQualityInspectionLine(models.Model):
     template_line_id = fields.Many2one(
         "store.quality.checklist.line",
         string="Template Item",
-        required=True,
         ondelete="restrict",
     )
     # sequence = fields.Integer(string="Sequence", default=10)
-    name = fields.Char(string="Check", required=True)
+    name = fields.Char(string="Check")
     check_type = fields.Selection(
         [
             ("boolean", "Pass/Fail"),
@@ -335,7 +334,6 @@ class StoreQualityInspectionLine(models.Model):
             ("text", "Text"),
             ("attachment", "Attachment"),
         ],
-        required=True,
     )
     response_boolean = fields.Selection(
         [("pass", "Pass"), ("fail", "Fail")],

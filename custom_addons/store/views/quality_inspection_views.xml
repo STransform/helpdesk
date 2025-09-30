@@ -51,7 +51,7 @@
           </group>
           <notebook>
             <page string="Checklist">
-              <field name="line_ids">
+              <field name="line_ids" create="false">
                 <list editable="bottom">
                   <field name="name" readonly="1" />
                   <field name="check_type" readonly="1" />

@@ -23,11 +23,11 @@
                 <t t-if="check_type === 'boolean'">
                     <div class="d-flex">
                         <label class="me-2">
-                            <input type="checkbox"
+                            <input type="radio" name="quality_result"
                                 t-att-checked="props.record.data.result_value === 'pass'"
                                 t-on-change="onBooleanToggle" t-att-value="'pass'" /> Pass </label>
                         <label>
-                            <input type="checkbox"
+                            <input type="radio" name="quality_result"
                                 t-att-checked="props.record.data.result_value === 'fail'"
                                 t-on-change="onBooleanToggle" t-att-value="'fail'" /> Fail </label>
                     </div>
