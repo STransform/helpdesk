@@ -5,7 +5,7 @@
         <field name="name">Contracts</field>
         <field name="res_model">customer.contract</field>
         <field name="view_mode">kanban,list,form,calendar,pivot,graph,activity</field>
-        <field name="view_id" ref="view_contract_list"/>
+        <!-- <field name="view_id" ref="view_contract_list"/> -->
         <field name="help" type="html">
             <p class="oe_view_nocontent_create">
                 Click New to create a new Contract.
