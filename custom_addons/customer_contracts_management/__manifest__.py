@@ -2,7 +2,7 @@
     'name': 'Customer Contracts Management',
     'version': '18.0.1.0.0',
     'category': 'Sales',
-    'summary': 'Simplify and Manage Customer Contracts in Odoo',
+    'summary': 'Simplify and Manage Customer Contracts',
     'description': """
         Manage flexible contracts effortlessly:
         - Create and manage contracts
