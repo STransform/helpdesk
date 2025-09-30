@@ -75,10 +75,12 @@ class EmployeeMonthlyReport(models.Model):
         store=False,
         tracking=True
     )
+    @api.depends('employee_id')
     def _compute_is_employee(self):
         for rec in self:
             rec.is_employee = rec.employee_id.user_id == self.env.user
     
+    @api.depends('department_id')
     def _compute_is_manager(self):
         for rec in self:
             rec.is_manager = rec.employee_id.department_id.manager_id.user_id == self.env.user
