@@ -59,6 +59,15 @@ class Contract(models.Model):
     is_legal_checker = fields.Boolean(compute='_compute_is_legal_checker', string="Is Legal Checker", store=False)
     is_ceo_approver = fields.Boolean(compute='_compute_is_ceo_approver', string="Is CEO Approver", store=False)
     is_creator = fields.Boolean(compute='_compute_is_creator', string="Is Creator", store=False)
+    
+    
+    
+    # remaining amount validation
+    @api.constrains('remaining_amount')
+    def _check_remaining_amount(self):
+        for record in self:
+            if record.remaining_amount < 0:
+                raise UserError(_("Remaining Amount cannot be negative."))
 
     # Computed fields for role checks
     @api.depends('legal_checker')

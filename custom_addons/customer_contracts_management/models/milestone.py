@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from datetime import timedelta
 
 class ContractMilestone(models.Model):
@@ -29,3 +29,6 @@ class ContractMilestone(models.Model):
     def _compute_remaining_amount(self):
         for record in self:
             record.remaining_amount = record.planned_amount - record.paid_amount
+            
+    
+    
