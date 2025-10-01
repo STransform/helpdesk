@@ -22,37 +22,40 @@
     <field name="model">store.quality.inspection</field>
     <field name="arch" type="xml">
       <form string="Quality Inspection">
+        <field name="is_assigned_inspector" invisible="1" />
         <header>
           <button name="action_submit"
             string="Submit"
             type="object"
             class="btn-primary"
-            modifiers="{'invisible': [('state', '!=', 'ongoing')]}" />
+            invisible="state != 'ongoing' or not is_assigned_inspector" />
           <button name="action_reset_to_ongoing"
             string="Reopen"
             type="object"
             class="btn-secondary"
             groups="store.group_stock_keeper"
-            modifiers="{'invisible': [('state', '!=', 'submitted')]}" />
+            invisible="state != 'submitted'" />
           <field name="state" widget="statusbar" statusbar_visible="ongoing,submitted" />
         </header>
         <sheet>
           <group>
             <field name="name" readonly="1" />
-            <field name="product_id" readonly="state != 'ongoing'" />
-            <field name="return_line_id" readonly="1" invisible="not return_line_id" />
-            <field name="inspector_id" readonly="state != 'ongoing'" />
+            <field name="product_id" readonly="1" />
+            <field name="return_line_id" readonly="1" invisible="1" />
+            <field name="inspector_id" readonly="1" />
             <field name="date_started" readonly="1" />
             <field name="submitted_on" readonly="1" />
           </group>
           <group>
-            <field name="inspector_notes" readonly="state != 'ongoing'" />
+            <field name="inspector_notes" readonly="not is_assigned_inspector or state != 'ongoing'" />
             <!-- <field name="storekeeper_notes" groups="store.group_stock_keeper" /> -->
-            <field name="attachment_ids" widget="many2many_binary" readonly="state != 'ongoing'" />
+            <field name="attachment_ids" widget="many2many_binary"
+              readonly="not is_assigned_inspector or state != 'ongoing'" />
           </group>
           <notebook>
             <page string="Checklist">
-              <field name="line_ids" create="false" readonly="state != 'ongoing'">
+              <field name="line_ids" create="false"
+                readonly="not is_assigned_inspector or state != 'ongoing'">
                 <list editable="bottom">
                   <field name="name" readonly="1" />
                   <field name="check_type" readonly="1" />

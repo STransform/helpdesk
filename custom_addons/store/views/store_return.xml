@@ -22,12 +22,12 @@
             class="btn-danger" />
 
           <!-- Inspector Actions -->
-          <button string="Approve" type="object" name="action_inspector_approve"
-            invisible="inspector_id != uid or state not in ['inspection_assigned']"
+          <!-- <button string="Approve" type="object" name="action_inspector_approve"
+            invisible="inspector_id != uid or state not in ['inspections_done']"
             class="btn-success" />
           <button string="Reject" type="object" name="action_inspector_reject_wizard"
-            invisible="inspector_id != uid or state not in ['inspection_assigned']"
-            class="btn-danger" />
+            invisible="inspector_id != uid or state not in ['inspections_done']"
+            class="btn-danger" /> -->
 
           <!-- Store Keeper Actions -->
           <button name="action_store_inspect"
@@ -40,30 +40,35 @@
             string="Approve"
             groups="store.group_stock_keeper"
             type="object"
-            invisible="state not in ['inspector_approved']"
+            invisible="state not in ['inspections_done']"
             class="btn-success" />
           <button name="action_store_refuse_wizard"
             string="Refuse"
             type="object"
             groups="store.group_stock_keeper"
-            invisible="state not in ['inspector_approved']"
+            invisible="state not in ['inspections_done']"
             class="btn-danger" />
 
           <!-- Removed Set to Draft per new workflow -->
 
           <!-- Status Bars -->
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,department_approved,inspection_assigned,inspector_approved,store_received"
-            invisible="state in ['dpt_refused', 'store_refused', 'inspector_rejected']" />
+            statusbar_visible="draft,requested,department_approved,under_inspection,inspections_done,store_received"
+            invisible="state in ['dpt_refused', 'store_refused', 'rejected', 'inspection']" />
+
+          <!-- <field name="state" widget="statusbar" readonly="1"
+            statusbar_visible="draft,requested,department_approved,under_inspection,store_received"
+            invisible="state not in ['under_inspection']" /> -->
+
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,dpt_refused"
+            statusbar_visible="draft,requested,dpt_refused,under_inspection,inspections_done,store_received"
             invisible="state not in ['dpt_refused']" />
+
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,department_approved,inspector_approved,store_refused"
+            statusbar_visible="draft,requested,department_approved,under_inspection,inspections_done,store_refused"
             invisible="state not in ['store_refused']" />
-          <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,inspector_rejected"
-            invisible="state not in ['inspector_rejected']" />
+
+
         </header>
 
         <field name="is_creator" invisible="1" />
