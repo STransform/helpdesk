@@ -112,7 +112,7 @@
                             </group>
                         </div>
                         <div class="col-md-4">
-                            <div class="oe_button_box">
+                            <div class="oe_button_box" name="button_box">
                                 <button name="action_select_serials_wizard"
                                     type="object"
                                     groups="store.group_stock_keeper"
