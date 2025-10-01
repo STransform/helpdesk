@@ -20,6 +20,7 @@ class LostItemsHandle(models.Model):
     reason = fields.Text(string='Source', required=True, readonly=True)
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('processing', 'Processing'),
         ('in_progress', 'In Progress'),
         ('approved', 'Approved'),
         ('cancelled', 'Cancelled'),
@@ -44,11 +45,12 @@ class LostItemsHandle(models.Model):
         domain=[('res_model', '=', 'lost.items.handle'), ('res_field', '=', False)],
         help="Attachments for proof of payment or other documents."
     )
-    payment_amount = fields.Float(string='Payment Amount', help="Enter the amount paid as per the proof of payment.")
-    total_amount = fields.Float(
+    payment_amount = fields.Monetary(string='Payment Amount', currency_field='currency_id', help="Enter the amount paid as per the proof of payment.")
+    total_amount = fields.Monetary(
         string='Total Amount Owed',
-        compute='_compute_total_amount',
-        store=True,
+        currency_field='currency_id',
+        # compute='_compute_total_amount',
+        # store=True,
         help="Total amount owed based on lost items."
     )
     lost_item_count = fields.Integer(
@@ -58,19 +60,33 @@ class LostItemsHandle(models.Model):
     )
     last_reminder_date = fields.Date(string='Last Reminder Date', readonly=True)
     tolerate_reason = fields.Text(string='Tolerate Reason', readonly=True, states={'in_progress': [('readonly', False)]})
+    currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id, readonly=True)
+    is_creator = fields.Boolean(
+        string='Is Creator',
+        compute='_compute_is_creator',
+        help="True if the current user is the employee who lost the item."
+    )
 
     @api.depends('lost_item_handle_line_ids.total_price')
     def _compute_total_amount(self):
         for record in self:
             record.total_amount = sum(line.total_price for line in record.lost_item_handle_line_ids)
 
-    @api.depends('employee_id')
+    @api.depends('employee_id.user_id')
+    def _compute_is_creator(self):
+        for record in self:
+            record.is_creator = self.env.uid == record.employee_id.user_id.id if record.employee_id.user_id else False
+    
     def _compute_lost_item_count(self):
         for record in self:
-            record.lost_item_count = self.env['lost.items.handle'].search_count([
-                ('employee_id', '=', record.employee_id.id),
-                ('state', 'not in', ['draft', 'cancelled'])
-            ])
+            if record.employee_id:
+                count = self.env['lost.items'].search_count([
+                    ('employee_id', '=', record.employee_id.id),
+                    ('state', 'in', ['dept_approved', 'dceo_approved'])
+                ])
+                record.lost_item_count = count
+            else:
+                record.lost_item_count = 0
 
     @api.constrains('attachment_ids')
     def _check_attachment_type(self):
@@ -96,16 +112,15 @@ class LostItemsHandle(models.Model):
                 raise ValidationError(_("Please select a handling method before proceeding."))
             if record.state != 'draft':
                 raise ValidationError(_("Method can only be chosen in Draft state."))
-            record.state = 'in_progress'
-            service_manager = record.manager_id.user_id
+            record.state = 'processing'
             title = f"Lost Item Handling Method Chosen: {record.handling_method.capitalize()}"
-            message = f"The handling method for {record.name} has been set to {record.handling_method.capitalize()}. Please proceed accordingly."
-            self.send_notification(message, service_manager, title, model=self._name, res_id=self.id)
+            message = f"The handling method for {record.name} has been set to {record.handling_method.capitalize()}. Please proceed with processing."
+            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
     def action_process_handling(self):
         for record in self:
-            if record.state != 'in_progress':
-                raise ValidationError(_("This action is only available in In Progress state."))
+            if record.state != 'processing':
+                raise ValidationError(_("This action is only available in Processing state."))
             if record.handling_method == 'payment':
                 proof_attachments = record.attachment_ids.filtered(
                     lambda att: att.res_model == 'lost.items.handle' and att.res_id == record.id
@@ -114,11 +129,6 @@ class LostItemsHandle(models.Model):
                     raise ValidationError(_("Please upload a proof of payment document."))
                 if not record.payment_amount:
                     raise ValidationError(_("Please enter the payment amount."))
-                if record.payment_amount != record.total_amount:
-                    raise ValidationError(
-                        _("The entered payment amount (%s) does not match the total amount owed (%s).") % 
-                        (record.payment_amount, record.total_amount)
-                    )
             elif record.handling_method == 'replace':
                 if not record.replace_option:
                     raise ValidationError(_("Please select a replace option."))
@@ -138,11 +148,6 @@ class LostItemsHandle(models.Model):
                     raise ValidationError(_("Please upload a proof of deduction document."))
                 if not record.payment_amount:
                     raise ValidationError(_("Please enter the deduction amount."))
-                if record.payment_amount != record.total_amount:
-                    raise ValidationError(
-                        _("The entered deduction amount (%s) does not match the total amount owed (%s).") % 
-                        (record.payment_amount, record.total_amount)
-                    )
             elif record.handling_method == 'no_action':
                 if not record.tolerate_reason:
                     raise ValidationError(_("Please provide a reason for no action."))
@@ -161,6 +166,7 @@ class LostItemsHandle(models.Model):
             title = f"Lost Item Processing: {record.handling_method.capitalize()}"
             message = f"The lost item {record.name} is ready for approval via {record.handling_method.capitalize()}."
             self.send_notification(message, record.manager_id.user_id, title, model=self._name, res_id=self.id)
+            record.state = 'in_progress'
 
     def action_approve(self):
         for record in self:
@@ -214,11 +220,22 @@ class LostItemsHandle(models.Model):
             message = f"The lost item handling for {record.name} has been cancelled."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
+    def action_return_to_processing(self):
+        for record in self:
+            if not self.env.user.has_group("store.group_stock_keeper"):
+                raise ValidationError(_("Only store keepers can return cancelled records to processing."))
+            if record.state != 'cancelled':
+                raise ValidationError(_("This action is only available for cancelled records."))
+            record.state = 'processing'
+            title = "Lost Item Returned to Processing"
+            message = f"The lost item {record.name} has been returned to processing. Please complete the handling."
+            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
+
     @api.model
     def _cron_send_payment_reminders(self):
         unpaid_records = self.search([
             ('handling_method', '=', 'payment'),
-            ('state', 'in', ['draft', 'in_progress']),
+            ('state', 'in', ['draft', 'processing', 'in_progress']),
             '|', ('last_reminder_date', '=', False),
                  ('last_reminder_date', '<', fields.Date.today() - timedelta(days=7))
         ])

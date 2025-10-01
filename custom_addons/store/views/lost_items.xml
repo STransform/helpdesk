@@ -88,7 +88,11 @@
 
                     <field name="is_creator" invisible="1" />
                     <field name="is_manager" invisible="1" />
+                    <field name="lost_item_handle_id" invisible="1" />
                     <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_lost_item_handle" type="object" string="View Handle" class="oe_stat_button" icon="fa-external-link" invisible="not lost_item_handle_id" />
+                        </div>
                         <group>
                             <field name="name" readonly="1" />
                             <field name="employee_id" readonly="1" />
@@ -98,6 +102,7 @@
                             <field name="attachment_ids" widget="many2many_binary" readonly="state not in ['draft', 'refused']" />
                             <field name="dept_comments" widget="html" invisible="state == 'draft'" />
                             <field name="dceo_decision" readonly="not is_dceo" invisible="state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" />
+                            <field name="payment_amount" invisible="dceo_decision != 'payment' or state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" readonly="not is_dceo" widget="monetary" />
                             <field name="dceo_attachment_ids" widget="many2many_binary" invisible="state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" />
                         </group>
                         <notebook>
@@ -161,6 +166,7 @@
     <menuitem id="menu_store_root" name="Store" sequence="100" />
 
     <!-- Child Menu visible to base.group_user -->
+    <!-- <menuitem id="menu_lost_items" name="Lost Items" parent="menu_store_root" action="action_lost_items" sequence="10" /> -->
 
 
 </odoo>

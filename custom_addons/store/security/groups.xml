@@ -67,5 +67,21 @@
         <field name="domain_force">[(1,'=',1)]</field> <!-- Always true, see everything -->
     </record>
 
+    
+    <!-- Rule for Stock Manager and Store Keeper (See all records) -->
+    <record id="rule_user_card_manager_keeper" model="ir.rule">
+        <field name="name">User Card: Managers and Store Keepers see all</field>
+        <field name="model_id" ref="store.model_user_card" />
+        <field name="groups"
+        eval="[(4, ref('stock.group_stock_manager')), (4, ref('store.group_stock_keeper'))]" />
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <!-- Rule for Normal Employees (See only their own records) -->
+    <record id="rule_user_card_employee" model="ir.rule">
+        <field name="name">User Card: Employees see own records</field>
+        <field name="model_id" ref="store.model_user_card" />
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+    </record>
 
 </odoo>

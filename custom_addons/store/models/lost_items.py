@@ -26,6 +26,7 @@ class LostItems(models.Model):
         ('deduct_from_salary', 'Deduct From Salary'),
         ('no_action', 'No Action'),
     ], string='Management Decision', states={'dept_approved': [('readonly', False)]}, help="Management's decision on how to handle the lost item.")
+    payment_amount = fields.Monetary(string='Payment Amount', currency_field='currency_id', help="Amount to be paid when decision is payment.")
     dceo_attachment_ids = fields.One2many(
         'ir.attachment', 'res_id',
         string='DCEO Attachments',
@@ -48,9 +49,12 @@ class LostItems(models.Model):
         ('fixed', 'Fixed'),
         ('nonfixed', 'Non-Fixed'),
     ], string='Category', default="fixed", required=True)
+    currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id, readonly=True)
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
     is_manager = fields.Boolean(string='Is Manager', compute='_compute_is_manager', store=False)
     is_dceo = fields.Boolean(string='Is DCEO', compute='_compute_is_dceo', store=False)
+
+    lost_item_handle_id = fields.Many2one('lost.items.handle', string='Lost Item Handle', compute='_compute_lost_item_handle_id', store=False)
 
     requestor_id = fields.Many2one(
         'hr.employee', 
@@ -112,7 +116,12 @@ class LostItems(models.Model):
                 if attachment.file_size > max_size:
                     raise ValidationError("DCEO attachment file size must not exceed 5MB.")
 
-    @api.depends('employee_id')
+    @api.onchange('dceo_decision', 'lost_item_line_ids')
+    def _onchange_dceo_decision(self):
+        if self.dceo_decision != 'payment':
+            self.payment_amount = 0.0
+    
+    @api.depends('employee_id', 'employee_id.department_id')
     def _compute_department_id(self):
         for record in self:
             record.department_id = record.employee_id.department_id if record.employee_id else False
@@ -137,6 +146,11 @@ class LostItems(models.Model):
     def _compute_is_manager(self):
         for record in self:
             record.is_manager = bool(record.manager_id and record.manager_id.user_id and record.manager_id.user_id.id == self.env.uid)
+
+    @api.depends('state')
+    def _compute_lost_item_handle_id(self):
+        for record in self:
+            record.lost_item_handle_id = self.env['lost.items.handle'].search([('lost_item_id', '=', record.id)], limit=1)
 
     def unlink(self):
         for record in self:
@@ -264,7 +278,8 @@ class LostItems(models.Model):
                 'manager_id': record.manager_id.id,
                 'reason': 'Auto-generated due to final approval',
                 'handling_method': record.dceo_decision,
-                'state': 'in_progress',
+                'total_amount': record.payment_amount if record.dceo_decision == 'payment' else 0.0,
+                'state': 'processing',
                 # 'requestor_id': record.requestor_id.id,
             })
 
@@ -306,6 +321,17 @@ class LostItems(models.Model):
             except ValueError:
                 pass
             record.message_post(body=f"Lost item report {record.name} refused.", subtype_xmlid="mail.mt_comment")
+
+    def action_view_lost_item_handle(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Lost Item Handle',
+            'view_mode': 'form',
+            'res_model': 'lost.items.handle',
+            'res_id': self.lost_item_handle_id.id,
+            'target': 'current',
+        }
 
 class LostItemsLine(models.Model):
     _name = 'lost.items.line'

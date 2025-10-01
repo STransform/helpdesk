@@ -3,20 +3,23 @@
         <field name="name">lost.items.handle.form</field>
         <field name="model">lost.items.handle</field>
         <field name="arch" type="xml">
-            <form string="Lost Items">
+            <form string="Lost Items Handle" readonly="state == 'approved'">
                 <header>
                     <button string="Choose Method" type="object" name="action_choose_method"
                         groups="stock.group_stock_manager" invisible="state != 'draft'"
                         class="btn-primary" />
                     <button string="Process Handling" type="object" name="action_process_handling"
-                        groups="stock.group_stock_user,purchase.group_purchase_user" invisible="state != 'in_progress'"
+                        invisible="state != 'processing' or not is_creator"
                         class="btn-primary" />
                     <button string="Approve" type="object" name="action_approve"
                         groups="stock.group_stock_manager" invisible="state != 'in_progress'"
                         class="btn-success" />
                     <button string="Cancel" type="object" name="action_cancel"
-                        groups="stock.group_stock_manager" invisible="state in ['approved', 'cancelled']"
+                        groups="stock.group_stock_manager" invisible="state not in ['processing', 'in_progress']"
                         class="btn-danger" />
+                    <button string="Return to Processing" type="object" name="action_return_to_processing"
+                        groups="store.group_stock_keeper" invisible="state != 'cancelled'"
+                        class="btn-warning" />
                     <field name="state" widget="statusbar" readonly="1" />
                 </header>
                 <sheet>
@@ -34,7 +37,7 @@
                         <field name="handling_method" readonly="1" />
                         <field name="replace_option" invisible="handling_method != 'replace'" />
                         <field name="total_amount" readonly="1" />
-                        <field name="payment_amount" invisible="handling_method not in ['payment', 'deduct_from_salary']" />
+                        <field name="payment_amount" invisible="handling_method not in ['payment', 'deduct_from_salary']" readonly="state not in ['draft', 'processing']"/>
                         <field name="tolerate_reason" invisible="handling_method != 'no_action'" />
                         <field name="attachment_ids" widget="many2many_binary" invisible="handling_method not in ['payment', 'deduct_from_salary']" />
                     </group>
@@ -84,6 +87,31 @@
                 <field name="price_unit" />
                 <field name="total_price" />
             </list>
+        </field>
+    </record>
+
+    <record id="view_lost_items_handle_search" model="ir.ui.view">
+        <field name="name">lost.items.handle.search</field>
+        <field name="model">lost.items.handle</field>
+        <field name="arch" type="xml">
+            <search string="Lost Items Handle">
+                <field name="name" string="Reference" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="state" />
+                <field name="handling_method" />
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]" />
+                <filter name="processing" string="Processing" domain="[('state', '=', 'processing')]" />
+                <filter name="in_progress" string="In Progress" domain="[('state', '=', 'in_progress')]" />
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]" />
+                <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_by_state" string="State" context="{'group_by': 'state'}" />
+                    <filter name="group_by_employee" string="Employee" context="{'group_by': 'employee_id'}" />
+                    <filter name="group_by_department" string="Department" context="{'group_by': 'department_id'}" />
+                    <filter name="group_by_handling_method" string="Handling Method" context="{'group_by': 'handling_method'}" />
+                </group>
+            </search>
         </field>
     </record>
 
