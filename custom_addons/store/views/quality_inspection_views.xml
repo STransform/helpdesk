@@ -6,12 +6,13 @@
     <field name="name">store.quality.inspection.list</field>
     <field name="model">store.quality.inspection</field>
     <field name="arch" type="xml">
-      <list string="Quality Inspections" create="true">
+      <list string="Quality Inspections" create="true" delete="false">
         <field name="name" />
         <field name="product_id" />
         <field name="inspector_id" />
         <field name="state" />
         <field name="submitted_on" />
+        <field name="create_date" />
       </list>
     </field>
   </record>

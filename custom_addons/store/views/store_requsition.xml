@@ -96,7 +96,7 @@
                             string="Good Issue Voucher"
                             invisible="not issue_voucher_id or state != 'received'" />
                     </div>
-                    
+
                     <div class="row">
                         <div class="col-md-6">
                             <group>
@@ -133,7 +133,6 @@
                             </div>
                         </div>
 
-                       
 
                     </div>
                     <notebook>
@@ -165,7 +164,7 @@
                                     <field name="available"
                                         readonly="1" width="10%"
                                         invisible="not show_available_stock_on_requisition"
-                                        optional = "hide"
+                                        optional="hide"
                                     />
                                 </list>
                             </field>
@@ -181,11 +180,12 @@
         <field name="name">store.requisition.tree</field>
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition">
+            <list string="Store Requisition" delete="false">
                 <field name="name" />
                 <field name="employee_id" />
                 <field name="department_id" />
                 <field name="state" />
+                <field name="create_date"/>
             </list>
         </field>
     </record>

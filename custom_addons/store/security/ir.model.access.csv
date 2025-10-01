@@ -3,7 +3,7 @@ access_mfc_good_recieving_note_manager,mfc_good_recieving_note_manager,model_mfc
 access_maintain_item_gate_pass_manager,maintain_item_gate_pass_manager,model_maintain_item_gate_pass,,1,1,1,1
 access_purchase_good_recieving_note_manager,purchase_good_recieving_note_manager,model_purchase_good_recieving_note,,1,1,1,1
 
-access_lost_items_handle_manager,lost_items_handle_manager,model_lost_items_handle,,1,1,0,0
+access_lost_items_handle_manager,lost_items_handle_manager,model_lost_items_handle,,1,1,1,0
 access_lost_items_manager,lost_items_manager,model_lost_items,,1,1,1,1
 access_material_inspection_manager,material_inspection_manager,model_material_inspection,,1,1,1,1
 access_store_requisition_manager,store_requisition_manager,model_store_requisition,,1,1,1,1
