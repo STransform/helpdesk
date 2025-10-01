@@ -3,6 +3,12 @@ from odoo.exceptions import UserError, ValidationError
 
 
 class StoreQualityInspection(models.Model):
+    asset_transfer_id = fields.Many2one(
+        "store.asset.transfer",
+        string="Asset Transfer",
+        tracking=True,
+        help="Optional link to the asset transfer that triggered this inspection."
+    )
     _name = "store.quality.inspection"
     _description = "Store Quality Inspection"
     _inherit = ["mail.thread", "mail.activity.mixin"]
@@ -198,6 +204,7 @@ class StoreQualityInspection(models.Model):
                 "product_id",
                 "employee_id",
                 "store_return_id",
+                "asset_transfer_id",
                 "state",
             }
             if protected_fields.intersection(vals.keys()):
@@ -211,6 +218,12 @@ class StoreQualityInspection(models.Model):
         if template_changed:
             for inspection in self:
                 inspection._generate_lines_from_template()
+        if vals.get('state') == 'submitted':
+            for inspection in self:
+                if inspection.return_line_id and inspection.return_line_id.return_id:
+                    inspection.return_line_id.return_id._check_inspections_done()
+                if inspection.asset_transfer_id:
+                    inspection.asset_transfer_id.sudo()._check_inspections_done()
         return res
 
     def action_submit(self):

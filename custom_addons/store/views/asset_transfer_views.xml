@@ -39,46 +39,78 @@
 
                     <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"
                         name="action_approve_store_head"
-                        invisible="state != 'dept_approved'"
+                        invisible="state != 'inspections_done'"
                         groups="store.group_stock_keeper" />
                     <button string="Refuse" class="btn-primary" icon="fa-times" type="object"
                         name="action_store_refused"
-                        invisible="state != 'dept_approved'"
+                        invisible="state != 'inspections_done'"
                         groups="store.group_stock_keeper" />
+
+                    <!-- Quality Inspection Trigger -->
+                    <button name="action_store_inspect"
+                        string="Send for Inspection"
+                        groups="store.group_stock_keeper"
+                        type="object"
+                        invisible="state not in ['dept_approved']"
+                        class="btn-primary" />
 
                     <button name="action_receive" string="Receive" type="object"
                         class="btn-success me-2" icon="fa-check"
                         invisible="not is_receiver or state != 'store_approved'" />
-                    <!-- Status Bars -->
+                    <!-- Status Bars for Quality Inspection -->
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,dept_approved,store_approved,received"
+                        statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_approved,received"
                         invisible="state in ['dept_refused', 'store_refused', 'refused']" />
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,dept_refused"
+                        statusbar_visible="draft,requested,dept_refused,under_inspection,inspections_done,store_approved,received"
                         invisible="state not in ['dept_refused']" />
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,dept_approved,store_approved,store_refused"
+                        statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_refused"
                         invisible="state not in ['store_refused']" />
+                  
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,refused"
+                        statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_approved,refused"
                         invisible="state not in ['refused']" />
                     <field name="available_product_ids" invisible="1" />
                 </header>
                 <sheet>
-                    <group>
-                        <field name="transfer_date_formatted" readonly="1" />
-                        <field name="source_employee_id" />
-                        <field name="department_id" readonly="1" options="{'no_open':True}" />
-                        <field name="manager_id" readonly="1" options="{'no_open':True}" />
-                        <field name="dest_employee_id"
-                            readonly="state not in ['draft']" />
-                        <!-- Updated to match new state values -->
-                        <field name="is_creator" invisible="1" />
-                        <field name="is_manager" invisible="1" />
-                        <field name="is_receiver" invisible="1" />
-                        <!-- Added for button visibility -->
-                        <field name="state" invisible="1" />
-                    </group>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="%(store.action_store_quality_inspection)d"
+                            type="action"
+                            class="oe_stat_button"
+                            icon="fa-check-square-o"
+                            context="{'search_default_asset_transfer_id': id}"
+                            invisible="inspection_count == 0">
+                            <field name="inspection_count" widget="statinfo" string="Inspections" />
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <group>
+                                <field name="transfer_date_formatted" readonly="1" />
+                                <field name="source_employee_id" />
+                                <field name="department_id" readonly="1"
+                                    options="{'no_open':True}" />
+                                <field name="manager_id" readonly="1" options="{'no_open':True}" />
+                                <field name="dest_employee_id" readonly="state not in ['draft']" />
+                                <field name="is_creator" invisible="1" />
+                                <field name="is_manager" invisible="1" />
+                                <field name="is_receiver" invisible="1" />
+                                <field name="state" invisible="1" />
+                                <field name="inspection_count" readonly="1" invisible="1" />
+                            </group>
+                        </div>
+
+                        <div class="col-md-4">
+                            <group string="Inspector Assignment" groups="store.group_stock_keeper">
+                                <field name="inspector_id"
+                                    readonly="state != 'dept_approved'"
+                                />
+                            </group>
+                        </div>
+
+                    </div>
                     <notebook>
                         <page string="Items">
                             <field name="line_ids">
@@ -98,6 +130,17 @@
                                         readonly="parent.state != 'draft'" />
                                     <field name="product_uom_id"
                                         readonly="parent.state != 'draft'" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Quality Inspections" invisible="inspection_count == 0">
+                            <field name="quality_inspection_ids">
+                                <list>
+                                    <field name="name" />
+                                    <field name="product_id" />
+                                    <field name="inspector_id" />
+                                    <field name="state" />
+                                    <field name="submitted_on" />
                                 </list>
                             </field>
                         </page>

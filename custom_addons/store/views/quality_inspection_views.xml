@@ -29,12 +29,12 @@
             type="object"
             class="btn-primary"
             invisible="state != 'ongoing' or not is_assigned_inspector" />
-          <button name="action_reset_to_ongoing"
+          <!-- <button name="action_reset_to_ongoing"
             string="Reopen"
             type="object"
             class="btn-secondary"
             groups="store.group_stock_keeper"
-            invisible="state != 'submitted'" />
+            invisible="state != 'submitted'" /> -->
           <field name="state" widget="statusbar" statusbar_visible="ongoing,submitted" />
         </header>
         <sheet>

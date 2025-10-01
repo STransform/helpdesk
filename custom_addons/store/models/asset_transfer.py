@@ -27,6 +27,7 @@ class AssetTransfer(models.Model):
     dept_refusal_reason = fields.Text("Refusal Reason")
     store_refusal_reason = fields.Text("Refusal Reason")
     receiver_refusal_reason = fields.Text("Refusal Reason")
+    inspector_id = fields.Many2one('res.users', string='Inspector')
 
     # refusal_reason_store_head = fields.Text("Refusal Reason")
     # refusal_reason_director = fields.Text("Refusal Reason Director")
@@ -46,12 +47,62 @@ class AssetTransfer(models.Model):
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
+        ('under_inspection', 'Under Inspection'),
+        ('inspections_done', 'Inspections Done'),
         ('dept_refused', 'Department Refused'),
         ('store_approved', 'Store Approved'),
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
         ('refused', 'Refused')
     ], string='Status', default='draft', readonly=True)
+
+    inspection_count = fields.Integer(
+        string="Inspection Count",
+        compute="_compute_inspection_count",
+        store=False,
+    )
+    quality_inspection_ids = fields.One2many(
+        "store.quality.inspection",
+        "asset_transfer_id",
+        string="Quality Inspections",
+    )
+    @api.depends('quality_inspection_ids')
+    def _compute_inspection_count(self):
+        for record in self:
+            record.inspection_count = len(record.quality_inspection_ids)
+
+    def action_store_inspect(self):
+        for record in self:
+            if record.state != 'dept_approved':
+                raise UserError(_("Can only send for inspection from Department Approved state."))
+            if not record.inspector_id:
+                raise UserError(_("Please assign an inspector before sending for inspection."))
+            # Create quality inspections for each transfer line
+            inspections = []
+            for line in record.line_ids:
+                inspection = self.env['store.quality.inspection'].create({
+                    'product_id': line.product_id.id,
+                    'asset_transfer_id': record.id,
+                    'employee_id': record.source_employee_id.id,
+                    'inspector_id': record.inspector_id.id,
+                })
+                inspections.append(inspection.id)
+            record.write({'state': 'under_inspection'})
+            # Optionally notify inspector(s)
+            self.env.user.notify_success(title="Inspection Triggered", message="Quality inspections have been created.")
+            
+            # Notify inspector
+            title = "Asset Transfer Assigned for Inspection"
+            message = f"You have been assigned to inspect the asset transfer from {record.source_employee_id.name}."
+            record.send_notification(message, record.inspector_id, title, model=record._name, res_id=record.id)
+
+    def _check_inspections_done(self):
+        for record in self:
+            if record.state == 'under_inspection':
+                all_done = all(i.state == 'submitted' for i in record.quality_inspection_ids)
+                if all_done and record.quality_inspection_ids:
+                    record.write({'state': 'inspections_done'})
+
     
     
     
@@ -199,8 +250,8 @@ class AssetTransfer(models.Model):
 
     def action_approve_store_head(self):
         for record in self:
-            if record.state != 'dept_approved':
-                raise UserError(_("Store Head can only approve from Department Approved state"))
+            if record.state != 'inspections_done':
+                raise UserError(_("Store Head can only approve from Inspections Done state"))
             if not self.env.user.has_group("store.group_stock_keeper"):
                 raise UserError(_("Only Store Keeper can approve."))
             if not record.line_ids:
@@ -226,8 +277,8 @@ class AssetTransfer(models.Model):
         for record in self:
             if not self.env.user.has_group("store.group_stock_keeper"):
                 raise UserError(_("Only Store Keeper can refuse."))
-            if record.state != 'dept_approved':
-                raise UserError(_("Store Head can only refuse from Department Approved state"))
+            if record.state != 'inspections_done':
+                raise UserError(_("Store Head can only refuse from Inspections Done state"))
             record.write({
                 'state': 'store_refused',
             })
