@@ -185,7 +185,7 @@
                 <field name="employee_id" />
                 <field name="department_id" />
                 <field name="state" />
-                <field name="create_date"/>
+                <field name="create_date" />
             </list>
         </field>
     </record>
@@ -295,10 +295,35 @@
         </field>
     </record>
 
+    <record id="view_store_requisition_search" model="ir.ui.view">
+        <field name="name">store.requisition.search</field>
+        <field name="model">store.requisition</field>
+        <field name="arch" type="xml">
+            <search string="Search Store Requisitions">
+                <field name="name" string="Requisition No." />
+                <field name="employee_id" />
+                <field name="requisition_line_ids" string="Product"
+                    filter_domain="[('requisition_line_ids.product_id', 'ilike', self)]" />
+                <separator />
+                <filter string="My Requisitions" name="my_requisitions"
+                    domain="[('employee_id.user_id', '=', uid)]" />
+                <separator />
+                <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
+                <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
+            </search>
+        </field>
+    </record>
+
     <record id="action_store_requisition" model="ir.actions.act_window">
-        <field name="name">Store Requisitions</field>
+        <field name="name">Store Requisition</field>
         <field name="res_model">store.requisition</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_store_requisition_search" />
+        <field name="help" type="html">
+            <p class="oe_view_nocontent_create">
+                Click to create a new Store Requisition.
+            </p>
+        </field>
     </record>
     <!-- New Parent Menu without groups -->
     <menuitem id="menu_store_root" name="Store" sequence="100" />

@@ -8,12 +8,39 @@
             <list string="Asset Transfers">
                 <field name="name" />
                 <field name="transfer_date_formatted" />
+                <field name="create_date" />
                 <field name="department_id" />
                 <field name="manager_id" />
                 <field name="source_employee_id" />
                 <field name="dest_employee_id" />
                 <field name="state" />
             </list>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_asset_transfer_search" model="ir.ui.view">
+        <field name="name">store.asset.transfer.search</field>
+        <field name="model">store.asset.transfer</field>
+        <field name="arch" type="xml">
+            <search string="Search Asset Transfers">
+                <field name="name" string="Transfer No." />
+                <field name="source_employee_id" />
+                <field name="dest_employee_id" />
+                <field name="line_ids" string="Product"
+                    filter_domain="[('line_ids.product_id', 'ilike', self)]" />
+                <field name="line_ids" string="Serial No."
+                    filter_domain="[('line_ids.serial_no', 'ilike', self)]" />
+                <separator />
+                <filter string="My Transfers" name="my_transfers"
+                    domain="[('source_employee_id.user_id', '=', uid)]" />
+                <filter string="Pending My Approval" name="pending_my_approval"
+                    domain="[('manager_id.user_id', '=', uid), ('state', '=', 'requested')]" />
+                <separator />
+                <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
+                <filter string="Date" name="group_by_date"
+                    context="{'group_by': 'transfer_date_formatted'}" />
+            </search>
         </field>
     </record>
 
@@ -67,7 +94,7 @@
                     <field name="state" widget="statusbar" readonly="1"
                         statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_refused"
                         invisible="state not in ['store_refused']" />
-                  
+
                     <field name="state" widget="statusbar" readonly="1"
                         statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_approved,refused"
                         invisible="state not in ['refused']" />
@@ -179,6 +206,7 @@
         <field name="name">Fixed Asset Transfer</field>
         <field name="res_model">store.asset.transfer</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_asset_transfer_search" />
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 User Card to User Card Transfer!

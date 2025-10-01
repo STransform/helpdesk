@@ -77,14 +77,16 @@
     <field name="model">store.quality.inspection</field>
     <field name="arch" type="xml">
       <search string="Quality Inspections">
-        <field name="name" />
-        <field name="product_id" />
+        <field name="name" string="Inspection No." />
         <field name="inspector_id" />
-        <field name="store_return_id" />
-        <filter name="filter_ongoing" string="Ongoing" domain="[('state', '=', 'ongoing')]" />
-        <filter name="filter_submitted" string="Submitted" domain="[('state', '=', 'submitted')]" />
-        <filter name="group_product" string="By Product" context="{'group_by': 'product_id'}" />
-        <filter name="group_inspector" string="By Inspector" context="{'group_by': 'inspector_id'}" />
+        <field name="product_id" />
+        <separator />
+        <filter string="My Inspections" name="my_inspections"
+          domain="[('inspector_id.user_id', '=', uid)]" />
+        <separator />
+        <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
+        <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
+        <filter string="Inspector" name="group_by_inspector" context="{'group_by': 'inspector_id'}" />
       </search>
     </field>
   </record>

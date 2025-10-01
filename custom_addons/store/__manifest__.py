@@ -18,6 +18,7 @@
         "security/store_return_note_access.xml",
         "security/lost_item_rules.xml",
         "security/quality_inspection_rules.xml",
+        "security/user_card_rule.xml",
 
         "reports/good_issue_voucher_cost_report.xml",
 

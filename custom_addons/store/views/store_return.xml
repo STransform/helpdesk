@@ -146,8 +146,26 @@
         <field name="employee_id" width="15%" />
         <field name="department_id" width="25%" />
         <field name="state" width="25%" />
-        <field name="create_date"/>
+        <field name="create_date" />
       </list>
+    </field>
+  </record>
+
+  <!-- SEARCH VIEW -->
+  <record id="view_store_return_search" model="ir.ui.view">
+    <field name="name">store.return.search</field>
+    <field name="model">store.return</field>
+    <field name="arch" type="xml">
+      <search string="Search Store Returns">
+        <field name="name" string="Return No." />
+        <field name="return_line_ids" string="Product"
+          filter_domain="[('return_line_ids.product_id', 'ilike', self)]" />
+        <separator />
+        <filter string="My Returns" name="my_returns" domain="[('employee_id.user_id', '=', uid)]" />
+        <separator />
+        <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
+        <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
+      </search>
     </field>
   </record>
 
@@ -157,6 +175,7 @@
     <field name="name">Store Returns</field>
     <field name="res_model">store.return</field>
     <field name="view_mode">list,form</field>
+    <field name="search_view_id" ref="view_store_return_search" />
   </record>
 
   <!-- Reject Wizard Form -->
@@ -234,4 +253,5 @@
       </form>
     </field>
   </record>
+
 </odoo>
