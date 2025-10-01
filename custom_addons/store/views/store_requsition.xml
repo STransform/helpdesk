@@ -88,6 +88,15 @@
                 <field name="issue_voucher_id" invisible="1" />
 
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object"
+                            name="action_view_issue_voucher"
+                            class="oe_stat_button"
+                            icon="fa-file-text-o"
+                            string="Good Issue Voucher"
+                            invisible="not issue_voucher_id or state != 'received'" />
+                    </div>
+                    
                     <div class="row">
                         <div class="col-md-6">
                             <group>
@@ -111,8 +120,9 @@
                                     invisible="state != 'checker_refused'" />
                             </group>
                         </div>
+
                         <div class="col-md-4">
-                            <div class="oe_button_box" name="button_box">
+                            <div class="oe_button_box">
                                 <button name="action_select_serials_wizard"
                                     type="object"
                                     groups="store.group_stock_keeper"
@@ -120,14 +130,11 @@
                                     class="oe_stat_button"
                                     icon="fa-list"
                                     string="Serial Numbers" />
-                                <button type="object"
-                                    name="action_view_issue_voucher"
-                                    class="oe_stat_button"
-                                    icon="fa-file-text-o"
-                                    string="Good Issue Voucher"
-                                    invisible="not issue_voucher_id or state != 'received'" />
                             </div>
                         </div>
+
+                       
+
                     </div>
                     <notebook>
                         <page string="Requisition Lines">
