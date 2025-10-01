@@ -89,6 +89,11 @@ class StoreQualityInspection(models.Model):
     is_editable = fields.Boolean(
         compute="_compute_is_editable", string="Is Editable", store=False
     )
+    is_assigned_inspector = fields.Boolean(
+        string="Is Assigned Inspector",
+        compute='_compute_is_assigned_inspector',
+        store=False
+    )
 
     @api.depends("product_id")
     def _compute_template_id(self):
@@ -116,6 +121,11 @@ class StoreQualityInspection(models.Model):
             inspection.is_editable = (
                 inspection.state == "ongoing" and inspection.inspector_id == user
             ) or user.has_group("store.group_stock_keeper")
+
+    @api.depends('inspector_id')
+    def _compute_is_assigned_inspector(self):
+        for record in self:
+            record.is_assigned_inspector = record.inspector_id == self.env.user
 
     @api.onchange("product_id")
     def _onchange_product_id(self):
@@ -235,6 +245,12 @@ class StoreQualityInspection(models.Model):
             "state": "submitted",
             "submitted_on": fields.Datetime.now(),
         })
+
+        # Check if all inspections for the return are submitted
+        if self.store_return_id:
+            all_inspections = self.env['store.quality.inspection'].search([('store_return_id', '=', self.store_return_id.id)])
+            if all(inspection.state == 'submitted' for inspection in all_inspections):
+                self.store_return_id.write({'state': 'inspections_done'})
 
         # Notify storekeeper
         if self.storekeeper_id:

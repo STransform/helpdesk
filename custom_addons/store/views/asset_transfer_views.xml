@@ -39,11 +39,11 @@
 
                     <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"
                         name="action_approve_store_head"
-                        invisible="state != 'dept_approved' or is_manager"
+                        invisible="state != 'dept_approved'"
                         groups="store.group_stock_keeper" />
                     <button string="Refuse" class="btn-primary" icon="fa-times" type="object"
                         name="action_store_refused"
-                        invisible="state != 'dept_approved' or is_manager"
+                        invisible="state != 'dept_approved'"
                         groups="store.group_stock_keeper" />
 
                     <button name="action_receive" string="Receive" type="object"

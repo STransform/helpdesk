@@ -34,11 +34,11 @@ class StoreReturn(models.Model):
         ('requested', 'Requested'),
         ('department_approved', 'Department Approved'),
         ('dpt_refused', 'Department Refused'),
-        ('inspection_assigned', 'Inspection Assigned'),
-        ('inspector_approved', 'Inspector Approved'),
-        ('inspector_rejected', 'Inspector Rejected'),
+        ('under_inspection', 'Under Inspection'),
+        ('inspections_done', 'Inspections Done'),
         ('store_received', 'Store Received'),
-        ('store_refused', 'Store Refused')
+        ('store_refused', 'Store Refused'),
+        ('rejected', 'Rejected')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
         string='Is Manager',
@@ -153,12 +153,44 @@ class StoreReturn(models.Model):
 
     def action_inspector_approve(self):
         for record in self:
-            record.state = 'inspector_approved'
+            record.state = 'store_received'
             store_keeper = self.env.ref("store.group_stock_keeper").users
-            title = "Store Return Approved by Inspector"
-            message = f"Store Return for {record.employee_id.name} has been approved by inspector and is ready for store receipt."
+            title = "Store Return Approved and Received by Inspector"
+            message = f"Store Return for {record.employee_id.name} has been approved and received by inspector."
             for user in store_keeper:
                 self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+            # Notify employee
+            title_employee = "Store Return Approved and Received"
+            message_employee = f"Your store return has been approved and received."
+            self.send_notification(message_employee, record.employee_id.user_id, title_employee, model=self._name, res_id=self.id)
+
+            # Delete items from user card and increase on-hand
+            for line in record.return_line_ids:
+                if line.serial_no:
+                    # Remove the selected serial line from user card
+                    line.serial_no.unlink()
+                else:
+                    # Find user card
+                    user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+                    if user_card:
+                        # Find and update the product line in user card
+                        product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
+                        if product_lines:
+                            # Assuming one line for non-serialized
+                            product_line = product_lines[0]
+                            product_line.quantity -= line.quantity_returned
+                            if product_line.quantity <= 0:
+                                product_line.unlink()
+
+                # Increase on-hand quantity using proper stock.quant method
+                warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+                if warehouse:
+                    stock_location = warehouse.lot_stock_id
+                    self.env['stock.quant']._update_available_quantity(
+                        line.product_id, 
+                        stock_location, 
+                        line.quantity_returned
+                    )
 
     def action_inspector_reject_wizard(self):
         return {
@@ -172,7 +204,7 @@ class StoreReturn(models.Model):
 
     def action_store_approve(self):
         for record in self:
-            if record.state != 'inspector_approved':
+            if record.state != 'inspections_done':
                 raise UserError("Cannot receive return that hasn't been approved by inspector.")
             record.state = 'store_received'
             title = "Store Return Received by Store Keeper"
@@ -218,7 +250,7 @@ class StoreReturn(models.Model):
         }
 
     def action_store_inspect(self):
-        """Store keeper assigns inspector and moves state to inspection_assigned."""
+        """Store keeper assigns inspector and moves state to under_inspection."""
         self.ensure_one()
         if self.state != 'department_approved':
             raise UserError(_("You can only start inspection after department approval."))
@@ -243,21 +275,12 @@ class StoreReturn(models.Model):
             })
             inspections_to_open |= inspection
 
-        self.write({'state': 'inspection_assigned'})
+        self.write({'state': 'under_inspection'})
 
         # Notify inspector
         title = "Store Return Assigned for Inspection"
         message = f"You have been assigned to inspect the return request from {self.employee_id.name}."
         self.send_notification(message, self.inspector_id, title, model=self._name, res_id=self.id)
-
-        # Return action to open the created/existing inspections
-        action = self.env["ir.actions.actions"]._for_xml_id("store.action_store_quality_inspection")
-        if len(inspections_to_open) > 1:
-            action['domain'] = [('id', 'in', inspections_to_open.ids)]
-        else:
-            action['views'] = [(self.env.ref('store.view_store_quality_inspection_form').id, 'form')]
-            action['res_id'] = inspections_to_open.id
-        return action
 
     @api.depends('return_line_ids.inspection_ids')
     def _compute_inspection_count(self):
@@ -424,6 +447,6 @@ class StoreReturnInspectorRejectWizard(models.TransientModel):
 
     def action_reject(self):
         self.return_id.write({
-            'state': 'inspector_rejected',
+            'state': 'rejected',
             'inspector_notes': self.reject_reason
         })
