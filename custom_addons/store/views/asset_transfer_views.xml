@@ -154,7 +154,7 @@
                                         options="{'no_create': True, 'no_open': True}" />
                                     <field name="available_quantity" readonly="1" />
                                     <field name="quantity"
-                                        readonly="parent.state != 'draft'" />
+                                        readonly="is_serialized or parent.state != 'draft'" />
                                     <field name="product_uom_id"
                                         readonly="parent.state != 'draft'" />
                                 </list>
