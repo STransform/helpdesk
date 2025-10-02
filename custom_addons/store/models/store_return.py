@@ -121,6 +121,17 @@ class StoreReturn(models.Model):
                 'action_res_id': res_id
             })
 
+    def _check_inspections_done(self):
+        for record in self:
+            if record.state != 'under_inspection':
+                continue
+            all_submitted = all(
+                any(inspection.state == 'submitted' for inspection in line.inspection_ids)
+                for line in record.return_line_ids
+            )
+            if all_submitted:
+                record.state = 'inspections_done'
+
     def action_request(self):
         for record in self:
             record.state = 'requested'
