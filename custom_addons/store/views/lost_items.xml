@@ -102,21 +102,22 @@
                             <field name="attachment_ids" widget="many2many_binary" readonly="state not in ['draft', 'refused']" />
                             <field name="dept_comments" widget="html" invisible="state == 'draft'" />
                             <field name="dceo_decision" readonly="not is_dceo" invisible="state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" />
-                            <field name="payment_amount" invisible="dceo_decision != 'payment' or state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" readonly="not is_dceo" widget="monetary" />
+                            <field name="payment_amount" invisible="dceo_decision != 'payment' or state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" readonly="not is_dceo" />
                             <field name="dceo_attachment_ids" widget="many2many_binary" invisible="state not in ['dept_approved', 'dceo_approved', 'approved', 'refused']" />
+                            <field name="refusal_reason" invisible="state not in ['dept_refused', 'dceo_refused', 'refused']" readonly="1" />
                         </group>
                         <notebook>
                             <page string="Lost Item Lines">
                                 <field name="lost_item_line_ids"
                                     readonly="state not in ['draft', 'refused']">
                                     <list editable="bottom">
-                                        <field name="product_id" />
-                                        <field name="product_code" />
-                                        <field name="available_in_card" />
-                                        <field name="product_uom_id" />
-                                        <field name="price_unit" />
-                                        <field name="quantity_lost" />
-                                        <field name="total_price" />
+                                        <field name="product_id" width="25%"/>
+                                        <field name="product_code" width="10%"/>
+                                        <field name="available_in_card" optional="hide" width="10%"/>
+                                        <field name="quantity_lost" width="10%"/>
+                                        <field name="product_uom_id" width="10%"/>
+                                        <field name="price_unit" optional="hide" width="10%"/>
+                                        <field name="total_price" width="10%"/>
                                     </list>
                                 </field>
                             </page>
@@ -153,6 +154,52 @@
                 <field name="quantity_lost" />
 
             </list>
+        </field>
+    </record>
+
+    <record id="view_lost_items_search" model="ir.ui.view">
+        <field name="name">lost.items.search</field>
+        <field name="model">lost.items</field>
+        <field name="arch" type="xml">
+            <search string="Lost Items">
+                <field name="name" string="Reference" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="manager_id" />
+                <field name="state" />
+                <field name="category" />
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]" />
+                <filter name="requested" string="Requested" domain="[('state', '=', 'requested')]" />
+                <filter name="dept_approved" string="Department Approved" domain="[('state', '=', 'dept_approved')]" />
+                <filter name="dceo_approved" string="DCEO Approved" domain="[('state', '=', 'dceo_approved')]" />
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]" />
+                <filter name="refused" string="Refused" domain="[('state', 'in', ['dept_refused', 'dceo_refused', 'refused'])]" />
+                <filter name="fixed" string="Fixed" domain="[('category', '=', 'fixed')]" />
+                <filter name="nonfixed" string="Non-Fixed" domain="[('category', '=', 'nonfixed')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_by_employee" string="Employee" context="{'group_by': 'employee_id'}" />
+                    <filter name="group_by_department" string="Department" context="{'group_by': 'department_id'}" />
+                    <filter name="group_by_manager" string="Manager" context="{'group_by': 'manager_id'}" />
+                    <filter name="group_by_state" string="State" context="{'group_by': 'state'}" />
+                    <filter name="group_by_category" string="Category" context="{'group_by': 'category'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_lost_items_refusal_wizard_form" model="ir.ui.view">
+        <field name="name">lost.items.refusal.wizard.form</field>
+        <field name="model">lost.items.refusal.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Refusal/Cancellation Reason">
+                <group>
+                    <field name="reason" />
+                </group>
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="btn-primary" />
+                    <button string="Cancel" special="cancel" class="btn-secondary" />
+                </footer>
+            </form>
         </field>
     </record>
 

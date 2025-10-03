@@ -56,6 +56,8 @@ class LostItems(models.Model):
 
     lost_item_handle_id = fields.Many2one('lost.items.handle', string='Lost Item Handle', compute='_compute_lost_item_handle_id', store=False)
 
+    refusal_reason = fields.Text(string='Refusal Reason', readonly=True)
+
     requestor_id = fields.Many2one(
         'hr.employee', 
         string='Requestor', 
@@ -154,8 +156,8 @@ class LostItems(models.Model):
 
     def unlink(self):
         for record in self:
-            if record.state == 'approved':
-                raise ValidationError("You cannot delete a lost item record that is already approved.")
+            if record.state in ['approved', 'dept_refused', 'dceo_refused', 'refused']:
+                raise ValidationError("You cannot delete a lost item record that is already approved or refused.")
         return super(LostItems, self).unlink()
 
     def send_notification(self, message, user, title, model, res_id):
@@ -202,19 +204,14 @@ class LostItems(models.Model):
         for record in self:
             if record.state != 'requested':
                 raise ValidationError("Only requested lost item reports can be refused by the department.")
-            record.state = 'dept_refused'
-            employee = record.employee_id.user_id
-            title = "Lost Item Report Refused by Department"
-            message = f"Lost item report for {record.name} has been refused."
-            self.send_notification(message, employee, title, model=self._name, res_id=record.id)
-            try:
-                store_keepers = self.env.ref("store.group_stock_keeper").users
-                for user in store_keepers:
-                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
-                    user.notify_success(title=title, message=message)
-            except ValueError:
-                pass
-            record.message_post(body=f"Lost item report {record.name} refused by department.", subtype_xmlid="mail.mt_comment")
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Refusal Reason',
+            'res_model': 'lost.items.refusal.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id, 'active_model': self._name, 'action_type': 'dept_refuse'}
+        }
 
     def action_dceo_approve(self):
         for record in self:
@@ -238,19 +235,14 @@ class LostItems(models.Model):
         for record in self:
             if record.state != 'dept_approved':
                 raise ValidationError("Only department-approved lost item reports can be refused by DCEO.")
-            record.state = 'dceo_refused'
-            title = "Lost Item Report Refused by DCEO"
-            message = f"Lost item report for {record.name} has been refused."
-            try:
-                store_keepers = self.env.ref("store.group_stock_keeper").users
-                for user in store_keepers:
-                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
-                    user.notify_success(title=title, message=message)
-            except ValueError:
-                pass
-            employee = record.employee_id.user_id
-            self.send_notification(message, employee, title, model=self._name, res_id=record.id)
-            record.message_post(body=f"Lost item report {record.name} refused by DCEO.", subtype_xmlid="mail.mt_comment")
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Refusal Reason',
+            'res_model': 'lost.items.refusal.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id, 'active_model': self._name, 'action_type': 'dceo_refuse'}
+        }
 
     def action_approve(self):
         for record in self:
@@ -308,19 +300,14 @@ class LostItems(models.Model):
         for record in self:
             if record.state not in ['dceo_approved', 'dept_approved', 'requested']:
                 raise ValidationError("Only requested, department-approved, or DCEO-approved lost item reports can be refused.")
-            record.state = 'refused'
-            title = "Lost Item Report Refused"
-            message = f"Lost item report for {record.name} has been refused."
-            employee = record.employee_id.user_id
-            self.send_notification(message, employee, title, model=self._name, res_id=record.id)
-            try:
-                store_keepers = self.env.ref("store.group_stock_keeper").users
-                for user in store_keepers:
-                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
-                    user.notify_success(title=title, message=message)
-            except ValueError:
-                pass
-            record.message_post(body=f"Lost item report {record.name} refused.", subtype_xmlid="mail.mt_comment")
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Refusal Reason',
+            'res_model': 'lost.items.refusal.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id, 'active_model': self._name, 'action_type': 'refuse'}
+        }
 
     def action_view_lost_item_handle(self):
         self.ensure_one()
@@ -332,6 +319,78 @@ class LostItems(models.Model):
             'res_id': self.lost_item_handle_id.id,
             'target': 'current',
         }
+
+    def write(self, vals):
+        for record in self:
+            if record.state in ['approved', 'dept_refused', 'dceo_refused', 'refused']:
+                raise ValidationError("You cannot edit a lost item record that is already approved or refused.")
+        return super(LostItems, self).write(vals)
+
+class LostItemsRefusalWizard(models.TransientModel):
+    _name = 'lost.items.refusal.wizard'
+    _description = 'Lost Items Refusal/Cancellation Wizard'
+
+    reason = fields.Text(string='Reason', required=True)
+
+    def action_confirm(self):
+        active_id = self.env.context.get('active_id')
+        active_model = self.env.context.get('active_model')
+        action_type = self.env.context.get('action_type')
+        record = self.env[active_model].browse(active_id)
+        if active_model == 'lost.items':
+            if action_type == 'dept_refuse':
+                record.dept_comments = self.reason
+                record.refusal_reason = self.reason
+                record.state = 'dept_refused'
+                employee = record.employee_id.user_id
+                title = "Lost Item Report Refused by Department"
+                message = f"Lost item report for {record.name} has been refused."
+                record.send_notification(message, employee, title, model=record._name, res_id=record.id)
+                try:
+                    store_keepers = self.env.ref("store.group_stock_keeper").users
+                    for user in store_keepers:
+                        record.send_notification(message=message, user=user, title=title, model=record._name, res_id=record.id)
+                        user.notify_success(title=title, message=message)
+                except ValueError:
+                    pass
+                record.message_post(body=f"Lost item report {record.name} refused by department.", subtype_xmlid="mail.mt_comment")
+            elif action_type == 'dceo_refuse':
+                record.refusal_reason = self.reason
+                record.state = 'dceo_refused'
+                title = "Lost Item Report Refused by DCEO"
+                message = f"Lost item report for {record.name} has been refused."
+                try:
+                    store_keepers = self.env.ref("store.group_stock_keeper").users
+                    for user in store_keepers:
+                        record.send_notification(message=message, user=user, title=title, model=record._name, res_id=record.id)
+                        user.notify_success(title=title, message=message)
+                except ValueError:
+                    pass
+                employee = record.employee_id.user_id
+                record.send_notification(message, employee, title, model=record._name, res_id=record.id)
+                record.message_post(body=f"Lost item report {record.name} refused by DCEO.", subtype_xmlid="mail.mt_comment")
+            elif action_type == 'refuse':
+                record.refusal_reason = self.reason
+                record.state = 'refused'
+                title = "Lost Item Report Refused"
+                message = f"Lost item report for {record.name} has been refused."
+                employee = record.employee_id.user_id
+                record.send_notification(message, employee, title, model=record._name, res_id=record.id)
+                try:
+                    store_keepers = self.env.ref("store.group_stock_keeper").users
+                    for user in store_keepers:
+                        record.send_notification(message=message, user=user, title=title, model=record._name, res_id=record.id)
+                        user.notify_success(title=title, message=message)
+                except ValueError:
+                    pass
+                record.message_post(body=f"Lost item report {record.name} refused.", subtype_xmlid="mail.mt_comment")
+        elif active_model == 'lost.items.handle':
+            if action_type == 'cancel':
+                record.cancellation_reason = self.reason
+                record.state = 'cancelled'
+                title = "Lost Item Cancelled"
+                message = f"The lost item handling for {record.name} has been cancelled."
+                record.send_notification(message, record.employee_id.user_id, title, model=record._name, res_id=record.id)
 
 class LostItemsLine(models.Model):
     _name = 'lost.items.line'
@@ -358,7 +417,6 @@ class LostItemsLine(models.Model):
     quantity_lost = fields.Float(string='Quantity Lost', default=1.0,required=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
     total_price = fields.Float(string='Total Price', compute='_compute_total_price', store=True)
-    quantity_lost = fields.Float(string='Quantity', default=1, required=True)
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True)
 
     @api.depends('quantity_lost', 'price_unit')

@@ -26,7 +26,7 @@ class StoreRequisition(models.Model):
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
-    checker_refusal_reason = fields.Text(string='Checker Refusal Reason', readonly=True)
+    checker_comments = fields.Text(string='Checker Comments', readonly=True)
     issue_voucher_id = fields.Many2one('good.issue.voucher.cost', string='Good Issue Voucher', readonly=True)
     approved_checker_id = fields.Many2one('hr.employee', string='Approved by Checker', readonly=True)
     approved_store_keeper_id = fields.Many2one('hr.employee', string='Approved by Store Keeper', readonly=True)
@@ -37,9 +37,7 @@ class StoreRequisition(models.Model):
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
-        ('dept_refused', 'Department Refused'),
-        ('checker_approved', 'Checker Approved'),
-        ('checker_refused', 'Checker Refused'),
+        ('checker_checked', 'Checker Checked'),
         ('store_approved', 'Store Approved'),
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
@@ -165,8 +163,8 @@ class StoreRequisition(models.Model):
             # Notify checker instead of store keeper
             checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
             if checker_group:
-                title = "Store Request Approved by Department - Awaiting Checker Validation"
-                message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your validation."
+                title = "Store Request Approved by Department - Awaiting Checker Comments"
+                message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your comments."
                 for user in checker_group.users:
                     self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
 
@@ -180,22 +178,11 @@ class StoreRequisition(models.Model):
             'context': {'default_requisition_id': self.id}
         }
 
-    def action_checker_approve(self):
-        for record in self:
-            record.state = 'checker_approved'
-            record.approved_checker_id = self.env.user.employee_id
-            record.checker_approved_date = fields.Datetime.now()
-            store_keeper = self.env.ref("store.group_stock_keeper").users
-            title = "Store Request Approved by Checker"
-            message = f"Store Request for {record.employee_id.name} has been approved by checker."
-            for user in store_keeper:
-                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
-
-    def action_checker_refuse_wizard(self):
+    def action_checker_wizard(self):
         return {
-            'name': 'Checker Refusal',
+            'name': 'Checker Check',
             'type': 'ir.actions.act_window',
-            'res_model': 'store.requisition.checker.refuse.wizard',
+            'res_model': 'store.requisition.checker.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_requisition_id': self.id}
@@ -367,15 +354,11 @@ class StoreRequisition(models.Model):
     
     def action_set_to_draft(self):
         for record in self:
-            if record.state in ['dept_refused', 'store_refused', 'checker_refused']:
+            if record.state in ['dept_refused', 'store_refused']:
                 record.state = 'draft'
                 # Clear refusal reasons when setting back to draft
-                if record.state == 'dept_refused':
-                    record.dept_refusal_reason = False
-                elif record.state == 'store_refused':
-                    record.store_refusal_reason = False
-                elif record.state == 'checker_refused':
-                    record.checker_refusal_reason = False
+                record.dept_refusal_reason = False
+                record.store_refusal_reason = False
         
     def action_select_serials_wizard(self):
         return {
@@ -595,24 +578,21 @@ class StoreRequisitionStoreRefuseWizard(models.TransientModel):
         self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
 
 
-class StoreRequisitionCheckerRefuseWizard(models.TransientModel):
-    _name = 'store.requisition.checker.refuse.wizard'
-    _description = 'Store Requisition Checker Refuse Wizard'
+class StoreRequisitionCheckerWizard(models.TransientModel):
+    _name = 'store.requisition.checker.wizard'
+    _description = 'Store Requisition Checker Wizard'
 
-    refusal_reason = fields.Text(string='Refusal Reason', required=True)
+    comments = fields.Text(string='Comments')
     requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
 
-    def action_refuse(self):
-        self.requisition_id.write({
-            'state': 'checker_refused',
-            'checker_refusal_reason': self.refusal_reason
-        })
-        # Send notifications to requestor, department head, and CEO
-        title = "Store Request Refused by Checker"
-        message = f"Your stock Request has been refused by checker. Reason: {self.refusal_reason}"
-        self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
-        if self.requisition_id.manager_id.user_id:
-            self.requisition_id.send_notification(message, self.requisition_id.manager_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+    def action_confirm(self):
+        self.requisition_id.checker_comments = self.comments
+        self.requisition_id.state = 'checker_checked'
+        store_keeper = self.env.ref("store.group_stock_keeper").users
+        title = "Store Request Checked by Checker"
+        message = f"Store Request for {self.requisition_id.employee_id.name} has been checked by checker."
+        for user in store_keeper:
+            self.requisition_id.send_notification(message=message, user=user, title=title, model=self.requisition_id._name, res_id=self.requisition_id.id)
 
 
 class StoreRequisitionLineSerial(models.Model):

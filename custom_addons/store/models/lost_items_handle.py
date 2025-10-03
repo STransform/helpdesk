@@ -67,6 +67,8 @@ class LostItemsHandle(models.Model):
         help="True if the current user is the employee who lost the item."
     )
 
+    cancellation_reason = fields.Text(string='Cancellation Reason', readonly=True)
+
     @api.depends('lost_item_handle_line_ids.total_price')
     def _compute_total_amount(self):
         for record in self:
@@ -215,10 +217,14 @@ class LostItemsHandle(models.Model):
         for record in self:
             if record.state == 'approved':
                 raise ValidationError(_("Cannot cancel an approved record."))
-            record.state = 'cancelled'
-            title = "Lost Item Cancelled"
-            message = f"The lost item handling for {record.name} has been cancelled."
-            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Cancellation Reason',
+            'res_model': 'lost.items.refusal.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id, 'active_model': self._name, 'action_type': 'cancel'}
+        }
 
     def action_return_to_processing(self):
         for record in self:
@@ -275,3 +281,15 @@ class LostItemsLineHandle(models.Model):
     def _compute_total_price(self):
         for rec in self:
             rec.total_price = rec.quantity_lost * rec.price_unit
+
+    def write(self, vals):
+        for record in self:
+            if record.state in ['approved', 'cancelled']:
+                raise ValidationError("You cannot edit a lost item handle record that is already approved or cancelled.")
+        return super(LostItemsHandle, self).write(vals)
+
+    def unlink(self):
+        for record in self:
+            if record.state in ['approved', 'cancelled']:
+                raise ValidationError("You cannot delete a lost item handle record that is already approved or cancelled.")
+        return super(LostItemsHandle, self).unlink()
