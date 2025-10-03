@@ -10,8 +10,8 @@ access_store_requisition_manager,store_requisition_manager,model_store_requisiti
 access_store_return_note_manager,store_return_note_manager,model_store_return,,1,1,1,1
 access_store_to_store_voucher_manager,store_to_store_voucher_manager,model_store_asset_transfer,,1,1,1,1
 
-access_user_card_user,user_card_user,model_user_card,,1,0,0,0
-access_user_card_product_line_user,user_card_product_line_user,model_user_card_product_line,,1,0,0,0
+access_user_card_user,user_card_user,model_user_card,,1,1,1,1
+access_user_card_product_line_user,user_card_product_line_user,model_user_card_product_line,,1,1,1,1
 
 access_user_card_manager,user_card_manager,model_user_card,stock.group_stock_manager,1,1,1,1
 access_user_card_product_line_manager,user_card_product_line_manager,model_user_card_product_line,stock.group_stock_manager,1,1,1,1

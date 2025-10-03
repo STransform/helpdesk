@@ -201,6 +201,12 @@ class AssetTransfer(models.Model):
             record.is_receiver = (dest_user_id == current_user_id)
             _logger.info(f"Voucher {record.name}: is_receiver={record.is_receiver}, dest_user_id={dest_user_id}, current_user_id={current_user_id}, dest_employee={record.dest_employee_id.name}")
 
+    @api.constrains('line_ids')
+    def _check_lines_exist(self):
+        for record in self:
+            if not record.line_ids:
+                raise ValidationError(_('Asset transfer must have at least one item.'))
+
     def action_dept_approve(self):
         for record in self:
             if not record.manager_id or not record.manager_id.user_id:
@@ -313,8 +319,20 @@ class AssetTransfer(models.Model):
             manager_user.notify_success(title=title, message=message)
             record.env.user.notify_success("Transfer request submitted successfully.")
 
+    def action_select_serials_wizard(self):
+        return {
+            'name': 'Select Serial Numbers',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.asset.transfer.serial.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id},
+        }
+
     def action_receive(self):
         for record in self:
+            if any(line.quantity > 1 and line.is_serialized for line in record.line_ids):
+                return record.action_select_serials_wizard()
             if record.state != 'store_approved':
                 raise UserError(_("Can only receive a transfer in Store Approved state"))
             if not record.is_receiver:
@@ -552,11 +570,26 @@ class AssetTransferLine(models.Model):
                 raise ValidationError(_('Quantity must be greater than zero for product %s.') % line.product_id.name)
             
             if line.is_serialized:
-                if not line.serial_no:
+                if line.quantity == 1.0 and not line.serial_no:
                     raise ValidationError(_('Serial number is required for serialized product %s.') % line.product_id.name)
-                if line.quantity != 1.0:
-                    raise ValidationError(_('Quantity must be 1 for serialized product %s.') % line.product_id.name)
+                if line.quantity > 1.0 and line.serial_no:
+                    raise ValidationError(_('Cannot set serial number when quantity >1 for serialized product %s.') % line.product_id.name)
+                if line.quantity > 1.0 and line.quantity != int(line.quantity):
+                    raise ValidationError(_('Quantity must be integer for serialized product %s.') % line.product_id.name)
             else:
                 if line.quantity > line.available_quantity:
                     raise ValidationError(_('Transferred quantity (%s) exceeds available quantity (%s) for %s.') % 
                                        (line.quantity, line.available_quantity, line.product_id.name))
+
+    @api.constrains('product_id', 'serial_no')
+    def _check_unique_serial(self):
+        for line in self:
+            if line.serial_no:
+                duplicate = self.search([
+                    ('transfer_id', '=', line.transfer_id.id),
+                    ('product_id', '=', line.product_id.id),
+                    ('serial_no', '=', line.serial_no.id),
+                    ('id', '!=', line.id)
+                ])
+                if duplicate:
+                    raise ValidationError(_('Serial number %s is already used for product %s in this transfer.') % (line.serial_no.serial_no, line.product_id.name))
