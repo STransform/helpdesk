@@ -94,7 +94,7 @@ class AssetTransfer(models.Model):
             # Notify inspector
             title = "Asset Transfer Assigned for Inspection"
             message = f"You have been assigned to inspect the asset transfer from {record.source_employee_id.name}."
-            record.send_notification(message, record.inspector_id, title, model=record._name, res_id=record.id)
+            record.send_notification(message, record.inspector_id, title, record._name, record.id)
 
     def _check_inspections_done(self):
         for record in self:
@@ -276,8 +276,6 @@ class AssetTransfer(models.Model):
                 dest_message = f"A transfer from {record.source_employee_id.name} to you has been approved. Please confirm receipt."
                 record.send_notification(dest_message, dest_user, dest_title, record._name, record.id)
                 dest_user.notify_success(title=dest_title, message=dest_message)
-            else:
-                _logger.warning(f"No user_id for dest_employee_id {record.dest_employee_id.name} on voucher {record.name}. Notification not sent.")
 
     def action_store_refused(self):
         for record in self:
@@ -348,6 +346,7 @@ class AssetTransfer(models.Model):
             message = f"Transfer {record.name} from {record.source_employee_id.name} to {record.dest_employee_id.name} has been received."
             record.send_notification(message, record.create_uid, title, record._name, record.id)
             self.env.user.notify_success(title=title, message=message)
+
 
     def reset_to_draft(self):
         for record in self:
