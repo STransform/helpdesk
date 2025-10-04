@@ -103,6 +103,50 @@ class AssetTransfer(models.Model):
                 if all_done and record.quality_inspection_ids:
                     record.write({'state': 'inspections_done'})
 
+    def action_open_inspection_for_user(self):
+        """
+        Open the quality inspection form for the current user (inspector)
+        for this asset transfer. If multiple inspections exist, prefer a
+        pending one (state != 'submitted'). If none exist for the user,
+        fall back to the list filtered by this transfer.
+        """
+        self.ensure_one()
+        Inspection = self.env['store.quality.inspection']
+
+        domain = [('asset_transfer_id', '=', self.id)]
+        # Prefer inspections assigned to the current user
+        assigned_domain = domain + [('inspector_id', '=', self.env.user.id)]
+        inspections = Inspection.search(assigned_domain, order='create_date asc')
+        pending = inspections.filtered(lambda i: i.state != 'submitted')
+
+        inspection_to_open = (pending[:1] or inspections[:1])
+        if inspection_to_open:
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'store.quality.inspection',
+                'view_mode': 'form',
+                'res_id': inspection_to_open.id,
+                'target': 'current',
+                'context': {
+                    'default_asset_transfer_id': self.id,
+                }
+            }
+
+        # Fallback: open the action list filtered by this transfer
+        action = self.env.ref('store.action_store_quality_inspection').read()[0]
+        action['domain'] = domain
+        ctx = action.get('context') or {}
+        # ensure context is a dict (read may return a string repr)
+        if isinstance(ctx, str):
+            try:
+                # Odoo stores contexts as strings in some cases: "{'key': value}"
+                ctx = eval(ctx)
+            except Exception:
+                ctx = {}
+        ctx.update({'search_default_asset_transfer_id': self.id})
+        action['context'] = ctx
+        return action
+
     
     
     

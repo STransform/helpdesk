@@ -77,11 +77,10 @@
 
         <sheet>
           <div class="oe_button_box" name="button_box">
-            <button name="%(store.action_store_quality_inspection)d"
-              type="action"
+            <button name="action_open_inspection_for_user"
+              type="object"
               class="oe_stat_button"
               icon="fa-check-square-o"
-              context="{'search_default_store_return_id': id}"
               invisible="inspection_count == 0">
               <field name="inspection_count" widget="statinfo" string="Inspections" />
             </button>

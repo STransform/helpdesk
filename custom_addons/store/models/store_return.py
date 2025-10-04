@@ -298,6 +298,49 @@ class StoreReturn(models.Model):
         for record in self:
             record.inspection_count = sum(len(line.inspection_ids) for line in record.return_line_ids)
 
+    def action_open_inspection_for_user(self):
+        """
+        Open the quality inspection form for the current user (inspector)
+        for this store return. If multiple inspections exist, prefer a
+        pending one (state != 'submitted'). If none exist for the user,
+        fall back to a list filtered by this return.
+        """
+        self.ensure_one()
+        Inspection = self.env['store.quality.inspection']
+
+        # Inspections are linked via return_line_id to this return
+        domain = [('return_line_id.return_id', '=', self.id)]
+        # Prefer inspections assigned to the current user
+        assigned_domain = domain + [('inspector_id', '=', self.env.user.id)]
+        inspections = Inspection.search(assigned_domain, order='create_date asc')
+        pending = inspections.filtered(lambda i: i.state != 'submitted')
+
+        inspection_to_open = (pending[:1] or inspections[:1])
+        if inspection_to_open:
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'store.quality.inspection',
+                'view_mode': 'form',
+                'res_id': inspection_to_open.id,
+                'target': 'current',
+                'context': {
+                    'default_return_line_id': inspection_to_open.return_line_id.id,
+                    'default_product_id': inspection_to_open.product_id.id,
+                }
+            }
+
+        # Fallback: return a literal action dict to avoid access to ir.actions.act_window
+        return {
+            'name': _('Quality Inspections'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.quality.inspection',
+            'view_mode': 'tree,form',
+            'domain': domain,
+            'target': 'current',
+            'context': {
+                'search_default_return_id': self.id,
+            }
+        }
 
 class StoreReturnLine(models.Model):
     _name = 'store.return.line'
