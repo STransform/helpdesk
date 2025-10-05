@@ -94,9 +94,9 @@ class PlanningDirectorateMonthlyReport(models.Model):
     def _compute_name(self):
         for rec in self:
             if rec.start_date and rec.end_date:
-                rec.name = f"Planning Directorate Monthly Report ({rec.start_date} → {rec.end_date})"
+                rec.name = f"{self.env.company.name} Monthly Report from{rec.start_date} to {rec.end_date}"
             else:
-                rec.name = "Planning Directorate Monthly Report"
+                rec.name = f"{self.env.company.name} Monthly Report"
 
 
     # ------------------------------------------------------------
