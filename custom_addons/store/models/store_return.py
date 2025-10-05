@@ -18,12 +18,12 @@ class StoreReturn(models.Model):
         store=True
     )
     return_line_ids = fields.One2many('store.return.line', 'return_id', string='Return Lines', required=True)
-    reason = fields.Text(string='Reason')
+    reason = fields.Text(string='Reason for return')
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
     inspector_id = fields.Many2one('res.users', string='Inspector User')
-    inspector_notes = fields.Text(string='Inspector Notes', readonly=True)
+    # inspector_notes = fields.Text(string='Inspector Notes',  readonly=True)
     inspection_count = fields.Integer(
         compute="_compute_inspection_count",
         string="Inspection Count",
@@ -49,7 +49,11 @@ class StoreReturn(models.Model):
     is_store_keeper = fields.Boolean(string='Is Store Keeper', compute='_compute_is_store_keeper', store=False)
     active = fields.Boolean(string='Active', default=True, copy=False)
     allowed_product_ids = fields.Many2many('product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
-
+    quality_inspection_ids = fields.One2many(
+        "store.quality.inspection",
+        "store_return_id",
+        string="Quality Inspections",
+    )
     @api.depends('employee_id')
     def _compute_manager_id(self):
         for rec in self:
@@ -334,7 +338,7 @@ class StoreReturn(models.Model):
             'name': _('Quality Inspections'),
             'type': 'ir.actions.act_window',
             'res_model': 'store.quality.inspection',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': domain,
             'target': 'current',
             'context': {

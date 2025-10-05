@@ -59,17 +59,17 @@
         <field name="groups" eval="[(4, ref('base.group_user'))]" />
     </record>
 
-        <!-- Allow destination employee (recipient) to access the transfer -->
-        <record id="emp_to_emp_rule_destination_user" model="ir.rule">
-            <field name="name">Employee to Employee: Destination User Access</field>
-            <field name="model_id" ref="model_store_asset_transfer" />
-            <field name="domain_force">[("dest_employee_id.user_id", "=", user.id)]</field>
-            <field name="groups" eval="[(4, ref('base.group_user'))]" />
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
+    <!-- Allow destination employee (recipient) to access the transfer -->
+    <record id="emp_to_emp_rule_destination_user" model="ir.rule">
+        <field name="name">Employee to Employee: Destination User Access</field>
+        <field name="model_id" ref="model_store_asset_transfer" />
+        <field name="domain_force">[("dest_employee_id.user_id", "=", user.id)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]" />
+        <field name="perm_read" eval="True" />
+        <field name="perm_write" eval="True" />
+        <field name="perm_create" eval="False" />
+        <field name="perm_unlink" eval="False" />
+    </record>
 
     <!-- my access rule for lost items -->
 

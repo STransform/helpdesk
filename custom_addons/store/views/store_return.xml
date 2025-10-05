@@ -88,17 +88,17 @@
           <div class="row">
             <div class="col-md-4">
               <group>
-                <field name="name" readonly="1" />
+                <!-- <field name="name" readonly="1" /> -->
                 <field name="employee_id" readonly="1" />
                 <field name="department_id" readonly="1" />
                 <field name="manager_id" readonly="1" />
                 <field name="reason" readonly="state not in ['draft']" />
-                <field name="state" readonly="1" />
+                <!-- <field name="state" readonly="1" /> -->
                 <field name="employee_reject_reason" readonly="1" invisible="state != 'rejected'" />
                 <field name="dept_refusal_reason" readonly="1" invisible="state != 'dpt_refused'" />
                 <field name="store_refusal_reason" readonly="1" invisible="state != 'store_refused'" />
-                <field name="inspector_notes"
-                  readonly="state in ['draft', 'requested', 'department_approved']" />
+                <!-- <field name="inspector_notes" readonly="state in ['draft', 'requested',
+                'department_approved']" /> -->
               </group>
             </div>
             <div class="col-md-4">
@@ -128,10 +128,9 @@
                 </list>
               </field>
             </page>
-
-            <!-- <page string="Quality Inspections" invisible="inspection_count == 0">
+            <page string="Quality Inspections" invisible="inspection_count == 0">
               <field name="quality_inspection_ids">
-                <list>
+                <list delete="false">
                   <field name="name" />
                   <field name="product_id" />
                   <field name="inspector_id" />
@@ -139,7 +138,8 @@
                   <field name="submitted_on" />
                 </list>
               </field>
-            </page> -->
+            </page>
+
 
           </notebook>
         </sheet>
