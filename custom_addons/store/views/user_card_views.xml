@@ -20,7 +20,7 @@
         <field name="name">view.user.card.form</field>
         <field name="model">user.card</field>
         <field name="arch" type="xml">
-            <form string="User Card">
+            <form string="User Card" delete="false">
                 <sheet>
                     <div class="oe_title">
                         <label for="name" />

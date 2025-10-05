@@ -3,7 +3,7 @@
         <field name="name">store.requisition.form</field>
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
-            <form string="Store Requisition">
+            <form string="Store Requisition" delete="false">
 
                 <header>
 

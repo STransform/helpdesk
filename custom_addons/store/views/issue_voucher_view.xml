@@ -42,7 +42,7 @@
         <field name="name">good.issue.voucher.cost.form</field>
         <field name="model">good.issue.voucher.cost</field>
         <field name="arch" type="xml">
-            <form string="Good Issue Voucher">
+            <form string="Good Issue Voucher" delete="false">
                 <header>
                     <!-- report_good_issue_voucher_cost -->
                     <button name="%(report_good_issue_voucher_cost)d"

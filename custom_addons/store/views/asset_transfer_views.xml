@@ -49,7 +49,7 @@
         <field name="name">store.asset.transfer.form</field>
         <field name="model">store.asset.transfer</field>
         <field name="arch" type="xml">
-            <form string="Asset Transfer">
+            <form string="Asset Transfer" delete="false">
                 <header>
 
                     <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"

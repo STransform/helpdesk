@@ -5,7 +5,7 @@
     <field name="name">store.return.form</field>
     <field name="model">store.return</field>
     <field name="arch" type="xml">
-      <form string="Store Return">
+      <form string="Store Return" delete="false">
         <header>
           <button string="Request" type="object" name="action_request"
             invisible="not is_creator or state not in ['draft']"

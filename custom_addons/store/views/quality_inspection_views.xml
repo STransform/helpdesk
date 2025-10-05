@@ -22,7 +22,7 @@
     <field name="name">store.quality.inspection.form</field>
     <field name="model">store.quality.inspection</field>
     <field name="arch" type="xml">
-      <form string="Quality Inspection">
+      <form string="Quality Inspection" delete="false">
         <field name="is_assigned_inspector" invisible="1" />
         <header>
           <button name="action_submit"

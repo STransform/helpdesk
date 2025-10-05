@@ -23,7 +23,7 @@ class StoreReturn(models.Model):
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
     inspector_id = fields.Many2one('res.users', string='Inspector User')
-    # inspector_notes = fields.Text(string='Inspector Notes',  readonly=True)
+    inspector_notes = fields.Text(string='Inspector Notes', readonly=True)
     inspection_count = fields.Integer(
         compute="_compute_inspection_count",
         string="Inspection Count",
