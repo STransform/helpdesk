@@ -37,7 +37,7 @@ class StoreRequisition(models.Model):
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
-        ('dept_refused','Department Refused')
+        ('dept_refused','Department Refused'),
         ('checker_checked', 'Checker Checked'),
         ('store_approved', 'Store Approved'),
         ('store_refused', 'Store Refused'),
