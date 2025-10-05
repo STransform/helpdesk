@@ -21,8 +21,8 @@ class AssetTransfer(models.Model):
     manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True)
     source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True)
     dest_employee_id = fields.Many2one('hr.employee', string="Transfer To", required=True)
-    source_card_id = fields.Many2one('user.card', compute='_compute_source_card', store=True)
-    dest_card_id = fields.Many2one('user.card', compute='_compute_dest_card', store=True)
+    source_card_id = fields.Many2one('user.card', compute='_compute_source_card', store=True, compute_sudo=True)
+    dest_card_id = fields.Many2one('user.card', compute='_compute_dest_card', store=True, compute_sudo=True)
     line_ids = fields.One2many('store.asset.transfer.line', 'transfer_id', string='Transfer Lines')
     dept_refusal_reason = fields.Text("Refusal Reason")
     store_refusal_reason = fields.Text("Refusal Reason")
@@ -172,13 +172,13 @@ class AssetTransfer(models.Model):
     
     
     transfer_date_formatted = fields.Char(compute="_compute_transfer_date_formatted", string="Date", store=True, tracking=True)
-    available_product_ids = fields.Many2many('product.product', compute='_compute_available_products', string='Available Products')
+    available_product_ids = fields.Many2many('product.product', compute='_compute_available_products', string='Available Products', compute_sudo=True)
 
     @api.depends('source_employee_id')
     def _compute_source_card(self):
         for record in self:
             if record.source_employee_id:
-                record.source_card_id = self.env['user.card'].search([('employee_id', '=', record.source_employee_id.id)], limit=1)
+                record.source_card_id = self.env['user.card'].sudo().search([('employee_id', '=', record.source_employee_id.id)], limit=1)
             else:
                 record.source_card_id = False
 
@@ -186,15 +186,16 @@ class AssetTransfer(models.Model):
     def _compute_dest_card(self):
         for record in self:
             if record.dest_employee_id:
-                record.dest_card_id = self.env['user.card'].search([('employee_id', '=', record.dest_employee_id.id)], limit=1)
+                record.dest_card_id = self.env['user.card'].sudo().search([('employee_id', '=', record.dest_employee_id.id)], limit=1)
             else:
                 record.dest_card_id = False
 
     @api.depends('source_employee_id')
     def _compute_available_products(self):
         for voucher in self:
-            if voucher.source_card_id:
-                voucher.available_product_ids = voucher.source_card_id.property_ids.mapped('product_id')
+            if voucher.source_employee_id:
+                card = self.env['user.card'].sudo().search([('employee_id', '=', voucher.source_employee_id.id)], limit=1)
+                voucher.available_product_ids = card.property_ids.mapped('product_id') if card else False
             else:
                 voucher.available_product_ids = False
 
@@ -475,65 +476,73 @@ class AssetTransfer(models.Model):
             for line in record.line_ids:
                 if not line.product_id or line.quantity <= 0:
                     raise ValidationError(_('Invalid product or quantity in transfer lines'))
-            source_card = record.source_card_id
+            # Re-fetch cards with sudo to bypass user.card visibility restrictions
+            source_card = self.env['user.card'].sudo().search([('employee_id', '=', record.source_employee_id.id)], limit=1)
             if not source_card:
                 raise ValidationError(_('Source user card not found'))
             
             # Get or create destination card
-            dest_card = record.dest_card_id
+            dest_card = self.env['user.card'].sudo().search([('employee_id', '=', record.dest_employee_id.id)], limit=1)
             if not dest_card:
                 # Create user card for destination employee if it doesn't exist
-                dest_card = self.env['user.card'].create({
+                dest_card = self.env['user.card'].sudo().create({
                     'employee_id': record.dest_employee_id.id,
                 })
                 _logger.info(f"Created new user card {dest_card.name} for employee {record.dest_employee_id.name}")
-                
                 # Invalidate the computed field cache so it gets updated
                 record.invalidate_recordset(['dest_card_id'])
             
             for line in record.line_ids:
                 if line.is_serialized and line.serial_no:
                     # For serialized items, transfer the specific serial line
-                    if line.serial_no.card_id != source_card:
+                    if line.serial_no.sudo().card_id != source_card:
                         raise ValidationError(_('Serial number %s does not belong to source employee') % line.serial_no.serial_no)
                     
                     # Create new line in destination card with the same serial
-                    self.env['user.card.product.line'].create({
+                    self.env['user.card.product.line'].sudo().create({
                         'card_id': dest_card.id,
-                        'product_id': line.serial_no.product_id.id,
+                        'product_id': line.serial_no.sudo().product_id.id,
                         'quantity': 1.0,
-                        'uom_id': line.serial_no.uom_id.id,
-                        'serial_no': line.serial_no.serial_no,
+                        'uom_id': line.serial_no.sudo().uom_id.id,
+                        'serial_no': line.serial_no.sudo().serial_no,
                         'status': 'onhand'
                     })
                     
                     # Remove the serial line from source card
-                    line.serial_no.unlink()
+                    line.serial_no.sudo().unlink()
                     
                 else:
                     # For non-serialized items, use the original logic
-                    source_lines = source_card.property_ids.filtered(lambda l: l.product_id == line.product_id and not l.serial_no)
+                    source_lines = self.env['user.card.product.line'].sudo().search([
+                        ('card_id', '=', source_card.id),
+                        ('product_id', '=', line.product_id.id),
+                        ('serial_no', '=', False),
+                    ], order='create_date asc')
                     total_available = sum(source_lines.mapped('quantity'))
                     if total_available < line.quantity:
                         raise ValidationError(_('Insufficient quantity for %s') % line.product_id.name)
                     
                     # Deduct from source lines
                     remaining_qty = line.quantity
-                    for src_line in source_lines.sorted('create_date'):
+                    for src_line in source_lines:
                         if remaining_qty <= 0:
                             break
                         deduct_qty = min(src_line.quantity, remaining_qty)
                         src_line.quantity -= deduct_qty
                         remaining_qty -= deduct_qty
                         if src_line.quantity <= 0:
-                            src_line.unlink()
+                            src_line.sudo().unlink()
                     
                     # Add to destination
-                    dest_lines = dest_card.property_ids.filtered(lambda l: l.product_id == line.product_id and not l.serial_no)
+                    dest_lines = self.env['user.card.product.line'].sudo().search([
+                        ('card_id', '=', dest_card.id),
+                        ('product_id', '=', line.product_id.id),
+                        ('serial_no', '=', False),
+                    ], limit=1)
                     if dest_lines:
-                        dest_lines[0].quantity += line.quantity
+                        dest_lines.quantity += line.quantity
                     else:
-                        self.env['user.card.product.line'].create({
+                        self.env['user.card.product.line'].sudo().create({
                             'card_id': dest_card.id,
                             'product_id': line.product_id.id,
                             'quantity': line.quantity,
