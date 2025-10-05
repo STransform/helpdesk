@@ -72,6 +72,12 @@ class DepartmentMonthlyReport(models.Model):
         tracking=True
     )
     
+    directorate_report_id = fields.Many2one(
+        'planning.directorate.monthly.report',
+        string="Directorate Report",
+        ondelete='set null'
+    )
+    
     @api.depends('department_id','create_uid')
     def _compute_available_departments(self):
         for rec in self:
