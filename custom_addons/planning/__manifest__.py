@@ -30,6 +30,8 @@
         'wizard/employee_report_rejection_reason.xml',
         'views/strategic_plan_view_revised.xml',
         'views/menu.xml',
+        'reports/report_planning_directorate_monthly_report_templates.xml',
+        'reports/planning_directorate_monthly_report.xml',
     ],
     'installable': True,
     'application': True,
