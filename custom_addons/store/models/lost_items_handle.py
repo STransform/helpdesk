@@ -5,18 +5,18 @@ from datetime import timedelta
 
 _logger = logging.getLogger(__name__)
 
-class LostItemsHandle(models.Model):
-    _name = 'lost.items.handle'
-    _description = 'Lost Items Handle'
+class IncidentHandle(models.Model):
+    _name = 'incident.handle'
+    _description = 'Incident Handle'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'name'
 
     name = fields.Char(string='Reference', required=True, readonly=True)
-    lost_item_id = fields.Many2one('lost.items', string='Reference Lost Items', required=True, readonly=True)
+    incident_id = fields.Many2one('incident', string='Reference Incident', required=True, readonly=True)
     employee_id = fields.Many2one('hr.employee', string='Employee', readonly=True)
     department_id = fields.Many2one('hr.department', string='Department', readonly=True)
     manager_id = fields.Many2one('hr.employee', string='Manager', readonly=True)
-    lost_item_handle_line_ids = fields.One2many('lost.items.line.handle', 'lost_item_handle_id', string='Lost Items Lines', required=True, readonly=True)
+    incident_handle_line_ids = fields.One2many('incident.line.handle', 'incident_handle_id', string='Incident Lines', required=True, readonly=True)
     reason = fields.Text(string='Source', required=True, readonly=True)
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -42,7 +42,7 @@ class LostItemsHandle(models.Model):
     attachment_ids = fields.One2many(
         'ir.attachment', 'res_id',
         string='Proof of Payment',
-        domain=[('res_model', '=', 'lost.items.handle'), ('res_field', '=', False)],
+        domain=[('res_model', '=', 'incident.handle'), ('res_field', '=', False)],
         help="Attachments for proof of payment or other documents."
     )
     payment_amount = fields.Monetary(string='Payment Amount', currency_field='currency_id', help="Enter the amount paid as per the proof of payment.")
@@ -51,12 +51,12 @@ class LostItemsHandle(models.Model):
         currency_field='currency_id',
         # compute='_compute_total_amount',
         # store=True,
-        help="Total amount owed based on lost items."
+        help="Total amount owed based on incident."
     )
-    lost_item_count = fields.Integer(
-        string='Lost Item Incidents',
-        compute='_compute_lost_item_count',
-        help="Number of lost item incidents for this employee."
+    incident_count = fields.Integer(
+        string='Incident Incidents',
+        compute='_compute_incident_count',
+        help="Number of incident incidents for this employee."
     )
     last_reminder_date = fields.Date(string='Last Reminder Date', readonly=True)
     tolerate_reason = fields.Text(string='Tolerate Reason', readonly=True, states={'in_progress': [('readonly', False)]})
@@ -79,16 +79,16 @@ class LostItemsHandle(models.Model):
         for record in self:
             record.is_creator = self.env.uid == record.employee_id.user_id.id if record.employee_id.user_id else False
     
-    def _compute_lost_item_count(self):
+    def _compute_incident_count(self):
         for record in self:
             if record.employee_id:
-                count = self.env['lost.items'].search_count([
+                count = self.env['incident'].search_count([
                     ('employee_id', '=', record.employee_id.id),
                     ('state', 'in', ['dept_approved', 'dceo_approved'])
                 ])
-                record.lost_item_count = count
+                record.incident_count = count
             else:
-                record.lost_item_count = 0
+                record.incident_count = 0
 
     @api.constrains('attachment_ids')
     def _check_attachment_type(self):
@@ -115,7 +115,7 @@ class LostItemsHandle(models.Model):
             if record.state != 'draft':
                 raise ValidationError(_("Method can only be chosen in Draft state."))
             record.state = 'processing'
-            title = f"Lost Item Handling Method Chosen: {record.handling_method.capitalize()}"
+            title = f"Incident Handling Method Chosen: {record.handling_method.capitalize()}"
             message = f"The handling method for {record.name} has been set to {record.handling_method.capitalize()}. Please proceed with processing."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
@@ -125,7 +125,7 @@ class LostItemsHandle(models.Model):
                 raise ValidationError(_("This action is only available in Processing state."))
             if record.handling_method == 'payment':
                 proof_attachments = record.attachment_ids.filtered(
-                    lambda att: att.res_model == 'lost.items.handle' and att.res_id == record.id
+                    lambda att: att.res_model == 'incident.handle' and att.res_id == record.id
                 )
                 if not proof_attachments:
                     raise ValidationError(_("Please upload a proof of payment document."))
@@ -144,7 +144,7 @@ class LostItemsHandle(models.Model):
             elif record.handling_method == 'deduct_from_salary':
                 # Similar to payment, require proof
                 proof_attachments = record.attachment_ids.filtered(
-                    lambda att: att.res_model == 'lost.items.handle' and att.res_id == record.id
+                    lambda att: att.res_model == 'incident.handle' and att.res_id == record.id
                 )
                 if not proof_attachments:
                     raise ValidationError(_("Please upload a proof of deduction document."))
@@ -157,7 +157,7 @@ class LostItemsHandle(models.Model):
             # For payment, deduct_from_salary, no_action, reduce from user card
             card_reduction_methods = ['payment', 'deduct_from_salary', 'no_action']
             if record.handling_method in card_reduction_methods:
-                for line in record.lost_item_handle_line_ids:
+                for line in record.incident_handle_line_ids:
                     user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
                     if user_card:
                         product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
@@ -165,27 +165,27 @@ class LostItemsHandle(models.Model):
                             product_line[0].quantity -= line.quantity_lost
                             if product_line[0].quantity <= 0:
                                 product_line[0].unlink()
-            title = f"Lost Item Processing: {record.handling_method.capitalize()}"
-            message = f"The lost item {record.name} is ready for approval via {record.handling_method.capitalize()}."
+            title = f"Incident Processing: {record.handling_method.capitalize()}"
+            message = f"The incident {record.name} is ready for approval via {record.handling_method.capitalize()}."
             self.send_notification(message, record.manager_id.user_id, title, model=self._name, res_id=self.id)
             record.state = 'in_progress'
 
     def action_approve(self):
         for record in self:
             if not self.env.user.has_group("store.group_stock_keeper"):
-                raise ValidationError(_("Only store keepers can approve lost item handles."))
+                raise ValidationError(_("Only store keepers can approve incident handles."))
             if record.state != 'in_progress':
                 raise ValidationError(_("This action is only available in In Progress state."))
             if record.handling_method == 'payment':
                 proof_attachments = record.attachment_ids.filtered(
-                    lambda att: att.res_model == 'lost.items.handle' and att.res_id == record.id
+                    lambda att: att.res_model == 'incident.handle' and att.res_id == record.id
                 )
                 if not proof_attachments:
                     raise ValidationError(_("No proof of payment attachment found."))
             elif record.handling_method == 'replace':
                 if record.replace_option == 'buy_by_self':
                     # After physical inspection and approval, deduct from user card
-                    for line in record.lost_item_handle_line_ids:
+                    for line in record.incident_handle_line_ids:
                         user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
                         if user_card:
                             product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
@@ -198,7 +198,7 @@ class LostItemsHandle(models.Model):
                     raise ValidationError(_("Buy from Company is not yet available. Please select 'Buy by Self' instead."))
             elif record.handling_method == 'deduct_from_salary':
                 proof_attachments = record.attachment_ids.filtered(
-                    lambda att: att.res_model == 'lost.items.handle' and att.res_id == record.id
+                    lambda att: att.res_model == 'incident.handle' and att.res_id == record.id
                 )
                 if not proof_attachments:
                     raise ValidationError(_("No proof of deduction attachment found."))
@@ -209,8 +209,8 @@ class LostItemsHandle(models.Model):
             # No inventory adjustments needed for current implementation
             
             record.state = 'approved'
-            title = f"Lost Item Approved: {record.handling_method.capitalize()}"
-            message = f"The lost item {record.name} has been approved via {record.handling_method.capitalize()}."
+            title = f"Incident Approved: {record.handling_method.capitalize()}"
+            message = f"The incident {record.name} has been approved via {record.handling_method.capitalize()}."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
     def action_cancel(self):
@@ -220,7 +220,7 @@ class LostItemsHandle(models.Model):
         return {
             'type': 'ir.actions.act_window',
             'name': 'Cancellation Reason',
-            'res_model': 'lost.items.refusal.wizard',
+            'res_model': 'incident.refusal.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'active_id': self.id, 'active_model': self._name, 'action_type': 'cancel'}
@@ -233,8 +233,8 @@ class LostItemsHandle(models.Model):
             if record.state != 'cancelled':
                 raise ValidationError(_("This action is only available for cancelled records."))
             record.state = 'processing'
-            title = "Lost Item Returned to Processing"
-            message = f"The lost item {record.name} has been returned to processing. Please complete the handling."
+            title = "Incident Returned to Processing"
+            message = f"The incident {record.name} has been returned to processing. Please complete the handling."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
     @api.model
@@ -246,18 +246,18 @@ class LostItemsHandle(models.Model):
                  ('last_reminder_date', '<', fields.Date.today() - timedelta(days=7))
         ])
         for record in unpaid_records:
-            title = "Reminder: Handle Lost Item"
-            message = f"Please handle the lost item {record.name} within 7 days by choosing a method or uploading proof if applicable."
+            title = "Reminder: Handle Incident"
+            message = f"Please handle the incident {record.name} within 7 days by choosing a method or uploading proof if applicable."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=record.id)
             record.last_reminder_date = fields.Date.today()
 
-class LostItemsLineHandle(models.Model):
-    _name = 'lost.items.line.handle'
-    _description = 'Lost Items Line'
+class IncidentLineHandle(models.Model):
+    _name = 'incident.line.handle'
+    _description = 'Incident Line'
 
-    lost_item_handle_id = fields.Many2one(
-        'lost.items.handle',
-        string='Lost Item Handle Reference',
+    incident_handle_id = fields.Many2one(
+        'incident.handle',
+        string='Incident Handle Reference',
         required=True,
         ondelete='cascade',
         index=True,
@@ -285,11 +285,11 @@ class LostItemsLineHandle(models.Model):
     def write(self, vals):
         for record in self:
             if record.state in ['approved', 'cancelled']:
-                raise ValidationError("You cannot edit a lost item handle record that is already approved or cancelled.")
-        return super(LostItemsHandle, self).write(vals)
+                raise ValidationError("You cannot edit an incident handle record that is already approved or cancelled.")
+        return super(IncidentHandle, self).write(vals)
 
     def unlink(self):
         for record in self:
             if record.state in ['approved', 'cancelled']:
-                raise ValidationError("You cannot delete a lost item handle record that is already approved or cancelled.")
-        return super(LostItemsHandle, self).unlink()
+                raise ValidationError("You cannot delete an incident handle record that is already approved or cancelled.")
+        return super(IncidentHandle, self).unlink()

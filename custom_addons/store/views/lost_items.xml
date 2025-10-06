@@ -1,9 +1,36 @@
 <odoo>
-        <record id="view_lost_items_form" model="ir.ui.view">
-            <field name="name">lost.items.form</field>
-            <field name="model">lost.items</field>
-            <field name="arch" type="xml">
-                <form string="Los Items">
+        <record id="view_incident_form" model="ir.ui.view">
+            <field name="name">incident.form</field>
+            <field name="model">inciden    <record id="view_incident_search" model="ir.ui.view">
+        <field name="name">incident.search</field>
+        <field name="model">incident</field>
+        <field name="arch" type="xml">
+            <search string="Incident">
+                <field name="name" string="Reference" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="manager_id" />
+                <field name="state" />
+                <field name="category" />
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]" />
+                <filter name="requested" string="Requested" domain="[('state', '=', 'requested')]" />
+                <filter name="dept_approved" string="Department Approved" domain="[('state', '=', 'dept_approved')]" />
+                <filter name="dceo_approved" string="DCEO Approved" domain="[('state', '=', 'dceo_approved')]" />
+                <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]" />
+                <filter name="refused" string="Refused" domain="[('state', 'in', ['dept_refused', 'dceo_refused', 'refused'])]" />
+                <filter name="fixed" string="Fixed" domain="[('category', '=', 'fixed')]" />
+                <filter name="nonfixed" string="Non-Fixed" domain="[('category', '=', 'nonfixed')]" />
+                <group expand="0" string="Group By">
+                    <filter name="group_by_state" string="State" context="{'group_by': 'state'}" />
+                    <filter name="group_by_employee" string="Employee" context="{'group_by': 'employee_id'}" />
+                    <filter name="group_by_department" string="Department" context="{'group_by': 'department_id'}" />
+                    <filter name="group_by_manager" string="Manager" context="{'group_by': 'manager_id'}" />
+                    <filter name="group_by_category" string="Category" context="{'group_by': 'category'}" />
+                </group>
+            </search>
+        </field>
+    </record>          <field name="arch" type="xml">
+                <form string="Incident">
                     <header>
 
                         <!-- Visible to creator when in draft -->
@@ -130,11 +157,11 @@
             </field>
         </record>
 
-    <record id="view_lost_items_tree" model="ir.ui.view">
-        <field name="name">lost.items.tree</field>
-        <field name="model">lost.items</field>
+    <record id="view_incident_tree" model="ir.ui.view">
+        <field name="name">incident.tree</field>
+        <field name="model">incident</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition">
+            <list string="Incident">
                 <field name="name" />
                 <field name="department_id" />
                 <field name="manager_id" />
@@ -144,12 +171,12 @@
         </field>
     </record>
 
-    <record id="view_lost_items_line_tree" model="ir.ui.view">
-        <field name="name">lost.items.line.tree</field>
-        <field name="model">lost.items.line</field>
+    <record id="view_incident_line_tree" model="ir.ui.view">
+        <field name="name">incident.line.tree</field>
+        <field name="model">incident.line</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition Line">
-                <field name="lost_item_id" />
+            <list string="Incident Line">
+                <field name="incident_id" />
                 <field name="product_id" />
                 <field name="quantity_lost" />
 
@@ -187,9 +214,9 @@
         </field>
     </record>
 
-    <record id="view_lost_items_refusal_wizard_form" model="ir.ui.view">
-        <field name="name">lost.items.refusal.wizard.form</field>
-        <field name="model">lost.items.refusal.wizard</field>
+        <record id="view_incident_refusal_wizard_form" model="ir.ui.view">
+        <field name="name">incident.refusal.wizard.form</field>
+        <field name="model">incident.refusal.wizard</field>
         <field name="arch" type="xml">
             <form string="Refusal/Cancellation Reason">
                 <group>
@@ -197,15 +224,15 @@
                 </group>
                 <footer>
                     <button string="Confirm" type="object" name="action_confirm" class="btn-primary" />
-                    <button string="Cancel" special="cancel" class="btn-secondary" />
+                    <button string="Cancel" special="cancel" />
                 </footer>
             </form>
         </field>
     </record>
 
-    <record id="action_lost_items" model="ir.actions.act_window">
-        <field name="name">Lost Items</field>
-        <field name="res_model">lost.items</field>
+    <record id="action_incident" model="ir.actions.act_window">
+        <field name="name">Incident</field>
+        <field name="res_model">incident</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'group_by': ['department_id']}</field>
     </record>
@@ -213,7 +240,7 @@
     <menuitem id="menu_store_root" name="Store" sequence="100" />
 
     <!-- Child Menu visible to base.group_user -->
-    <!-- <menuitem id="menu_lost_items" name="Lost Items" parent="menu_store_root" action="action_lost_items" sequence="10" /> -->
+    <!-- <menuitem id="menu_incident" name="Incident" parent="menu_store_root" action="action_incident" sequence="10" /> -->
 
 
 </odoo>

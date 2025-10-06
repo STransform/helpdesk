@@ -49,6 +49,7 @@ class StoreReturn(models.Model):
     is_store_keeper = fields.Boolean(string='Is Store Keeper', compute='_compute_is_store_keeper', store=False)
     active = fields.Boolean(string='Active', default=True, copy=False)
     allowed_product_ids = fields.Many2many('product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
+    incident_id = fields.Many2one('incident', string='Related Incident', readonly=True, copy=False)
 
     @api.depends('employee_id')
     def _compute_manager_id(self):
@@ -298,6 +299,20 @@ class StoreReturn(models.Model):
         for record in self:
             record.inspection_count = sum(len(line.inspection_ids) for line in record.return_line_ids)
 
+    def action_view_incident(self):
+        """View the related incident record."""
+        self.ensure_one()
+        if not self.incident_id:
+            return
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Related Incident',
+            'view_mode': 'form',
+            'res_model': 'incident',
+            'res_id': self.incident_id.id,
+            'target': 'current',
+        }
+
 
 class StoreReturnLine(models.Model):
     _name = 'store.return.line'
@@ -411,13 +426,13 @@ class StoreReturnRejectWizard(models.TransientModel):
     _name = 'store.return.reject.wizard'
     _description = 'Store Return Reject Wizard'
 
-    reject_reason = fields.Text(string='Rejection Reason', required=True)
+    reject_reason_note = fields.Text(string='Rejection Reason', required=True)
     return_id = fields.Many2one('store.return', string='Return', required=True)
 
     def action_reject(self):
         self.return_id.write({
             'state': 'rejected',
-            'employee_reject_reason': self.reject_reason
+            'employee_reject_reason_note': self.reject_reason_note
         })
 
 
@@ -439,6 +454,11 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
     _name = 'store.return.store.refuse.wizard'
     _description = 'Store Return Store Refuse Wizard'
 
+    incident_type = fields.Selection([
+        ('damaged_item', 'Damaged Item'),
+        ('defected_item', 'Defected Item'),
+        ('broken_item', 'Broken Item'),
+    ], string='Incident Type', required=True, default='damaged_item')
     refusal_reason = fields.Text(string='Refusal Reason', required=True)
     return_id = fields.Many2one('store.return', string='Return', required=True)
 
@@ -447,6 +467,35 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
             'state': 'store_refused',
             'store_refusal_reason': self.refusal_reason
         })
+        
+        # Create incident record for refused return
+        incident_vals = {
+            'employee_id': self.return_id.employee_id.id,
+            'reason': f'Store Return Refused: {self.refusal_reason}',
+            'type': self.incident_type,  # Default to damaged item for refused returns
+            'category': 'fixed',
+            'incident_line_ids': [(0, 0, {
+                'product_id': line.product_id.id,
+                'quantity_lost': line.quantity_returned,
+                'product_uom_id': line.product_uom_id.id,
+                'serial_no': line.serial_no.serial_no if line.serial_no else '',
+            }) for line in self.return_id.return_line_ids],
+            'state': 'requested'
+        }
+        
+        # Copy attachments if any
+        # if self.return_id.attachment_ids:
+        #     incident_vals['attachment_ids'] = [(4, att.id) for att in self.return_id.attachment_ids]
+        
+        incident = self.env['incident'].create(incident_vals)
+        
+        # Link the incident to the store return
+        self.return_id.write({'incident_id': incident.id})
+        
+        # Notify relevant users about the created incident
+        title = "Incident Created from Refused Store Return"
+        message = f"An incident record has been created for the refused return {self.return_id.name}."
+        self.return_id.send_notification(message, self.return_id.employee_id.user_id, title, 'incident', incident.id)
 
 
 class StoreReturnInspectorRejectWizard(models.TransientModel):
@@ -461,3 +510,31 @@ class StoreReturnInspectorRejectWizard(models.TransientModel):
             'state': 'rejected',
             'inspector_notes': self.reject_reason
         })
+        
+        # Create incident record for rejected return
+        incident_vals = {
+            'employee_id': self.return_id.employee_id.id,
+            'reason': f'Inspector Rejected Return: {self.reject_reason}',
+            'type': 'damaged_item',  # Default to damaged item for rejected returns
+            'category': 'fixed',
+            'incident_line_ids': [(0, 0, {
+                'product_id': line.product_id.id,
+                'quantity_lost': line.quantity_returned,
+                'product_uom_id': line.product_uom_id.id,
+                'serial_no': line.serial_no.serial_no if line.serial_no else '',
+            }) for line in self.return_id.return_line_ids],
+        }
+        
+        # Copy attachments if any
+        if self.return_id.attachment_ids:
+            incident_vals['attachment_ids'] = [(4, att.id) for att in self.return_id.attachment_ids]
+        
+        incident = self.env['incident'].create(incident_vals)
+        
+        # Link the incident to the store return
+        self.return_id.write({'incident_id': incident.id})
+        
+        # Notify relevant users about the created incident
+        title = "Incident Created from Inspector Rejected Return"
+        message = f"An incident record has been created for the rejected return {self.return_id.name}."
+        self.return_id.send_notification(message, self.return_id.employee_id.user_id, title, 'incident', incident.id)

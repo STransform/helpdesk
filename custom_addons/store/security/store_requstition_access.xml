@@ -65,7 +65,7 @@
 
     <record id="store_lost_items_created_by" model="ir.rule">
         <field name="name">Lost Items: Created User</field>
-        <field name="model_id" ref="model_lost_items" />
+        <field name="model_id" ref="model_incident" />
         <field name="domain_force">[('create_uid', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]" />
     </record>
@@ -73,7 +73,7 @@
 
     <record id="store_lost_items_manager" model="ir.rule">
         <field name="name">Lost Items: Manager</field>
-        <field name="model_id" ref="model_lost_items" />
+        <field name="model_id" ref="model_incident" />
         <field name="domain_force">[('manager_id.user_id', '=', user.id)]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]" />
     </record>
@@ -81,7 +81,7 @@
     <!-- Storekeeper Rule: Can See All Records -->
     <record id="store_lost_items_keeper" model="ir.rule">
         <field name="name">Lost Items: Keeper</field>
-        <field name="model_id" ref="model_lost_items" />
+        <field name="model_id" ref="model_incident" />
         <field name="domain_force">[]</field> <!-- Can see all -->
         <field name="groups" eval="[(4, ref('store.group_stock_keeper'))]" />
     </record>
@@ -89,7 +89,7 @@
     <!-- Inventory Manager Rule: Can See All Records -->
     <record id="store_lost_items_inventory_manager" model="ir.rule">
         <field name="name">Lost Items: Inventory Manager</field>
-        <field name="model_id" ref="model_lost_items" />
+        <field name="model_id" ref="model_incident" />
         <field name="domain_force">[]</field>
         <field name="groups" eval="[(4, ref('stock.group_stock_manager'))]" />
     </record>

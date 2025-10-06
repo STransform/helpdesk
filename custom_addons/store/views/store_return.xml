@@ -74,6 +74,7 @@
         <field name="is_creator" invisible="1" />
         <field name="is_manager" invisible="1" />
         <field name="is_store_keeper" invisible="1" />
+        <field name="incident_id" invisible="1" />
 
         <sheet>
           <div class="oe_button_box" name="button_box">
@@ -84,6 +85,13 @@
               context="{'search_default_store_return_id': id}"
               invisible="inspection_count == 0">
               <field name="inspection_count" widget="statinfo" string="Inspections" />
+            </button>
+            <button name="action_view_incident"
+              type="object"
+              class="oe_stat_button"
+              icon="fa-exclamation-triangle"
+              invisible="not incident_id">
+              <field name="incident_id" widget="statinfo" string="Related Incident" />
             </button>
           </div>
           <div class="row">
@@ -200,7 +208,7 @@
     <field name="arch" type="xml">
       <form string="Reject Return">
         <group>
-          <field name="reject_reason" />
+          <field name="reject_reason_note" />
         </group>
         <footer>
           <button string="Reject" type="object" name="action_reject"
@@ -238,6 +246,7 @@
     <field name="arch" type="xml">
       <form string="Store Refusal">
         <group>
+          <field name="incident_type" />
           <field name="refusal_reason" />
         </group>
         <footer>

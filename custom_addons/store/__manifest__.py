@@ -6,25 +6,26 @@
     'description': """
         This module contains custom extensions for the Odoo stock module, including gate passes,
         goods receiving notes, store requisitions, store return notes, store-to-store vouchers,
-        lost items handling, material inspections, and custom reports.
+        incident handling, material inspections, and custom reports.
     """,
     'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification','product', 'user_group', 'account', 'purchase', 'base'],
     "data": [
         "data/sequence_data.xml",
+        "data/incident_sequence.xml",
 
         "security/groups.xml",
         "security/ir.model.access.csv",
         "security/store_requstition_access.xml",
         "security/store_return_note_access.xml",
-        "security/lost_item_rules.xml",
+        "security/incident_rules.xml",
         "security/quality_inspection_rules.xml",
         "security/user_card_rule.xml",
 
         "reports/good_issue_voucher_cost_report.xml",
 
         "views/issue_voucher_view.xml",
-        "views/lost_items_handle.xml",
-        "views/lost_items.xml",
+        "views/incident_handle.xml",
+        "views/incident.xml",
         "views/product_product_views.xml",
         "views/store_requsition.xml",
         "views/quality_inspection_views.xml",
