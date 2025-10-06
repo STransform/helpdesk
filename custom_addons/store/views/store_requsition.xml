@@ -15,7 +15,7 @@
                     <!-- Visible to manager when in requested -->
                     <button string="Approve" type="object" name="action_dept_approve"
                         invisible="not is_manager or state not in ['requested']"
-                        class="btn-success me-2" />
+                        class="  btn-primary me-2" />
                     <!-- Visible to manager when in requested -->
                     <button string="Refuse" type="object" name="action_dept_refuse_wizard"
                         invisible="not is_manager or state not in ['requested']"
@@ -31,7 +31,7 @@
                     <button string="Approve" groups="store.group_stock_keeper" type="object"
                         name="action_store_approve"
                         invisible="state not in ['checker_checked']"
-                        class="btn-success me-2" />
+                        class="  btn-primary me-2" />
                     <!-- Visible to stock keeper when in checker_checked -->
                     <button string="Refuse" groups="store.group_stock_keeper" type="object"
                         name="action_store_refuse_wizard"
@@ -41,7 +41,7 @@
                     <!-- Visible to creator when in store_approved -->
                     <button string="Received" type="object" name="action_received"
                         invisible="not is_creator or state not in ['store_approved']"
-                        class="btn-success me-2" />
+                        class="  btn-primary me-2" />
                     <!-- Visible to creator when in store_approved -->
                     <button string="Reject" type="object" name="action_reject_wizard"
                         invisible="not is_creator or state not in ['store_approved']"

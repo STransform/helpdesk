@@ -15,7 +15,7 @@
           <button string="Approve" type="object"
             name="action_dept_approve"
             invisible="not is_manager or state not in ['requested']"
-            class="btn-success me-2" />
+            class="  btn-primary me-2" />
           <button string="Refuse" type="object"
             name="action_dept_refuse_wizard"
             invisible="not is_manager or state not in ['requested']"
@@ -41,7 +41,7 @@
             groups="store.group_stock_keeper"
             type="object"
             invisible="state not in ['inspections_done']"
-            class="btn-success me-2" />
+            class="  btn-primary me-2" />
           <button name="action_store_refuse_wizard"
             string="Refuse"
             type="object"

@@ -52,7 +52,7 @@
             <form string="Asset Transfer" delete="false">
                 <header>
 
-                    <button string="Approve" class="btn-success me-2" type="object"
+                    <button string="Approve" class="  btn-primary me-2" type="object"
                         name="action_dept_approve"
                         invisible="state != 'requested' or not is_manager" />
                     <button string="Refuse" class="btn-danger me-2" type="object"
@@ -64,7 +64,7 @@
                     <button name="action_submit" string="Submit" type="object" class="btn-secondary"
                         invisible="not is_creator or state != 'draft'" />
 
-                    <button string="Approve" class="btn-success me-2" type="object"
+                    <button string="Approve" class="  btn-primary me-2" type="object"
                         name="action_approve_store_head"
                         invisible="state != 'inspections_done'"
                         groups="store.group_stock_keeper" />
@@ -82,7 +82,7 @@
                         class="btn-primary" />
 
                     <button name="action_receive" string="Receive" type="object"
-                        class="btn-success me-2"
+                        class="  btn-primary me-2"
                         invisible="not is_receiver or state != 'store_approved'" />
                     <!-- Status Bars for Quality Inspection -->
                     <field name="state" widget="statusbar" readonly="1"

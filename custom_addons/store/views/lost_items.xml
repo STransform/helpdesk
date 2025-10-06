@@ -15,7 +15,7 @@
                     <!-- Visible to manager when in requested state -->
                     <button string="Approve" type="object" name="action_dept_approve"
                         invisible="not is_manager or state not in ['requested']"
-                        class="btn-success me-2"
+                        class="  btn-primary me-2"
                     />
 
                     <button string="Refuse" type="object" name="action_dept_refuse"
@@ -32,7 +32,7 @@
                         groups="user_group.group_dceo"
                         name="action_dceo_approve"
                         invisible="state not in ['dept_approved']"
-                        class="btn-success me-2"
+                        class="  btn-primary me-2"
                     />
 
                     <button string="Refuse" type="object"
@@ -47,7 +47,7 @@
                     <button string="Approve" type="object" name="action_approve"
                         groups="user_group.group_ceo"
                         invisible="not is_manager or state not in ['dceo_approved']"
-                        class="btn-success me-2"
+                        class="  btn-primary me-2"
                     />
                     <button string="Refuse" type="object" name="action_refuse"
                         groups="user_group.group_ceo"
