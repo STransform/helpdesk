@@ -1,9 +1,9 @@
 <odoo>
-    <record id="view_lost_items_handle_form" model="ir.ui.view">
-        <field name="name">lost.items.handle.form</field>
-        <field name="model">lost.items.handle</field>
+    <record id="view_incident_handle_form" model="ir.ui.view">
+        <field name="name">incident.handle.form</field>
+        <field name="model">incident.handle</field>
         <field name="arch" type="xml">
-            <form string="Lost Items Handle" readonly="state == 'approved'" delete="false">
+            <form string="Incident Handle" readonly="state == 'approved'">
                 <header>
                     <button string="Choose Method" type="object" name="action_choose_method"
                         groups="stock.group_stock_manager" invisible="state != 'draft'"
@@ -68,28 +68,28 @@
         </field>
     </record>
 
-    <record id="view_lost_items_handles_tree" model="ir.ui.view">
-        <field name="name">lost.items.handle.tree</field>
-        <field name="model">lost.items.handle</field>
+    <record id="view_incident_handles_tree" model="ir.ui.view">
+        <field name="name">incident.handle.tree</field>
+        <field name="model">incident.handle</field>
         <field name="arch" type="xml">
-            <list string="Lost Item Handle">
+            <list string="Incident Handle">
                 <field name="name" />
                 <field name="department_id" />
                 <field name="manager_id" />
                 <field name="category" />
                 <field name="handling_method" />
                 <field name="state" />
-                <field name="lost_item_count" />
+                <field name="incident_count" />
             </list>
         </field>
     </record>
 
-    <record id="view_lost_items_handle_line_tree" model="ir.ui.view">
-        <field name="name">lost.items.handle.line.tree</field>
-        <field name="model">lost.items.line.handle</field>
+    <record id="view_incident_handle_line_tree" model="ir.ui.view">
+        <field name="name">incident.handle.line.tree</field>
+        <field name="model">incident.line.handle</field>
         <field name="arch" type="xml">
-            <list string="Lost Item Handle Line">
-                <field name="lost_item_handle_id" />
+            <list string="Incident Handle Line">
+                <field name="incident_handle_id" />
                 <field name="product_id" />
                 <field name="quantity_lost" />
                 <field name="price_unit" />
@@ -98,11 +98,11 @@
         </field>
     </record>
 
-    <record id="view_lost_items_handle_search" model="ir.ui.view">
-        <field name="name">lost.items.handle.search</field>
-        <field name="model">lost.items.handle</field>
+    <record id="view_incident_handle_search" model="ir.ui.view">
+        <field name="name">incident.handle.search</field>
+        <field name="model">incident.handle</field>
         <field name="arch" type="xml">
-            <search string="Lost Items Handle">
+            <search string="Incident">
                 <field name="name" string="Reference" />
                 <field name="employee_id" />
                 <field name="department_id" />
@@ -128,9 +128,9 @@
         </field>
     </record>
 
-    <record id="action_lost_items_handle" model="ir.actions.act_window">
-        <field name="name">Lost Items</field>
-        <field name="res_model">lost.items.handle</field>
+    <record id="action_incident_handle" model="ir.actions.act_window">
+        <field name="name">Incident</field>
+        <field name="res_model">incident.handle</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'group_by': ['state']}</field>
     </record>

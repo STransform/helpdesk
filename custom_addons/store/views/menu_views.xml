@@ -70,27 +70,27 @@
 
     <menuitem
         id="menu_lost_item_operations"
-        name="Lost Items"
+        name="Incidents"
         parent="menu_stock_store"
         sequence="4"
     />
 
-    <!-- Lost Items -->
+    <!-- Incidents -->
     <menuitem
         id="menu_lost_items"
-        name="Lost Items"
+        name="Incidents"
         parent="menu_lost_item_operations"
-        action="action_lost_items"
+        action="action_incident"
         sequence="5"
         groups="base.group_user"
     />
 
-    <!-- Lost Items (Manager Handle) -->
+    <!-- Incidents (Manager Handle) -->
     <menuitem
         id="menu_lost_items_handle"
-        name="Lost Items - Manager Handle"
+        name="Incidents - Manager Handle"
         parent="menu_lost_item_operations"
-        action="action_lost_items_handle"
+        action="action_incident_handle"
         sequence="6"
         groups="base.group_user"
     />
