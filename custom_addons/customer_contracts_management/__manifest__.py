@@ -20,8 +20,8 @@
         'data/contract_data.xml',
         'views/contract_views.xml',
         'views/sub_contract_views.xml',
-        'views/contract_stage_views.xml',
-        'views/contract_plan_views.xml',
+        # 'views/contract_stage_views.xml',
+        # 'views/contract_plan_views.xml',
         'views/contract_type_views.xml',
         'views/contract_tag_views.xml',
         'wizards/contract_renew_wizard.xml',  # Add wizard views here if needed
@@ -31,6 +31,7 @@
         'data/sequence.xml',
         'views/sale_order_view.xml',
         'wizards/wizard_reject_contract_view.xml',
+        'wizards/wizard_approve_contract_view.xml',
     ],
     'demo': [],  # Add demo data if needed
     'installable': True,

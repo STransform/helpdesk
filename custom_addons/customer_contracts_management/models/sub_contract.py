@@ -57,6 +57,9 @@ class SubContract(models.Model):
     is_legal_checker = fields.Boolean(compute='_compute_is_legal_checker', string="Is Legal Checker", store=False)
     is_ceo_approver = fields.Boolean(compute='_compute_is_ceo_approver', string="Is CEO Approver", store=False)
     is_creator = fields.Boolean(compute='_compute_is_creator', string="Is Creator", store=False)
+    legal_person_comment = fields.Text(string="Legal Person Comment")
+    ceo_person_comment = fields.Text(string="CEO Person Comment")
+    attachment_ids = fields.Many2many('ir.attachment', string='Attachments')
 
     # Computed fields for role checks
     @api.depends('legal_checker')
@@ -149,7 +152,7 @@ class SubContract(models.Model):
     @api.model
     def create(self, vals):
         if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('sub.contract') or 'New'
+            vals['name'] = self.env['ir.sequence'].next_by_code('customer.contract') or '/'
         self.update_contract_states()
         return super().create(vals)
 
@@ -197,30 +200,44 @@ class SubContract(models.Model):
                 record.send_notification(message=message, user=record.legal_checker.user_id, title=title, model=self._name, res_id=record.id)
 
     def action_legal_approve(self):
+        """Open Legal Approval Wizard"""
         for record in self:
             if record.state != 'submitted_legal':
-                raise ValidationError(_("Only subcontracts submitted for legal review can be approved by legal."))
+                raise ValidationError(_("Only contracts submitted for legal review can be approved by legal."))
             if not record.is_legal_checker:
-                raise ValidationError(_("You are not authorized to approve this subcontract for legal review."))
-            record.state = 'legal_approved'
-            message = f"Subcontract {record.name} needs CEO approval."
-            title = f"Subcontract {record.name} CEO Approval"
-            self.env.user.notify_success(message="Subcontract approved by legal successfully", title="Success")
-            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
-            if record.ceo_approver.user_id:
-                record.send_notification(message=message, user=record.ceo_approver.user_id, title=title, model=self._name, res_id=record.id)
+                raise ValidationError(_("You are not authorized to approve this contract for legal review."))
+
+            return {
+                'name': _('Legal Approval'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'wizard.approve.contract',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_res_model': record._name,
+                    'default_res_id': record.id,
+                },
+            }
 
     def action_ceo_approve(self):
+        """Open CEO Approval Wizard"""
         for record in self:
             if record.state != 'legal_approved':
-                raise ValidationError(_("Only subcontracts approved by legal can be approved by CEO."))
+                raise ValidationError(_("Only contracts approved by legal can be approved by CEO."))
             if not record.is_ceo_approver:
-                raise ValidationError(_("You are not authorized to approve this subcontract as CEO."))
-            record.state = 'ceo_approved'
-            message = f"Subcontract {record.name} has been approved by CEO."
-            title = f"Subcontract {record.name} Approved"
-            self.env.user.notify_success(message="Subcontract approved by CEO successfully", title="Success")
-            record.send_notification(message=message, user=record.responsible_uid, title=title, model=self._name, res_id=record.id)
+                raise ValidationError(_("You are not authorized to approve this contract as CEO."))
+
+            return {
+                'name': _('CEO Approval'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'wizard.approve.contract',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {
+                    'default_res_model': record._name,
+                    'default_res_id': record.id,
+                },
+            }
 
     def action_confirm(self):
         for record in self:
