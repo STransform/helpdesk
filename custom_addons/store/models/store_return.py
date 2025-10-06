@@ -549,26 +549,12 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
             'state': 'store_refused',
             'store_refusal_reason': self.refusal_reason
         })
-
-
-# class StoreReturnInspectorRejectWizard(models.TransientModel):
-#     _name = 'store.return.inspector.reject.wizard'
-#     _description = 'Store Return Inspector Reject Wizard'
-
-#     reject_reason = fields.Text(string='Rejection Reason', required=True)
-#     return_id = fields.Many2one('store.return', string='Return', required=True)
-
-    def action_reject(self):
-        self.return_id.write({
-            'state': 'rejected',
-            'inspector_notes': self.reject_reason
-        })
         
-        # Create incident record for rejected return
+        # Create incident record for refused return
         incident_vals = {
             'employee_id': self.return_id.employee_id.id,
-            'reason': f'Inspector Rejected Return: {self.reject_reason}',
-            'type': 'damaged_item',  # Default to damaged item for rejected returns
+            'reason': f'Store Return Refused: {self.refusal_reason}',
+            'type': self.incident_type,  # Default to damaged item for refused returns
             'category': 'fixed',
             'incident_line_ids': [(0, 0, {
                 'product_id': line.product_id.id,
@@ -576,11 +562,12 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
                 'product_uom_id': line.product_uom_id.id,
                 'serial_no': line.serial_no.serial_no if line.serial_no else '',
             }) for line in self.return_id.return_line_ids],
+            'state': 'requested'
         }
         
         # Copy attachments if any
-        if self.return_id.attachment_ids:
-            incident_vals['attachment_ids'] = [(4, att.id) for att in self.return_id.attachment_ids]
+        # if self.return_id.attachment_ids:
+        #     incident_vals['attachment_ids'] = [(4, att.id) for att in self.return_id.attachment_ids]
         
         incident = self.env['incident'].create(incident_vals)
         
@@ -588,11 +575,6 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
         self.return_id.write({'incident_id': incident.id})
         
         # Notify relevant users about the created incident
-        title = "Incident Created from Inspector Rejected Return"
-        message = f"An incident record has been created for the rejected return {self.return_id.name}."
+        title = "Incident Created from Refused Store Return"
+        message = f"An incident record has been created for the refused return {self.return_id.name}."
         self.return_id.send_notification(message, self.return_id.employee_id.user_id, title, 'incident', incident.id)
-#     def action_reject(self):
-#         self.return_id.write({
-#             'state': 'rejected',
-#             'inspector_notes': self.reject_reason
-#         })
