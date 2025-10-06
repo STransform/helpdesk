@@ -138,7 +138,7 @@
             </page>
             <page string="Quality Inspections" invisible="inspection_count == 0">
               <field name="quality_inspection_ids">
-                <list delete="false">
+                <list delete="false" create="false">
                   <field name="name" />
                   <field name="product_id" />
                   <field name="inspector_id" />
