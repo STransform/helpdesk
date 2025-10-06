@@ -166,56 +166,56 @@ class StoreReturn(models.Model):
             'context': {'default_return_id': self.id}
         }
 
-    def action_inspector_approve(self):
-        for record in self:
-            record.state = 'store_received'
-            store_keeper = self.env.ref("store.group_stock_keeper").users
-            title = "Store Return Approved and Received by Inspector"
-            message = f"Store Return for {record.employee_id.name} has been approved and received by inspector."
-            for user in store_keeper:
-                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
-            # Notify employee
-            title_employee = "Store Return Approved and Received"
-            message_employee = f"Your store return has been approved and received."
-            self.send_notification(message_employee, record.employee_id.user_id, title_employee, model=self._name, res_id=self.id)
+    # def action_inspector_approve(self):
+    #     for record in self:
+    #         record.state = 'store_received'
+    #         store_keeper = self.env.ref("store.group_stock_keeper").users
+    #         title = "Store Return Approved and Received by Inspector"
+    #         message = f"Store Return for {record.employee_id.name} has been approved and received by inspector."
+    #         for user in store_keeper:
+    #             self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+    #         # Notify employee
+    #         title_employee = "Store Return Approved and Received"
+    #         message_employee = f"Your store return has been approved and received."
+    #         self.send_notification(message_employee, record.employee_id.user_id, title_employee, model=self._name, res_id=self.id)
 
-            # Delete items from user card and increase on-hand
-            for line in record.return_line_ids:
-                if line.serial_no:
-                    # Remove the selected serial line from user card
-                    line.serial_no.unlink()
-                else:
-                    # Find user card
-                    user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
-                    if user_card:
-                        # Find and update the product line in user card
-                        product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
-                        if product_lines:
-                            # Assuming one line for non-serialized
-                            product_line = product_lines[0]
-                            product_line.quantity -= line.quantity_returned
-                            if product_line.quantity <= 0:
-                                product_line.unlink()
+    #         # Delete items from user card and increase on-hand
+    #         for line in record.return_line_ids:
+    #             if line.serial_no:
+    #                 # Remove the selected serial line from user card
+    #                 line.serial_no.unlink()
+    #             else:
+    #                 # Find user card
+    #                 user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+    #                 if user_card:
+    #                     # Find and update the product line in user card
+    #                     product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
+    #                     if product_lines:
+    #                         # Assuming one line for non-serialized
+    #                         product_line = product_lines[0]
+    #                         product_line.quantity -= line.quantity_returned
+    #                         if product_line.quantity <= 0:
+    #                             product_line.unlink()
 
-                # Increase on-hand quantity using proper stock.quant method
-                warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-                if warehouse:
-                    stock_location = warehouse.lot_stock_id
-                    self.env['stock.quant']._update_available_quantity(
-                        line.product_id, 
-                        stock_location, 
-                        line.quantity_returned
-                    )
+    #             # Increase on-hand quantity using proper stock.quant method
+    #             warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+    #             if warehouse:
+    #                 stock_location = warehouse.lot_stock_id
+    #                 self.env['stock.quant']._update_available_quantity(
+    #                     line.product_id, 
+    #                     stock_location, 
+    #                     line.quantity_returned
+    #                 )
 
-    def action_inspector_reject_wizard(self):
-        return {
-            'name': 'Inspector Rejection',
-            'type': 'ir.actions.act_window',
-            'res_model': 'store.return.inspector.reject.wizard',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {'default_return_id': self.id}
-        }
+    # def action_inspector_reject_wizard(self):
+    #     return {
+    #         'name': 'Inspector Rejection',
+    #         'type': 'ir.actions.act_window',
+    #         'res_model': 'store.return.inspector.reject.wizard',
+    #         'view_mode': 'form',
+    #         'target': 'new',
+    #         'context': {'default_return_id': self.id}
+    #     }
 
     def action_store_approve(self):
         for record in self:
@@ -226,7 +226,54 @@ class StoreReturn(models.Model):
             message = f"Store Return for {record.employee_id.name} has been received."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
-            # Delete items from user card and increase on-hand
+            # Create and validate stock moves to increase product quantity
+            picking_type = self.env.ref('stock.picking_type_in')
+            source_location = self.env.ref('stock.stock_location_customers')
+            warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+            dest_location = warehouse.lot_stock_id
+
+            picking = self.env['stock.picking'].create({
+                'picking_type_id': picking_type.id,
+                'location_id': source_location.id,
+                'location_dest_id': dest_location.id,
+                'origin': record.name,
+            })
+
+            for line in record.return_line_ids:
+                move = self.env['stock.move'].create({
+                    'name': line.product_id.name,
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.quantity_returned,
+                    'product_uom': line.product_uom_id.id,
+                    'picking_id': picking.id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                })
+                if line.serial_no:
+                    lot = self.env['stock.lot'].search([('name', '=', line.serial_no.serial_no), ('product_id', '=', line.product_id.id)], limit=1)
+                    if lot:
+                        self.env['stock.move.line'].create({
+                            'move_id': move.id,
+                            'lot_id': lot.id,
+                            'quantity': line.quantity_returned,
+                            'product_id': line.product_id.id,
+                            'product_uom_id': line.product_uom_id.id,
+                            'location_id': source_location.id,
+                            'location_dest_id': dest_location.id,
+                        })
+
+            picking.action_confirm()
+            picking.action_assign()
+
+            for move in picking.move_ids_without_package:
+                if move.state not in ('assigned', 'done'):
+                    continue
+                if not any(move.move_line_ids.mapped('lot_id')):
+                     move.quantity_done = move.product_uom_qty
+
+            picking.button_validate()
+
+            # Delete items from user card
             for line in record.return_line_ids:
                 if line.serial_no:
                     # Remove the selected serial line from user card
@@ -238,21 +285,9 @@ class StoreReturn(models.Model):
                         # Find and update the product line in user card
                         product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
                         if product_lines:
-                            # Assuming one line for non-serialized
-                            product_line = product_lines[0]
-                            product_line.quantity -= line.quantity_returned
-                            if product_line.quantity <= 0:
-                                product_line.unlink()
-
-                # Increase on-hand quantity using proper stock.quant method
-                warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-                if warehouse:
-                    stock_location = warehouse.lot_stock_id
-                    self.env['stock.quant']._update_available_quantity(
-                        line.product_id, 
-                        stock_location, 
-                        line.quantity_returned
-                    )
+                            product_lines[0].quantity -= line.quantity_returned
+                            if product_lines[0].quantity <= 0:
+                                product_lines[0].unlink()
 
     def action_store_refuse_wizard(self):
         return {
@@ -496,15 +531,15 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
         })
 
 
-class StoreReturnInspectorRejectWizard(models.TransientModel):
-    _name = 'store.return.inspector.reject.wizard'
-    _description = 'Store Return Inspector Reject Wizard'
+# class StoreReturnInspectorRejectWizard(models.TransientModel):
+#     _name = 'store.return.inspector.reject.wizard'
+#     _description = 'Store Return Inspector Reject Wizard'
 
-    reject_reason = fields.Text(string='Rejection Reason', required=True)
-    return_id = fields.Many2one('store.return', string='Return', required=True)
+#     reject_reason = fields.Text(string='Rejection Reason', required=True)
+#     return_id = fields.Many2one('store.return', string='Return', required=True)
 
-    def action_reject(self):
-        self.return_id.write({
-            'state': 'rejected',
-            'inspector_notes': self.reject_reason
-        })
+#     def action_reject(self):
+#         self.return_id.write({
+#             'state': 'rejected',
+#             'inspector_notes': self.reject_reason
+#         })

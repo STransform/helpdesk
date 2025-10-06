@@ -249,7 +249,7 @@
   </record>
 
   <!-- Inspector Reject Wizard Form -->
-  <record
+  <!-- <record
     id="view_store_return_inspector_reject_wizard_form" model="ir.ui.view">
     <field name="name">store.return.inspector.reject.wizard.form</field>
     <field name="model">store.return.inspector.reject.wizard</field>
@@ -265,6 +265,6 @@
         </footer>
       </form>
     </field>
-  </record>
+  </record> -->
 
 </odoo>
