@@ -41,8 +41,8 @@
                     <!-- <field name="sequence" /> -->
                     <!-- <field name="description" /> -->
                     <field name="check_type" />
-                    <field name="min_value" />
-                    <field name="max_value" />
+                    <!-- <field name="min_value" /> -->
+                    <!-- <field name="max_value" /> -->
                     <field name="is_required" />
                     <field name="notes" />
                   </list>
