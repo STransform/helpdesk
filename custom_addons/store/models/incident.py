@@ -46,10 +46,6 @@ class Incident(models.Model):
         ('approved', 'Approved'),
         ('refused', 'Refused')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
-    category = fields.Selection([
-        ('fixed', 'Fixed'),
-        ('nonfixed', 'Non-Fixed'),
-    ], string='Category', default="fixed", required=True)
     currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id, readonly=True)
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
     is_manager = fields.Boolean(string='Is Manager', compute='_compute_is_manager', store=False)
