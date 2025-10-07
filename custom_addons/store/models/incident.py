@@ -13,13 +13,7 @@ class Incident(models.Model):
     manager_id = fields.Many2one('hr.employee', string='Manager', compute='_compute_manager_id', store=True)
     incident_line_ids = fields.One2many('incident.line', 'incident_id', string='Incident Lines', required=True)
     reason = fields.Text(string='Reason For Incident', required=True)
-    type = fields.Selection([
-        ('lost_item', 'Lost Item'),
-        ('broken_item', 'Broken Item'),
-        ('defected_item', 'Defected Item'),
-        ('damaged_item', 'Damaged Item'),
-        ('stolen_item', 'Stolen Item'),
-    ], string='Incident Type', required=True, default='lost_item')
+    type_id = fields.Many2one('incident.type', string='Incident Type', required=True)
     attachment_ids = fields.One2many(
         'ir.attachment', 'res_id',
         string='Attachments',
@@ -74,10 +68,15 @@ class Incident(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Automatically generate a reference number for new incident."""
+        """Automatically generate a reference number for new incident and set default type."""
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('incident') or _('New')
+            # Set default incident type if not provided
+            if not vals.get('type_id'):
+                default_type = self.env['incident.type'].search([('name', '=', 'Lost Item')], limit=1)
+                if default_type:
+                    vals['type_id'] = default_type.id
         return super(Incident, self).create(vals_list)
 
     def _get_employee(self):
@@ -333,6 +332,8 @@ class Incident(models.Model):
                 raise ValidationError("You cannot edit an incident record that is already approved or refused.")
         return super(Incident, self).write(vals)
 
+
+
 class IncidentRefusalWizard(models.TransientModel):
     _name = 'incident.refusal.wizard'
     _description = 'Incident Refusal/Cancellation Wizard'
@@ -467,3 +468,12 @@ class IncidentLine(models.Model):
                         _("The reported quantity (%s) exceeds the available quantity in your card (%s) for product '%s'.") % (
                             rec.quantity_lost, rec.available_in_card, rec.product_id.display_name
                         ))
+
+class IncidentType(models.Model):
+    _name = 'incident.type'
+    _description = 'Incident Type'
+    _rec_name = 'name'
+
+    name = fields.Char(string='Name', required=True)
+    description = fields.Text(string='Description')
+    active = fields.Boolean(string='Active', default=True)

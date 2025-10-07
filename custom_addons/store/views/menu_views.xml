@@ -95,6 +95,16 @@
         groups="base.group_user"
     />
 
+    <!-- Incident Types -->
+    <menuitem
+        id="menu_incident_types"
+        name="Incident Types"
+        parent="menu_lost_item_operations"
+        action="action_incident_type"
+        sequence="1"
+        groups="store.group_stock_keeper"
+    />
+
     <!-- Issue voucher menu -->
     <menuitem id="menu_good_issue_voucher_root"
         name="Good Issue Vouchers"

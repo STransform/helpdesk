@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="incident_type_lost_item" model="incident.type">
+            <field name="name">Lost Item</field>
+            <field name="description">Items that have been lost or misplaced</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="incident_type_broken_item" model="incident.type">
+            <field name="name">Broken Item</field>
+            <field name="description">Items that have been damaged or broken</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="incident_type_defected_item" model="incident.type">
+            <field name="name">Defected Item</field>
+            <field name="description">Items that are defective or faulty</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="incident_type_damaged_item" model="incident.type">
+            <field name="name">Damaged Item</field>
+            <field name="description">Items that have been damaged during use</field>
+            <field name="active">True</field>
+        </record>
+
+        <record id="incident_type_stolen_item" model="incident.type">
+            <field name="name">Stolen Item</field>
+            <field name="description">Items that have been stolen</field>
+            <field name="active">True</field>
+        </record>
+    </data>
+</odoo>
