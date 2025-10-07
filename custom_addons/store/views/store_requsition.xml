@@ -167,6 +167,85 @@
         </field>
     </record>
 
+    <record id="view_store_requisition_kanban" model="ir.ui.view">
+        <field name="name">store.requisition.kanban</field>
+        <field name="model">store.requisition</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state"
+                    class="o_kanban_small_column"
+                    group_create="false"
+                    quick_create="false">
+                <field name="name" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="manager_id" />
+                <field name="state" />
+                <field name="issue_voucher_id" />
+                <field name="reason" />
+                <field name="dept_refusal_reason" />
+                <field name="store_refusal_reason" />
+                <field name="checker_comments" />
+                <field name="employee_reject_reason" />
+                <progressbar field="state"
+                             colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "checker_checked": "#7b1fa2", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "rejected": "#b71c1c"}' />
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_kanban_record">
+                            <div class="o_kanban_record_top">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="o_kanban_primary_left">
+                                        <strong t-esc="record.name.value or _('New')" />
+                                        <div class="text-muted small" t-if="record.manager_id.raw_value">
+                                            <span class="fa fa-user-tie me-1" />
+                                            <t t-esc="record.manager_id.value" />
+                                        </div>
+                                    </div>
+                                    <div class="o_kanban_primary_right text-end">
+                                        <field name="state" widget="badge" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="o_kanban_record_body mt-2">
+                                <div>
+                                    <span class="fa fa-user me-1" />
+                                    <t t-esc="record.employee_id.value or ''" />
+                                </div>
+                                <div t-if="record.department_id.raw_value">
+                                    <span class="fa fa-building me-1" />
+                                    <t t-esc="record.department_id.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.reason.raw_value">
+                                    <strong>Reason:</strong>
+                                    <span t-out="record.reason.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.checker_comments.raw_value">
+                                    <strong>Checker:</strong>
+                                    <span t-out="record.checker_comments.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.employee_reject_reason.raw_value">
+                                    <strong>Rejected By Employee:</strong>
+                                    <span t-out="record.employee_reject_reason.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.dept_refusal_reason.raw_value">
+                                    <strong>Dept Refusal:</strong>
+                                    <span t-out="record.dept_refusal_reason.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.store_refusal_reason.raw_value">
+                                    <strong>Store Refusal:</strong>
+                                    <span t-out="record.store_refusal_reason.value" />
+                                </div>
+                                <div class="text-muted small" t-if="record.issue_voucher_id.raw_value">
+                                    <strong>Voucher:</strong>
+                                    <t t-esc="record.issue_voucher_id.value" />
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
     <record id="view_store_requisition_tree" model="ir.ui.view">
         <field name="name">store.requisition.tree</field>
         <field name="model">store.requisition</field>
@@ -308,7 +387,7 @@
     <record id="action_store_requisition" model="ir.actions.act_window">
         <field name="name">Store Requisition</field>
         <field name="res_model">store.requisition</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form</field>
         <field name="search_view_id" ref="view_store_requisition_search" />
         <field name="help" type="html">
             <p class="oe_view_nocontent_create">

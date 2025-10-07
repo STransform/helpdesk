@@ -61,6 +61,86 @@
         </field>
     </record>
 
+    <record id="view_incident_handle_kanban" model="ir.ui.view">
+        <field name="name">incident.handle.kanban</field>
+        <field name="model">incident.handle</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state"
+                    class="o_kanban_small_column"
+                    group_create="false"
+                    quick_create="false">
+                <field name="name" />
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="manager_id" />
+                <field name="state" />
+                <field name="category" />
+                <field name="handling_method" />
+                <field name="incident_count" />
+                <field name="total_amount" />
+                <field name="payment_amount" />
+                <field name="tolerate_reason" />
+                <field name="cancellation_reason" />
+                <progressbar field="state"
+                             colors='{"draft": "#9e9e9e", "processing": "#f39c12", "in_progress": "#1e88e5", "approved": "#43a047", "cancelled": "#e53935"}' />
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_kanban_record">
+                            <div class="o_kanban_record_top">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="o_kanban_primary_left">
+                                        <strong t-esc="record.name.value or _('Handle')" />
+                                        <div class="text-muted small" t-if="record.handling_method.raw_value">
+                                            <span class="fa fa-cogs me-1" />
+                                            <t t-esc="record.handling_method.value" />
+                                        </div>
+                                    </div>
+                                    <div class="o_kanban_primary_right text-end">
+                                        <field name="state" widget="badge" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="o_kanban_record_body mt-2">
+                                <div>
+                                    <span class="fa fa-user me-1" />
+                                    <t t-esc="record.employee_id.value or ''" />
+                                </div>
+                                <div t-if="record.department_id.raw_value">
+                                    <span class="fa fa-building me-1" />
+                                    <t t-esc="record.department_id.value" />
+                                </div>
+                                <div t-if="record.manager_id.raw_value">
+                                    <span class="fa fa-user-tie me-1" />
+                                    <t t-esc="record.manager_id.value" />
+                                </div>
+                                <div class="text-muted small" t-if="record.incident_count.value">
+                                    <strong>Incidents:</strong>
+                                    <t t-esc="record.incident_count.value" />
+                                </div>
+                                <div class="text-muted small" t-if="record.total_amount.value">
+                                    <strong>Total:</strong>
+                                    <field name="total_amount" />
+                                </div>
+                                <div class="text-muted small" t-if="record.payment_amount.value">
+                                    <strong>Payment:</strong>
+                                    <field name="payment_amount" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.tolerate_reason.raw_value">
+                                    <strong>No Action:</strong>
+                                    <span t-out="record.tolerate_reason.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.cancellation_reason.raw_value">
+                                    <strong>Cancellation:</strong>
+                                    <span t-out="record.cancellation_reason.value" />
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
     <record id="view_incident_handles_tree" model="ir.ui.view">
         <field name="name">incident.handle.tree</field>
         <field name="model">incident.handle</field>
@@ -119,7 +199,7 @@
     <record id="action_incident_handle" model="ir.actions.act_window">
         <field name="name">Incident</field>
         <field name="res_model">incident.handle</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form</field>
         <field name="context">{'group_by': ['state']}</field>
     </record>
 </odoo>
