@@ -172,25 +172,25 @@ class StoreQualityInspection(models.Model):
             commands = inspection._get_template_line_commands()
             inspection.write({"line_ids": [(5, 0, 0)] + commands})
 
-    @api.model
-    def create(self, vals):
-        if vals.get("name") in (False, "New"):
-            vals["name"] = self.env["ir.sequence"].next_by_code(
-                "store.quality.inspection"
-            ) or "New"
-        template_id = vals.get("template_id")
-        if template_id and not vals.get("line_ids"):
-            template = self.env["store.quality.checklist.template"].browse(template_id)
-            vals["line_ids"] = [
-                self._prepare_line_vals_from_template(line)
-                for line in template.line_ids.sorted("id")
-            ]
-        inspection = super().create(vals)
-        if inspection.template_id and not inspection.line_ids:
-            inspection._generate_lines_from_template()
-        if inspection.template_id.product_id and not inspection.product_id:
-            inspection.product_id = inspection.template_id.product_id
-        return inspection
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.quality.inspection') or _('New')
+            template_id = vals.get("template_id")
+            if template_id and not vals.get("line_ids"):
+                template = self.env["store.quality.checklist.template"].browse(template_id)
+                vals["line_ids"] = [
+                    self._prepare_line_vals_from_template(line)
+                    for line in template.line_ids.sorted("id")
+                ]
+        inspections = super().create(vals_list)
+        for inspection in inspections:
+            if inspection.template_id and not inspection.line_ids:
+                inspection._generate_lines_from_template()
+            if inspection.template_id.product_id and not inspection.product_id:
+                inspection.product_id = inspection.template_id.product_id
+        return inspections
 
     def write(self, vals):
         if (

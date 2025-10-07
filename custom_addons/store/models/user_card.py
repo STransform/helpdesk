@@ -5,30 +5,45 @@ class UserCard(models.Model):
     _name = 'user.card'
     _description = 'User Card'
     _inherit = ['mail.thread', 'mail.activity.mixin']
+    _rec_name = 'name'
 
-    name = fields.Char(string="Card NO.", default="New", readonly=True, copy=False, tracking = True)
+    # name = fields.Char(
+    #     string="Card NO.",
+    #     readonly=True,
+    #     copy=False,
+    #     tracking=True,
+    #     default=lambda self: _('New')
+    # )
+    name = fields.Char(
+        string="Card NO.", 
+        default=lambda self: _('New'), 
+        readonly=True, 
+        copy=False, 
+        help="Card Number of the user card", 
+        tracking = True
+    )
+
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
     property_ids = fields.One2many('user.card.product.line', 'card_id', string='Properties')
     department_id = fields.Many2one('hr.department', string='Department', related='employee_id.department_id', store=True)
     manager_id = fields.Many2one('hr.employee', string='Manager', related='employee_id.parent_id', store=True)
     # Related field to fetch profile picture
     employee_image = fields.Binary(string='Employee Image', related='employee_id.image_1920')
+    
+    # @api.model_create_multi
+    # def create(self, vals_list):
+    #     for vals in vals_list:
+    #         name = vals.get('name')
+    #         if not name or name == _('New'):
+    #             vals['name'] = self.env['ir.sequence'].next_by_code('user.card') or _('New')
+    #     return super(UserCard, self).create(vals_list)
+
     @api.model_create_multi
     def create(self, vals_list):
+        """Automatically generate a Card number for new user card."""
         for vals in vals_list:
-            # Assign sequence only when the record is saved
-            if not vals.get('name'):
-                last_record = self.search([], order="id desc", limit=1)
-                last_number = 0
-                if last_record and last_record.name.startswith('CARD'):
-                    last_number = int(last_record.name[4:])  # Extract the number part
-                
-                new_name = 'CARD' + str(last_number + 1).zfill(4)
-                vals['name'] = new_name
-                employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
-                if not employee:
-                    raise UserError("No employee is assigned to the current user.")
-        
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('user.card') or _('New')
         return super(UserCard, self).create(vals_list)
 
     @api.constrains('employee_id')

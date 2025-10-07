@@ -7,7 +7,7 @@
         <field name="model">user.card</field>
         <field name="arch" type="xml">
             <list delete="false">
-                <field name="name" />
+                <!-- <field name="name" /> -->
                 <field name="employee_id" />
                 <field name="department_id" />
                 <field name="create_date" />

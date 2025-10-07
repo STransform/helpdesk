@@ -5,10 +5,15 @@ class StoreReturn(models.Model):
     _name = 'store.return'
     _description = 'Store Return'
     _inherit = ['mail.thread', 'mail.activity.mixin']
-    _inherit = ['mail.thread', 'mail.activity.mixin']
 
 
-    name = fields.Char(string="Return Reference", default="New", readonly=True, copy=False, tracking = True)
+    name = fields.Char(
+        string="Return Reference",
+        readonly=True,
+        copy=False,
+        tracking=True,
+        default=lambda self: _('New')
+    )
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
     department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
     manager_id = fields.Many2one(
@@ -104,16 +109,13 @@ class StoreReturn(models.Model):
             else:
                 record.allowed_product_ids = False
 
-    @api.model
-    def create(self, vals):
-        if not vals.get('name'):
-            last_record = self.search([], order="id desc", limit=1)
-            last_number = 0
-            if last_record and last_record.name.startswith('SR'):
-                last_number = int(last_record.name[4:])
-            new_name = 'SR' + str(last_number + 1).zfill(4)
-            vals['name'] = new_name
-        return super(StoreReturn, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            name = vals.get('name')
+            if not name or name == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.return') or _('New')
+        return super(StoreReturn, self).create(vals_list)
 
     @api.model
     def send_notification(self, message, user, title, model, res_id):
