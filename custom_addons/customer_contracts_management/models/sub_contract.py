@@ -60,6 +60,13 @@ class SubContract(models.Model):
     legal_person_comment = fields.Text(string="Legal Person Comment")
     ceo_person_comment = fields.Text(string="CEO Person Comment")
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments')
+    
+    is_confirm = fields.Boolean(compute='_compute_is_confirm', string="Is Confirm", store=False)
+    
+    
+    def _compute_is_confirm(self):
+        for record in self:
+            record.is_confirm = record.state == 'ceo_approved' and record.responsible_uid == self.env.user
 
     # Computed fields for role checks
     @api.depends('legal_checker')
@@ -152,7 +159,7 @@ class SubContract(models.Model):
     @api.model
     def create(self, vals):
         if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('customer.contract') or '/'
+            vals['name'] = self.env['ir.sequence'].next_by_code('sub.contract') or '/'
         self.update_contract_states()
         return super().create(vals)
 
@@ -279,19 +286,40 @@ class SubContract(models.Model):
 
     def action_send_email(self):
         self.ensure_one()
-        if not self.subcontractor_id.email:
-            raise UserError(_("Subcontractor email is required."))
-        template = self.env.ref('customer_contracts_management.email_template_subcontract_notification', raise_if_not_found=False)
-        if template:
-            template.send_mail(self.id, force_send=True)
-        else:
-            mail = self.env['mail.mail'].create({
-                'subject': _('Subcontract Notification: %s') % self.name,
-                'body_html': _('Please find your subcontract attached: <a href="/web/content/?id=%s&model=sub.contract&field=datas&filename=%s.pdf">Download</a>') % (self.id, self.name),
-                'email_to': self.subcontractor_id.email,
-                'author_id': self.env.user.partner_id.id,
-            })
-            mail.send()
+
+        template = self.env.ref(
+            'customer_contracts_management.email_template_contract_notification',
+            raise_if_not_found=False
+        )
+        compose_form = self.env.ref('mail.email_compose_message_wizard_form', False)
+
+        ctx = {
+            'default_model': 'customer.contract',
+            'default_res_ids': [self.id],  # ✅ Correct format
+            'default_use_template': bool(template),
+            'default_template_id': template.id if template else False,
+            'default_composition_mode': 'comment',
+            'default_partner_ids': [self.subcontractor_id.id],  # ✅ Prefill recipient
+            'default_subject': _('Contract Notification: %s') % self.name,
+            'default_body': _(
+                "Dear %s,<br/><br/>"
+                "Please find attached the contract document for your reference.<br/><br/>"
+                "Best regards,<br/>%s"
+            ) % (self.subcontractor_id.name or '', self.env.user.name or ''),
+            'default_attachment_ids': self.contract_attachment_id.ids,  # ✅ Attach PDF
+            'mark_so_as_sent': True,
+            'force_email': True,
+        }
+
+        return {
+            'name': _('Send Contract Email'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'mail.compose.message',
+            'view_mode': 'form',
+            'views': [(compose_form.id, 'form')],
+            'target': 'new',
+            'context': ctx,
+        }
 
     def action_create_invoice(self):
         if self.state != 'active':

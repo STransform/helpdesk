@@ -9,6 +9,8 @@ class ApproveContractWizard(models.TransientModel):
     res_model = fields.Char(string="Model", default=lambda self: self.env.context.get('active_model'))
     res_id = fields.Integer(string="Record ID", default=lambda self: self.env.context.get('active_id'))
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments')
+    
+    
 
     def action_approve(self):
         """Approve contract or subcontract based on current state and approver role"""
@@ -30,6 +32,7 @@ class ApproveContractWizard(models.TransientModel):
                 raise ValidationError(_("Only the assigned legal checker can approve this contract."))
             record.legal_person_comment = self.comment
             record.state = 'legal_approved'
+            user = record.ceo_approver.user_id
             message = f"{record._description} {record.name} approved by Legal. Comment: {self.comment}"
             title = f"{record._description} {record.name} Legal Approval"
 
@@ -39,6 +42,7 @@ class ApproveContractWizard(models.TransientModel):
                 raise ValidationError(_("Only the CEO approver can approve this contract."))
             record.ceo_person_comment = self.comment
             record.state = 'ceo_approved'
+            user = record.responsible_uid
             message = f"{record._description} {record.name} approved by CEO. Comment: {self.comment}"
             title = f"{record._description} {record.name} CEO Approval"
 
@@ -47,13 +51,6 @@ class ApproveContractWizard(models.TransientModel):
 
         # Notify the responsible user
         self.env.user.notify_success(message=f"{record._description} approved successfully", title="Success")
-        if record.responsible_uid:
-            record.send_notification(
-                message=message,
-                user=record.responsible_uid,
-                title=title,
-                model=self.res_model,
-                res_id=record.id
-            )
-
+        if user:
+            record.send_notification(message=message, user=user, title=title, model=self.res_model, res_id=record.id)
         return {'type': 'ir.actions.act_window_close'}

@@ -62,7 +62,12 @@ class Contract(models.Model):
     legal_person_comment = fields.Text(string="Legal Person Comment")
     ceo_person_comment = fields.Text(string="CEO Person Comment")
     # attachment_ids = fields.Many2many('ir.attachment', string='Attachments')
+    is_confirm = fields.Boolean(compute='_compute_is_confirm', string="Is Confirm", store=False)
     
+    
+    def _compute_is_confirm(self):
+        for record in self:
+            record.is_confirm = record.state == 'ceo_approved' and record.responsible_uid == self.env.user
     
     
     # remaining amount validation
@@ -283,19 +288,43 @@ class Contract(models.Model):
 
     def action_send_email(self):
         self.ensure_one()
-        if not self.customer_id.email:
-            raise UserError(_("Customer email is required."))
-        template = self.env.ref('customer_contracts_management.email_template_contract_notification', raise_if_not_found=False)
-        if template:
-            template.send_mail(self.id, force_send=True)
-        else:
-            mail = self.env['mail.mail'].create({
-                'subject': _('Contract Notification: %s') % self.name,
-                'body_html': _('Please find your contract attached: <a href="/web/content/?id=%s&model=customer.contract&field=datas&filename=%s.pdf">Download</a>') % (self.id, self.name),
-                'email_to': self.customer_id.email,
-                'author_id': self.env.user.partner_id.id,
-            })
-            mail.send()
+
+        template = self.env.ref(
+            'customer_contracts_management.email_template_contract_notification',
+            raise_if_not_found=False
+        )
+        compose_form = self.env.ref('mail.email_compose_message_wizard_form', False)
+
+        ctx = {
+            'default_model': 'customer.contract',
+            'default_res_ids': [self.id],  # ✅ Correct format
+            'default_use_template': bool(template),
+            'default_template_id': template.id if template else False,
+            'default_composition_mode': 'comment',
+            'default_partner_ids': [self.customer_id.id],  # ✅ Prefill recipient
+            'default_subject': _('Contract Notification: %s') % self.name,
+            'default_body': _(
+                "Dear %s,<br/><br/>"
+                "Please find attached the contract document for your reference.<br/><br/>"
+                "Best regards,<br/>%s"
+            ) % (self.customer_id.name or '', self.env.user.name or ''),
+            'default_attachment_ids': self.contract_attachment_id.ids,  # ✅ Attach PDF
+            'mark_so_as_sent': True,
+            'force_email': True,
+        }
+
+        return {
+            'name': _('Send Contract Email'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'mail.compose.message',
+            'view_mode': 'form',
+            'views': [(compose_form.id, 'form')],
+            'target': 'new',
+            'context': ctx,
+        }
+
+
+
 
     def action_create_invoice(self):
         if self.state != 'active':
