@@ -10,6 +10,10 @@ class Theme(models.Model):
     description = fields.Text(string='Description', tracking=True)
     annual_objective_id = fields.One2many('planning.annual.objectives', 'theme_id', string='Annual Objectives', tracking=True)
 
+    _sql_constraints = [
+        ('unique_name', 'unique (name)', 'Theme name must be unique!'),
+    ]
+    
     def action_open_form(self):
         """ Open form view from list button """
         return {
@@ -30,6 +34,11 @@ class AnnualObjectives(models.Model):
     theme_id = fields.Many2one('planning.theme', string='Theme', tracking=True)
     key_performance_indicator_id = fields.One2many('planning.key.performance.indicators', 'annual_objective_id', string='Key Performance Indicators', tracking=True)
 
+    ## add unique constraint for name and theme_id
+    _sql_constraints = [
+        ('unique_name_theme', 'unique (name, theme_id)', 'Objective name must be unique for the same theme!'),
+    ]
+    
     def action_open_form(self):
         """ Open form view from list button """
         return {
@@ -49,6 +58,11 @@ class KeyPerformanceIndicators(models.Model):
     description = fields.Text(string='Description', tracking=True)
     annual_objective_id = fields.Many2one('planning.annual.objectives', string='Annual Objective', tracking=True)
 
+    ## add unique constraint for name and annual_objective_id
+    _sql_constraints = [
+        ('unique_name_annual_objective', 'unique (name, annual_objective_id)', 'Indicator name must be unique for the same annual objective!'),
+    ]
+    
     def action_open_form(self):
         """ Open form view from list button """
         return {
