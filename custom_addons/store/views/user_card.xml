@@ -23,8 +23,8 @@
 
                         <group>
                             <field name="employee_id" required="1" readonly="not user.has_group('stock.group_stock_manager')" />
-                            <field name="department_id" readonly="1" readonly="not user.has_group('stock.group_stock_manager')"/>
-                            <field name="manager_id" readonly="1" readonly="not user.has_group('stock.group_stock_manager')"/>
+                            <field name="department_id" readonly="not user.has_group('stock.group_stock_manager')" />
+                            <field name="manager_id" readonly="not user.has_group('stock.group_stock_manager')" />
                         </group>
                     </group>
 
