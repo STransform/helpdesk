@@ -22,9 +22,9 @@
                         </div>
 
                         <group>
-                            <field name="employee_id" required="1" readonly="1" />
-                            <field name="department_id" readonly="1" />
-                            <field name="manager_id" readonly="1" />
+                            <field name="employee_id" required="1" readonly="not user.has_group('stock.group_stock_manager')" />
+                            <field name="department_id" readonly="1" readonly="not user.has_group('stock.group_stock_manager')"/>
+                            <field name="manager_id" readonly="1" readonly="not user.has_group('stock.group_stock_manager')"/>
                         </group>
                     </group>
 
