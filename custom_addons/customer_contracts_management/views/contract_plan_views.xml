@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Action for Contract Plans -->
+    <record id="action_contract_plans" model="ir.actions.act_window">
+        <field name="name">Contract Plans</field>
+        <field name="res_model">contract.plan</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- list View for Contract Plans -->
+    <record id="view_contract_plan_list" model="ir.ui.view">
+        <field name="name">contract.plan.list</field>
+        <field name="model">contract.plan</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="description" widget="text"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View for Contract Plans -->
+    <record id="view_contract_plan_form" model="ir.ui.view">
+        <field name="name">contract.plan.form</field>
+        <field name="model">contract.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="name" required="1"/>
+                    <field name="description"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menu for Contract Plans -->
+    <menuitem id="menu_contract_plans" name="Plans" action="action_contract_plans" parent="customer_contracts_management.menu_contracts_configuration" sequence="20"/>
+</odoo>

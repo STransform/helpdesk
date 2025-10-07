@@ -1,0 +1,137 @@
+<odoo>
+    
+    <!-- list View -->
+    <record id="view_planning_directorate_monthly_report_list" model="ir.ui.view">
+        <field name="name">planning.directorate.monthly.report.list</field>
+        <field name="model">planning.directorate.monthly.report</field>
+        <field name="arch" type="xml">
+            <list string="Planning Directorate Monthly Reports">
+                <field name="name"/>
+                <field name="year"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_planning_directorate_monthly_report_form" model="ir.ui.view">
+        <field name="name">planning.directorate.monthly.report.form</field>
+        <field name="model">planning.directorate.monthly.report</field>
+        <field name="arch" type="xml">
+            <form string="Planning Directorate Monthly Report">
+                <header>
+                    <button name="action_merge_department_reports" class="btn-primary" type="object" 
+                        string="Merge Department Reports" invisible="state != 'draft'" groups="user_group.group_planning_directorate"/>
+                    <button name="action_submit" type="object" class="btn-primary" 
+                        string="Submit" invisible="state != 'draft'" groups="user_group.group_planning_directorate"/>
+                    <button name="action_approve" type="object" class="btn-success" 
+                        string="Approve" invisible="state != 'submitted'" groups="user_group.group_ceo"/>
+                    <button name="action_reject" type="object" class="btn-danger" 
+                        string="Reject" invisible="state != 'submitted'" groups="user_group.group_ceo"/>
+                    <button name="action_set_to_draft" type="object" class="btn-secondary" 
+                        string="Reset to Draft" invisible="state != 'rejected'" groups="user_group.group_planning_directorate"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected"/>
+                </header>
+                <sheet>
+                    <group>
+                        <field name="is_editable" invisible="1"/>
+                        <field name="name" readonly="1"/>
+                        <field name="year" readonly="is_editable == False"/>
+                        <field name="start_date" readonly="is_editable == False"/>
+                        <field name="end_date" readonly="is_editable == False"/>
+                    </group>
+
+
+                    <notebook>
+                        <page name="department_report" string="Department Reports">
+                            <field name="department_report_ids" readonly="1">
+                                <list>
+                                    <field name="department_id" />
+                                    <field name="year" />
+                                    <field name="start_date" />
+                                    <field name="end_date" />
+                                    <field name="state" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Merged Details">
+                            <field name="detail_ids" readonly="is_editable == False">
+                                <list>
+                                    <field name="department_id"/>
+                                    <field name="employee_id"/>
+                                    <field name="major_activity"/>
+                                    <field name="activity_type"/>
+                                    <button name="action_open_form" type="object" string="View"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <field name="department_id" />
+                                        <field name="employee_id" />
+                                        <field name="activity_type" />
+                                        <field name="major_activity" />
+                                        <field name="detail_activity" />
+                                        <field name="result" />
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+                        <page name="rejection_reason" string="Rejection Reason">
+                            <group>
+                                <field name="rejection_reason" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Detail Model list/Form (optional standalone views) -->
+    <record id="view_planning_directorate_monthly_report_detail_list" model="ir.ui.view">
+        <field name="name">planning.directorate.monthly.report.detail.list</field>
+        <field name="model">planning.directorate.monthly.report.detail</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="report_id"/>
+                <field name="department_id"/>
+                <field name="employee_id"/>
+                <field name="major_activity"/>
+                <field name="activity_type"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_planning_directorate_monthly_report_detail_form" model="ir.ui.view">
+        <field name="name">planning.directorate.monthly.report.detail.form</field>
+        <field name="model">planning.directorate.monthly.report.detail</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="report_id"/>
+                    <field name="department_id"/>
+                    <field name="employee_id"/>
+                    <field name="major_activity"/>
+                    <field name="detail_activity"/>
+                    <field name="activity_type"/>
+                    <field name="result"/>
+                </group>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_planning_directorate_monthly_report" model="ir.actions.act_window">
+        <field name="name">Planning Directorate Monthly Reports</field>
+        <field name="res_model">planning.directorate.monthly.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Planning Directorate Monthly Report
+            </p>
+        </field>
+    </record>
+
+</odoo>

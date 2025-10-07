@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- rejection wizard view for contract -->
+    <record id="view_contract_rejection_wizard_form" model="ir.ui.view">
+        <field name="name">contract.rejection.wizard.form</field>
+        <field name="model">wizard.reject.contract</field>
+        <field name="arch" type="xml">
+            <form string="Contract Rejection Reason">
+                <group>
+                    <field name="rejection_reason" required="1"/>
+                </group>
+                <footer>
+                    <button string="Confirm" name="action_reject" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

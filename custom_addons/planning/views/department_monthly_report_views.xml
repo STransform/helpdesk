@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- List View -->
+    <record id="view_department_monthly_report_list" model="ir.ui.view">
+        <field name="name">planning.department.monthly.report.list</field>
+        <field name="model">planning.department.monthly.report</field>
+        <field name="arch" type="xml">
+            <list string="Department Monthly Reports" default_order="year desc, start_date desc">
+                <field name="department_id"/>
+                <field name="year"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_department_monthly_report_form" model="ir.ui.view">
+        <field name="name">planning.department.monthly.report.form</field>
+        <field name="model">planning.department.monthly.report</field>
+        <field name="arch" type="xml">
+            <form string="Department Monthly Report">
+                <header>
+                    <button name="action_fetch_employee_reports" type="object" string="Generate from Employee Reports"
+                            class="btn-primary" invisible="state != 'draft' or is_department_manager == False" />
+                    <button name="action_submit" type="object" string="Submit"
+                            class="btn-primary" invisible="state != 'draft' or is_department_manager == False" />
+                    <button name="action_approve" type="object" string="Approve"
+                            class="btn-success" invisible = "state != 'submitted'" groups="user_group.group_planning_directorate"/>
+                    <button name="action_reject" type="object" string="Reject"
+                            class="btn-danger" invisible = "state != 'submitted'" groups="user_group.group_planning_directorate"/>
+                    <button name="action_set_to_draft" type="object" string="Set To Draft"
+                            class="btn-secondary" invisible="is_department_manager == False or state != 'rejected'"/>
+
+                    <field name="state" widget="statusbar"
+                        statusbar_visible="draft,submitted,approved,rejected"/>
+                </header>
+
+                <sheet>
+                    <group>
+                        <field name="is_department_manager" invisible="1"/>
+                        <field name="available_department_ids" invisible="1"/>
+                        <field name="department_id" domain="[('id' , 'in', available_department_ids)]"/>
+                        <field name="year" readonly="state != 'draft' or is_department_manager == False "/>
+                        <field name="start_date" readonly="state != 'draft' or is_department_manager == False "/>
+                        <field name="end_date" readonly="state != 'draft' or is_department_manager == False "/>
+                    </group>
+
+                    <notebook>
+                        <page string="Detail Reports">
+                            <field name="detail_report_ids" readonly="state != 'draft' or is_department_manager == False ">
+                                <list >
+                                    <field name="employee_id"/>
+                                    <field name="major_activity"/>
+                                    <field name="activity_type"/>
+                                    <field name="result"/>
+                                </list>
+                                <form>
+                                    <group>
+                                        <field name="employee_id" readonly="1"/>
+                                        <field name="employee_report_id" readonly="1"/>
+                                        <field name="major_activity"/>
+                                        <field name="activity_type"/>
+                                        <field name="detail_activity"/>
+                                        <field name="result"/>
+                                    </group>
+                                </form>
+                            </field>
+                        </page>
+
+                        <page string="Rejection Reason">
+                            <group>
+                                <field name="rejection_reason" readonly="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_department_monthly_report" model="ir.actions.act_window">
+        <field name="name">Department Monthly Reports</field>
+        <field name="res_model">planning.department.monthly.report</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Department Monthly Report
+            </p>
+        </field>
+    </record>
+
+</odoo>

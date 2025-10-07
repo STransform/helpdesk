@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="stage_draft" model="contract.stage">
+            <field name="name">Draft</field>
+            <field name="sequence">1</field>
+        </record>
+        <record id="stage_confirmed" model="contract.stage">
+            <field name="name">Confirmed</field>
+            <field name="sequence">2</field>
+        </record>
+        <record id="stage_active" model="contract.stage">
+            <field name="name">Active</field>
+            <field name="sequence">3</field>
+        </record>
+        <record id="stage_expired_soon" model="contract.stage">
+            <field name="name">Expired Soon</field>
+            <field name="sequence">4</field>
+            <field name="is_closed">True</field>
+        </record>
+        <record id="stage_expired" model="contract.stage">
+            <field name="name">Expired</field>
+            <field name="sequence">5</field>
+            <field name="is_closed">True</field>
+        </record>
+
+        <!-- Demo Plans -->
+        <record id="plan_monthly" model="contract.plan">
+            <field name="name">Monthly Plan</field>
+            <field name="description">Standard monthly billing.</field>
+        </record>
+
+        <!-- Demo Types -->
+        <record id="type_installation" model="contract.type">
+            <field name="name">Installation Contract</field>
+            <field name="billing_interval">monthly</field>
+        </record>
+
+        <!-- Demo Tags -->
+        <record id="tag_service" model="contract.tag">
+            <field name="name">Service</field>
+            <field name="color">5</field>
+        </record>
+    </data>
+    <!-- Demo Stages -->
+</odoo>

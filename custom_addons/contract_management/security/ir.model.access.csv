@@ -1,5 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_contract_management_manager,contract_management_manager,model_contract_management,,1,1,1,1
-access_project_milestone_manager,project_milestone_manager,model_project_milestone,,1,1,1,1
-access_project_scope_manager,project_scope_manager,model_project_scope,,1,1,1,1
-access_scope_deliverables_manager,scope_deliverables_manager,model_scope_deliverables,,1,1,1,1

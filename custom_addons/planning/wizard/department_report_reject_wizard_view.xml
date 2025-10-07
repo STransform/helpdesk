@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_department_report_reject_wizard" model="ir.ui.view">
+        <field name="name">department.monthly.report.reject.wizard.form</field>
+        <field name="model">department.monthly.report.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Department Report">
+                <group>
+                    <field name="rejection_reason" placeholder="Explain the reason for rejection..." />
+                </group>
+                <footer>
+                    <button string="Reject" type="object" name="action_confirm_reject" class="btn-danger"/>
+                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+</odoo>
