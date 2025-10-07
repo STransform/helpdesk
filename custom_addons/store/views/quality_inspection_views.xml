@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+  <!-- Inspection List View -->
+  <record id="view_store_quality_inspection_list" model="ir.ui.view">
+    <field name="name">store.quality.inspection.list</field>
+    <field name="model">store.quality.inspection</field>
+    <field name="arch" type="xml">
+      <list string="Quality Inspections" create="true" delete="false">
+        <field name="name" />
+        <field name="product_id" />
+        <field name="inspector_id" />
+        <field name="state" />
+        <field name="submitted_on" />
+        <field name="create_date" />
+      </list>
+    </field>
+  </record>
+
+  <!-- Inspection Form View -->
+  <record id="view_store_quality_inspection_form" model="ir.ui.view">
+    <field name="name">store.quality.inspection.form</field>
+    <field name="model">store.quality.inspection</field>
+    <field name="arch" type="xml">
+      <form string="Quality Inspection" delete="false">
+        <field name="is_assigned_inspector" invisible="1" />
+        <header>
+          <button name="action_submit"
+            string="Submit"
+            type="object"
+            class="btn-primary"
+            invisible="state != 'ongoing' or not is_assigned_inspector" />
+          <!-- <button name="action_reset_to_ongoing"
+            string="Reopen"
+            type="object"
+            class="btn-secondary"
+            groups="store.group_stock_keeper"
+            invisible="state != 'submitted'" /> -->
+          <field name="state" widget="statusbar" statusbar_visible="ongoing,submitted" />
+        </header>
+        <sheet>
+          <group>
+            <field name="name" readonly="1" />
+            <field name="product_id" readonly="1" />
+            <field name="return_line_id" readonly="1" invisible="1" />
+            <field name="inspector_id" readonly="1" />
+            <field name="date_started" readonly="1" />
+            <field name="submitted_on" readonly="1" />
+          </group>
+          <group>
+            <field name="inspector_notes" readonly="not is_assigned_inspector or state != 'ongoing'" />
+            <!-- <field name="storekeeper_notes" groups="store.group_stock_keeper" /> -->
+            <field name="attachment_ids" widget="many2many_binary"
+              readonly="not is_assigned_inspector or state != 'ongoing'" />
+          </group>
+          <notebook>
+            <page string="Checklist">
+              <field name="line_ids" create="false"
+                readonly="not is_assigned_inspector or state != 'ongoing'">
+                <list editable="bottom">
+                  <field name="name" readonly="1" />
+                  <field name="check_type" readonly="1" />
+                  <field name="result_value" widget="quality_result" />
+                </list>
+              </field>
+            </page>
+          </notebook>
+        </sheet>
+        <chatter />
+      </form>
+    </field>
+  </record>
+
+  <!-- Inspection Search View -->
+  <record id="view_store_quality_inspection_search" model="ir.ui.view">
+    <field name="name">store.quality.inspection.search</field>
+    <field name="model">store.quality.inspection</field>
+    <field name="arch" type="xml">
+      <search string="Quality Inspections">
+        <field name="name" string="Inspection No." />
+        <field name="inspector_id" />
+        <field name="product_id" />
+        <separator />
+        <filter string="My Inspections" name="my_inspections"
+          domain="[('inspector_id.user_id', '=', uid)]" />
+        <separator />
+        <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
+        <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
+        <filter string="Inspector" name="group_by_inspector" context="{'group_by': 'inspector_id'}" />
+      </search>
+    </field>
+  </record>
+
+  <!-- Inspection Action -->
+  <record id="action_store_quality_inspection" model="ir.actions.act_window">
+    <field name="name">Quality Inspections</field>
+    <field name="res_model">store.quality.inspection</field>
+    <field name="view_mode">list,form</field>
+    <field name="context">{"default_inspector_id": uid}</field>
+    <field name="search_view_id" ref="view_store_quality_inspection_search" />
+  </record>
+
+</odoo>

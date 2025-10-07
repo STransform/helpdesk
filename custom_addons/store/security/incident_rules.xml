@@ -1,0 +1,51 @@
+<odoo>
+    <!-- Record Rule for incident model -->
+    <!-- Rule for Stock Manager and Store Keeper (See all records) -->
+    <record id="rule_incident_manager_keeper" model="ir.rule">
+        <field name="name">Incident: Managers and Store Keepers see all</field>
+        <field name="model_id" ref="model_incident"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_manager')), (4, ref('store.group_stock_keeper'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Rule for Normal Employees (See only their own records) -->
+    <record id="rule_incident_employee" model="ir.rule">
+        <field name="name">Incident: Employees see own records</field>
+        <field name="model_id" ref="model_incident"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+
+    <!-- Record Rule for incident.handle model -->
+    <!-- Rule for Stock Manager and Store Keeper (See all records) -->
+    <record id="rule_incident_handle_manager_keeper" model="ir.rule">
+        <field name="name">Incident Handle: Managers and Store Keepers see all</field>
+        <field name="model_id" ref="model_incident_handle"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_manager')), (4, ref('store.group_stock_keeper'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
+
+    <!-- Rule for Normal Employees (See only their own records) -->
+    <record id="rule_incident_handle_employee" model="ir.rule">
+        <field name="name">Incident Handle: Employees see own records</field>
+        <field name="model_id" ref="model_incident_handle"/>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        <field name="domain_force">[('employee_id.user_id', '=', user.id)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="False"/>
+    </record>
+</odoo>

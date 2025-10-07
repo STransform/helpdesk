@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+    <!-- Template for the unified quality result widget -->
+    <t t-name="store.QualityResultField" owl="1">
+        <!-- Guard against transient absence of record during list re-render -->
+        <t t-if="props.record and props.record.data">
+            <t t-set="check_type" t-value="props.record.data.check_type" />
+            <t t-if="props.readonly">
+                <span t-if="check_type === 'boolean'">
+                    <t t-if="props.record.data.result_value === 'pass'">Pass</t>
+                    <t t-elif="props.record.data.result_value === 'fail'">Fail</t>
+                    <t t-else="">&#160;</t>
+                </span>
+                <span t-elif="check_type === 'numeric'">
+                    <t t-esc="props.record.data.result_value or ''" />
+                </span>
+                <span t-elif="check_type === 'text'">
+                    <t t-esc="props.record.data.result_value or ''" />
+                </span>
+                <span t-else="">&#160;</span>
+            </t>
+            <t t-else=""> <!-- Editable -->
+                <t t-if="check_type === 'boolean'">
+                    <div class="d-flex">
+                        <label class="me-2">
+                            <input type="radio" name="quality_result"
+                                t-att-checked="props.record.data.result_value === 'pass'"
+                                t-on-change="onBooleanToggle" t-att-value="'pass'" /> Pass </label>
+                        <label>
+                            <input type="radio" name="quality_result"
+                                t-att-checked="props.record.data.result_value === 'fail'"
+                                t-on-change="onBooleanToggle" t-att-value="'fail'" /> Fail </label>
+                    </div>
+                </t>
+                <t t-elif="check_type === 'numeric'">
+                    <input type="number" class="o_input"
+                        t-att-value="props.record.data.result_value or ''" t-att-step="'any'"
+                        t-att-inputmode="'decimal'" t-on-input="onInput" />
+                </t>
+                <t t-elif="check_type === 'text'">
+                    <input type="text" class="o_input"
+                        t-att-value="props.record.data.result_value or ''" t-on-input="onInput" />
+                </t>
+                <t t-else="">
+                    <span class="text-muted">N/A</span>
+                </t>
+            </t>
+        </t>
+        <t t-else="">
+            <span class="text-muted">&#160;</span>
+        </t>
+    </t>
+</templates>

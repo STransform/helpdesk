@@ -5,10 +5,15 @@ class StoreReturn(models.Model):
     _name = 'store.return'
     _description = 'Store Return'
     _inherit = ['mail.thread', 'mail.activity.mixin']
-    _inherit = ['mail.thread', 'mail.activity.mixin']
 
 
-    name = fields.Char(string="Return Reference", default="New", readonly=True, copy=False, tracking = True)
+    name = fields.Char(
+        string="Return Reference",
+        readonly=True,
+        copy=False,
+        tracking=True,
+        default=lambda self: _('New')
+    )
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
     department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
     manager_id = fields.Many2one(
@@ -18,22 +23,27 @@ class StoreReturn(models.Model):
         store=True
     )
     return_line_ids = fields.One2many('store.return.line', 'return_id', string='Return Lines', required=True)
-    reason = fields.Text(string='Reason')
+    reason = fields.Text(string='Reason for return')
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
     inspector_id = fields.Many2one('res.users', string='Inspector User')
     inspector_notes = fields.Text(string='Inspector Notes', readonly=True)
+    inspection_count = fields.Integer(
+        compute="_compute_inspection_count",
+        string="Inspection Count",
+        store=False,
+    )
     state = fields.Selection([
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('department_approved', 'Department Approved'),
         ('dpt_refused', 'Department Refused'),
-        ('inspection_assigned', 'Inspection Assigned'),
-        ('inspector_approved', 'Inspector Approved'),
-        ('inspector_rejected', 'Inspector Rejected'),
+        ('under_inspection', 'Under Inspection'),
+        ('inspections_done', 'Inspections Done'),
         ('store_received', 'Store Received'),
-        ('store_refused', 'Store Refused')
+        ('store_refused', 'Store Refused'),
+        ('rejected', 'Rejected')
     ], string='Status', readonly=True, copy=False, index=True, default='draft')
     is_manager = fields.Boolean(
         string='Is Manager',
@@ -44,7 +54,12 @@ class StoreReturn(models.Model):
     is_store_keeper = fields.Boolean(string='Is Store Keeper', compute='_compute_is_store_keeper', store=False)
     active = fields.Boolean(string='Active', default=True, copy=False)
     allowed_product_ids = fields.Many2many('product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
-
+    incident_id = fields.Many2one('incident', string='Related Incident', readonly=True, copy=False)
+    quality_inspection_ids = fields.One2many(
+        "store.quality.inspection",
+        "store_return_id",
+        string="Quality Inspections",
+    )
     @api.depends('employee_id')
     def _compute_manager_id(self):
         for rec in self:
@@ -94,16 +109,13 @@ class StoreReturn(models.Model):
             else:
                 record.allowed_product_ids = False
 
-    @api.model
-    def create(self, vals):
-        if not vals.get('name'):
-            last_record = self.search([], order="id desc", limit=1)
-            last_number = 0
-            if last_record and last_record.name.startswith('SR'):
-                last_number = int(last_record.name[4:])
-            new_name = 'SR' + str(last_number + 1).zfill(4)
-            vals['name'] = new_name
-        return super(StoreReturn, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            name = vals.get('name')
+            if not name or name == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.return') or _('New')
+        return super(StoreReturn, self).create(vals_list)
 
     @api.model
     def send_notification(self, message, user, title, model, res_id):
@@ -115,6 +127,17 @@ class StoreReturn(models.Model):
                 'action_model': model,
                 'action_res_id': res_id
             })
+
+    def _check_inspections_done(self):
+        for record in self:
+            if record.state != 'under_inspection':
+                continue
+            all_submitted = all(
+                any(inspection.state == 'submitted' for inspection in line.inspection_ids)
+                for line in record.return_line_ids
+            )
+            if all_submitted:
+                record.state = 'inspections_done'
 
     def action_request(self):
         for record in self:
@@ -146,35 +169,114 @@ class StoreReturn(models.Model):
             'context': {'default_return_id': self.id}
         }
 
-    def action_inspector_approve(self):
-        for record in self:
-            record.state = 'inspector_approved'
-            store_keeper = self.env.ref("store.group_stock_keeper").users
-            title = "Store Return Approved by Inspector"
-            message = f"Store Return for {record.employee_id.name} has been approved by inspector and is ready for store receipt."
-            for user in store_keeper:
-                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+    # def action_inspector_approve(self):
+    #     for record in self:
+    #         record.state = 'store_received'
+    #         store_keeper = self.env.ref("store.group_stock_keeper").users
+    #         title = "Store Return Approved and Received by Inspector"
+    #         message = f"Store Return for {record.employee_id.name} has been approved and received by inspector."
+    #         for user in store_keeper:
+    #             self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+    #         # Notify employee
+    #         title_employee = "Store Return Approved and Received"
+    #         message_employee = f"Your store return has been approved and received."
+    #         self.send_notification(message_employee, record.employee_id.user_id, title_employee, model=self._name, res_id=self.id)
 
-    def action_inspector_reject_wizard(self):
-        return {
-            'name': 'Inspector Rejection',
-            'type': 'ir.actions.act_window',
-            'res_model': 'store.return.inspector.reject.wizard',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {'default_return_id': self.id}
-        }
+    #         # Delete items from user card and increase on-hand
+    #         for line in record.return_line_ids:
+    #             if line.serial_no:
+    #                 # Remove the selected serial line from user card
+    #                 line.serial_no.unlink()
+    #             else:
+    #                 # Find user card
+    #                 user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+    #                 if user_card:
+    #                     # Find and update the product line in user card
+    #                     product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
+    #                     if product_lines:
+    #                         # Assuming one line for non-serialized
+    #                         product_line = product_lines[0]
+    #                         product_line.quantity -= line.quantity_returned
+    #                         if product_line.quantity <= 0:
+    #                             product_line.unlink()
+
+    #             # Increase on-hand quantity using proper stock.quant method
+    #             warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+    #             if warehouse:
+    #                 stock_location = warehouse.lot_stock_id
+    #                 self.env['stock.quant']._update_available_quantity(
+    #                     line.product_id, 
+    #                     stock_location, 
+    #                     line.quantity_returned
+    #                 )
+
+    # def action_inspector_reject_wizard(self):
+    #     return {
+    #         'name': 'Inspector Rejection',
+    #         'type': 'ir.actions.act_window',
+    #         'res_model': 'store.return.inspector.reject.wizard',
+    #         'view_mode': 'form',
+    #         'target': 'new',
+    #         'context': {'default_return_id': self.id}
+    #     }
 
     def action_store_approve(self):
         for record in self:
-            if record.state != 'inspector_approved':
+            if record.state != 'inspections_done':
                 raise UserError("Cannot receive return that hasn't been approved by inspector.")
             record.state = 'store_received'
             title = "Store Return Received by Store Keeper"
             message = f"Store Return for {record.employee_id.name} has been received."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
 
-            # Delete items from user card and increase on-hand
+            # Create and validate stock moves to increase product quantity
+            picking_type = self.env.ref('stock.picking_type_in')
+            source_location = self.env.ref('stock.stock_location_customers')
+            warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+            dest_location = warehouse.lot_stock_id
+
+            picking = self.env['stock.picking'].create({
+                'picking_type_id': picking_type.id,
+                'location_id': source_location.id,
+                'location_dest_id': dest_location.id,
+                'origin': record.name,
+            })
+
+            for line in record.return_line_ids:
+                move = self.env['stock.move'].create({
+                    'name': line.product_id.name,
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.quantity_returned,
+                    'product_uom': line.product_uom_id.id,
+                    'picking_id': picking.id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                })
+                if line.serial_no:
+                    lot = self.env['stock.lot'].search([('name', '=', line.serial_no.serial_no), ('product_id', '=', line.product_id.id)], limit=1)
+                    if lot:
+                        self.env['stock.move.line'].create({
+                            'move_id': move.id,
+                            'lot_id': lot.id,
+                            'quantity': line.quantity_returned,
+                            'product_id': line.product_id.id,
+                            'product_uom_id': line.product_uom_id.id,
+                            'location_id': source_location.id,
+                            'location_dest_id': dest_location.id,
+                        })
+
+            picking.action_confirm()
+            picking.action_assign()
+
+            for move in picking.move_ids_without_package:
+                if move.state not in ('assigned', 'done'):
+                    continue
+                if not any(move.move_line_ids.mapped('lot_id')):
+                     move.quantity_done = move.product_uom_qty
+
+            picking.button_validate()
+
+            # Delete items from user card
             for line in record.return_line_ids:
                 if line.serial_no:
                     # Remove the selected serial line from user card
@@ -186,21 +288,9 @@ class StoreReturn(models.Model):
                         # Find and update the product line in user card
                         product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
                         if product_lines:
-                            # Assuming one line for non-serialized
-                            product_line = product_lines[0]
-                            product_line.quantity -= line.quantity_returned
-                            if product_line.quantity <= 0:
-                                product_line.unlink()
-
-                # Increase on-hand quantity using proper stock.quant method
-                warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-                if warehouse:
-                    stock_location = warehouse.lot_stock_id
-                    self.env['stock.quant']._update_available_quantity(
-                        line.product_id, 
-                        stock_location, 
-                        line.quantity_returned
-                    )
+                            product_lines[0].quantity -= line.quantity_returned
+                            if product_lines[0].quantity <= 0:
+                                product_lines[0].unlink()
 
     def action_store_refuse_wizard(self):
         return {
@@ -213,18 +303,100 @@ class StoreReturn(models.Model):
         }
 
     def action_store_inspect(self):
-        """Store keeper assigns inspector and moves state to inspection_assigned."""
-        for record in self:
-            if record.state != 'department_approved':
-                raise UserError(_("You can only start inspection after department approval."))
-            if not record.inspector_id:
-                raise UserError(_("Please set an Inspector before starting inspection."))
-            record.state = 'inspection_assigned'
-            # Notify inspector
-            title = "Store Return Assigned for Inspection"
-            message = f"You have been assigned to inspect the return request from {record.employee_id.name}."
-            self.send_notification(message, record.inspector_id, title, model=self._name, res_id=self.id)
+        """Store keeper assigns inspector and moves state to under_inspection."""
+        self.ensure_one()
+        if self.state != 'department_approved':
+            raise UserError(_("You can only start inspection after department approval."))
+        if not self.inspector_id:
+            raise UserError(_("Please set an Inspector before starting inspection."))
 
+        inspections_to_open = self.env['store.quality.inspection']
+        for line in self.return_line_ids:
+            if line.inspection_ids:
+                inspections_to_open |= line.inspection_ids
+                continue  # Skip creating a new one
+
+            template = self.env['store.quality.checklist.template'].search([('product_id', '=', line.product_id.id)], limit=1)
+            if not template:
+                raise UserError(_("No quality checklist template found for product: %s") % line.product_id.display_name)
+
+            inspection = self.env['store.quality.inspection'].create({
+                'return_line_id': line.id,
+                'product_id': line.product_id.id,
+                'inspector_id': self.inspector_id.id,
+                'storekeeper_id': self.env.uid,
+            })
+            inspections_to_open |= inspection
+
+        self.write({'state': 'under_inspection'})
+
+        # Notify inspector
+        title = "Store Return Assigned for Inspection"
+        message = f"You have been assigned to inspect the return request from {self.employee_id.name}."
+        self.send_notification(message, self.inspector_id, title, model=self._name, res_id=self.id)
+
+    @api.depends('return_line_ids.inspection_ids')
+    def _compute_inspection_count(self):
+        for record in self:
+            record.inspection_count = sum(len(line.inspection_ids) for line in record.return_line_ids)
+
+    def action_view_incident(self):
+        """View the related incident record."""
+        self.ensure_one()
+        if not self.incident_id:
+            return
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Related Incident',
+            'view_mode': 'form',
+            'res_model': 'incident',
+            'res_id': self.incident_id.id,
+            'target': 'current',
+        }
+
+    def action_open_inspection_for_user(self):
+        """
+        Open the quality inspection form for the current user (inspector)
+        for this store return. If multiple inspections exist, prefer a
+        pending one (state != 'submitted'). If none exist for the user,
+        fall back to a list filtered by this return.
+        """
+        self.ensure_one()
+        Inspection = self.env['store.quality.inspection']
+
+        # Inspections are linked via return_line_id to this return
+        domain = [('return_line_id.return_id', '=', self.id)]
+        # Prefer inspections assigned to the current user
+        assigned_domain = domain + [('inspector_id', '=', self.env.user.id)]
+        inspections = Inspection.search(assigned_domain, order='create_date asc')
+        pending = inspections.filtered(lambda i: i.state != 'submitted')
+
+        inspection_to_open = (pending[:1] or inspections[:1])
+        if inspection_to_open:
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'store.quality.inspection',
+                'view_mode': 'form',
+                'res_id': inspection_to_open.id,
+                'target': 'current',
+                'context': {
+                    'default_return_line_id': inspection_to_open.return_line_id.id,
+                    'default_product_id': inspection_to_open.product_id.id,
+                }
+            }
+
+        # Fallback: return a literal action dict to avoid access to ir.actions.act_window
+        return {
+            'name': _('Quality Inspections'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.quality.inspection',
+            'view_mode': 'list,form',
+            'domain': domain,
+            'target': 'current',
+            'context': {
+                'search_default_return_id': self.id,
+            }
+        }
 
 class StoreReturnLine(models.Model):
     _name = 'store.return.line'
@@ -237,6 +409,11 @@ class StoreReturnLine(models.Model):
         ondelete='cascade',
         index=True,
         copy=False
+    )
+    inspection_ids = fields.One2many(
+        "store.quality.inspection",
+        "return_line_id",
+        string="Inspections",
     )
     product_id = fields.Many2one('product.product', string='Product', required=True)
     quantity_returned = fields.Float(string='Quantity Returned', default=1.0,required=True)
@@ -333,13 +510,13 @@ class StoreReturnRejectWizard(models.TransientModel):
     _name = 'store.return.reject.wizard'
     _description = 'Store Return Reject Wizard'
 
-    reject_reason = fields.Text(string='Rejection Reason', required=True)
+    reject_reason_note = fields.Text(string='Rejection Reason', required=True)
     return_id = fields.Many2one('store.return', string='Return', required=True)
 
     def action_reject(self):
         self.return_id.write({
             'state': 'rejected',
-            'employee_reject_reason': self.reject_reason
+            'employee_reject_reason_note': self.reject_reason_note
         })
 
 
@@ -361,6 +538,11 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
     _name = 'store.return.store.refuse.wizard'
     _description = 'Store Return Store Refuse Wizard'
 
+    incident_type = fields.Selection([
+        ('damaged_item', 'Damaged Item'),
+        ('defected_item', 'Defected Item'),
+        ('broken_item', 'Broken Item'),
+    ], string='Incident Type', required=True, default='damaged_item')
     refusal_reason = fields.Text(string='Refusal Reason', required=True)
     return_id = fields.Many2one('store.return', string='Return', required=True)
 
@@ -369,17 +551,32 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
             'state': 'store_refused',
             'store_refusal_reason': self.refusal_reason
         })
-
-
-class StoreReturnInspectorRejectWizard(models.TransientModel):
-    _name = 'store.return.inspector.reject.wizard'
-    _description = 'Store Return Inspector Reject Wizard'
-
-    reject_reason = fields.Text(string='Rejection Reason', required=True)
-    return_id = fields.Many2one('store.return', string='Return', required=True)
-
-    def action_reject(self):
-        self.return_id.write({
-            'state': 'inspector_rejected',
-            'inspector_notes': self.reject_reason
-        })
+        
+        # Create incident record for refused return
+        incident_vals = {
+            'employee_id': self.return_id.employee_id.id,
+            'reason': f'Store Return Refused: {self.refusal_reason}',
+            'type': self.incident_type,  # Default to damaged item for refused returns
+            'category': 'fixed',
+            'incident_line_ids': [(0, 0, {
+                'product_id': line.product_id.id,
+                'quantity_lost': line.quantity_returned,
+                'product_uom_id': line.product_uom_id.id,
+                'serial_no': line.serial_no.serial_no if line.serial_no else '',
+            }) for line in self.return_id.return_line_ids],
+            'state': 'requested'
+        }
+        
+        # Copy attachments if any
+        # if self.return_id.attachment_ids:
+        #     incident_vals['attachment_ids'] = [(4, att.id) for att in self.return_id.attachment_ids]
+        
+        incident = self.env['incident'].create(incident_vals)
+        
+        # Link the incident to the store return
+        self.return_id.write({'incident_id': incident.id})
+        
+        # Notify relevant users about the created incident
+        title = "Incident Created from Refused Store Return"
+        message = f"An incident record has been created for the refused return {self.return_id.name}."
+        self.return_id.send_notification(message, self.return_id.employee_id.user_id, title, 'incident', incident.id)

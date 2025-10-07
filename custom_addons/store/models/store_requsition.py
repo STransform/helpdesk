@@ -15,16 +15,30 @@ class StoreRequisition(models.Model):
         compute="_compute_manager_id",
         store=True
     )
+    checker_id = fields.Many2one(
+        'hr.employee',
+        string='Checker',
+        compute="_compute_checker_id",
+        store=True
+    )
     requisition_line_ids = fields.One2many('store.requisition.line', 'requisition_id', string='Requisition Lines', required=True)
     reason = fields.Text(string='Reason')
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
+    checker_comments = fields.Text(string='Checker Comments', readonly=True)
+    issue_voucher_id = fields.Many2one('good.issue.voucher.cost', string='Good Issue Voucher', readonly=True)
+    approved_checker_id = fields.Many2one('hr.employee', string='Approved by Checker', readonly=True)
+    approved_store_keeper_id = fields.Many2one('hr.employee', string='Approved by Store Keeper', readonly=True)
+    checker_approved_date = fields.Datetime(string='Checker Approved Date', readonly=True)
+    store_approved_date = fields.Datetime(string='Store Approved Date', readonly=True)
+    received_date = fields.Datetime(string='Received Date', readonly=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('requested', 'Requested'),
         ('dept_approved', 'Department Approved'),
-        ('dept_refused', 'Department Refused'),
+        ('dept_refused','Department Refused'),
+        ('checker_checked', 'Checker Checked'),
         ('store_approved', 'Store Approved'),
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
@@ -35,6 +49,11 @@ class StoreRequisition(models.Model):
         compute='_compute_is_manager',
         store=False
     )
+    is_checker = fields.Boolean(
+        string='Is Checker',
+        compute='_compute_is_checker',
+        store=False
+    )
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
     # active = fields.Boolean(string='Active', default=True, copy=False)
 
@@ -43,6 +62,22 @@ class StoreRequisition(models.Model):
     def _compute_manager_id(self):
         for rec in self:
             rec.manager_id = rec.employee_id.parent_id if hasattr(rec.employee_id, 'parent_id') else False
+
+    @api.depends('department_id')
+    def _compute_checker_id(self):
+        for rec in self:
+            # Get checker from the checker group
+            checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
+            if checker_group:
+                checker_users = checker_group.users.filtered(lambda u: u.employee_id)
+                if checker_users:
+                    # For now, assign the first available checker
+                    # In a real scenario, this might be department-specific or have assignment logic
+                    rec.checker_id = checker_users[0].employee_id
+                else:
+                    rec.checker_id = False
+            else:
+                rec.checker_id = False
 
 
     # there must be atleast requisition_line_ids
@@ -68,6 +103,11 @@ class StoreRequisition(models.Model):
     def _compute_is_manager(self):
         for record in self:
             record.is_manager = record.manager_id.user_id.id == self.env.uid
+
+    @api.depends('checker_id')
+    def _compute_is_checker(self):
+        for record in self:
+            record.is_checker = record.checker_id.user_id.id == self.env.uid
 
     @api.depends('employee_id')
     def _compute_department_id(self):
@@ -120,20 +160,30 @@ class StoreRequisition(models.Model):
 
     def action_dept_approve(self):
         for record in self:
-        
             record.state = 'dept_approved'
-            store_keeper = self.env.ref("store.group_stock_keeper").users
-            title = "Store Request Approved by department"
-            message = f"Strore Request for {record.employee_id.name} has been approved."
-            for user in store_keeper:
-                self.send_notification(message = message, user = user, title = title, model = self._name, res_id = self.id) 
-                # user.notify_success(title=title, message=message)
+            # Notify checker instead of store keeper
+            checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
+            if checker_group:
+                title = "Store Request Approved by Department - Awaiting Checker Comments"
+                message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your comments."
+                for user in checker_group.users:
+                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
 
     def action_dept_refuse_wizard(self):
         return {
             'name': 'Department Refusal',
             'type': 'ir.actions.act_window',
             'res_model': 'store.requisition.dept.refuse.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_requisition_id': self.id}
+        }
+
+    def action_checker_wizard(self):
+        return {
+            'name': 'Checker Check',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.requisition.checker.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_requisition_id': self.id}
@@ -158,6 +208,8 @@ class StoreRequisition(models.Model):
                         ) % (line.product_id.display_name, line.product_qty, len(line.serial_line_ids)))
             
             record.state = 'store_approved'
+            record.approved_store_keeper_id = self.env.user.employee_id
+            record.store_approved_date = fields.Datetime.now()
             title = "Store Request Approved by Store Keeper"
             message = f"Store Request for {record.employee_id.name} has been approved."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
@@ -175,6 +227,7 @@ class StoreRequisition(models.Model):
     def action_received(self):
         for record in self:
             record.state = 'received'
+            record.received_date = fields.Datetime.now()
             title = "Store Request Received by Employee"
             message = f"You have received the store request."
             self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
@@ -186,9 +239,17 @@ class StoreRequisition(models.Model):
                 'employee_id': record.employee_id.id,
                 'department_id': record.department_id.id,
                 'manager_id': record.manager_id.id,
+                'checker_id': record.approved_checker_id.id if record.approved_checker_id else False,
+                'store_keeper_id': record.approved_store_keeper_id.id if record.approved_store_keeper_id else False,
+                'checker_approved_date': record.checker_approved_date,
+                'store_approved_date': record.store_approved_date,
+                'received_date': record.received_date,
                 'reason': record.reason,
                 'requisition_id': record.id
             })
+            
+            # Store the issue voucher reference on the requisition
+            record.issue_voucher_id = issue_voucher.id
             
             # create issue voucher lines
             for line in record.requisition_line_ids:
@@ -297,10 +358,8 @@ class StoreRequisition(models.Model):
             if record.state in ['dept_refused', 'store_refused']:
                 record.state = 'draft'
                 # Clear refusal reasons when setting back to draft
-                if record.state == 'dept_refused':
-                    record.dept_refusal_reason = False
-                elif record.state == 'store_refused':
-                    record.store_refusal_reason = False
+                record.dept_refusal_reason = False
+                record.store_refusal_reason = False
         
     def action_select_serials_wizard(self):
         return {
@@ -310,6 +369,17 @@ class StoreRequisition(models.Model):
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_requisition_id': self.id}
+        }
+        
+    def action_view_issue_voucher(self):
+        self.ensure_one()
+        return {
+            'name': 'Good Issue Voucher',
+            'type': 'ir.actions.act_window',
+            'res_model': 'good.issue.voucher.cost',
+            'view_mode': 'form',
+            'res_id': self.issue_voucher_id.id,
+            'target': 'current',
         }
         
 class StoreRequisitionLine(models.Model):
@@ -507,6 +577,23 @@ class StoreRequisitionStoreRefuseWizard(models.TransientModel):
         title = "Store Request Refused by Store Keeper"
         message = f"Your stock Request has been refused by store keeper. Reason: {self.refusal_reason}"
         self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+
+
+class StoreRequisitionCheckerWizard(models.TransientModel):
+    _name = 'store.requisition.checker.wizard'
+    _description = 'Store Requisition Checker Wizard'
+
+    comments = fields.Text(string='Comments')
+    requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
+
+    def action_confirm(self):
+        self.requisition_id.checker_comments = self.comments
+        self.requisition_id.state = 'checker_checked'
+        store_keeper = self.env.ref("store.group_stock_keeper").users
+        title = "Store Request Checked by Checker"
+        message = f"Store Request for {self.requisition_id.employee_id.name} has been checked by checker."
+        for user in store_keeper:
+            self.requisition_id.send_notification(message=message, user=user, title=title, model=self.requisition_id._name, res_id=self.requisition_id.id)
 
 
 class StoreRequisitionLineSerial(models.Model):

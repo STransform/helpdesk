@@ -5,7 +5,7 @@
     <field name="name">store.return.form</field>
     <field name="model">store.return</field>
     <field name="arch" type="xml">
-      <form string="Store Return">
+      <form string="Store Return" delete="false">
         <header>
           <button string="Request" type="object" name="action_request"
             invisible="not is_creator or state not in ['draft']"
@@ -15,19 +15,19 @@
           <button string="Approve" type="object"
             name="action_dept_approve"
             invisible="not is_manager or state not in ['requested']"
-            class="btn-success" />
+            class="  btn-primary me-2" />
           <button string="Refuse" type="object"
             name="action_dept_refuse_wizard"
             invisible="not is_manager or state not in ['requested']"
-            class="btn-danger" />
+            class="btn-danger me-2" />
 
           <!-- Inspector Actions -->
-          <button string="Approve" type="object" name="action_inspector_approve"
-            invisible="inspector_id != uid or state not in ['inspection_assigned']"
+          <!-- <button string="Approve" type="object" name="action_inspector_approve"
+            invisible="inspector_id != uid or state not in ['inspections_done']"
             class="btn-success" />
           <button string="Reject" type="object" name="action_inspector_reject_wizard"
-            invisible="inspector_id != uid or state not in ['inspection_assigned']"
-            class="btn-danger" />
+            invisible="inspector_id != uid or state not in ['inspections_done']"
+            class="btn-danger" /> -->
 
           <!-- Store Keeper Actions -->
           <button name="action_store_inspect"
@@ -40,50 +40,73 @@
             string="Approve"
             groups="store.group_stock_keeper"
             type="object"
-            invisible="state not in ['inspector_approved']"
-            class="btn-success" />
+            invisible="state not in ['inspections_done']"
+            class="  btn-primary me-2" />
           <button name="action_store_refuse_wizard"
             string="Refuse"
             type="object"
             groups="store.group_stock_keeper"
-            invisible="state not in ['inspector_approved']"
-            class="btn-danger" />
+            invisible="state not in ['inspections_done']"
+            class="btn-danger me-2" />
 
           <!-- Removed Set to Draft per new workflow -->
 
           <!-- Status Bars -->
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,department_approved,inspection_assigned,inspector_approved,store_received"
-            invisible="state in ['dpt_refused', 'store_refused', 'inspector_rejected']" />
+            statusbar_visible="draft,requested,department_approved,under_inspection,inspections_done,store_received"
+            invisible="state in ['dpt_refused', 'store_refused', 'rejected', 'inspection']" />
+
+          <!-- <field name="state" widget="statusbar" readonly="1"
+            statusbar_visible="draft,requested,department_approved,under_inspection,store_received"
+            invisible="state not in ['under_inspection']" /> -->
+
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,dpt_refused"
+            statusbar_visible="draft,requested,dpt_refused,under_inspection,inspections_done,store_received"
             invisible="state not in ['dpt_refused']" />
+
           <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,department_approved,inspector_approved,store_refused"
+            statusbar_visible="draft,requested,department_approved,under_inspection,inspections_done,store_refused"
             invisible="state not in ['store_refused']" />
-          <field name="state" widget="statusbar" readonly="1"
-            statusbar_visible="draft,requested,inspector_rejected"
-            invisible="state not in ['inspector_rejected']" />
+
+
         </header>
 
         <field name="is_creator" invisible="1" />
         <field name="is_manager" invisible="1" />
         <field name="is_store_keeper" invisible="1" />
+        <field name="incident_id" invisible="1" />
 
         <sheet>
+          <div class="oe_button_box" name="button_box">
+            <button name="action_open_inspection_for_user"
+              type="object"
+              class="oe_stat_button"
+              icon="fa-check-square-o"
+              invisible="inspection_count == 0">
+              <field name="inspection_count" widget="statinfo" string="Inspections" />
+            </button>
+            <button name="action_view_incident"
+              type="object"
+              class="oe_stat_button"
+              icon="fa-exclamation-triangle"
+              invisible="not incident_id">
+              <field name="incident_id" widget="statinfo" string="Related Incident" />
+            </button>
+          </div>
           <div class="row">
             <div class="col-md-4">
               <group>
-                <field name="name" readonly="1" />
+                <!-- <field name="name" readonly="1" /> -->
                 <field name="employee_id" readonly="1" />
                 <field name="department_id" readonly="1" />
                 <field name="manager_id" readonly="1" />
                 <field name="reason" readonly="state not in ['draft']" />
-                <field name="state" readonly="1" />
+                <!-- <field name="state" readonly="1" /> -->
                 <field name="employee_reject_reason" readonly="1" invisible="state != 'rejected'" />
                 <field name="dept_refusal_reason" readonly="1" invisible="state != 'dpt_refused'" />
                 <field name="store_refusal_reason" readonly="1" invisible="state != 'store_refused'" />
-                <field name="inspector_notes" readonly="1" invisible="state != 'inspector_rejected'" />
+                <!-- <field name="inspector_notes" readonly="state in ['draft', 'requested',
+                'department_approved']" /> -->
               </group>
             </div>
             <div class="col-md-4">
@@ -94,6 +117,7 @@
               </group>
             </div>
           </div>
+
           <notebook>
             <page string="Return Lines">
               <field name="return_line_ids"
@@ -112,10 +136,97 @@
                 </list>
               </field>
             </page>
+            <page string="Quality Inspections" invisible="inspection_count == 0">
+              <field name="quality_inspection_ids">
+                <list delete="false" create="false">
+                  <field name="name" />
+                  <field name="product_id" />
+                  <field name="inspector_id" />
+                  <field name="state" />
+                  <field name="submitted_on" />
+                </list>
+              </field>
+            </page>
+
+
           </notebook>
         </sheet>
         <chatter />
       </form>
+    </field>
+  </record>
+
+  <record id="view_store_return_kanban" model="ir.ui.view">
+    <field name="name">store.return.kanban</field>
+    <field name="model">store.return</field>
+    <field name="arch" type="xml">
+      <kanban default_group_by="state"
+              class="o_kanban_small_column"
+              group_create="false"
+              quick_create="false">
+        <field name="name" />
+        <field name="employee_id" />
+        <field name="department_id" />
+        <field name="manager_id" />
+        <field name="state" />
+        <field name="inspector_id" />
+        <field name="inspection_count" />
+        <field name="reason" />
+        <field name="dept_refusal_reason" />
+        <field name="store_refusal_reason" />
+        <progressbar field="state"
+                     colors='{"draft": "#9e9e9e", "requested": "#f39c12", "department_approved": "#1e88e5", "under_inspection": "#7b1fa2", "inspections_done": "#3949ab", "store_received": "#43a047", "dpt_refused": "#e53935", "store_refused": "#c62828"}' />
+        <templates>
+          <t t-name="kanban-box">
+            <div class="oe_kanban_global_click o_kanban_record">
+              <div class="o_kanban_record_top">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div class="o_kanban_primary_left">
+                    <strong t-esc="record.name.value or _('Draft')" />
+                    <div class="text-muted small" t-if="record.manager_id.raw_value">
+                      <span class="fa fa-user-tie me-1" />
+                      <t t-esc="record.manager_id.value" />
+                    </div>
+                  </div>
+                  <div class="o_kanban_primary_right text-end">
+                    <field name="state" widget="badge" />
+                  </div>
+                </div>
+              </div>
+              <div class="o_kanban_record_body mt-2">
+                <div>
+                  <span class="fa fa-user me-1" />
+                  <t t-esc="record.employee_id.value or ''" />
+                </div>
+                <div t-if="record.department_id.raw_value">
+                  <span class="fa fa-building me-1" />
+                  <t t-esc="record.department_id.value" />
+                </div>
+                <div class="text-muted small o_text_overflow" t-if="record.reason.raw_value">
+                  <strong>Reason:</strong>
+                  <span t-out="record.reason.value" />
+                </div>
+                <div class="text-muted small o_text_overflow" t-if="record.inspector_id.raw_value">
+                  <strong>Inspector:</strong>
+                  <t t-esc="record.inspector_id.value" />
+                </div>
+                <div class="text-muted small" t-if="record.inspection_count.value">
+                  <strong>Inspections:</strong>
+                  <t t-esc="record.inspection_count.value" />
+                </div>
+                <div class="text-muted small o_text_overflow" t-if="record.dept_refusal_reason.raw_value">
+                  <strong>Dept Refusal:</strong>
+                  <span t-out="record.dept_refusal_reason.value" />
+                </div>
+                <div class="text-muted small o_text_overflow" t-if="record.store_refusal_reason.raw_value">
+                  <strong>Store Refusal:</strong>
+                  <span t-out="record.store_refusal_reason.value" />
+                </div>
+              </div>
+            </div>
+          </t>
+        </templates>
+      </kanban>
     </field>
   </record>
 
@@ -125,12 +236,31 @@
     <field name="name">store.return.tree</field>
     <field name="model">store.return</field>
     <field name="arch" type="xml">
-      <list string="Store Returns">
+      <list string="Store Returns" delete="false">
         <field name="name" width="5%" />
         <field name="employee_id" width="15%" />
         <field name="department_id" width="25%" />
         <field name="state" width="25%" />
+        <field name="create_date" />
       </list>
+    </field>
+  </record>
+
+  <!-- SEARCH VIEW -->
+  <record id="view_store_return_search" model="ir.ui.view">
+    <field name="name">store.return.search</field>
+    <field name="model">store.return</field>
+    <field name="arch" type="xml">
+      <search string="Search Store Returns">
+        <field name="name" string="Return No." />
+        <field name="return_line_ids" string="Product"
+          filter_domain="[('return_line_ids.product_id', 'ilike', self)]" />
+        <separator />
+        <filter string="My Returns" name="my_returns" domain="[('employee_id.user_id', '=', uid)]" />
+        <separator />
+        <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
+        <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
+      </search>
     </field>
   </record>
 
@@ -139,7 +269,8 @@
     model="ir.actions.act_window">
     <field name="name">Store Returns</field>
     <field name="res_model">store.return</field>
-    <field name="view_mode">list,form</field>
+    <field name="view_mode">list,kanban,form</field>
+    <field name="search_view_id" ref="view_store_return_search" />
   </record>
 
   <!-- Reject Wizard Form -->
@@ -150,7 +281,7 @@
     <field name="arch" type="xml">
       <form string="Reject Return">
         <group>
-          <field name="reject_reason" />
+          <field name="reject_reason_note" />
         </group>
         <footer>
           <button string="Reject" type="object" name="action_reject"
@@ -188,6 +319,7 @@
     <field name="arch" type="xml">
       <form string="Store Refusal">
         <group>
+          <field name="incident_type" />
           <field name="refusal_reason" />
         </group>
         <footer>
@@ -200,7 +332,7 @@
   </record>
 
   <!-- Inspector Reject Wizard Form -->
-  <record
+  <!-- <record
     id="view_store_return_inspector_reject_wizard_form" model="ir.ui.view">
     <field name="name">store.return.inspector.reject.wizard.form</field>
     <field name="model">store.return.inspector.reject.wizard</field>
@@ -216,5 +348,6 @@
         </footer>
       </form>
     </field>
-  </record>
+  </record> -->
+
 </odoo>

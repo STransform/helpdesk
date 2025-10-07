@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+  <record id="rule_quality_inspection_inspector" model="ir.rule">
+    <field name="name">Quality Inspections: Inspector Own</field>
+    <field name="model_id" ref="store.model_store_quality_inspection" />
+    <field name="domain_force">['|', ('inspector_id', '=', user.id), ('create_uid', '=', user.id)]</field>
+    <field name="groups" eval="[(4, ref('store.group_quality_inspector'))]" />
+  </record>
+
+  <record id="rule_quality_inspection_store_keeper" model="ir.rule">
+    <field name="name">Quality Inspections: Store Keeper Access</field>
+    <field name="model_id" ref="store.model_store_quality_inspection" />
+    <field name="domain_force">[(1, '=', 1)]</field>
+    <field name="groups" eval="[(4, ref('store.group_stock_keeper'))]" />
+  </record>
+</odoo>

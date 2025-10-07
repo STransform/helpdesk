@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    
+
     <!-- Store Root Menu -->
     <menuitem
         id="menu_stock_store"
@@ -26,8 +26,6 @@
         action="action_store_return_note"
         sequence="2"
     /> -->
-    
-
 
 
     <!-- Asset Operations -->
@@ -48,7 +46,7 @@
     />
 
     <!-- Asset Transfer -->
-    
+
 
     <menuitem
         id="menu_asset_transfer"
@@ -72,29 +70,39 @@
 
     <menuitem
         id="menu_lost_item_operations"
-        name="Lost Items"
+        name="Incidents"
         parent="menu_stock_store"
         sequence="4"
     />
 
-    <!-- Lost Items -->
+    <!-- Incidents -->
     <menuitem
         id="menu_lost_items"
-        name="Lost Items"
+        name="Incidents"
         parent="menu_lost_item_operations"
-        action="action_lost_items"
+        action="action_incident"
         sequence="5"
         groups="base.group_user"
     />
 
-    <!-- Lost Items (Manager Handle) -->
+    <!-- Incidents (Manager Handle) -->
     <menuitem
         id="menu_lost_items_handle"
-        name="Lost Items - Manager Handle"
+        name="Incidents - Manager Handle"
         parent="menu_lost_item_operations"
-        action="action_lost_items_handle"
+        action="action_incident_handle"
         sequence="6"
         groups="base.group_user"
+    />
+
+    <!-- Incident Types -->
+    <menuitem
+        id="menu_incident_types"
+        name="Incident Types"
+        parent="menu_lost_item_operations"
+        action="action_incident_type"
+        sequence="1"
+        groups="store.group_stock_keeper"
     />
 
     <!-- Issue voucher menu -->
@@ -109,6 +117,25 @@
         parent="menu_good_issue_voucher_root"
         sequence="10" />
 
-    <!-- Removed duplicate/incorrect Store Return menu item -->
+
+    <!-- QUALITY INSPECTION MENU -->
+    <menuitem id="menu_store_quality_root"
+        name="Quality Check"
+        parent="store.menu_stock_store"
+        sequence="20" />
+
+    <menuitem id="menu_store_quality_templates"
+        name="Checklist Templates"
+        parent="menu_store_quality_root"
+        action="action_store_quality_checklist_template"
+        sequence="1"
+        groups="store.group_stock_keeper" />
+
+    <menuitem id="menu_store_quality_inspections"
+        name="Inspections"
+        parent="menu_store_quality_root"
+        action="action_store_quality_inspection"
+        sequence="2"
+        groups="store.group_stock_keeper,store.group_quality_inspector" />
 
 </odoo>

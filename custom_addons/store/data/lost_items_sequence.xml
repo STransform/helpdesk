@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <record id="seq_lost_items" model="ir.sequence">
-        <field name="name">Lost Items Sequence</field>
-        <field name="code">lost.items</field>
-        <field name="prefix">LI</field>
+    <record id="seq_incident" model="ir.sequence">
+        <field name="name">Incident Sequence</field>
+        <field name="code">incident</field>
+        <field name="prefix">INC</field>
         <field name="padding">4</field>
         <field name="company_id" eval="False"/>  <!-- Global Sequence -->
     </record>

@@ -119,17 +119,17 @@
                             <div style="text-align: left; width: 33%;">
                                 <strong>Received by:</strong> <span t-field="doc.employee_id.name"/><br/>
                                 <strong>Signature:</strong><br/><br/>
-                                <strong>Date:</strong>
+                                <strong>Date:</strong> <span t-field="doc.received_date" t-options='{"widget": "date"}'/>
                             </div>
                             <div style="text-align: left; width: 33%;">
-                                <strong>Delivered by:</strong> <span t-field="doc.manager_id.name"/><br/>
+                                <strong>Delivered by:</strong> <span t-field="doc.store_keeper_id.name"/><br/>
                                 <strong>Signature:</strong><br/><br/>
-                                <strong>Date:</strong> <span t-field="doc.create_date" t-options='{"widget": "date"}'/>
+                                <strong>Date:</strong> <span t-field="doc.store_approved_date" t-options='{"widget": "date"}'/>
                             </div>
                             <div style="text-align: left; width: 33%;">
-                                <strong>Checked by:</strong> <span t-field="doc.manager_id.name"/> <br/>
+                                <strong>Checked by:</strong> <span t-field="doc.checker_id.name"/> <br/>
                                 <strong>Signature:</strong><br/><br/>
-                                <strong>Date:</strong>
+                                <strong>Date:</strong> <span t-field="doc.checker_approved_date" t-options='{"widget": "date"}'/>
                             </div>
                         </div>
 

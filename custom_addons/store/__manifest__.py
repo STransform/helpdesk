@@ -6,33 +6,38 @@
     'description': """
         This module contains custom extensions for the Odoo stock module, including gate passes,
         goods receiving notes, store requisitions, store return notes, store-to-store vouchers,
-        lost items handling, material inspections, and custom reports.
+        incident handling, material inspections, and custom reports.
     """,
     'depends': ['stock', 'mail', 'hr', 'account', 'web', 'web_notify', 'custom_notification','product', 'user_group', 'account', 'purchase', 'base'],
     "data": [
+        "data/incident_sequence.xml",
+        "data/incident_type_data.xml",
+        "data/quality_inspection_sequence.xml",
         "data/sequence_data.xml",
+        "data/user_card_sequence.xml",
 
         "security/groups.xml",
+        "security/incident_rules.xml",
         "security/ir.model.access.csv",
+        "security/quality_inspection_rules.xml",
         "security/store_requstition_access.xml",
         "security/store_return_note_access.xml",
-        "security/lost_item_rules.xml",
         "security/user_card_rule.xml",
 
-        "reports/good_issue_voucher_cost_report.xml",
-
+        "views/asset_transfer_views.xml",
+        "views/incident_handle.xml",
+        "views/incident.xml",
         "views/issue_voucher_view.xml",
-        "views/lost_items_handle.xml",
-        "views/lost_items.xml",
+        "views/menu_views.xml",
         "views/product_product_views.xml",
+        "views/quality_inspection_template_views.xml",
+        "views/quality_inspection_views.xml",
+        "views/res_config_settings_views.xml",
         "views/store_requsition.xml",
         "views/store_return.xml",
-        "views/asset_transfer_views.xml",
-        "views/user_card_views.xml",
         "views/user_card.xml",
-        "views/menu_views.xml",
-        'views/res_config_settings_views.xml',
         
+        "reports/good_issue_voucher_cost_report.xml",
         "report/gate_pass_report_template.xml",
         "report/gate_pass_report.xml",
         "report/store_issue_templates.xml",
@@ -41,7 +46,6 @@
         "report/store_return_note_report.xml",
         "report/store_to_store_voucher_report_template.xml",
         "report/store_to_store_voucher_report.xml",
-        
         "wizard/item_gate_pass_refusal_wizard.xml",
         "wizard/store_return_note_refusal_wizard.xml",
         "wizard/store_return_received_wizard.xml",
@@ -63,6 +67,8 @@
     'assets': {
         'web.assets_backend': [
             'store/static/src/css/statusbar.css',
+            'store/static/src/js/quality_result_widget.js',
+            'store/static/src/xml/quality_result_widget.xml',
         ],
     },
     'installable': True,

@@ -5,7 +5,7 @@
         <field name="name">good.issue.voucher.cost.tree</field>
         <field name="model">good.issue.voucher.cost</field>
         <field name="arch" type="xml">
-            <list string="Good Issue Vouchers">
+            <list string="Good Issue Vouchers" delete="false">
                 <field name="name" string="Voucher Number" />
                 <field name="employee_id" />
                 <field name="department_id" />
@@ -13,7 +13,27 @@
                 <field name="reason" />
                 <field name="journal_entry_id" readonly="1" />
                 <field name="is_editable" invisible="1" />
+                <field name="create_date" string="Creation Date" />
             </list>
+        </field>
+    </record>
+
+    <!-- Search View for Good Issue Voucher -->
+    <record id="view_good_issue_voucher_search" model="ir.ui.view">
+        <field name="name">good.issue.voucher.cost.search</field>
+        <field name="model">good.issue.voucher.cost</field>
+        <field name="arch" type="xml">
+            <search string="Search Good Issue Vouchers">
+                <field name="name" string="Voucher No." />
+                <field name="employee_id" />
+                <field name="issue_voucher_cost_line_ids" string="Product"
+                    filter_domain="[('issue_voucher_cost_line_ids.product_id', 'ilike', self)]" />
+                <separator />
+                <filter string="My Vouchers" name="my_vouchers"
+                    domain="[('employee_id.user_id', '=', uid)]" />
+                <separator />
+                <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
+            </search>
         </field>
     </record>
 
@@ -22,13 +42,13 @@
         <field name="name">good.issue.voucher.cost.form</field>
         <field name="model">good.issue.voucher.cost</field>
         <field name="arch" type="xml">
-            <form string="Good Issue Voucher">
+            <form string="Good Issue Voucher" delete="false">
                 <header>
-                <!-- report_good_issue_voucher_cost -->
+                    <!-- report_good_issue_voucher_cost -->
                     <button name="%(report_good_issue_voucher_cost)d"
                         string="Print Good Issue Voucher"
                         type="action"
-                        class="btn-primary"/>
+                        class="btn-primary" />
 
                     <button name="generate_journal_template" string="Generate Journal Template"
                         type="object" class="oe_highlight" groups="store.group_cost_Accountant"
@@ -37,7 +57,7 @@
                     <button name="post_journal_entries" string="Post Journal Entries" type="object"
                         class="btn-success" groups="store.group_cost_Accountant"
                         invisible="not is_editable" />
-                        
+
                     <field name="is_editable" invisible="1" />
                 </header>
                 <sheet>
@@ -91,6 +111,7 @@
         <field name="name">Good Issue Vouchers</field>
         <field name="res_model">good.issue.voucher.cost</field>
         <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_good_issue_voucher_search" />
         <field name="view_id" ref="view_good_issue_voucher_tree" />
         <field name="help" type="html">
             <p class="oe_view_nocontent_create">
@@ -99,5 +120,5 @@
         </field>
     </record>
 
-    
+
 </odoo>

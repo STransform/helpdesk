@@ -8,6 +8,7 @@
             <list string="Asset Transfers">
                 <field name="name" />
                 <field name="transfer_date_formatted" />
+                <field name="create_date" />
                 <field name="department_id" />
                 <field name="manager_id" />
                 <field name="source_employee_id" />
@@ -17,72 +18,215 @@
         </field>
     </record>
 
+    <record id="view_asset_transfer_kanban" model="ir.ui.view">
+        <field name="name">store.asset.transfer.kanban</field>
+        <field name="model">store.asset.transfer</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state"
+                    class="o_kanban_small_column"
+                    group_create="false"
+                    quick_create="false">
+                <field name="name" />
+                <field name="transfer_date_formatted" />
+                <field name="create_date" />
+                <field name="department_id" />
+                <field name="manager_id" />
+                <field name="source_employee_id" />
+                <field name="dest_employee_id" />
+                <field name="state" />
+                <field name="inspector_id" />
+                <field name="inspection_count" />
+                <field name="description" />
+                <field name="dept_refusal_reason" />
+                <field name="store_refusal_reason" />
+                <field name="receiver_refusal_reason" />
+                <progressbar field="state"
+                             colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "under_inspection": "#7b1fa2", "inspections_done": "#3949ab", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "refused": "#b71c1c"}' />
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_kanban_record">
+                            <div class="o_kanban_record_top">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="o_kanban_primary_left">
+                                        <strong t-esc="record.name.value or _('New Transfer')" />
+                                        <div class="text-muted small" t-if="record.transfer_date_formatted.raw_value">
+                                            <span class="fa fa-calendar me-1" />
+                                            <t t-esc="record.transfer_date_formatted.value" />
+                                        </div>
+                                    </div>
+                                    <div class="o_kanban_primary_right text-end">
+                                        <field name="state" widget="badge" />
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="o_kanban_record_body mt-2">
+                                <div>
+                                    <span class="fa fa-user me-1" />
+                                    <t t-esc="record.source_employee_id.value or ''" />
+                                </div>
+                                <div t-if="record.dest_employee_id.raw_value">
+                                    <span class="fa fa-arrow-right me-1" />
+                                    <t t-esc="record.dest_employee_id.value" />
+                                </div>
+                                <div t-if="record.department_id.raw_value">
+                                    <span class="fa fa-building me-1" />
+                                    <t t-esc="record.department_id.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.description.raw_value">
+                                    <strong>Description:</strong>
+                                    <span t-out="record.description.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.inspector_id.raw_value">
+                                    <strong>Inspector:</strong>
+                                    <t t-esc="record.inspector_id.value" />
+                                </div>
+                                <div class="text-muted small" t-if="record.inspection_count.value">
+                                    <strong>Inspections:</strong>
+                                    <t t-esc="record.inspection_count.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.dept_refusal_reason.raw_value">
+                                    <strong>Dept Refusal:</strong>
+                                    <span t-out="record.dept_refusal_reason.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.store_refusal_reason.raw_value">
+                                    <strong>Store Refusal:</strong>
+                                    <span t-out="record.store_refusal_reason.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.receiver_refusal_reason.raw_value">
+                                    <strong>Receiver Refusal:</strong>
+                                    <span t-out="record.receiver_refusal_reason.value" />
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_asset_transfer_search" model="ir.ui.view">
+        <field name="name">store.asset.transfer.search</field>
+        <field name="model">store.asset.transfer</field>
+        <field name="arch" type="xml">
+            <search string="Search Asset Transfers">
+                <field name="name" string="Transfer No." />
+                <field name="source_employee_id" />
+                <field name="dest_employee_id" />
+                <field name="line_ids" string="Product"
+                    filter_domain="[('line_ids.product_id', 'ilike', self)]" />
+                <field name="line_ids" string="Serial No."
+                    filter_domain="[('line_ids.serial_no', 'ilike', self)]" />
+                <separator />
+                <filter string="My Transfers" name="my_transfers"
+                    domain="[('source_employee_id.user_id', '=', uid)]" />
+                <filter string="Pending My Approval" name="pending_my_approval"
+                    domain="[('manager_id.user_id', '=', uid), ('state', '=', 'requested')]" />
+                <separator />
+                <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
+                <filter string="Date" name="group_by_date"
+                    context="{'group_by': 'transfer_date_formatted'}" />
+            </search>
+        </field>
+    </record>
+
     <!-- Form View -->
     <record id="view_asset_transfer_form" model="ir.ui.view">
         <field name="name">store.asset.transfer.form</field>
         <field name="model">store.asset.transfer</field>
         <field name="arch" type="xml">
-            <form string="Asset Transfer">
+            <form string="Asset Transfer" delete="false">
                 <header>
 
-                    <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"
+                    <button string="Approve" class="  btn-primary me-2" type="object"
                         name="action_dept_approve"
                         invisible="state != 'requested' or not is_manager" />
-                    <button string="Refuse" class="btn-primary" icon="fa-times" type="object"
+                    <button string="Refuse" class="btn-danger me-2" type="object"
                         name="action_dept_refuse"
                         invisible="state != 'requested' or not is_manager" />
 
                     <!-- <button name="reset_to_draft" string="Reset to Draft" type="object"
                         invisible="state not in ['dept_refused', 'store_refused', 'refused'] or not is_creator" /> -->
-                    <button name="action_submit" string="Submit" type="object" class="btn-secondary"
+                    <button name="action_submit" string="Request" type="object" class="  btn-primary me-2"
                         invisible="not is_creator or state != 'draft'" />
 
-                    <button string="Approve" class="btn-success me-2" icon="fa-check" type="object"
+                    <button string="Approve" class="  btn-primary me-2" type="object"
                         name="action_approve_store_head"
-                        invisible="state != 'dept_approved' or is_manager"
+                        invisible="state != 'inspections_done'"
                         groups="store.group_stock_keeper" />
-                    <button string="Refuse" class="btn-primary" icon="fa-times" type="object"
+                    <button string="Refuse" class="btn-danger me-2" type="object"
                         name="action_store_refused"
-                        invisible="state != 'dept_approved' or is_manager"
+                        invisible="state != 'inspections_done'"
                         groups="store.group_stock_keeper" />
 
+                    <!-- Quality Inspection Trigger -->
+                    <button name="action_store_inspect"
+                        string="Send for Inspection"
+                        groups="store.group_stock_keeper"
+                        type="object"
+                        invisible="state not in ['dept_approved']"
+                        class="btn-primary" />
+
                     <button name="action_receive" string="Receive" type="object"
-                        class="btn-success me-2" icon="fa-check"
+                        class="  btn-primary me-2"
                         invisible="not is_receiver or state != 'store_approved'" />
-                    <!-- Status Bars -->
+                    <!-- Status Bars for Quality Inspection -->
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,dept_approved,store_approved,received"
+                        statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_approved,received"
                         invisible="state in ['dept_refused', 'store_refused', 'refused']" />
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,dept_refused"
+                        statusbar_visible="draft,requested,dept_refused,under_inspection,inspections_done,store_approved,received"
                         invisible="state not in ['dept_refused']" />
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,dept_approved,store_approved,store_refused"
+                        statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_refused"
                         invisible="state not in ['store_refused']" />
+
                     <field name="state" widget="statusbar" readonly="1"
-                        statusbar_visible="draft,requested,refused"
+                        statusbar_visible="draft,requested,dept_approved,under_inspection,inspections_done,store_approved,refused"
                         invisible="state not in ['refused']" />
                     <field name="available_product_ids" invisible="1" />
                 </header>
                 <sheet>
-                    <group>
-                        <field name="transfer_date_formatted" readonly="1" />
-                        <field name="source_employee_id" />
-                        <field name="department_id" readonly="1" options="{'no_open':True}" />
-                        <field name="manager_id" readonly="1" options="{'no_open':True}" />
-                        <field name="dest_employee_id"
-                            readonly="state not in ['draft']" />
-                        <!-- Updated to match new state values -->
-                        <field name="is_creator" invisible="1" />
-                        <field name="is_manager" invisible="1" />
-                        <field name="is_receiver" invisible="1" />
-                        <!-- Added for button visibility -->
-                        <field name="state" invisible="1" />
-                    </group>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_inspection_for_user"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-check-square-o"
+                            invisible="inspection_count == 0">
+                            <field name="inspection_count" widget="statinfo" string="Inspections" />
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <group>
+                                <field name="transfer_date_formatted" readonly="1" />
+                                <field name="source_employee_id" />
+                                <field name="department_id" readonly="1"
+                                    options="{'no_open':True}" />
+                                <field name="manager_id" readonly="1" options="{'no_open':True}" />
+                                <field name="dest_employee_id" readonly="state not in ['draft']" />
+                                <field name="is_creator" invisible="1" />
+                                <field name="is_manager" invisible="1" />
+                                <field name="is_receiver" invisible="1" />
+                                <field name="state" invisible="1" />
+                                <field name="inspection_count" readonly="1" invisible="1" />
+                            </group>
+                        </div>
+
+                        <div class="col-md-4">
+                            <group string="Inspector Assignment" groups="store.group_stock_keeper">
+                                <field name="inspector_id"
+                                    readonly="state != 'dept_approved'"
+                                />
+                            </group>
+                        </div>
+
+                    </div>
                     <notebook>
                         <page string="Items">
                             <field name="line_ids">
-                                <list editable="bottom" delete="0">
+                                <list editable="bottom" delete="0" >
                                     <!-- <field name="parent_combined_state" invisible="1" /> -->
                                     <!-- <field name="item_no"
                                         readonly="parent_combined_state != 'draft'" /> -->
@@ -95,9 +239,20 @@
                                         options="{'no_create': True, 'no_open': True}" />
                                     <field name="available_quantity" readonly="1" />
                                     <field name="quantity"
-                                        readonly="parent.state != 'draft'" />
+                                        readonly="is_serialized or parent.state != 'draft'" />
                                     <field name="product_uom_id"
                                         readonly="parent.state != 'draft'" />
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Quality Inspections" invisible="inspection_count == 0">
+                            <field name="quality_inspection_ids" create="false" delete="false">
+                                <list>
+                                    <field name="name" />
+                                    <field name="product_id" />
+                                    <field name="inspector_id" />
+                                    <field name="state" />
+                                    <field name="submitted_on" />
                                 </list>
                             </field>
                         </page>
@@ -135,7 +290,8 @@
     <record id="action_asset_transfer" model="ir.actions.act_window">
         <field name="name">Fixed Asset Transfer</field>
         <field name="res_model">store.asset.transfer</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="search_view_id" ref="view_asset_transfer_search" />
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 User Card to User Card Transfer!

@@ -6,8 +6,11 @@
         <field name="name">view.user.card.list</field>
         <field name="model">user.card</field>
         <field name="arch" type="xml">
-            <list>
-                <field name="name"/>
+            <list delete="false">
+                <!-- <field name="name" /> -->
+                <field name="employee_id" />
+                <field name="department_id" />
+                <field name="create_date" />
             </list>
         </field>
     </record>
@@ -17,12 +20,12 @@
         <field name="name">view.user.card.form</field>
         <field name="model">user.card</field>
         <field name="arch" type="xml">
-            <form string="User Card">
+            <form string="User Card" delete="false">
                 <sheet>
                     <div class="oe_title">
-                        <label for="name"/>
+                        <label for="name" />
                         <h1>
-                            <field name="name" placeholder="Name..."/>
+                            <field name="name" placeholder="Name..." />
                         </h1>
                     </div>
                 </sheet>
@@ -35,10 +38,16 @@
         <field name="name">view.user.card.search</field>
         <field name="model">user.card</field>
         <field name="arch" type="xml">
-            <search>
-                <group expand="1" string="Group By">
-                    <filter string="Name" name="name" domain="[]" context="{'group_by':'name'}"/>
-                </group>
+            <search string="Search User Cards">
+                <field name="name" string="Card No." />
+                <field name="employee_id" />
+                <field name="property_ids" string="Product"
+                    filter_domain="[('property_ids.product_id', 'ilike', self)]" />
+                <separator />
+                <filter string="My Usercard" name="my_usercard"
+                    domain="[('employee_id.user_id', '=', uid)]" />
+                <separator />
+                <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
             </search>
         </field>
     </record>

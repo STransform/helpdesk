@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data>
+    <!-- Store Quality Checklist Template Views -->
+    <record id="view_store_quality_checklist_template_list" model="ir.ui.view">
+      <field name="name">store.quality.checklist.template.list</field>
+      <field name="model">store.quality.checklist.template</field>
+      <field name="arch" type="xml">
+        <list>
+          <field name="name" />
+          <field name="product_id" />
+        </list>
+      </field>
+    </record>
+
+    <record id="view_store_quality_checklist_template_form" model="ir.ui.view">
+      <field name="name">store.quality.checklist.template.form</field>
+      <field name="model">store.quality.checklist.template</field>
+      <field name="arch" type="xml">
+        <form delete="false">
+          <sheet>
+            <div class="oe_title">
+              <label for="name" class="oe_edit_only" />
+              <field name="name" invisible="1"/>
+            </div>
+            <group>
+              <!-- <h1>Template Details</h1> -->
+              <group>
+                <h2><field name="product_id" /></h2>
+              </group>
+              <group>
+                <!-- <field name="description" /> -->
+              </group>
+            </group>
+            <notebook>
+              <page string="Checklist Items">
+                <field name="line_ids">
+                  <list editable="bottom">
+                    <field name="name" />
+                    <!-- <field name="sequence" /> -->
+                    <!-- <field name="description" /> -->
+                    <field name="check_type" />
+                    <!-- <field name="min_value" /> -->
+                    <!-- <field name="max_value" /> -->
+                    <!-- <field name="is_required" /> -->
+                    <field name="notes" />
+                  </list>
+                </field>
+              </page>
+            </notebook>
+          </sheet>
+        </form>
+      </field>
+    </record>
+
+    <record id="view_store_quality_checklist_template_search" model="ir.ui.view">
+      <field name="name">store.quality.checklist.template.search</field>
+      <field name="model">store.quality.checklist.template</field>
+      <field name="arch" type="xml">
+        <search>
+          <field name="name" />
+          <field name="product_id" />
+        </search>
+      </field>
+    </record>
+
+    <!-- Store Quality Checklist Line Views (for potential separate access) -->
+    <record id="view_store_quality_checklist_line_list" model="ir.ui.view">
+      <field name="name">store.quality.checklist.line.list</field>
+      <field name="model">store.quality.checklist.line</field>
+      <field name="arch" type="xml">
+        <list>
+          <field name="template_id" />
+          <!-- <field name="sequence" /> -->
+          <!-- <field name="description" /> -->
+          <field name="check_type" />
+          <field name="is_required" />
+        </list>
+      </field>
+    </record>
+
+    <record id="view_store_quality_checklist_line_form" model="ir.ui.view">
+      <field name="name">store.quality.checklist.line.form</field>
+      <field name="model">store.quality.checklist.line</field>
+      <field name="arch" type="xml">
+        <form>
+          <sheet>
+            <group>
+              <field name="template_id" />
+              <!-- <field name="sequence" /> -->
+              <!-- <field name="description" /> -->
+              <field name="check_type" />
+              <field name="min_value" />
+              <field name="max_value" />
+              <field name="is_required" />
+              <field name="notes" />
+            </group>
+          </sheet>
+        </form>
+      </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_store_quality_checklist_template" model="ir.actions.act_window">
+      <field name="name">Quality Checklist Templates</field>
+      <field name="res_model">store.quality.checklist.template</field>
+      <field name="view_mode">list,form</field>
+      <field name="search_view_id" ref="view_store_quality_checklist_template_search" />
+    </record>
+  </data>
+</odoo>
