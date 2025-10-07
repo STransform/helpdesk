@@ -28,7 +28,6 @@
         "views/incident_handle.xml",
         "views/incident.xml",
         "views/issue_voucher_view.xml",
-        "views/menu_views.xml",
         "views/product_product_views.xml",
         "views/quality_inspection_template_views.xml",
         "views/quality_inspection_views.xml",
@@ -36,6 +35,7 @@
         "views/store_requsition.xml",
         "views/store_return.xml",
         "views/user_card.xml",
+        "views/menu_views.xml",
         
         "reports/good_issue_voucher_cost_report.xml",
         "report/gate_pass_report_template.xml",
