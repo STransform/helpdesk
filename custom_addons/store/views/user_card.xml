@@ -9,23 +9,34 @@
             <form string="User Card" delete="false">
                 <sheet>
                     <div class="oe_title">
-                        <h1>
+                        <h2>
                             <field name="name" readonly="1" />
-                        </h1>
+                        </h2>
                     </div>
 
                     <group col="2">
+                        <field name="can_manage_card" invisible="1"/>
+
+                        <group>
+                            <field name="employee_id" required="1" readonly="not can_manage_card" />
+                            <field name="department_id" readonly="not can_manage_card" />
+                            <field name="manager_id" readonly="not can_manage_card" />
+                        </group>
+
                         <div>
                             <field name="employee_image" widget="image" class="oe_avatar"
                                 options="{'preview_image': 'employee_image'}"
                                 style="height: 120px; width: 120px; border-radius: 50%;" />
                         </div>
 
+<<<<<<< Updated upstream
                         <group>
                             <field name="employee_id" required="1" readonly="not user.has_group('stock.group_stock_manager')" />
                             <field name="department_id" readonly="not user.has_group('stock.group_stock_manager')" />
                             <field name="manager_id" readonly="not user.has_group('stock.group_stock_manager')" />
                         </group>
+=======
+>>>>>>> Stashed changes
                     </group>
 
                     <hr class="my-2" />
