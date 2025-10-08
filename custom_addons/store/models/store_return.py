@@ -169,57 +169,6 @@ class StoreReturn(models.Model):
             'context': {'default_return_id': self.id}
         }
 
-    # def action_inspector_approve(self):
-    #     for record in self:
-    #         record.state = 'store_received'
-    #         store_keeper = self.env.ref("store.group_stock_keeper").users
-    #         title = "Store Return Approved and Received by Inspector"
-    #         message = f"Store Return for {record.employee_id.name} has been approved and received by inspector."
-    #         for user in store_keeper:
-    #             self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
-    #         # Notify employee
-    #         title_employee = "Store Return Approved and Received"
-    #         message_employee = f"Your store return has been approved and received."
-    #         self.send_notification(message_employee, record.employee_id.user_id, title_employee, model=self._name, res_id=self.id)
-
-    #         # Delete items from user card and increase on-hand
-    #         for line in record.return_line_ids:
-    #             if line.serial_no:
-    #                 # Remove the selected serial line from user card
-    #                 line.serial_no.unlink()
-    #             else:
-    #                 # Find user card
-    #                 user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
-    #                 if user_card:
-    #                     # Find and update the product line in user card
-    #                     product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
-    #                     if product_lines:
-    #                         # Assuming one line for non-serialized
-    #                         product_line = product_lines[0]
-    #                         product_line.quantity -= line.quantity_returned
-    #                         if product_line.quantity <= 0:
-    #                             product_line.unlink()
-
-    #             # Increase on-hand quantity using proper stock.quant method
-    #             warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-    #             if warehouse:
-    #                 stock_location = warehouse.lot_stock_id
-    #                 self.env['stock.quant']._update_available_quantity(
-    #                     line.product_id, 
-    #                     stock_location, 
-    #                     line.quantity_returned
-    #                 )
-
-    # def action_inspector_reject_wizard(self):
-    #     return {
-    #         'name': 'Inspector Rejection',
-    #         'type': 'ir.actions.act_window',
-    #         'res_model': 'store.return.inspector.reject.wizard',
-    #         'view_mode': 'form',
-    #         'target': 'new',
-    #         'context': {'default_return_id': self.id}
-    #     }
-
     def action_store_approve(self):
         for record in self:
             if record.state != 'inspections_done':
@@ -268,11 +217,18 @@ class StoreReturn(models.Model):
             picking.action_confirm()
             picking.action_assign()
 
+            # Create move lines for non-serialized moves and set quantities
             for move in picking.move_ids_without_package:
-                if move.state not in ('assigned', 'done'):
-                    continue
-                if not any(move.move_line_ids.mapped('lot_id')):
-                     move.quantity_done = move.product_uom_qty
+                if not move.move_line_ids:
+                    # Create move line for non-serialized products
+                    self.env['stock.move.line'].create({
+                        'move_id': move.id,
+                        'product_id': move.product_id.id,
+                        'quantity': move.product_uom_qty,
+                        'product_uom_id': move.product_uom.id,
+                        'location_id': move.location_id.id,
+                        'location_dest_id': move.location_dest_id.id,
+                    })
 
             picking.button_validate()
 
