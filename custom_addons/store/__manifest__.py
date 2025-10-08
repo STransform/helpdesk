@@ -24,6 +24,7 @@
         "security/store_return_note_access.xml",
         "security/user_card_rule.xml",
 
+        "reports/good_issue_voucher_cost_report.xml",
         "views/asset_transfer_views.xml",
         "views/incident_handle.xml",
         "views/incident.xml",
@@ -37,7 +38,7 @@
         "views/user_card.xml",
         "views/menu_views.xml",
         
-        "reports/good_issue_voucher_cost_report.xml",
+        
         "report/gate_pass_report_template.xml",
         "report/gate_pass_report.xml",
         "report/store_issue_templates.xml",

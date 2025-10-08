@@ -29,7 +29,6 @@ class UserCard(models.Model):
     manager_id = fields.Many2one('hr.employee', string='Manager', related='employee_id.parent_id', store=True)
     # Related field to fetch profile picture
     employee_image = fields.Binary(string='Employee Image', related='employee_id.image_1920')
-    can_manage_card = fields.Boolean(string='Can Manage Card', compute='_compute_can_manage_card')
     
     # @api.model_create_multi
     # def create(self, vals_list):
@@ -64,12 +63,6 @@ class UserCard(models.Model):
             product_ids = rec.property_ids.mapped('product_id')
             if len(product_ids) != len(rec.property_ids):
                 raise UserError("Duplicate products are not allowed")
-
-    def _compute_can_manage_card(self):
-        has_group = self.env.user.has_group('stock.group_stock_manager')
-        for record in self:
-            record.can_manage_card = has_group
-
 
 
 class UserCardProductLine(models.Model):

@@ -7,7 +7,7 @@
         <field name="groups" eval="[(4, ref('base.group_user'))]" />
     </record>
 
-    <record id="store_return_note_director" model="ir.rule">
+    <!-- <record id="store_return_note_director" model="ir.rule">
         <field name="name">Employee to Employee: Director</field>
         <field name="model_id" ref="model_store_return" />
         <field name="domain_force">[]</field>
@@ -18,7 +18,7 @@
         <field name="model_id" ref="model_store_return" />
         <field name="domain_force">[]</field>
         <field name="groups" eval="[(4, ref('store.group_store_head'))]" />
-    </record>
+    </record> -->
     <record id="store_return_note_store_keeper" model="ir.rule">
         <field name="name">Employee to Employee: Store keeper</field>
         <field name="model_id" ref="model_store_return" />
@@ -68,7 +68,7 @@
     </record>
 
     <!-- Rule for Store Head: Unrestricted access -->
-    <record id="store_to_store_voucher_rule_store_head" model="ir.rule">
+    <!-- <record id="store_to_store_voucher_rule_store_head" model="ir.rule">
         <field name="name">Store to Store Voucher: Store Head</field>
         <field name="model_id" ref="model_store_asset_transfer" />
         <field name="domain_force">[]</field>
@@ -77,7 +77,7 @@
         <field name="perm_write" eval="True" />
         <field name="perm_create" eval="False" />
         <field name="perm_unlink" eval="False" />
-    </record>
+    </record> -->
 
     <!-- Rule for Manager: Unrestricted access -->
     <record id="store_to_store_voucher_rule_manager" model="ir.rule">

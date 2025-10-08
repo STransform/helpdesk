@@ -37,12 +37,12 @@
         <field name="groups" eval="[(4, ref('base.group_user'))]" />
     </record>
 
-    <record id="emp_to_emp_rule_keeper" model="ir.rule">
+    <!-- <record id="emp_to_emp_rule_keeper" model="ir.rule">
         <field name="name">Employee to Employee: Director</field>
         <field name="model_id" ref="model_store_asset_transfer" />
         <field name="domain_force">[]</field>
         <field name="groups" eval="[(4, ref('store.group_store_head'))]" />
-    </record>
+    </record> -->
 
     <record id="emp_to_emp_rule_manager" model="ir.rule">
         <field name="name">Employee to Employee: manager</field>

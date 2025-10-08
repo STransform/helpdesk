@@ -1,6 +1,6 @@
-from . import gate_pass
-from . import good_recieving_note
-from . import good_recieving_note_mfc
+# from . import gate_pass
+# from . import good_recieving_note
+# from . import good_recieving_note_mfc
 from . import incident
 from . import incident_handle
 from . import material_inspection
