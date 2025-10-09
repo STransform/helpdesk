@@ -13,8 +13,8 @@ class AssetTransfer(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin'] 
     _order = 'create_date desc'
 
-    name = fields.Char(string="Transfer Reference", default="OTECH", required=True, readonly=True, tracking = True)
-    
+    name = fields.Char(string="Transfer Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference Number of Store Transfer", tracking=True)    
+
     # checked_by = fields.Many2one('res.users', string="Transferred By", default=lambda self: self.env.user, readonly=True)
     transfer_date = fields.Datetime(string='Transfer Date', default=fields.Datetime.now, required=True, readonly=True)
     department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True)
@@ -89,7 +89,10 @@ class AssetTransfer(models.Model):
                 inspections.append(inspection.id)
             record.write({'state': 'under_inspection'})
             # Optionally notify inspector(s)
-            self.env.user.notify_success(title="Inspection Triggered", message="Quality inspections have been created.")
+            self.env.user.notify_success(
+                title=_("Inspection Triggered"),
+                message=_("Quality inspections have been created."),
+            )
             
             # Notify inspector
             title = "Asset Transfer Assigned for Inspection"
@@ -271,6 +274,10 @@ class AssetTransfer(models.Model):
                 if user:
                     record.send_notification(message, user, title, record._name, record.id)
                     user.notify_success(title=title, message=message)
+        self.env.user.notify_success(
+            title=_("Department Approval"),
+            message=_("The asset transfer has been approved by the department."),
+        )
 
     def action_dept_refuse(self):
         for record in self:
@@ -287,17 +294,21 @@ class AssetTransfer(models.Model):
             title = "Transfer Refused by Director"
             message = f"Transfer request from {record.source_employee_id.name} refused by Director"
             record.send_notification(message, record.create_uid, title, record._name, record.id)
-            return {
-                'type': 'ir.actions.act_window',
-                'name': 'Refuse Request',
-                'res_model': 'store.to.store.voucher.refusal.wizard',
-                'view_mode': 'form',
-                'target': 'new',
-                'context': {
-                    'active_model': record._name,
-                    'active_id': record.id,
-                },
-            }
+        self.env.user.notify_warning(
+            title=_("Transfer Refused"),
+            message=_("You refused the asset transfer."),
+        )
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Refuse Request',
+            'res_model': 'store.to.store.voucher.refusal.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'active_model': record._name,
+                'active_id': record.id,
+            },
+        }
 
     def action_approve_store_head(self):
         for record in self:
@@ -334,17 +345,21 @@ class AssetTransfer(models.Model):
             title = "Transfer Refused by Store Keeper"
             message = f"Transfer request from {record.source_employee_id.name} to {record.dest_employee_id.name} refused"
             record.send_notification(message, record.create_uid, title, record._name, record.id)
-            return {
-                'type': 'ir.actions.act_window',
-                'name': 'Refuse Request',
-                'res_model': 'store.to.store.voucher.refusal.wizard',
-                'view_mode': 'form',
-                'target': 'new',
-                'context': {
-                    'active_model': record._name,
-                    'active_id': record.id,
-                },
-            }
+        self.env.user.notify_warning(
+            title=_("Transfer Refused"),
+            message=_("You refused the asset transfer as Store Keeper."),
+        )
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Refuse Request',
+            'res_model': 'store.to.store.voucher.refusal.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'active_model': record._name,
+                'active_id': record.id,
+            },
+        }
 
     def action_submit(self):
         for record in self:
@@ -360,7 +375,10 @@ class AssetTransfer(models.Model):
             message = f"A transfer request from {record.source_employee_id.name} has been submitted."
             record.send_notification(message, manager_user, title, record._name, record.id)
             manager_user.notify_success(title=title, message=message)
-            record.env.user.notify_success("Transfer request submitted successfully.")
+            record.env.user.notify_success(
+                title=_("Transfer Submitted"),
+                message=_("The transfer request has been submitted."),
+            )
 
     def action_select_serials_wizard(self):
         return {
@@ -445,13 +463,24 @@ class AssetTransfer(models.Model):
     def _compute_refusal_reason_store_head_is_visible(self):
         for record in self:
             record.refusal_reason_store_head_is_visible = bool(record.refusal_reason_store_head)
+    
+    # @api.model_create_multi
+    # def create(self, vals_list):
+    #     """Automatically generate a reference number for new store requisition."""
+    #     for vals in vals_list:
+    #         if vals.get('name', _('New')) == _('New'):
+    #             vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition') or _('New')
+    #     return super(StoreRequisition, self).create(vals_list)
+
 
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('name', 'OTECH') == 'OTECH':
-                vals['name'] = self.env['ir.sequence'].next_by_code('store.asset.transfer') or 'OTECH'
+            # if vals.get('name', 'OTECH') == 'OTECH':
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('store.asset.transfer') or _('New')
         records = super(AssetTransfer, self).create(vals_list)
+
         for record in records:
             store_keeper_users = self.env.ref("store.group_stock_keeper").users
             title = "Transfer Requested"
@@ -483,36 +512,74 @@ class AssetTransfer(models.Model):
             
             # Get or create destination card
             dest_card = self.env['user.card'].sudo().search([('employee_id', '=', record.dest_employee_id.id)], limit=1)
+            created_new = False
             if not dest_card:
-                # Create user card for destination employee if it doesn't exist
+                # Build line vals for the new card
+                line_vals = []
+                for line in record.line_ids:
+                    if line.is_serialized and line.serial_no:
+                        vals = {
+                            'product_id': line.product_id.id,
+                            'quantity': 1.0,
+                            'uom_id': line.serial_no.sudo().uom_id.id,
+                            'serial_no': line.serial_no.sudo().serial_no,
+                            'status': 'onhand'
+                        }
+                        line_vals.append(vals)
+                    else:
+                        vals = {
+                            'product_id': line.product_id.id,
+                            'quantity': line.quantity,
+                            'uom_id': line.product_uom_id.id or line.product_id.uom_id.id,
+                            'serial_no': False,
+                            'status': 'onhand'
+                        }
+                        line_vals.append(vals)
                 dest_card = self.env['user.card'].sudo().create({
                     'employee_id': record.dest_employee_id.id,
+                    'property_ids': [(0, 0, vals) for vals in line_vals]
                 })
+                created_new = True
                 _logger.info(f"Created new user card {dest_card.name} for employee {record.dest_employee_id.name}")
                 # Invalidate the computed field cache so it gets updated
                 record.invalidate_recordset(['dest_card_id'])
             
             for line in record.line_ids:
                 if line.is_serialized and line.serial_no:
-                    # For serialized items, transfer the specific serial line
-                    if line.serial_no.sudo().card_id != source_card:
-                        raise ValidationError(_('Serial number %s does not belong to source employee') % line.serial_no.serial_no)
-                    
-                    # Create new line in destination card with the same serial
-                    self.env['user.card.product.line'].sudo().create({
-                        'card_id': dest_card.id,
-                        'product_id': line.serial_no.sudo().product_id.id,
-                        'quantity': 1.0,
-                        'uom_id': line.serial_no.sudo().uom_id.id,
-                        'serial_no': line.serial_no.sudo().serial_no,
-                        'status': 'onhand'
-                    })
+                    # For existing dest_card, add the line
+                    if not created_new:
+                        self.env['user.card.product.line'].sudo().create({
+                            'card_id': dest_card.id,
+                            'product_id': line.product_id.id,
+                            'quantity': 1.0,
+                            'uom_id': line.serial_no.sudo().uom_id.id,
+                            'serial_no': line.serial_no.sudo().serial_no,
+                            'status': 'onhand'
+                        })
                     
                     # Remove the serial line from source card
                     line.serial_no.sudo().unlink()
                     
                 else:
-                    # For non-serialized items, use the original logic
+                    # For existing dest_card, add to destination
+                    if not created_new:
+                        dest_lines = self.env['user.card.product.line'].sudo().search([
+                            ('card_id', '=', dest_card.id),
+                            ('product_id', '=', line.product_id.id),
+                            ('serial_no', '=', False),
+                        ], limit=1)
+                        if dest_lines:
+                            dest_lines.quantity += line.quantity
+                        else:
+                            self.env['user.card.product.line'].sudo().create({
+                                'card_id': dest_card.id,
+                                'product_id': line.product_id.id,
+                                'quantity': line.quantity,
+                                'uom_id': line.product_uom_id.id or line.product_id.uom_id.id,
+                                'status': 'onhand'
+                            })
+                    
+                    # Deduct from source lines
                     source_lines = self.env['user.card.product.line'].sudo().search([
                         ('card_id', '=', source_card.id),
                         ('product_id', '=', line.product_id.id),
@@ -532,23 +599,6 @@ class AssetTransfer(models.Model):
                         remaining_qty -= deduct_qty
                         if src_line.quantity <= 0:
                             src_line.sudo().unlink()
-                    
-                    # Add to destination
-                    dest_lines = self.env['user.card.product.line'].sudo().search([
-                        ('card_id', '=', dest_card.id),
-                        ('product_id', '=', line.product_id.id),
-                        ('serial_no', '=', False),
-                    ], limit=1)
-                    if dest_lines:
-                        dest_lines.quantity += line.quantity
-                    else:
-                        self.env['user.card.product.line'].sudo().create({
-                            'card_id': dest_card.id,
-                            'product_id': line.product_id.id,
-                            'quantity': line.quantity,
-                            'uom_id': line.product_uom_id.id or line.product_id.uom_id.id,
-                            'status': 'onhand'
-                        })
 
     @api.onchange('source_employee_id')
     def _onchange_source_location(self):

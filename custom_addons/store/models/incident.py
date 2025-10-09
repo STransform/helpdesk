@@ -163,13 +163,14 @@ class Incident(models.Model):
         return super(Incident, self).unlink()
 
     def send_notification(self, message, user, title, model, res_id):
-        self.env['custom.notification'].create({
-            'title': title,
-            'message': message,
-            'user_id': user.id,
-            'action_model': model,
-            'action_res_id': res_id
-        })
+        if user:
+            self.env['custom.notification'].create({
+                'title': title,
+                'message': message,
+                'user_id': user.id,
+                'action_model': model,
+                'action_res_id': res_id
+            })
 
     def action_make_request(self):
         for record in self:
@@ -181,6 +182,10 @@ class Incident(models.Model):
             message = f"{record.name} reported some incident items."
             self.send_notification(message, service_manager, title, model=self._name, res_id=record.id)
             record.message_post(body=f"Incident report {record.name} submitted.", subtype_xmlid="mail.mt_comment")
+        self.env.user.notify_success(
+            title=_("Incident Submitted"),
+            message=_("The incident has been sent to the department."),
+        )
 
     def action_dept_approve(self):
         for record in self:
@@ -201,6 +206,10 @@ class Incident(models.Model):
                 self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
                 user.notify_success(title=title, message=message)
             record.message_post(body=f"Incident report {record.name} approved by department.", subtype_xmlid="mail.mt_comment")
+        self.env.user.notify_success(
+            title=_("Department Approval"),
+            message=_("The incident has been approved by the department."),
+        )
 
     def action_dept_refuse(self):
         for record in self:
@@ -232,6 +241,10 @@ class Incident(models.Model):
                 self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
                 user.notify_success(title=title, message=message)
             record.message_post(body=f"Incident report {record.name} approved by DCEO.", subtype_xmlid="mail.mt_comment")
+        self.env.user.notify_success(
+            title=_("DCEO Approval"),
+            message=_("The incident has been approved by DCEO."),
+        )
 
     def action_dceo_refuse(self):
         for record in self:
@@ -297,6 +310,10 @@ class Incident(models.Model):
 
             incident_handle.message_post(body="Incident details added.", subtype_xmlid="mail.mt_comment")
             record.message_post(body=f"Incident report {record.name} fully approved.", subtype_xmlid="mail.mt_comment")
+        self.env.user.notify_success(
+            title=_("Incident Approved"),
+            message=_("The incident has been fully approved."),
+        )
 
     def action_refuse(self):
         for record in self:
@@ -358,6 +375,10 @@ class IncidentRefusalWizard(models.TransientModel):
                 except ValueError:
                     pass
                 record.message_post(body=f"Incident report {record.name} refused by department.", subtype_xmlid="mail.mt_comment")
+                self.env.user.notify_warning(
+                    title=_("Incident Refused"),
+                    message=_("You refused the incident on behalf of the department."),
+                )
             elif action_type == 'dceo_refuse':
                 record.refusal_reason = self.reason
                 record.state = 'dceo_refused'
@@ -373,6 +394,10 @@ class IncidentRefusalWizard(models.TransientModel):
                 employee = record.employee_id.user_id
                 record.send_notification(message, employee, title, model=record._name, res_id=record.id)
                 record.message_post(body=f"Incident report {record.name} refused by DCEO.", subtype_xmlid="mail.mt_comment")
+                self.env.user.notify_warning(
+                    title=_("Incident Refused"),
+                    message=_("You refused the incident as DCEO."),
+                )
             elif action_type == 'refuse':
                 record.refusal_reason = self.reason
                 record.state = 'refused'
@@ -388,6 +413,10 @@ class IncidentRefusalWizard(models.TransientModel):
                 except ValueError:
                     pass
                 record.message_post(body=f"Incident report {record.name} refused.", subtype_xmlid="mail.mt_comment")
+                self.env.user.notify_warning(
+                    title=_("Incident Refused"),
+                    message=_("You refused the incident."),
+                )
         elif active_model == 'incident.handle':
             if action_type == 'cancel':
                 record.cancellation_reason = self.reason
@@ -395,6 +424,10 @@ class IncidentRefusalWizard(models.TransientModel):
                 title = "Incident Cancelled"
                 message = f"The incident handling for {record.name} has been cancelled."
                 record.send_notification(message, record.employee_id.user_id, title, model=record._name, res_id=record.id)
+                self.env.user.notify_info(
+                    title=_("Incident Cancelled"),
+                    message=_("The incident handling has been cancelled."),
+                )
 
 class IncidentLine(models.Model):
     _name = 'incident.line'
