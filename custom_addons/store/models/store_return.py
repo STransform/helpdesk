@@ -146,6 +146,10 @@ class StoreReturn(models.Model):
             title = "Store Return Requested"
             message = f"{record.employee_id.name} requested to return some products"
             self.send_notification(message, service_manager, title, model=self._name, res_id=self.id)
+        self.env.user.notify_success(
+            title=_("Return Requested"),
+            message=_("The return request has been submitted successfully."),
+        )
 
     def action_dept_approve(self):
         for record in self:
@@ -158,6 +162,10 @@ class StoreReturn(models.Model):
                 message = f"Store return for {record.employee_id.name} was approved by Department. Please assign an inspector and start inspection."
                 for user in store_keeper_group.users:
                     self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+        self.env.user.notify_success(
+            title=_("Return Approved"),
+            message=_("The return request has been approved by the department."),
+        )
 
     def action_dept_refuse_wizard(self):
         return {
@@ -168,57 +176,6 @@ class StoreReturn(models.Model):
             'target': 'new',
             'context': {'default_return_id': self.id}
         }
-
-    # def action_inspector_approve(self):
-    #     for record in self:
-    #         record.state = 'store_received'
-    #         store_keeper = self.env.ref("store.group_stock_keeper").users
-    #         title = "Store Return Approved and Received by Inspector"
-    #         message = f"Store Return for {record.employee_id.name} has been approved and received by inspector."
-    #         for user in store_keeper:
-    #             self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
-    #         # Notify employee
-    #         title_employee = "Store Return Approved and Received"
-    #         message_employee = f"Your store return has been approved and received."
-    #         self.send_notification(message_employee, record.employee_id.user_id, title_employee, model=self._name, res_id=self.id)
-
-    #         # Delete items from user card and increase on-hand
-    #         for line in record.return_line_ids:
-    #             if line.serial_no:
-    #                 # Remove the selected serial line from user card
-    #                 line.serial_no.unlink()
-    #             else:
-    #                 # Find user card
-    #                 user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
-    #                 if user_card:
-    #                     # Find and update the product line in user card
-    #                     product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
-    #                     if product_lines:
-    #                         # Assuming one line for non-serialized
-    #                         product_line = product_lines[0]
-    #                         product_line.quantity -= line.quantity_returned
-    #                         if product_line.quantity <= 0:
-    #                             product_line.unlink()
-
-    #             # Increase on-hand quantity using proper stock.quant method
-    #             warehouse = self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
-    #             if warehouse:
-    #                 stock_location = warehouse.lot_stock_id
-    #                 self.env['stock.quant']._update_available_quantity(
-    #                     line.product_id, 
-    #                     stock_location, 
-    #                     line.quantity_returned
-    #                 )
-
-    # def action_inspector_reject_wizard(self):
-    #     return {
-    #         'name': 'Inspector Rejection',
-    #         'type': 'ir.actions.act_window',
-    #         'res_model': 'store.return.inspector.reject.wizard',
-    #         'view_mode': 'form',
-    #         'target': 'new',
-    #         'context': {'default_return_id': self.id}
-    #     }
 
     def action_store_approve(self):
         for record in self:
@@ -268,11 +225,18 @@ class StoreReturn(models.Model):
             picking.action_confirm()
             picking.action_assign()
 
+            # Create move lines for non-serialized moves and set quantities
             for move in picking.move_ids_without_package:
-                if move.state not in ('assigned', 'done'):
-                    continue
-                if not any(move.move_line_ids.mapped('lot_id')):
-                     move.quantity_done = move.product_uom_qty
+                if not move.move_line_ids:
+                    # Create move line for non-serialized products
+                    self.env['stock.move.line'].create({
+                        'move_id': move.id,
+                        'product_id': move.product_id.id,
+                        'quantity': move.product_uom_qty,
+                        'product_uom_id': move.product_uom.id,
+                        'location_id': move.location_id.id,
+                        'location_dest_id': move.location_dest_id.id,
+                    })
 
             picking.button_validate()
 
@@ -291,6 +255,10 @@ class StoreReturn(models.Model):
                             product_lines[0].quantity -= line.quantity_returned
                             if product_lines[0].quantity <= 0:
                                 product_lines[0].unlink()
+        self.env.user.notify_success(
+            title=_("Return Received"),
+            message=_("The return has been received by the store."),
+        )
 
     def action_store_refuse_wizard(self):
         return {
@@ -334,6 +302,10 @@ class StoreReturn(models.Model):
         title = "Store Return Assigned for Inspection"
         message = f"You have been assigned to inspect the return request from {self.employee_id.name}."
         self.send_notification(message, self.inspector_id, title, model=self._name, res_id=self.id)
+        self.env.user.notify_success(
+            title=_("Inspection Started"),
+            message=_("The return has been assigned for inspection."),
+        )
 
     @api.depends('return_line_ids.inspection_ids')
     def _compute_inspection_count(self):
@@ -518,6 +490,10 @@ class StoreReturnRejectWizard(models.TransientModel):
             'state': 'rejected',
             'employee_reject_reason_note': self.reject_reason_note
         })
+        self.env.user.notify_warning(
+            title=_("Return Rejected"),
+            message=_("You rejected the return request."),
+        )
 
 
 class StoreReturnDeptRefuseWizard(models.TransientModel):
@@ -532,17 +508,17 @@ class StoreReturnDeptRefuseWizard(models.TransientModel):
             'state': 'dpt_refused',
             'dept_refusal_reason': self.refusal_reason
         })
+        self.env.user.notify_warning(
+            title=_("Return Refused"),
+            message=_("You refused the return request on behalf of the department."),
+        )
 
 
 class StoreReturnStoreRefuseWizard(models.TransientModel):
     _name = 'store.return.store.refuse.wizard'
     _description = 'Store Return Store Refuse Wizard'
 
-    incident_type = fields.Selection([
-        ('damaged_item', 'Damaged Item'),
-        ('defected_item', 'Defected Item'),
-        ('broken_item', 'Broken Item'),
-    ], string='Incident Type', required=True, default='damaged_item')
+    incident_type = fields.Many2one('incident.type', string='Incident Type', required=True)
     refusal_reason = fields.Text(string='Refusal Reason', required=True)
     return_id = fields.Many2one('store.return', string='Return', required=True)
 
@@ -556,8 +532,7 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
         incident_vals = {
             'employee_id': self.return_id.employee_id.id,
             'reason': f'Store Return Refused: {self.refusal_reason}',
-            'type': self.incident_type,  # Default to damaged item for refused returns
-            'category': 'fixed',
+            'type_id': self.incident_type.id, 
             'incident_line_ids': [(0, 0, {
                 'product_id': line.product_id.id,
                 'quantity_lost': line.quantity_returned,
@@ -580,3 +555,7 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
         title = "Incident Created from Refused Store Return"
         message = f"An incident record has been created for the refused return {self.return_id.name}."
         self.return_id.send_notification(message, self.return_id.employee_id.user_id, title, 'incident', incident.id)
+        self.env.user.notify_warning(
+            title=_("Return Refused"),
+            message=_("You refused the return request on behalf of the store."),
+        )

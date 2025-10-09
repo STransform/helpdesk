@@ -100,13 +100,14 @@ class IncidentHandle(models.Model):
 
     @api.model
     def send_notification(self, message, user, title, model, res_id):
-        self.env['custom.notification'].create({
-            'title': title,
-            'message': message,
-            'user_id': user.id,
-            'action_model': model,
-            'action_res_id': res_id
-        })
+        if user:
+            self.env['custom.notification'].create({
+                'title': title,
+                'message': message,
+                'user_id': user.id,
+                'action_model': model,
+                'action_res_id': res_id
+            })
 
     def action_choose_method(self):
         for record in self:
@@ -118,6 +119,10 @@ class IncidentHandle(models.Model):
             title = f"Incident Handling Method Chosen: {record.handling_method.capitalize()}"
             message = f"The handling method for {record.name} has been set to {record.handling_method.capitalize()}. Please proceed with processing."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
+        self.env.user.notify_success(
+            title=_("Method Selected"),
+            message=_("The handling method has been confirmed."),
+        )
 
     def action_process_handling(self):
         for record in self:
@@ -169,6 +174,10 @@ class IncidentHandle(models.Model):
             message = f"The incident {record.name} is ready for approval via {record.handling_method.capitalize()}."
             self.send_notification(message, record.manager_id.user_id, title, model=self._name, res_id=self.id)
             record.state = 'in_progress'
+        self.env.user.notify_success(
+            title=_("Processing Started"),
+            message=_("The incident handling has moved to In Progress."),
+        )
 
     def action_approve(self):
         for record in self:
@@ -212,6 +221,10 @@ class IncidentHandle(models.Model):
             title = f"Incident Approved: {record.handling_method.capitalize()}"
             message = f"The incident {record.name} has been approved via {record.handling_method.capitalize()}."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
+        self.env.user.notify_success(
+            title=_("Incident Approved"),
+            message=_("The incident handling has been approved."),
+        )
 
     def action_cancel(self):
         for record in self:
@@ -236,6 +249,10 @@ class IncidentHandle(models.Model):
             title = "Incident Returned to Processing"
             message = f"The incident {record.name} has been returned to processing. Please complete the handling."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
+        self.env.user.notify_info(
+            title=_("Returned to Processing"),
+            message=_("The incident handling is back in Processing."),
+        )
 
     @api.model
     def _cron_send_payment_reminders(self):

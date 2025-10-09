@@ -156,7 +156,11 @@ class StoreRequisition(models.Model):
             service_manager = record.manager_id.user_id
             title = "Store Request arrived"
             message = f"{record.employee_id.name} Requested some products"
-            self.send_notification(message, service_manager, title, model = self._name, res_id = self.id)
+            self.send_notification(message, service_manager, title, model=self._name, res_id=record.id)
+        self.env.user.notify_success(
+            title=_("Request Sent"),
+            message=_("The requisition has been submitted successfully."),
+        )
 
     def action_dept_approve(self):
         for record in self:
@@ -167,7 +171,11 @@ class StoreRequisition(models.Model):
                 title = "Store Request Approved by Department - Awaiting Checker Comments"
                 message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your comments."
                 for user in checker_group.users:
-                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+        self.env.user.notify_success(
+            title=_("Request Approved"),
+            message=_("The requisition has been approved by the department."),
+        )
 
     def action_dept_refuse_wizard(self):
         return {
@@ -212,7 +220,11 @@ class StoreRequisition(models.Model):
             record.store_approved_date = fields.Datetime.now()
             title = "Store Request Approved by Store Keeper"
             message = f"Store Request for {record.employee_id.name} has been approved."
-            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=self.id)
+            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=record.id)
+        self.env.user.notify_success(
+            title=_("Store Approved"),
+            message=_("The requisition has been approved by the store."),
+        )
 
     def action_store_refuse_wizard(self):
         return {
@@ -230,7 +242,7 @@ class StoreRequisition(models.Model):
             record.received_date = fields.Datetime.now()
             title = "Store Request Received by Employee"
             message = f"You have received the store request."
-            self.send_notification(message, record.employee_id.user_id, title, model = self._name, res_id = self.id)
+            self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=record.id)
             
             # create good.issue.voucher.cost
             
@@ -261,69 +273,73 @@ class StoreRequisition(models.Model):
                     'unit_cost': line.product_id.standard_price
                 })
 
-            # Create and validate stock moves to decrease product quantity
-            picking_type = self.env.ref('stock.picking_type_out')
-            source_location = picking_type.default_location_src_id
-            dest_location = self.env.ref('stock.stock_location_customers')
+            # # Create and validate stock moves to decrease product quantity
+            # picking_type = self.env.ref('stock.picking_type_out')
+            # source_location = picking_type.default_location_src_id
+            # dest_location = self.env.ref('stock.stock_location_customers')
 
-            picking = self.env['stock.picking'].create({
-                'picking_type_id': picking_type.id,
-                'location_id': source_location.id,
-                'location_dest_id': dest_location.id,
-                'origin': record.name,
-            })
+            # picking = self.env['stock.picking'].create({
+            #     'picking_type_id': picking_type.id,
+            #     'location_id': source_location.id,
+            #     'location_dest_id': dest_location.id,
+            #     'origin': record.name,
+            # })
 
-            for line in record.requisition_line_ids:
-                move = self.env['stock.move'].create({
-                    'name': f'Requisition: {record.name}',
-                    'product_id': line.product_id.id,
-                    'product_uom_qty': line.product_qty,
-                    'product_uom': line.product_uom_id.id,
-                    'picking_id': picking.id,
-                    'location_id': source_location.id,
-                    'location_dest_id': dest_location.id,
-                })
+            # for line in record.requisition_line_ids:
+            #     move = self.env['stock.move'].create({
+            #         'name': f'Requisition: {record.name}',
+            #         'product_id': line.product_id.id,
+            #         'product_uom_qty': line.product_qty,
+            #         'product_uom': line.product_uom_id.id,
+            #         'picking_id': picking.id,
+            #         'location_id': source_location.id,
+            #         'location_dest_id': dest_location.id,
+            #     })
                 
-                # Create move lines for serial numbers if they exist
-                if line.serial_line_ids:
-                    for serial_line in line.serial_line_ids:
-                        self.env['stock.move.line'].create({
-                            'move_id': move.id,
-                            'product_id': line.product_id.id,
-                            'product_uom_id': line.product_uom_id.id,
-                            'location_id': source_location.id,
-                            'location_dest_id': dest_location.id,
-                            'lot_id': serial_line.lot_id.id,
-                            'quantity': 1.0,
-                        })
-                else:
-                    # For non-serialized products, create a single move line
-                    self.env['stock.move.line'].create({
-                        'move_id': move.id,
-                        'product_id': line.product_id.id,
-                        'product_uom_id': line.product_uom_id.id,
-                        'location_id': source_location.id,
-                        'location_dest_id': dest_location.id,
-                        'quantity': line.product_qty,
-                    })
+            #     # Create move lines based on product tracking
+            #     if line.product_id.tracking == 'serial':
+            #         if not line.serial_line_ids:
+            #             raise UserError(_(
+            #                 "Serial numbers are required for serialized product '%s'."
+            #             ) % line.product_id.display_name)
+            #         for serial_line in line.serial_line_ids:
+            #             self.env['stock.move.line'].create({
+            #                 'move_id': move.id,
+            #                 'product_id': line.product_id.id,
+            #                 'product_uom_id': line.product_uom_id.id,
+            #                 'location_id': source_location.id,
+            #                 'location_dest_id': dest_location.id,
+            #                 'lot_id': serial_line.lot_id.id,
+            #                 'quantity': 1.0,
+            #             })
+            #     else:
+            #         # For non-serialized products, create a single move line
+            #         self.env['stock.move.line'].create({
+            #             'move_id': move.id,
+            #             'product_id': line.product_id.id,
+            #             'product_uom_id': line.product_uom_id.id,
+            #             'location_id': source_location.id,
+            #             'location_dest_id': dest_location.id,
+            #             'quantity': line.product_qty,
+            #         })
             
-            picking.action_confirm()
-            picking.action_assign()
+            # picking.action_confirm()
+            # picking.action_assign()
             
-            # For moves with serial numbers, the move lines are already created with qty_done
-            # For non-serial moves, we need to set the quantity on the move
-            for move in picking.move_ids_without_package:
-                if not move.move_line_ids:
-                    # Only set quantity for moves without move lines (non-serialized products)
-                    move.quantity = move.product_uom_qty
+            # # For moves with serial numbers, the move lines are already created with qty_done
+            # # For non-serial moves, we need to set the quantity on the move
+            # for move in picking.move_ids_without_package:
+            #     if not move.move_line_ids:
+            #         # Only set quantity for moves without move lines (non-serialized products)
+            #         move.quantity = move.product_uom_qty
             
-            picking.button_validate()
+            # picking.button_validate()
 
             # create or update user card for the employee after requisition is received
             user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
             if not user_card:
                 user_card = self.env['user.card'].create({
-                    'name': record.employee_id.name,  # Or a more generic name
+                    'name': record.employee_id.name,  # Or a more generic name this will skip the sequence naming
                     'employee_id': record.employee_id.id,
                     'department_id': record.department_id.id,
                     'manager_id': record.manager_id.id,
@@ -331,17 +347,33 @@ class StoreRequisition(models.Model):
 
             for line in record.requisition_line_ids:
                 if line.is_user_card_product:  # Only add if flagged for user card
-                    self.env['user.card.product.line'].create({
+                    # Prepare vals for the user card product line
+                    line_vals = {
                         'card_id': user_card.id,
                         'product_id': line.product_id.id,
                         'quantity': line.product_qty,
                         'uom_id': line.product_uom_id.id,
                         'serial_no': line.serial_no,
-                        'specification': line.specification,
                         'product_code': line.product_code,
                         'unit_price': line.product_id.standard_price,
                         'total_price': line.product_qty * line.product_id.standard_price,
-                    })
+                    }
+                    
+                    # If there are serial lines, include them in the vals
+                    if line.serial_line_ids:
+                        line_vals['serial_line_ids'] = [
+                            (0, 0, {
+                                'lot_id': serial.lot_id.id,
+                                'specification': serial.specification,
+                            }) for serial in line.serial_line_ids
+                        ]
+                    
+                    # Create the user card product line
+                    self.env['user.card.product.line'].create(line_vals)
+        self.env.user.notify_success(
+            title=_("Request Received"),
+            message=_("The requisition has been marked as received."),
+        )
 
     def action_reject_wizard(self):
         return {
@@ -360,6 +392,10 @@ class StoreRequisition(models.Model):
                 # Clear refusal reasons when setting back to draft
                 record.dept_refusal_reason = False
                 record.store_refusal_reason = False
+        self.env.user.notify_info(
+            title=_("Draft Restored"),
+            message=_("The requisition has been reset to draft."),
+        )
         
     def action_select_serials_wizard(self):
         return {
@@ -532,6 +568,10 @@ class StoreRequisitionRejectWizard(models.TransientModel):
             'state': 'rejected',
             'employee_reject_reason': self.reject_reason
         })
+        self.env.user.notify_warning(
+            title=_("Request Rejected"),
+            message=_("You rejected the requisition."),
+        )
         # Send notifications to manager and store keeper
         manager = self.requisition_id.manager_id.user_id
         store_keepers = self.env.ref("store.group_stock_keeper").users
@@ -555,6 +595,10 @@ class StoreRequisitionDeptRefuseWizard(models.TransientModel):
             'state': 'dept_refused',
             'dept_refusal_reason': self.refusal_reason
         })
+        self.env.user.notify_warning(
+            title=_("Request Refused"),
+            message=_("You refused the requisition on behalf of the department."),
+        )
         # Send notification to employee
         title = "Store Request Refused by Department"
         message = f"Your stock Request has been refused by department. Reason: {self.refusal_reason}"
@@ -573,6 +617,10 @@ class StoreRequisitionStoreRefuseWizard(models.TransientModel):
             'state': 'store_refused',
             'store_refusal_reason': self.refusal_reason
         })
+        self.env.user.notify_warning(
+            title=_("Request Refused"),
+            message=_("You refused the requisition on behalf of the store."),
+        )
         # Send notification to employee
         title = "Store Request Refused by Store Keeper"
         message = f"Your stock Request has been refused by store keeper. Reason: {self.refusal_reason}"
@@ -589,6 +637,10 @@ class StoreRequisitionCheckerWizard(models.TransientModel):
     def action_confirm(self):
         self.requisition_id.checker_comments = self.comments
         self.requisition_id.state = 'checker_checked'
+        self.env.user.notify_success(
+            title=_("Request Checked"),
+            message=_("Your checker review has been submitted."),
+        )
         store_keeper = self.env.ref("store.group_stock_keeper").users
         title = "Store Request Checked by Checker"
         message = f"Store Request for {self.requisition_id.employee_id.name} has been checked by checker."
@@ -836,5 +888,8 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     'lot_id': serial['lot_id'],
                     'specification': serial['specification']
                 })
-        
+        self.env.user.notify_success(
+            title=_("Serial Numbers Saved"),
+            message=_("Serial selections have been applied to the requisition."),
+        )
         return {'type': 'ir.actions.act_window_close'}

@@ -24,6 +24,7 @@
         "security/store_return_note_access.xml",
         "security/user_card_rule.xml",
 
+        "reports/good_issue_voucher_cost_report.xml",
         "views/asset_transfer_views.xml",
         "views/incident_handle.xml",
         "views/incident.xml",
@@ -36,8 +37,9 @@
         "views/store_return.xml",
         "views/user_card.xml",
         "views/menu_views.xml",
+        "views/gear_hider_views.xml",
         
-        "reports/good_issue_voucher_cost_report.xml",
+        
         "report/gate_pass_report_template.xml",
         "report/gate_pass_report.xml",
         "report/store_issue_templates.xml",
@@ -46,6 +48,7 @@
         "report/store_return_note_report.xml",
         "report/store_to_store_voucher_report_template.xml",
         "report/store_to_store_voucher_report.xml",
+        
         "wizard/item_gate_pass_refusal_wizard.xml",
         "wizard/store_return_note_refusal_wizard.xml",
         "wizard/store_return_received_wizard.xml",
