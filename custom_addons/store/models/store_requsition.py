@@ -273,69 +273,73 @@ class StoreRequisition(models.Model):
                     'unit_cost': line.product_id.standard_price
                 })
 
-            # Create and validate stock moves to decrease product quantity
-            picking_type = self.env.ref('stock.picking_type_out')
-            source_location = picking_type.default_location_src_id
-            dest_location = self.env.ref('stock.stock_location_customers')
+            # # Create and validate stock moves to decrease product quantity
+            # picking_type = self.env.ref('stock.picking_type_out')
+            # source_location = picking_type.default_location_src_id
+            # dest_location = self.env.ref('stock.stock_location_customers')
 
-            picking = self.env['stock.picking'].create({
-                'picking_type_id': picking_type.id,
-                'location_id': source_location.id,
-                'location_dest_id': dest_location.id,
-                'origin': record.name,
-            })
+            # picking = self.env['stock.picking'].create({
+            #     'picking_type_id': picking_type.id,
+            #     'location_id': source_location.id,
+            #     'location_dest_id': dest_location.id,
+            #     'origin': record.name,
+            # })
 
-            for line in record.requisition_line_ids:
-                move = self.env['stock.move'].create({
-                    'name': f'Requisition: {record.name}',
-                    'product_id': line.product_id.id,
-                    'product_uom_qty': line.product_qty,
-                    'product_uom': line.product_uom_id.id,
-                    'picking_id': picking.id,
-                    'location_id': source_location.id,
-                    'location_dest_id': dest_location.id,
-                })
+            # for line in record.requisition_line_ids:
+            #     move = self.env['stock.move'].create({
+            #         'name': f'Requisition: {record.name}',
+            #         'product_id': line.product_id.id,
+            #         'product_uom_qty': line.product_qty,
+            #         'product_uom': line.product_uom_id.id,
+            #         'picking_id': picking.id,
+            #         'location_id': source_location.id,
+            #         'location_dest_id': dest_location.id,
+            #     })
                 
-                # Create move lines for serial numbers if they exist
-                if line.serial_line_ids:
-                    for serial_line in line.serial_line_ids:
-                        self.env['stock.move.line'].create({
-                            'move_id': move.id,
-                            'product_id': line.product_id.id,
-                            'product_uom_id': line.product_uom_id.id,
-                            'location_id': source_location.id,
-                            'location_dest_id': dest_location.id,
-                            'lot_id': serial_line.lot_id.id,
-                            'quantity': 1.0,
-                        })
-                else:
-                    # For non-serialized products, create a single move line
-                    self.env['stock.move.line'].create({
-                        'move_id': move.id,
-                        'product_id': line.product_id.id,
-                        'product_uom_id': line.product_uom_id.id,
-                        'location_id': source_location.id,
-                        'location_dest_id': dest_location.id,
-                        'quantity': line.product_qty,
-                    })
+            #     # Create move lines based on product tracking
+            #     if line.product_id.tracking == 'serial':
+            #         if not line.serial_line_ids:
+            #             raise UserError(_(
+            #                 "Serial numbers are required for serialized product '%s'."
+            #             ) % line.product_id.display_name)
+            #         for serial_line in line.serial_line_ids:
+            #             self.env['stock.move.line'].create({
+            #                 'move_id': move.id,
+            #                 'product_id': line.product_id.id,
+            #                 'product_uom_id': line.product_uom_id.id,
+            #                 'location_id': source_location.id,
+            #                 'location_dest_id': dest_location.id,
+            #                 'lot_id': serial_line.lot_id.id,
+            #                 'quantity': 1.0,
+            #             })
+            #     else:
+            #         # For non-serialized products, create a single move line
+            #         self.env['stock.move.line'].create({
+            #             'move_id': move.id,
+            #             'product_id': line.product_id.id,
+            #             'product_uom_id': line.product_uom_id.id,
+            #             'location_id': source_location.id,
+            #             'location_dest_id': dest_location.id,
+            #             'quantity': line.product_qty,
+            #         })
             
-            picking.action_confirm()
-            picking.action_assign()
+            # picking.action_confirm()
+            # picking.action_assign()
             
-            # For moves with serial numbers, the move lines are already created with qty_done
-            # For non-serial moves, we need to set the quantity on the move
-            for move in picking.move_ids_without_package:
-                if not move.move_line_ids:
-                    # Only set quantity for moves without move lines (non-serialized products)
-                    move.quantity = move.product_uom_qty
+            # # For moves with serial numbers, the move lines are already created with qty_done
+            # # For non-serial moves, we need to set the quantity on the move
+            # for move in picking.move_ids_without_package:
+            #     if not move.move_line_ids:
+            #         # Only set quantity for moves without move lines (non-serialized products)
+            #         move.quantity = move.product_uom_qty
             
-            picking.button_validate()
+            # picking.button_validate()
 
             # create or update user card for the employee after requisition is received
             user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
             if not user_card:
                 user_card = self.env['user.card'].create({
-                    'name': record.employee_id.name,  # Or a more generic name
+                    'name': record.employee_id.name,  # Or a more generic name this will skip the sequence naming
                     'employee_id': record.employee_id.id,
                     'department_id': record.department_id.id,
                     'manager_id': record.manager_id.id,
@@ -343,17 +347,29 @@ class StoreRequisition(models.Model):
 
             for line in record.requisition_line_ids:
                 if line.is_user_card_product:  # Only add if flagged for user card
-                    self.env['user.card.product.line'].create({
+                    # Prepare vals for the user card product line
+                    line_vals = {
                         'card_id': user_card.id,
                         'product_id': line.product_id.id,
                         'quantity': line.product_qty,
                         'uom_id': line.product_uom_id.id,
                         'serial_no': line.serial_no,
-                        'specification': line.specification,
                         'product_code': line.product_code,
                         'unit_price': line.product_id.standard_price,
                         'total_price': line.product_qty * line.product_id.standard_price,
-                    })
+                    }
+                    
+                    # If there are serial lines, include them in the vals
+                    if line.serial_line_ids:
+                        line_vals['serial_line_ids'] = [
+                            (0, 0, {
+                                'lot_id': serial.lot_id.id,
+                                'specification': serial.specification,
+                            }) for serial in line.serial_line_ids
+                        ]
+                    
+                    # Create the user card product line
+                    self.env['user.card.product.line'].create(line_vals)
         self.env.user.notify_success(
             title=_("Request Received"),
             message=_("The requisition has been marked as received."),

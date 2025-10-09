@@ -144,16 +144,24 @@ class UserCardProductLine(models.Model):
     card_id = fields.Many2one('user.card', string='User Card', required=True, ondelete='cascade')
     product_id = fields.Many2one('product.product', string='Product', required=True)
     quantity = fields.Float(string='Quantity', required=True, default=1.0)
-    uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True)
-    serial_no = fields.Char(string='Serial No')
-    specification = fields.Char(string='Specification')
+    uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True, default = lambda self: self.env.ref('uom.product_uom_unit').id)
+    serial_no = fields.Char(
+        string='Serial No',
+        compute='_compute_serial_info',
+        store=True
+    )
+    specification = fields.Char(
+        string='Specification',
+        compute='_compute_serial_info',
+        store=True
+    )
     product_code = fields.Char(string='Product Code')
     unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
     
 
     total_price = fields.Float(
         string='Total Price',
-        # compute='_compute_total_price',
+        compute='_compute_total_price',
         store=True
     )
     issued = fields.Boolean(string='Issued', default=False, readonly=True)
@@ -165,18 +173,42 @@ class UserCardProductLine(models.Model):
         ('lost', 'Lost'), 
         ('onhand', 'On Hand')
     ], string='Status', default='onhand')
+    is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
+    serial_line_ids = fields.One2many('user.card.product.line.serial', 'line_id', string='Serial Lines')
 
-    # @api.onchange('unit_price', 'quantity')
-    # def _compute_total_price(self):
-    #     for rec in self:
-    #         rec.total_price = rec.unit_price * rec.quantity
+    @api.depends('unit_price', 'quantity')
+    def _compute_total_price(self):
+        for rec in self:
+            rec.total_price = rec.unit_price * rec.quantity
+
+    @api.depends('product_id')
+    def _compute_is_serialized(self):
+        for rec in self:
+            rec.is_serialized = rec.product_id.tracking == 'serial' if rec.product_id else False
+
+    @api.depends('serial_line_ids')
+    def _compute_serial_info(self):
+        for rec in self:
+            if rec.serial_line_ids:
+                serials = rec.serial_line_ids.mapped('lot_id.name')
+                rec.serial_no = ', '.join(serials) if serials else ''
+                specs = rec.serial_line_ids.mapped('specification')
+                rec.specification = ', '.join(filter(None, specs)) if specs else ''
+            else:
+                rec.serial_no = ''
+                rec.specification = ''
 
     # qunaity must be greater than zero
     @api.constrains('quantity')
     def _check_quantity(self):
         for rec in self:
-            if rec.quantity < 0:
+            if rec.quantity <= 0:
                 raise UserError("Quantity must be greater than zero")
+            if rec.is_serialized:
+                if rec.quantity != 1:
+                    raise UserError("Quantity must be 1 for serialized product %s" % rec.product_id.name)
+                if not rec.serial_line_ids:
+                    raise UserError("Serial number is required for serialized product %s" % rec.product_id.name)
 
     @api.constrains('product_id')
     def _check_product_id(self):
@@ -184,11 +216,116 @@ class UserCardProductLine(models.Model):
             if not rec.product_id.product_tmpl_id.is_user_card_product:
                 raise UserError("Product %s is not a user card product" % rec.product_id.name)
 
-    @api.constrains('product_id', 'quantity')
-    def _check_stock(self):
-        for rec in self:
-            if rec.product_id.qty_available < rec.quantity:
-                raise UserError("Not enough stock for product %s. Available: %s, Requested: %s" % (rec.product_id.name, rec.product_id.qty_available, rec.quantity))
+    # @api.constrains('product_id', 'quantity')
+    # def _check_stock(self):
+    #     for rec in self:
+    #         if rec.product_id.qty_available < rec.quantity:
+    #             raise UserError("Not enough stock for product %s. Available: %s, Requested: %s" % (rec.product_id.name, rec.product_id.qty_available, rec.quantity))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        lines = self.env['user.card.product.line']
+        for vals in vals_list:
+            product_id = vals.get('product_id')
+            quantity = vals.get('quantity', 1.0)
+            card_id = vals.get('card_id')
+            uom_id = vals.get('uom_id')
+            
+            if not product_id or not card_id:
+                raise UserError("Product and Card are required")
+            
+            product = self.env['product.product'].browse(product_id)
+            card = self.env['user.card'].browse(card_id)
+            
+            # Check stock availability
+            if product.qty_available < quantity:
+                raise UserError("Not enough stock for product %s. Available: %s, Requested: %s" % (product.name, product.qty_available, quantity))
+            
+            # Create picking to move product to location_customer
+            picking_type = self.env.ref('stock.picking_type_out')
+            source_location = picking_type.default_location_src_id
+            dest_location = self.env.ref('stock.stock_location_customers')
+            
+            picking = self.env['stock.picking'].create({
+                'picking_type_id': picking_type.id,
+                'location_id': source_location.id,
+                'location_dest_id': dest_location.id,
+                'origin': f'User Card Add: {card.name}',
+            })
+            
+            move = self.env['stock.move'].create({
+                'name': f'User Card Add: {card.name}',
+                'product_id': product.id,
+                'product_uom_qty': quantity,
+                'product_uom': uom_id,
+                'picking_id': picking.id,
+                'location_id': source_location.id,
+                'location_dest_id': dest_location.id,
+            })
+            
+            move_line = self.env['stock.move.line'].create({
+                'move_id': move.id,
+                'product_id': product.id,
+                'product_uom_id': uom_id,
+                'location_id': source_location.id,
+                'location_dest_id': dest_location.id,
+                'quantity': quantity,
+            })
+            
+            # For serialized products, assign a specific lot
+            assigned_lot = None
+            # if product.tracking == 'serial':
+            #     quants = self.env['stock.quant'].search([
+            #         ('product_id', '=', product.id),
+            #         ('location_id.usage', '=', 'internal'),
+            #         ('quantity', '>', 0),
+            #         ('lot_id', '!=', False)
+            #     ])
+            #     available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity > 0)
+            #     if not available_quants:
+            #         raise UserError("No available serials for product %s" % product.name)
+            #     assigned_lot = available_quants[0].lot_id
+            #     move_line.lot_id = assigned_lot.id
+
+            if product.tracking == 'serial':
+                lot_id = vals.get('lot_id')  # Assuming the serial number ID is passed in vals
+                quants = self.env['stock.quant'].search([
+                    ('product_id', '=', product.id),
+                    ('location_id.usage', '=', 'internal'),
+                    ('quantity', '>', 0),
+                    ('lot_id', '=', lot_id) if lot_id else ('lot_id', '!=', False)
+                ])
+                available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity >= quantity)
+                if not available_quants:
+                    raise UserError("Serial number %s not available for product %s" % (vals.get('lot_name', 'Unknown'), product.name))
+                assigned_lot = available_quants[0].lot_id
+                move_line.lot_id = assigned_lot.id
+                # Add serial line to vals
+                vals['serial_line_ids'] = [(0, 0, {'lot_id': assigned_lot.id, 'specification': ''})]
+            
+            picking.action_confirm()
+            picking.action_assign()
+            move.quantity = quantity
+            picking.button_validate()
+            
+            # Check for existing line with same product, but only if not serialized
+            existing_line = self.env['user.card.product.line']
+            if product.tracking != 'serial':
+                existing_line = card.property_ids.filtered(lambda l: l.product_id.id == product_id)
+            
+            if existing_line:
+                # Merge: add quantity to existing line and mark as issued
+                existing_line.write({'quantity': existing_line.quantity + quantity, 'issued': True})
+                lines |= existing_line
+            else:
+                # Create new line and mark as issued
+                vals['issued'] = True
+                new_line = super(UserCardProductLine, self).create([vals])
+                lines |= new_line
+                
+                # For serialized products, the serial line is already created via vals
+        
+        return lines
 
     # @api.model
     # def write(self, vals):
@@ -203,3 +340,28 @@ class UserCardProduct(models.Model):
     _inherit = 'product.template'
 
     is_user_card_product = fields.Boolean(string='Is User Card Product', default=False)
+
+
+class UserCardProductLineSerial(models.Model):
+    _name = 'user.card.product.line.serial'
+    _description = 'User Card Product Line Serial'
+
+    line_id = fields.Many2one(
+        'user.card.product.line',
+        string='Product Line',
+        required=True,
+        ondelete='cascade'
+    )
+    lot_id = fields.Many2one(
+        'stock.lot',
+        string='Serial/Lot Number',
+        required=True,
+        domain="[('product_id', '=', parent.product_id)]"
+    )
+    specification = fields.Char(string='Specification')
+
+    @api.onchange('lot_id')
+    def _onchange_lot_id(self):
+        if self.lot_id:
+            # Set specification from lot's product description if available
+            self.specification = self.lot_id.product_id.description or ''

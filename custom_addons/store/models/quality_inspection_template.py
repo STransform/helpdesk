@@ -61,7 +61,7 @@ class StoreQualityChecklistLine(models.Model):
             ("boolean", "Pass/Fail"),
             ("numeric", "Numeric"),
             ("text", "Text"),
-            ("attachment", "Attachment"),
+            # ("attachment", "Attachment"),
         ],
         required=True,
         default="boolean",
