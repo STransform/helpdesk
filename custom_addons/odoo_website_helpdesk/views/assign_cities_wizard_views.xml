@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- Form View for Assign Cities Wizard -->
+    <record id="assign_cities_wizard_view_form" model="ir.ui.view">
+        <field name="name">assign.cities.wizard.form</field>
+        <field name="model">assign.cities.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Assign Cities to Users">
+                <sheet>
+                    <group>
+                        <field name="user_ids" widget="many2many_tags" string="Users"/>
+                        <field name="assigned_city_ids" widget="many2many_tags" string="Assigned Cities"/>
+                    </group>
+                    <footer>
+                        <button name="action_assign_cities" string="Assign Cities" type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- Action for Assign Cities Wizard -->
+    <record id="action_assign_cities" model="ir.actions.act_window">
+        <field name="name">Assign Cities</field>
+        <field name="res_model">assign.cities.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="assign_cities_wizard_view_form"/>
+    </record>
+    <!-- Menu for Assign Cities -->
+    <menuitem id="menu_assign_cities" name="Assign Cities"
+              parent="menu_helpdesk_configuration"
+              action="action_assign_cities"
+              sequence="9"
+              groups="odoo_website_helpdesk.helpdesk_manager"/>
+</odoo>

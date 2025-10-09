@@ -59,6 +59,8 @@
         'views/helpdesk_location_view.xml',
         'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
+        # 'views/assign_cities_views.xml',
+        'views/assign_cities_wizard_views.xml',
     ],
     'assets': {
         'web.assets_frontend': [

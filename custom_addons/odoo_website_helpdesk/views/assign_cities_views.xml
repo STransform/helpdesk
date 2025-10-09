@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- List View for Assign Cities -->
+    <record id="assign_cities_view_list" model="ir.ui.view">
+        <field name="name">res.users.assign.cities.list</field>
+        <field name="model">res.users</field>
+        <field name="arch" type="xml">
+            <list editable="top">
+                <field name="name" string="User Name"/>
+                <field name="login" string="Login"/>
+                <field name="assigned_city_ids" widget="many2many_tags" string="Assigned Cities"/>
+            </list>
+        </field>
+    </record>
+    <!-- Form View for Assign Cities -->
+    <record id="assign_cities_view_form" model="ir.ui.view">
+        <field name="name">res.users.assign.cities.form</field>
+        <field name="model">res.users</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name" string="User Name"/>
+                        <field name="login" string="Login"/>
+                        <field name="assigned_city_ids" widget="many2many_tags" string="Assigned Cities"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- Server Action for Assign Cities -->
+    <record id="action_assign_cities_server" model="ir.actions.server">
+        <field name="name">Assign Cities</field>
+        <field name="model_id" ref="base.model_res_users"/>
+        <field name="state">code</field>
+        <field name="code">action = env['res.users'].action_assign_cities()</field>
+    </record>
+    <!-- Menu for Assign Cities -->
+    <menuitem id="menu_assign_cities" name="Assign Cities"
+              parent="menu_helpdesk_configuration"
+              action="action_assign_cities_server"
+              sequence="9"
+              groups="odoo_website_helpdesk.helpdesk_manager"/>
+</odoo>
