@@ -21,8 +21,7 @@
 ################################################################################
 import logging
 from odoo import api, fields, models, _
-from odoo.exceptions import UserError
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
 
@@ -42,147 +41,229 @@ RATING = [
     ('5', 'Extreme High')
 ]
 
-
 class TicketHelpDesk(models.Model):
-    """Help_ticket model"""
+    """Helpdesk Ticket model"""
     _name = 'ticket.helpdesk'
     _description = 'Helpdesk Ticket'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     def _default_show_create_task(self):
-        """Task creation"""
+        """Get default value for show_create_task"""
         return self.env['ir.config_parameter'].sudo().get_param(
             'odoo_website_helpdesk.show_create_task')
 
     def _default_show_category(self):
-        """Show category default"""
+        """Get default value for show_category"""
         return self.env['ir.config_parameter'].sudo().get_param(
             'odoo_website_helpdesk.show_category')
 
-    name = fields.Char('Name', default=lambda self: self.env['ir.sequence'].
-                       next_by_code('ticket.helpdesk') or _('New'),
-                       help='Ticket Name')
-    customer_id = fields.Many2one('res.partner',
-                                  string='Customer Name',
-                                  help='Customer Name')
-    customer_name = fields.Char('Customer Name', help='Customer Name')
-    subject = fields.Text('Subject', required=True,
-                          help='Subject of the Ticket')
-    description = fields.Text('Description', required=True,
-                              help='Description')
-    email = fields.Char('Email', help='Email')
-    phone = fields.Char('Phone', help='Contact Number')
-    team_id = fields.Many2one('team.helpdesk', string='Helpdesk Team',
-                              help='Helpdesk Team Name')
-    product_ids = fields.Many2many('product.template',
-                                   string='Product',
-                                   help='Product Name')
-    project_id = fields.Many2one('project.project',
-                                 string='Project',
-                                 readonly=False,
-                                 related='team_id.project_id',
-                                 store=True,
-                                 help='Project Name')
-    priority = fields.Selection(PRIORITIES, default='1', help='Priority of the'
-                                                              ' Ticket')
-    stage_id = fields.Many2one('ticket.stage', string='Stage',
-                               tracking=True,
-                               group_expand='_read_group_stage_ids',
-                               help='Stages')
-    user_id = fields.Many2one('res.users',
-                              default=lambda self: self.env.user,
-                              check_company=True,
-                              index=True, tracking=True,
-                              help='Login User', string='User')
-    cost = fields.Float('Cost per hour', help='Cost Per Unit')
-    service_product_id = fields.Many2one('product.product',
-                                         string='Service Product',
-                                         help='Service Product',
-                                         domain=[
-                                             ('type', '=', 'service')])
-    create_date = fields.Datetime('Creation Date', help='Created date')
-    start_date = fields.Datetime('Start Date', help='Start Date')
-    end_date = fields.Datetime('End Date', help='End Date')
-    public_ticket = fields.Boolean(string="Public Ticket",
-                                   help='Public Ticket')
-    invoice_ids = fields.Many2many('account.move',
-                                   string='Invoices',
-                                   help='Invoicing id'
-                                   )
-    task_ids = fields.Many2many('project.task',
-                                string='Tasks',
-                                help='Task id')
-    color = fields.Integer(string="Color", help='Color')
-    replied_date = fields.Datetime('Replied date', help='Replied Date')
-    last_update_date = fields.Datetime('Last Update Date',
-                                       help='Last Update Date')
-    ticket_type_id = fields.Many2one('helpdesk.type',
-                                     string='Ticket Type', help='Ticket Type')
-    team_head_id = fields.Many2one('res.users', string='Team Leader',
-                                   compute='_compute_team_head_id',
-                                   help='Team Leader Name')
-    assigned_user_id = fields.Many2one('res.users', string='Assigned User',
-                                       domain=lambda self: [('groups_id', 'in',
-                                                             self.env.ref(
-                                                                 'odoo_website_helpdesk.helpdesk_user').id)],
-                                       help='Assigned User Name')
-    category_id = fields.Many2one('helpdesk.category', string='Category',
-                                  help='Category')
-    tags_ids = fields.Many2many('helpdesk.tag', help='Tags', string='Tags')
-    assign_user = fields.Boolean(default=False, help='Assign User',
-                                 string='Assign User')
-    attachment_ids = fields.One2many('ir.attachment', 'res_id',
-                                     help='Attachment Line',
-                                     string='Attachments')
-    merge_ticket_invisible = fields.Boolean(string='Merge Ticket',
-                                            help='Merge Ticket Invisible or '
-                                                 'Not', default=False)
-    merge_count = fields.Integer(string='Merge Count', help='Merged Tickets '
-                                                            'Count')
-    active = fields.Boolean(default=True, help='Active', string='Active')
-
-    show_create_task = fields.Boolean(string="Show Create Task",
-                                      help='Show created task or not',
-                                      default=_default_show_create_task,
-                                      compute='_compute_show_create_task')
-    create_task = fields.Boolean(string="Create Task", readonly=False,
-                                 help='Create task or not',
-                                 related='team_id.create_task', store=True)
-    billable = fields.Boolean(string="Billable", default=False,
-                              help='Is billable or not', )
-    show_category = fields.Boolean(default=_default_show_category,
-                                   string="Show Category",
-                                   help='Show category or not',
-                                   compute='_compute_show_category')
-    customer_rating = fields.Selection(RATING, default='0', readonly=True)
-    review = fields.Char('Review', readonly=True, help='Ticket review')
-    kanban_state = fields.Selection([
-        ('normal', 'Ready'),
-        ('done', 'In Progress'),
-        ('blocked', 'Blocked'), ], default='normal')
-    
-    
-    # for nid
-    location_id = fields.Many2one('ticket.location', string='Location', help='Location')
-    kit_type_id = fields.Many2one('ticket.kit.type', string='Kit Type', help='Kit Type')
-    any_desk_address = fields.Char(string='Any Desk Address', help='Any Desk Address')
-    kit_number = fields.Char(string='Kit Number', help='Kit Number')
-
+    name = fields.Char(
+        string='Name',
+        default=lambda self: self.env['ir.sequence'].next_by_code('ticket.helpdesk') or _('New'),
+        help='Ticket Name',
+        required=True)
+    customer_id = fields.Many2one(
+        comodel_name='res.partner',
+        string='Customer Name',
+        help='Customer Name')
+    customer_name = fields.Char(
+        string='Customer Name',
+        help='Customer Name')
+    subject = fields.Text(
+        string='Subject',
+        required=True,
+        help='Subject of the Ticket')
+    description = fields.Text(
+        string='Description',
+        required=True,
+        help='Description')
+    email = fields.Char(
+        string='Email',
+        help='Email')
+    phone = fields.Char(
+        string='Phone',
+        help='Contact Number')
+    team_id = fields.Many2one(
+        comodel_name='team.helpdesk',
+        string='Helpdesk Team',
+        help='Helpdesk Team Name')
+    product_ids = fields.Many2many(
+        comodel_name='product.template',
+        string='Product',
+        help='Product Name')
+    project_id = fields.Many2one(
+        comodel_name='project.project',
+        string='Project',
+        readonly=False,
+        related='team_id.project_id',
+        store=True,
+        help='Project Name')
+    priority = fields.Selection(
+        selection=PRIORITIES,
+        default='1',
+        string='Priority',
+        help='Priority of the Ticket')
+    stage_id = fields.Many2one(
+        comodel_name='ticket.stage',
+        string='Stage',
+        tracking=True,
+        group_expand='_read_group_stage_ids',
+        help='Stages')
+    user_id = fields.Many2one(
+        comodel_name='res.users',
+        default=lambda self: self.env.user,
+        check_company=True,
+        index=True,
+        tracking=True,
+        string='User',
+        help='Login User')
+    cost = fields.Float(
+        string='Cost per hour',
+        help='Cost Per Unit')
+    service_product_id = fields.Many2one(
+        comodel_name='product.product',
+        string='Service Product',
+        help='Service Product',
+        domain=[('type', '=', 'service')])
+    create_date = fields.Datetime(
+        string='Creation Date',
+        help='Created date',
+        readonly=True)
+    start_date = fields.Datetime(
+        string='Start Date',
+        help='Start Date')
+    end_date = fields.Datetime(
+        string='End Date',
+        help='End Date')
+    public_ticket = fields.Boolean(
+        string='Public Ticket',
+        help='Public Ticket')
+    invoice_ids = fields.Many2many(
+        comodel_name='account.move',
+        string='Invoices',
+        help='Invoicing id')
+    task_ids = fields.Many2many(
+        comodel_name='project.task',
+        string='Tasks',
+        help='Task id')
+    color = fields.Integer(
+        string='Color',
+        help='Color')
+    replied_date = fields.Datetime(
+        string='Replied Date',
+        help='Replied Date')
+    last_update_date = fields.Datetime(
+        string='Last Update Date',
+        help='Last Update Date')
+    ticket_type_id = fields.Many2one(
+        comodel_name='helpdesk.type',
+        string='Ticket Type',
+        help='Ticket Type')
+    team_head_id = fields.Many2one(
+        comodel_name='res.users',
+        string='Team Leader',
+        compute='_compute_team_head_id',
+        help='Team Leader Name')
+    assigned_user_id = fields.Many2one(
+        comodel_name='res.users',
+        string='Assigned User',
+        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_user').id)],
+        help='Assigned User Name')
+    category_id = fields.Many2one(
+        comodel_name='helpdesk.category',
+        string='Category',
+        help='Category')
+    tags_ids = fields.Many2many(
+        comodel_name='helpdesk.tag',
+        string='Tags',
+        help='Tags')
+    assign_user = fields.Boolean(
+        string='Assign User',
+        default=False,
+        help='Assign User')
+    attachment_ids = fields.One2many(
+        comodel_name='ir.attachment',
+        inverse_name='res_id',
+        string='Attachments',
+        help='Attachment Line')
+    merge_ticket_invisible = fields.Boolean(
+        string='Merge Ticket',
+        default=False,
+        help='Merge Ticket Invisible or Not')
+    merge_count = fields.Integer(
+        string='Merge Count',
+        help='Merged Tickets Count')
+    active = fields.Boolean(
+        string='Active',
+        default=True,
+        help='Active')
+    show_create_task = fields.Boolean(
+        string='Show Create Task',
+        compute='_compute_show_create_task',
+        default=_default_show_create_task,
+        help='Show created task or not')
+    create_task = fields.Boolean(
+        string='Create Task',
+        readonly=False,
+        related='team_id.create_task',
+        store=True,
+        help='Create task or not')
+    billable = fields.Boolean(
+        string='Billable',
+        default=False,
+        help='Is billable or not')
+    show_category = fields.Boolean(
+        string='Show Category',
+        compute='_compute_show_category',
+        default=_default_show_category,
+        help='Show category or not')
+    customer_rating = fields.Selection(
+        selection=RATING,
+        string='Customer Rating',
+        default='0',
+        readonly=True)
+    review = fields.Char(
+        string='Review',
+        readonly=True,
+        help='Ticket review')
+    kanban_state = fields.Selection(
+        selection=[
+            ('normal', 'Ready'),
+            ('done', 'In Progress'),
+            ('blocked', 'Blocked'),
+        ],
+        default='normal',
+        string='Kanban State')
+    location_id = fields.Many2one(
+        comodel_name='ticket.location',
+        string='Location',
+        help='Location (Deprecated, use Assigned Cities on user level)')
+    kit_type_id = fields.Many2one(
+        comodel_name='ticket.kit.type',
+        string='Kit Type',
+        help='Kit Type')
+    any_desk_address = fields.Char(
+        string='Any Desk Address',
+        help='Any Desk Address')
+    kit_number = fields.Char(
+        string='Kit Number',
+        help='Kit Number')
 
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):
-        """Changing the team leader when selecting the team"""
-        li = self.team_id.member_ids.mapped(id)
+        """Update assigned_user_id domain based on team members"""
+        li = self.team_id.member_ids.mapped('id')
         return {'domain': {'assigned_user_id': [('id', 'in', li)]}}
 
     @api.depends('team_id')
     def _compute_team_head_id(self):
-        """Compute the team head function"""
-        self.team_head_id = self.team_id.team_lead_id.id
+        """Compute the team leader"""
+        for record in self:
+            record.team_head_id = record.team_id.team_lead_id.id
 
     @api.onchange('stage_id')
     def _onchange_stage_id(self):
-        """Sending mail to the user function"""
+        """Handle stage changes and send emails"""
         rec_id = self._origin.id
         data = self.env['ticket.helpdesk'].search([('id', '=', rec_id)])
         data.last_update_date = fields.Datetime.now()
@@ -195,11 +276,10 @@ class TicketHelpDesk(models.Model):
             mail_template.send_mail(self._origin.id, force_send=True)
 
     def assign_to_teamleader(self):
-        """Assigning team leader function"""
+        """Assign ticket to team leader"""
         if self.team_id:
             self.team_head_id = self.team_id.team_lead_id.id
-            mail_template = self.env.ref(
-                'odoo_website_helpdesk.odoo_website_helpdesk_assign')
+            mail_template = self.env.ref('odoo_website_helpdesk.odoo_website_helpdesk_assign')
             mail_template.sudo().write({
                 'email_to': self.team_head_id.email,
                 'subject': self.name
@@ -209,89 +289,77 @@ class TicketHelpDesk(models.Model):
             raise ValidationError("Please choose a Helpdesk Team")
 
     def _compute_show_category(self):
-        """Compute show category"""
+        """Compute show_category field"""
         show_category = self._default_show_category()
         for rec in self:
             rec.show_category = show_category
 
     def _compute_show_create_task(self):
-        """Compute the created task"""
+        """Compute show_create_task field"""
         show_create_task = self._default_show_create_task()
         for record in self:
             record.show_create_task = show_create_task
 
     def auto_close_ticket(self):
-        """Automatically closing the ticket"""
-        auto_close = self.env['ir.config_parameter'].sudo().get_param(
-            'odoo_website_helpdesk.auto_close_ticket')
+        """Automatically close tickets after a set period"""
+        auto_close = self.env['ir.config_parameter'].sudo().get_param('odoo_website_helpdesk.auto_close_ticket')
         if auto_close:
-            no_of_days = self.env['ir.config_parameter'].sudo().get_param(
-                'odoo_website_helpdesk.no_of_days')
+            no_of_days = self.env['ir.config_parameter'].sudo().get_param('odoo_website_helpdesk.no_of_days')
             records = self.env['ticket.helpdesk'].search([])
             for rec in records:
                 days = (fields.Datetime.today() - rec.create_date).days
                 if days >= int(no_of_days):
-                    close_stage_id = self.env['ticket.stage'].search(
-                        [('closing_stage', '=', True)])
+                    close_stage_id = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
                     if close_stage_id:
                         rec.stage_id = close_stage_id
 
     def default_stage_id(self):
-        """Method to return the default stage"""
-        return self.env['ticket.stage'].search(
-            [('name', '=', 'Draft')], limit=1).id
+        """Return the default stage"""
+        return self.env['ticket.stage'].search([('name', '=', 'Draft')], limit=1).id
 
     def _read_group_stage_ids(self, stages, domain):
-        """
-        return the stages to stage_ids
-        """
-        stage_ids = self.env['ticket.stage'].search([])
-        return stage_ids
+        """Return stages for group expansion"""
+        return self.env['ticket.stage'].search([])
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Create function"""
+        """Create new tickets"""
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code(
-                    'ticket.helpdesk')
-        return super(TicketHelpDesk, self).create(vals_list)
+                vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk')
+        return super().create(vals_list)
 
     def write(self, vals):
-        """Write function"""
-        result = super(TicketHelpDesk, self).write(vals)
-        return result
+        """Update tickets"""
+        return super().write(vals)
 
     def action_create_invoice(self):
-        """Create Invoice based on the ticket"""
-        tasks = self.env['project.task'].search(
-            [('project_id', '=', self.project_id.id),
-             ('ticket_id', '=', self.id)]).filtered(
-            lambda line: not line.ticket_billed)
+        """Create invoice based on ticket tasks"""
+        tasks = self.env['project.task'].search([
+            ('project_id', '=', self.project_id.id),
+            ('ticket_id', '=', self.id),
+            ('ticket_billed', '=', False)
+        ])
         if not tasks:
             raise UserError('No Tasks to Bill')
-        total = sum(x.effective_hours for x in tasks if
-                     x.effective_hours > 0 and not x.some_flag)
-        invoice_no = self.env['ir.sequence'].next_by_code(
-            'ticket.invoice')
-        self.env['account.move'].create([
-            {
-                'name': invoice_no,
-                'move_type': 'out_invoice',
-                'partner_id': self.customer_id.id,
-                'ticket_id': self.id,
-                'date': fields.Date.today(),
-                'invoice_date': fields.Date.today(),
-                'invoice_line_ids': [(0, 0,
-                                      {
-                                          'product_id': self.service_product_id.id,
-                                          'name': self.service_product_id.name,
-                                          'quantity': total,
-                                          'product_uom_id': self.service_product_id.uom_id.id,
-                                          'price_unit': self.cost,
-                                          'account_id': self.service_product_id.categ_id.property_account_income_categ_id.id,
-                                      })],
-            }, ])
+        total = sum(task.effective_hours for task in tasks if task.effective_hours > 0)
+        invoice_no = self.env['ir.sequence'].next_by_code('ticket.invoice')
+        self.env['account.move'].create({
+            'name': invoice_no,
+            'move_type': 'out_invoice',
+            'partner_id': self.customer_id.id,
+            'ticket_id': self.id,
+            'date': fields.Date.today(),
+            'invoice_date': fields.Date.today(),
+            'invoice_line_ids': [(0, 0, {
+                'product_id': self.service_product_id.id,
+                'name': self.service_product_id.name,
+                'quantity': total,
+                'product_uom_id': self.service_product_id.uom_id.id,
+                'price_unit': self.cost,
+                'account_id': self.service_product_id.categ_id.property_account_income_categ_id.id,
+            })],
+        })
         for task in tasks:
             task.ticket_billed = True
         return {
@@ -303,16 +371,14 @@ class TicketHelpDesk(models.Model):
         }
 
     def action_create_tasks(self):
-        """Task creation"""
+        """Create a task for the ticket"""
         task_id = self.env['project.task'].create({
-            'name': self.name + '-' + self.subject,
+            'name': f"{self.name} - {self.subject}",
             'project_id': self.project_id.id,
             'company_id': self.env.company.id,
             'ticket_id': self.id,
         })
-        self.write({
-            'task_ids': [(4, task_id.id)]
-        })
+        self.write({'task_ids': [(4, task_id.id)]})
         return {
             'name': 'Tasks',
             'res_model': 'project.task',
@@ -324,7 +390,7 @@ class TicketHelpDesk(models.Model):
         }
 
     def action_open_tasks(self):
-        """View the Created task """
+        """View tasks associated with the ticket"""
         return {
             'name': 'Tasks',
             'domain': [('ticket_id', '=', self.id)],
@@ -335,7 +401,7 @@ class TicketHelpDesk(models.Model):
         }
 
     def action_open_invoices(self):
-        """View the Created invoice"""
+        """View invoices associated with the ticket"""
         return {
             'name': 'Invoice',
             'domain': [('ticket_id', '=', self.id)],
@@ -346,12 +412,10 @@ class TicketHelpDesk(models.Model):
         }
 
     def action_open_merged_tickets(self):
-        """Open the merged tickets list view"""
-        ticket_ids = self.env['support.ticket'].search(
-            [('merged_ticket', '=', self.id)])
+        """Open merged tickets list view"""
+        ticket_ids = self.env['support.ticket'].search([('merged_ticket', '=', self.id)])
         helpdesk_ticket_ids = ticket_ids.mapped('display_name')
-        help_ticket_records = self.env['ticket.helpdesk'].search(
-            [('name', 'in', helpdesk_ticket_ids)])
+        help_ticket_records = self.env['ticket.helpdesk'].search([('name', 'in', helpdesk_ticket_ids)])
         return {
             'type': 'ir.actions.act_window',
             'name': 'Helpdesk Ticket',
@@ -362,28 +426,12 @@ class TicketHelpDesk(models.Model):
         }
 
     def action_send_reply(self):
-        """Action to sent reply button"""
-        template_id = self.env['ir.config_parameter'].sudo().get_param(
-            'odoo_website_helpdesk.reply_template_id'
-        )
-        template_id = self.env['mail.template'].browse(int(template_id))
-        if template_id:
-            return {
-                'type': 'ir.actions.act_window',
-                'name': 'mail',
-                'res_model': 'mail.compose.message',
-                'view_mode': 'form',
-                'target': 'new',
-                'views': [[False, 'form']],
-                'context': {
-                    'default_model': 'ticket.helpdesk',
-                    'default_res_ids': self.ids,
-                    'default_template_id': template_id.id
-                }
-            }
+        """Open mail composer for sending a reply"""
+        template_id = self.env['ir.config_parameter'].sudo().get_param('odoo_website_helpdesk.reply_template_id')
+        template_id = self.env['mail.template'].browse(int(template_id)) if template_id else False
         return {
             'type': 'ir.actions.act_window',
-            'name': 'mail',
+            'name': 'Mail',
             'res_model': 'mail.compose.message',
             'view_mode': 'form',
             'target': 'new',
@@ -391,5 +439,85 @@ class TicketHelpDesk(models.Model):
             'context': {
                 'default_model': 'ticket.helpdesk',
                 'default_res_ids': self.ids,
+                'default_template_id': template_id.id if template_id else False
             }
         }
+
+    @api.model
+    def search(self, *args, **kwargs):
+        """Override search to apply location-based filtering for Assigned Cities view"""
+        search_args = args[0] if args else kwargs.get('args', [])
+        offset = kwargs.get('offset', 0)
+        limit = kwargs.get('limit', None)
+        order = kwargs.get('order', None)
+        count = kwargs.get('count', False)
+
+        _logger.info("Search args before filtering: %s", search_args)
+        _logger.info("User: %s, Groups: %s", self.env.user.name, self.env.user.groups_id.mapped('name'))
+
+        if self.env.context.get('from_assigned_cities_action') and \
+        self.env.user.has_group('odoo_website_helpdesk.helpdesk_user'):
+            assigned_city_ids = self.env.user.assigned_city_ids.ids
+            _logger.info("Assigned city IDs for user %s: %s", self.env.user.name, assigned_city_ids)
+            if assigned_city_ids:
+                search_args = [('location_id', 'in', assigned_city_ids)] + search_args
+            else:
+                search_args = [('id', '=', False)]
+            _logger.info("Search args after filtering: %s", search_args)
+
+        result = super().search(search_args, offset=offset, limit=limit, order=order)
+        _logger.info("Search results: %s", result.mapped('name'))
+        if count:
+            return super().search_count(search_args)
+        return result
+
+class ResUsers(models.Model):
+    _inherit = 'res.users'
+
+    assigned_city_ids = fields.Many2many(
+        comodel_name='ticket.location',
+        string='Assigned Cities',
+        help='Cities assigned to this user for helpdesk tickets.'
+    )
+    @api.model
+    def action_assign_cities(self):
+        """Generate the action for Assign Cities with resolved group ID."""
+        helpdesk_user_group = self.env.ref('odoo_website_helpdesk.helpdesk_user')
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Assign Cities',
+            'res_model': 'res.users',
+            'view_mode': 'list,form',  # List view first
+            'domain': [('groups_id', 'in', helpdesk_user_group.id)],
+            'context': {'default_groups_id': [(4, helpdesk_user_group.id)]},
+            'view_ids': [
+                (5, 0, 0),
+                (0, 0, {'view_mode': 'list', 'view_id': self.env.ref('odoo_website_helpdesk.assign_cities_view_list').id}),
+                (0, 0, {'view_mode': 'form', 'view_id': self.env.ref('odoo_website_helpdesk.assign_cities_view_form').id}),
+            ],
+        }
+
+
+class AssignCitiesWizard(models.TransientModel):
+    _name = 'assign.cities.wizard'
+    _description = 'Assign Cities to Users Wizard'
+
+    user_ids = fields.Many2many(
+        comodel_name='res.users',
+        string='Users',
+        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_user').id)],
+        required=True,
+        help='Select users to assign cities to.'
+    )
+    assigned_city_ids = fields.Many2many(
+        comodel_name='ticket.location',
+        string='Assigned Cities',
+        required=True,
+        help='Select cities to assign to the selected users.'
+    )
+
+    def action_assign_cities(self):
+        """Assign selected cities to selected users."""
+        for user in self.user_ids:
+            user.assigned_city_ids = [(6, 0, self.assigned_city_ids.ids)]
+        return {'type': 'ir.actions.act_window_close'}

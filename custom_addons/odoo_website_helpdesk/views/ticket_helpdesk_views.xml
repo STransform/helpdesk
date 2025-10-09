@@ -340,6 +340,14 @@
         </field>
     </record>
 
+ <record id="ticket_helpdesk_action_assigned_cities" model="ir.actions.act_window">
+        <field name="name">Assigned Cities Tickets</field>
+        <field name="res_model">ticket.helpdesk</field>
+        <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
+        <field name="context">{'from_assigned_cities_action': True}</field>
+        <field name="domain">[]</field>
+    </record>
+
     <!--    Action for ticket helpdesk model.-->
     <record id="ticket_helpdesk_action_report" model="ir.actions.act_window">
         <field name="name">Report Help Desk</field>
