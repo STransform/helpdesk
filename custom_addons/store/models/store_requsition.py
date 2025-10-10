@@ -338,8 +338,8 @@ class StoreRequisition(models.Model):
             # create or update user card for the employee after requisition is received
             user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
             if not user_card:
-                user_card = self.env['user.card'].create({
-                    'name': record.employee_id.name,  # Or a more generic name this will skip the sequence naming
+                user_card = self.env['user.card'].sudo().create({
+                    # 'name': record.employee_id.name,  # Or a more generic name this will skip the sequence naming
                     'employee_id': record.employee_id.id,
                     'department_id': record.department_id.id,
                     'manager_id': record.manager_id.id,
@@ -369,7 +369,7 @@ class StoreRequisition(models.Model):
                         ]
                     
                     # Create the user card product line
-                    self.env['user.card.product.line'].create(line_vals)
+                    self.env['user.card.product.line'].sudo().create(line_vals)
         self.env.user.notify_success(
             title=_("Request Received"),
             message=_("The requisition has been marked as received."),
