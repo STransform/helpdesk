@@ -24,18 +24,29 @@
                     <!-- Visible to checker when in dept_approved -->
                     <button string="Check" groups="store.group_checker" type="object"
                         name="action_checker_wizard"
-                        invisible="state not in ['dept_approved']"
+                        invisible="state not in ['dept_approved'] or needs_ceo_approval"
                         class="btn-primary" />
 
-                    <!-- Visible to stock keeper when in checker_checked -->
+                    <!-- Visible to CEO when in dept_approved and needs_ceo_approval -->
+                    <button string="Approve" groups="user_group.group_ceo" type="object"
+                        name="action_ceo_approve_wizard"
+                        invisible="state not in ['dept_approved'] or not needs_ceo_approval"
+                        class="btn-primary me-2" />
+                    <!-- Visible to CEO when in dept_approved and needs_ceo_approval -->
+                    <button string="Refuse" groups="user_group.group_ceo" type="object"
+                        name="action_ceo_refuse_wizard"
+                        invisible="state not in ['dept_approved'] or not needs_ceo_approval"
+                        class="btn-danger me-2" />
+
+                    <!-- Visible to stock keeper when in checker_checked or ceo_approved -->
                     <button string="Approve" groups="store.group_stock_keeper" type="object"
                         name="action_store_approve"
-                        invisible="state not in ['checker_checked']"
+                        invisible="state not in ['checker_checked', 'ceo_approved']"
                         class="  btn-primary me-2" />
-                    <!-- Visible to stock keeper when in checker_checked -->
+                    <!-- Visible to stock keeper when in checker_checked or ceo_approved -->
                     <button string="Refuse" groups="store.group_stock_keeper" type="object"
                         name="action_store_refuse_wizard"
-                        invisible="state not in ['checker_checked']"
+                        invisible="state not in ['checker_checked', 'ceo_approved']"
                         class="btn-danger me-2" />
 
                     <!-- Visible to creator when in store_approved -->
@@ -47,15 +58,22 @@
                         invisible="not is_creator or state not in ['store_approved']"
                         class="btn-danger me-2" />
 
-                    <!-- Visible to creator when in dept_refused, store_refused -->
+                    <!-- Visible to creator when in dept_refused, store_refused, ceo_refused -->
                     <button string="Set to Draft" type="object" name="action_set_to_draft"
-                        invisible="not is_creator or state not in ['dept_refused', 'store_refused']"
+                        invisible="not is_creator or state not in ['dept_refused', 'store_refused', 'ceo_refused']"
                         class="btn-primary" />
 
 
+                    <!-- Main statusbar for requisitions that need CEO approval -->
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,ceo_approved,store_approved,received"
+                        invisible="state in ['dept_refused', 'store_refused', 'ceo_refused', 'rejected'] or not needs_ceo_approval"
+                    />
+
+                    <!-- Main statusbar for requisitions that don't need CEO approval -->
                     <field name="state" widget="statusbar" readonly="1"
                         statusbar_visible="draft,requested,dept_approved,checker_checked,store_approved,received"
-                        invisible="state in ['dept_refused', 'store_refused', 'rejected']"
+                        invisible="state in ['dept_refused', 'store_refused', 'ceo_refused', 'rejected'] or needs_ceo_approval"
                     />
 
                     <field name="state" widget="statusbar" readonly="1"
@@ -67,8 +85,20 @@
                         invisible="state not in ['store_refused']"
                     />
                     <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,ceo_refused,received"
+                        invisible="state not in ['ceo_refused']"
+                    />
+
+                    <!-- Rejected statusbar for requisitions that need CEO approval -->
+                    <field name="state" widget="statusbar" readonly="1"
+                        statusbar_visible="draft,requested,dept_approved,ceo_approved,rejected"
+                        invisible="state not in ['rejected'] or not needs_ceo_approval"
+                    />
+
+                    <!-- Rejected statusbar for requisitions that don't need CEO approval -->
+                    <field name="state" widget="statusbar" readonly="1"
                         statusbar_visible="draft,requested,dept_approved,checker_checked,rejected"
-                        invisible="state not in ['rejected']"
+                        invisible="state not in ['rejected'] or needs_ceo_approval"
                     />
 
 
@@ -76,6 +106,7 @@
 
                 <field name="is_creator" invisible="1" />
                 <field name="is_manager" invisible="1" />
+                <field name="needs_ceo_approval" invisible="1" />
                 <field name="issue_voucher_id" invisible="1" />
 
                 <sheet>
@@ -107,8 +138,8 @@
                                     invisible="state != 'dept_refused'" />
                                 <field name="store_refusal_reason" readonly="1"
                                     invisible="state != 'store_refused'" />
-                                <field name="checker_comments" readonly="1"
-                                    invisible="state not in ['checker_checked']" />
+                                <field name="ceo_refusal_reason" readonly="1"
+                                    invisible="state != 'ceo_refused'" />
                             </group>
                         </div>
 
@@ -117,7 +148,7 @@
                                 <button name="action_select_serials_wizard"
                                     type="object"
                                     groups="store.group_stock_keeper"
-                                    invisible="state not in ['checker_checked']"
+                                    invisible="state not in ['checker_checked', 'ceo_approved']"
                                     class="oe_stat_button"
                                     icon="fa-list"
                                     string="Serial Numbers" />
@@ -184,10 +215,15 @@
                 <field name="reason" />
                 <field name="dept_refusal_reason" />
                 <field name="store_refusal_reason" />
-                <field name="checker_comments" />
+                <field name="ceo_refusal_reason" />
                 <field name="employee_reject_reason" />
                 <progressbar field="state"
-                             colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "checker_checked": "#7b1fa2", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "rejected": "#b71c1c"}' />
+                             colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "ceo_approved": "#8e24aa", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "ceo_refused": "#ad1457", "rejected": "#b71c1c"}'
+                             invisible="needs_ceo_approval" />
+
+                <progressbar field="state"
+                             colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "checker_checked": "#7b1fa2", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "rejected": "#b71c1c"}'
+                             invisible="not needs_ceo_approval" />
                 <templates>
                     <t t-name="kanban-box">
                         <div class="oe_kanban_global_click o_kanban_record">
@@ -218,10 +254,6 @@
                                     <strong>Reason:</strong>
                                     <span t-out="record.reason.value" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.checker_comments.raw_value">
-                                    <strong>Checker:</strong>
-                                    <span t-out="record.checker_comments.value" />
-                                </div>
                                 <div class="text-muted small o_text_overflow" t-if="record.employee_reject_reason.raw_value">
                                     <strong>Rejected By Employee:</strong>
                                     <span t-out="record.employee_reject_reason.value" />
@@ -233,6 +265,10 @@
                                 <div class="text-muted small o_text_overflow" t-if="record.store_refusal_reason.raw_value">
                                     <strong>Store Refusal:</strong>
                                     <span t-out="record.store_refusal_reason.value" />
+                                </div>
+                                <div class="text-muted small o_text_overflow" t-if="record.ceo_refusal_reason.raw_value and record.needs_ceo_approval">
+                                    <strong>CEO Refusal:</strong>
+                                    <span t-out="record.ceo_refusal_reason.value" />
                                 </div>
                                 <div class="text-muted small" t-if="record.issue_voucher_id.raw_value">
                                     <strong>Voucher:</strong>
@@ -311,23 +347,6 @@
         </field>
     </record>
 
-    <record id="view_store_requisition_checker_wizard_form" model="ir.ui.view">
-        <field name="name">store.requisition.checker.wizard.form</field>
-        <field name="model">store.requisition.checker.wizard</field>
-        <field name="arch" type="xml">
-            <form string="Checker Check">
-                <group>
-                    <field name="comments" />
-                </group>
-                <footer>
-                    <button string="Confirm" type="object" name="action_confirm"
-                        class="btn-primary" />
-                    <button string="Cancel" special="cancel" />
-                </footer>
-            </form>
-        </field>
-    </record>
-
     <record id="view_store_requisition_line_serial_tree" model="ir.ui.view">
         <field name="name">store.requisition.line.serial.tree</field>
         <field name="model">store.requisition.line.serial</field>
@@ -381,6 +400,37 @@
                 <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
                 <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
             </search>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_ceo_approve_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.ceo.approve.wizard.form</field>
+        <field name="model">store.requisition.ceo.approve.wizard</field>
+        <field name="arch" type="xml">
+            <form string="CEO Approval">
+                <footer>
+                    <button string="Approve" type="object" name="action_confirm"
+                        class="btn-primary" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_store_requisition_ceo_refuse_wizard_form" model="ir.ui.view">
+        <field name="name">store.requisition.ceo.refuse.wizard.form</field>
+        <field name="model">store.requisition.ceo.refuse.wizard</field>
+        <field name="arch" type="xml">
+            <form string="CEO Refusal">
+                <group>
+                    <field name="refusal_reason" />
+                </group>
+                <footer>
+                    <button string="Refuse" type="object" name="action_refuse"
+                        class="btn-danger" />
+                    <button string="Cancel" special="cancel" />
+                </footer>
+            </form>
         </field>
     </record>
 

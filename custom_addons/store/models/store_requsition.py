@@ -26,7 +26,7 @@ class StoreRequisition(models.Model):
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
-    checker_comments = fields.Text(string='Checker Comments', readonly=True)
+    ceo_refusal_reason = fields.Text(string='CEO Refusal Reason', readonly=True)
     issue_voucher_id = fields.Many2one('good.issue.voucher.cost', string='Good Issue Voucher', readonly=True)
     approved_checker_id = fields.Many2one('hr.employee', string='Approved by Checker', readonly=True)
     approved_store_keeper_id = fields.Many2one('hr.employee', string='Approved by Store Keeper', readonly=True)
@@ -39,6 +39,8 @@ class StoreRequisition(models.Model):
         ('dept_approved', 'Department Approved'),
         ('dept_refused','Department Refused'),
         ('checker_checked', 'Checker Checked'),
+        ('ceo_approved', 'CEO Approved'),
+        ('ceo_refused', 'CEO Refused'),
         ('store_approved', 'Store Approved'),
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
@@ -55,6 +57,11 @@ class StoreRequisition(models.Model):
         store=False
     )
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
+    needs_ceo_approval = fields.Boolean(
+        string='Needs CEO Approval',
+        compute='_compute_needs_ceo_approval',
+        store=True
+    )
     # active = fields.Boolean(string='Active', default=True, copy=False)
 
 
@@ -108,6 +115,15 @@ class StoreRequisition(models.Model):
     def _compute_is_checker(self):
         for record in self:
             record.is_checker = record.checker_id.user_id.id == self.env.uid
+
+    @api.depends('requisition_line_ids.product_id.product_tmpl_id.need_ceo_approval_for_requisition')
+    def _compute_needs_ceo_approval(self):
+        for record in self:
+            record.needs_ceo_approval = any(
+                line.product_id.product_tmpl_id.need_ceo_approval_for_requisition 
+                for line in record.requisition_line_ids 
+                if line.product_id
+            )
 
     @api.depends('employee_id')
     def _compute_department_id(self):
@@ -164,14 +180,24 @@ class StoreRequisition(models.Model):
 
     def action_dept_approve(self):
         for record in self:
-            record.state = 'dept_approved'
-            # Notify checker instead of store keeper
-            checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
-            if checker_group:
-                title = "Store Request Approved by Department - Awaiting Checker Comments"
-                message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your comments."
-                for user in checker_group.users:
-                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+            if record.needs_ceo_approval:
+                # If CEO approval is needed, notify CEO instead of checker
+                ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+                if ceo_group:
+                    title = "Store Request Approved by Department - Awaiting CEO Approval"
+                    message = f"Store Request for {record.employee_id.name} has been approved by department and requires CEO approval."
+                    for user in ceo_group.users:
+                        self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+                record.state = 'dept_approved'
+            else:
+                # Normal flow: notify checker
+                checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
+                if checker_group:
+                    title = "Store Request Approved by Department - Awaiting Checker Comments"
+                    message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your comments."
+                    for user in checker_group.users:
+                        self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+                record.state = 'dept_approved'
         self.env.user.notify_success(
             title=_("Request Approved"),
             message=_("The requisition has been approved by the department."),
@@ -188,10 +214,41 @@ class StoreRequisition(models.Model):
         }
 
     def action_checker_wizard(self):
+        # Only allow checker action if CEO approval is not needed
+        if self.needs_ceo_approval:
+            raise UserError(_("This requisition requires CEO approval and cannot be processed by checker."))
+        
+        for record in self:
+            record.state = 'checker_checked'
+            record.approved_checker_id = self.env.user.employee_id
+            record.checker_approved_date = fields.Datetime.now()
+            
+            store_keeper = self.env.ref("store.group_stock_keeper").users
+            title = "Store Request Checked by Checker"
+            message = f"Store Request for {record.employee_id.name} has been checked by checker."
+            for user in store_keeper:
+                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+        
+        self.env.user.notify_success(
+            title=_("Request Checked"),
+            message=_("The requisition has been checked and forwarded to store keeper."),
+        )
+
+    def action_ceo_approve_wizard(self):
         return {
-            'name': 'Checker Check',
+            'name': 'CEO Approval',
             'type': 'ir.actions.act_window',
-            'res_model': 'store.requisition.checker.wizard',
+            'res_model': 'store.requisition.ceo.approve.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_requisition_id': self.id}
+        }
+
+    def action_ceo_refuse_wizard(self):
+        return {
+            'name': 'CEO Refusal',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.requisition.ceo.refuse.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_requisition_id': self.id}
@@ -218,6 +275,19 @@ class StoreRequisition(models.Model):
             record.state = 'store_approved'
             record.approved_store_keeper_id = self.env.user.employee_id
             record.store_approved_date = fields.Datetime.now()
+            
+            # Set approved_checker_id based on the path taken
+            if record.needs_ceo_approval:
+                # For CEO approval path, there is no checker, so we can set it to a default or leave it
+                record.approved_checker_id = False
+            else:
+                # For normal path, checker should have been set
+                if not record.approved_checker_id:
+                    # Try to set it from the checker group if not already set
+                    checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
+                    if checker_group and checker_group.users:
+                        record.approved_checker_id = checker_group.users[0].employee_id
+            
             title = "Store Request Approved by Store Keeper"
             message = f"Store Request for {record.employee_id.name} has been approved."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=record.id)
@@ -387,11 +457,12 @@ class StoreRequisition(models.Model):
     
     def action_set_to_draft(self):
         for record in self:
-            if record.state in ['dept_refused', 'store_refused']:
+            if record.state in ['dept_refused', 'store_refused', 'ceo_refused']:
                 record.state = 'draft'
                 # Clear refusal reasons when setting back to draft
                 record.dept_refusal_reason = False
                 record.store_refusal_reason = False
+                record.ceo_refusal_reason = False
         self.env.user.notify_info(
             title=_("Draft Restored"),
             message=_("The requisition has been reset to draft."),
@@ -627,25 +698,47 @@ class StoreRequisitionStoreRefuseWizard(models.TransientModel):
         self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
 
 
-class StoreRequisitionCheckerWizard(models.TransientModel):
-    _name = 'store.requisition.checker.wizard'
-    _description = 'Store Requisition Checker Wizard'
+class StoreRequisitionCEOApproveWizard(models.TransientModel):
+    _name = 'store.requisition.ceo.approve.wizard'
+    _description = 'Store Requisition CEO Approve Wizard'
 
-    comments = fields.Text(string='Comments')
     requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
 
     def action_confirm(self):
-        self.requisition_id.checker_comments = self.comments
-        self.requisition_id.state = 'checker_checked'
+        self.requisition_id.write({
+            'state': 'ceo_approved'
+        })
         self.env.user.notify_success(
-            title=_("Request Checked"),
-            message=_("Your checker review has been submitted."),
+            title=_("Request Approved"),
+            message=_("Your CEO approval has been submitted."),
         )
         store_keeper = self.env.ref("store.group_stock_keeper").users
-        title = "Store Request Checked by Checker"
-        message = f"Store Request for {self.requisition_id.employee_id.name} has been checked by checker."
+        title = "Store Request CEO Approved"
+        message = f"Store Request for {self.requisition_id.employee_id.name} has been approved by CEO."
         for user in store_keeper:
             self.requisition_id.send_notification(message=message, user=user, title=title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+
+
+class StoreRequisitionCEORefuseWizard(models.TransientModel):
+    _name = 'store.requisition.ceo.refuse.wizard'
+    _description = 'Store Requisition CEO Refuse Wizard'
+
+    refusal_reason = fields.Text(string='Refusal Reason', required=True)
+    requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
+
+    def action_refuse(self):
+        self.requisition_id.write({
+            'state': 'ceo_refused',
+            'ceo_refusal_reason': self.refusal_reason
+        })
+        self.env.user.notify_warning(
+            title=_("Request Refused"),
+            message=_("You refused the requisition on behalf of the CEO."),
+        )
+        # Send notification to employee
+        title = "Store Request Refused by CEO"
+        message = f"Your stock Request has been refused by CEO. Reason: {self.refusal_reason}"
+        self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
 
 
 class StoreRequisitionLineSerial(models.Model):

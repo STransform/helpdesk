@@ -340,6 +340,7 @@ class UserCardProduct(models.Model):
     _inherit = 'product.template'
 
     is_user_card_product = fields.Boolean(string='Is User Card Product', default=False)
+    need_ceo_approval_for_requisition = fields.Boolean(string='Needs CEO Approval for Requisition', default=False)
 
 
 class UserCardProductLineSerial(models.Model):
