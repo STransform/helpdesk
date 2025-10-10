@@ -10,7 +10,7 @@
                 <!-- <header>
                     <field name="state" widget="statusbar" />
                     <button string="Issue Products" type="object" name="action_issue_products"
-                        invisible="not has_unissued_lines" class="btn-primary" />
+                        invisible="not has_unissued_lines" class="btn-success" />
                 </header> -->
                 <sheet>
                     <div class="oe_title">

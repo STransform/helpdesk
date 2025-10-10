@@ -774,8 +774,8 @@ class StoreRequisitionSerialSelection(models.TransientModel):
     line_id = fields.Many2one('store.requisition.line', string='Requisition Line', required=True)
     lot_id = fields.Many2one('stock.lot', string='Serial/Lot', domain="[('product_id', '=', product_id), ('id', 'in', available_lot_ids)]")
     specification = fields.Char(string='Specification')
-    product_id = fields.Many2one('product.product', related='line_id.product_id', readonly=True)
-    product_qty = fields.Float(related='line_id.product_qty', readonly=True)
+    product_id = fields.Many2one('product.product', related='line_id.product_id', readonly=True, compute_sudo=True)
+    product_qty = fields.Float(related='line_id.product_qty', readonly=True, compute_sudo=True)
     available_lot_ids = fields.Many2many('stock.lot', string='Available Lots', compute='_compute_available_lot_ids', store=False)
 
     @api.onchange('lot_id')
@@ -838,7 +838,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         res = super().default_get(fields)
         req_id = self._context.get('default_requisition_id')
         if req_id:
-            req = self.env['store.requisition'].browse(req_id)
+            req = self.env['store.requisition'].sudo().browse(req_id)
             selections = []
             
             # Check if we're in edit mode (requisition already approved with serials)
@@ -862,14 +862,14 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                             })
             else:
                 # Initial selection mode
-                picking_type = self.env.ref('stock.picking_type_out')
+                picking_type = self.env.ref('stock.picking_type_out').sudo()
                 source_location = picking_type.default_location_src_id
                 
                 for line in req.requisition_line_ids:
                     # Find available lots for this product with positive available quantity
                     # and not already assigned to pending stock moves
                     # Only include internal stock locations where the product is actually located
-                    quants = self.env['stock.quant'].search([
+                    quants = self.env['stock.quant'].sudo().search([
                         ('product_id', '=', line.product_id.id),
                         ('location_id.usage', '=', 'internal'), 
                         ('quantity', '>', 0),
@@ -882,7 +882,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     # Further filter out lots that are already assigned to confirmed/assigned pickings
                     # that are not yet done or cancelled
                     assigned_lot_ids = set()
-                    pending_moves = self.env['stock.move.line'].search([
+                    pending_moves = self.env['stock.move.line'].sudo().search([
                         ('product_id', '=', line.product_id.id),
                         ('location_id.usage', '=', 'internal'), 
                         ('lot_id', '!=', False),
@@ -897,7 +897,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     )
                     
                     available_lot_ids = final_available_quants.mapped('lot_id.id')
-                    available_lots = self.env['stock.lot'].browse(available_lot_ids)
+                    available_lots = self.env['stock.lot'].sudo().browse(available_lot_ids)
                     
                     # Only add selections if there are available serials
                     if available_lots:
@@ -912,9 +912,9 @@ class StoreRequisitionSerialWizard(models.TransientModel):
 
     def action_confirm(self):
         # Check for empty serial selections
-        empty_selections = self.serial_selection_ids.filtered(lambda s: not s.lot_id)
+        empty_selections = self.serial_selection_ids.sudo().filtered(lambda s: not s.lot_id)
         if empty_selections:
-            empty_products = empty_selections.mapped('line_id.product_id.display_name')
+            empty_products = [name for name in empty_selections.mapped('line_id.product_id.display_name') if name]
             raise UserError(_(
                 "Please assign serial numbers to all products before confirming:\n%s\n\n"
                 "All products require a serial number to be selected."
@@ -922,19 +922,21 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         
         # Check for duplicate serial numbers across different products
         lot_usage = {}
-        for selection in self.serial_selection_ids:
+        for selection in self.serial_selection_ids.sudo():
             if selection.lot_id:
                 lot_id = selection.lot_id.id
-                if lot_id in lot_usage:
-                    lot_usage[lot_id].append(selection.line_id.product_id.display_name)
-                else:
-                    lot_usage[lot_id] = [selection.line_id.product_id.display_name]
-        
+                line = selection.line_id.sudo()
+                if not line:
+                    continue
+                product_name = line.product_id.display_name or _('Unknown Product')
+                lot_usage.setdefault(lot_id, []).append(product_name)
+
         # Check for duplicates
         duplicate_lots = []
         for lot_id, products in lot_usage.items():
             if len(products) > 1:
-                lot_name = self.env['stock.lot'].browse(lot_id).name
+                lot_record = self.env['stock.lot'].sudo().browse(lot_id)
+                lot_name = lot_record.name or _('Unknown Serial')
                 duplicate_lots.append(f"Serial '{lot_name}' is used for products: {', '.join(products)}")
         
         if duplicate_lots:
@@ -945,15 +947,18 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         
         # Collect information before clearing
         line_info = {}
-        for selection in self.serial_selection_ids:
+        for selection in self.serial_selection_ids.sudo():
             if selection.lot_id:
-                line_id = selection.line_id.id
+                line = selection.line_id.sudo()
+                if not line:
+                    continue
+                line_id = line.id
                 if line_id not in line_info:
                     line_info[line_id] = {
-                        'product_id': selection.line_id.product_id.id,
-                        'product_uom_id': selection.line_id.product_uom_id.id,
-                        'is_user_card_product': selection.line_id.is_user_card_product,
-                        'remark': selection.line_id.remark,
+                        'product_id': line.product_id.id,
+                        'product_uom_id': line.product_uom_id.id,
+                        'is_user_card_product': line.is_user_card_product,
+                        'remark': line.remark,
                         'serials': []
                     }
                 line_info[line_id]['serials'].append({
@@ -962,13 +967,14 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                 })
         
         # Clear existing requisition lines
-        self.requisition_id.requisition_line_ids.unlink()
+        requisition = self.requisition_id.sudo()
+        requisition.requisition_line_ids.unlink()
         
         # Create new requisition lines
         for line_id, info in line_info.items():
             for serial in info['serials']:
-                new_line = self.env['store.requisition.line'].create({
-                    'requisition_id': self.requisition_id.id,
+                new_line = self.env['store.requisition.line'].sudo().create({
+                    'requisition_id': requisition.id,
                     'product_id': info['product_id'],
                     'product_qty': 1,
                     'product_uom_id': info['product_uom_id'],
@@ -976,7 +982,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     'remark': info['remark'],
                 })
                 # Create serial line
-                self.env['store.requisition.line.serial'].create({
+                self.env['store.requisition.line.serial'].sudo().create({
                     'line_id': new_line.id,
                     'lot_id': serial['lot_id'],
                     'specification': serial['specification']

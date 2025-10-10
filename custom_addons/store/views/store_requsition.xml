@@ -10,12 +10,12 @@
                     <!-- Visible to creator when in draft -->
                     <button string="Request" type="object" name="action_make_request"
                         invisible="not is_creator or state not in ['draft']"
-                        class="btn-primary" />
+                        class="btn-success" />
 
                     <!-- Visible to manager when in requested -->
                     <button string="Approve" type="object" name="action_dept_approve"
                         invisible="not is_manager or state not in ['requested']"
-                        class="  btn-primary me-2" />
+                        class="  btn-success me-2" />
                     <!-- Visible to manager when in requested -->
                     <button string="Refuse" type="object" name="action_dept_refuse_wizard"
                         invisible="not is_manager or state not in ['requested']"
@@ -25,13 +25,13 @@
                     <button string="Check" groups="store.group_checker" type="object"
                         name="action_checker_wizard"
                         invisible="state not in ['dept_approved'] or needs_ceo_approval"
-                        class="btn-primary" />
+                        class="btn-success" />
 
                     <!-- Visible to CEO when in dept_approved and needs_ceo_approval -->
                     <button string="Approve" groups="user_group.group_ceo" type="object"
                         name="action_ceo_approve_wizard"
                         invisible="state not in ['dept_approved'] or not needs_ceo_approval"
-                        class="btn-primary me-2" />
+                        class="btn-success me-2" />
                     <!-- Visible to CEO when in dept_approved and needs_ceo_approval -->
                     <button string="Refuse" groups="user_group.group_ceo" type="object"
                         name="action_ceo_refuse_wizard"
@@ -42,7 +42,7 @@
                     <button string="Approve" groups="store.group_stock_keeper" type="object"
                         name="action_store_approve"
                         invisible="state not in ['checker_checked', 'ceo_approved']"
-                        class="  btn-primary me-2" />
+                        class="  btn-success me-2" />
                     <!-- Visible to stock keeper when in checker_checked or ceo_approved -->
                     <button string="Refuse" groups="store.group_stock_keeper" type="object"
                         name="action_store_refuse_wizard"
@@ -52,7 +52,7 @@
                     <!-- Visible to creator when in store_approved -->
                     <button string="Received" type="object" name="action_received"
                         invisible="not is_creator or state not in ['store_approved']"
-                        class="  btn-primary me-2" />
+                        class="  btn-success me-2" />
                     <!-- Visible to creator when in store_approved -->
                     <button string="Reject" type="object" name="action_reject_wizard"
                         invisible="not is_creator or state not in ['store_approved']"
@@ -61,7 +61,7 @@
                     <!-- Visible to creator when in dept_refused, store_refused, ceo_refused -->
                     <button string="Set to Draft" type="object" name="action_set_to_draft"
                         invisible="not is_creator or state not in ['dept_refused', 'store_refused', 'ceo_refused']"
-                        class="btn-primary" />
+                        class="btn-success" />
 
 
                     <!-- Main statusbar for requisitions that need CEO approval -->
@@ -203,9 +203,9 @@
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
             <kanban default_group_by="state"
-                    class="o_kanban_small_column"
-                    group_create="false"
-                    quick_create="false">
+                class="o_kanban_small_column"
+                group_create="false"
+                quick_create="false">
                 <field name="name" />
                 <field name="employee_id" />
                 <field name="department_id" />
@@ -218,12 +218,12 @@
                 <field name="ceo_refusal_reason" />
                 <field name="employee_reject_reason" />
                 <progressbar field="state"
-                             colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "ceo_approved": "#8e24aa", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "ceo_refused": "#ad1457", "rejected": "#b71c1c"}'
-                             invisible="needs_ceo_approval" />
+                    colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "ceo_approved": "#8e24aa", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "ceo_refused": "#ad1457", "rejected": "#b71c1c"}'
+                    invisible="needs_ceo_approval" />
 
                 <progressbar field="state"
-                             colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "checker_checked": "#7b1fa2", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "rejected": "#b71c1c"}'
-                             invisible="not needs_ceo_approval" />
+                    colors='{"draft": "#9e9e9e", "requested": "#f39c12", "dept_approved": "#1e88e5", "checker_checked": "#7b1fa2", "store_approved": "#43a047", "received": "#2e7d32", "dept_refused": "#e53935", "store_refused": "#c62828", "rejected": "#b71c1c"}'
+                    invisible="not needs_ceo_approval" />
                 <templates>
                     <t t-name="kanban-box">
                         <div class="oe_kanban_global_click o_kanban_record">
@@ -231,7 +231,8 @@
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="o_kanban_primary_left">
                                         <strong t-esc="record.name.value or _('New')" />
-                                        <div class="text-muted small" t-if="record.manager_id.raw_value">
+                                        <div class="text-muted small"
+                                            t-if="record.manager_id.raw_value">
                                             <span class="fa fa-user-tie me-1" />
                                             <t t-esc="record.manager_id.value" />
                                         </div>
@@ -250,27 +251,33 @@
                                     <span class="fa fa-building me-1" />
                                     <t t-esc="record.department_id.value" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.reason.raw_value">
+                                <div class="text-muted small o_text_overflow"
+                                    t-if="record.reason.raw_value">
                                     <strong>Reason:</strong>
                                     <span t-out="record.reason.value" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.employee_reject_reason.raw_value">
+                                <div class="text-muted small o_text_overflow"
+                                    t-if="record.employee_reject_reason.raw_value">
                                     <strong>Rejected By Employee:</strong>
                                     <span t-out="record.employee_reject_reason.value" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.dept_refusal_reason.raw_value">
+                                <div class="text-muted small o_text_overflow"
+                                    t-if="record.dept_refusal_reason.raw_value">
                                     <strong>Dept Refusal:</strong>
                                     <span t-out="record.dept_refusal_reason.value" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.store_refusal_reason.raw_value">
+                                <div class="text-muted small o_text_overflow"
+                                    t-if="record.store_refusal_reason.raw_value">
                                     <strong>Store Refusal:</strong>
                                     <span t-out="record.store_refusal_reason.value" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.ceo_refusal_reason.raw_value and record.needs_ceo_approval">
+                                <div class="text-muted small o_text_overflow"
+                                    t-if="record.ceo_refusal_reason.raw_value and record.needs_ceo_approval">
                                     <strong>CEO Refusal:</strong>
                                     <span t-out="record.ceo_refusal_reason.value" />
                                 </div>
-                                <div class="text-muted small" t-if="record.issue_voucher_id.raw_value">
+                                <div class="text-muted small"
+                                    t-if="record.issue_voucher_id.raw_value">
                                     <strong>Voucher:</strong>
                                     <t t-esc="record.issue_voucher_id.value" />
                                 </div>
@@ -368,7 +375,7 @@
                     <field name="requisition_id" readonly="1" />
                 </group>
                 <field name="serial_selection_ids">
-                    <list editable="bottom" delete="false">
+                    <list editable="bottom" delete="false" create="false">
                         <field name="line_id" column_invisible="1" />
                         <field name="product_id" readonly="1" />
                         <field name="lot_id" />
@@ -377,7 +384,7 @@
                 </field>
                 <footer>
                     <button string="Save Changes" type="object" name="action_confirm"
-                        class="btn-primary" />
+                        class="btn-success" />
                     <button string="Cancel" special="cancel" />
                 </footer>
             </form>
@@ -410,7 +417,7 @@
             <form string="CEO Approval">
                 <footer>
                     <button string="Approve" type="object" name="action_confirm"
-                        class="btn-primary" />
+                        class="btn-success" />
                     <button string="Cancel" special="cancel" />
                 </footer>
             </form>

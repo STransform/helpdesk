@@ -9,13 +9,13 @@
         <header>
           <button string="Request" type="object" name="action_request"
             invisible="not is_creator or state not in ['draft']"
-            class="btn-primary" />
+            class="btn-success" />
 
           <!-- Department Manager Actions -->
           <button string="Approve" type="object"
             name="action_dept_approve"
             invisible="not is_manager or state not in ['requested']"
-            class="  btn-primary me-2" />
+            class="  btn-success me-2" />
           <button string="Refuse" type="object"
             name="action_dept_refuse_wizard"
             invisible="not is_manager or state not in ['requested']"
@@ -35,13 +35,13 @@
             groups="store.group_stock_keeper"
             type="object"
             invisible="state not in ['department_approved']"
-            class="btn-primary" />
+            class="btn-success" />
           <button name="action_store_approve"
             string="Approve"
             groups="store.group_stock_keeper"
             type="object"
             invisible="state not in ['inspections_done']"
-            class="  btn-primary me-2" />
+            class="  btn-success me-2" />
           <button name="action_store_refuse_wizard"
             string="Refuse"
             type="object"
@@ -131,7 +131,8 @@
                   <field name="serial_no" width="15%"
                     domain="[('card_id.employee_id', '=', parent.employee_id), ('product_id', '=', product_id), ('serial_no', '!=', False), ('serial_no', '!=', '')]"
                     invisible="not is_serialized" />
-                  <field name="quantity_returned" width="10%" readonly="parent_state != 'draft' or is_serialized" />
+                  <field name="quantity_returned" width="10%"
+                    readonly="parent_state != 'draft' or is_serialized" />
                   <field name="available_in_card" readonly="1" width="10%" />
                   <field name="price_unit" readonly="1" width="10%" />
                 </list>
@@ -162,9 +163,9 @@
     <field name="model">store.return</field>
     <field name="arch" type="xml">
       <kanban default_group_by="state"
-              class="o_kanban_small_column"
-              group_create="false"
-              quick_create="false">
+        class="o_kanban_small_column"
+        group_create="false"
+        quick_create="false">
         <field name="name" />
         <field name="employee_id" />
         <field name="department_id" />
@@ -176,7 +177,7 @@
         <field name="dept_refusal_reason" />
         <field name="store_refusal_reason" />
         <progressbar field="state"
-                     colors='{"draft": "#9e9e9e", "requested": "#f39c12", "department_approved": "#1e88e5", "under_inspection": "#7b1fa2", "inspections_done": "#3949ab", "store_received": "#43a047", "dpt_refused": "#e53935", "store_refused": "#c62828"}' />
+          colors='{"draft": "#9e9e9e", "requested": "#f39c12", "department_approved": "#1e88e5", "under_inspection": "#7b1fa2", "inspections_done": "#3949ab", "store_received": "#43a047", "dpt_refused": "#e53935", "store_refused": "#c62828"}' />
         <templates>
           <t t-name="kanban-box">
             <div class="oe_kanban_global_click o_kanban_record">
@@ -215,11 +216,13 @@
                   <strong>Inspections:</strong>
                   <t t-esc="record.inspection_count.value" />
                 </div>
-                <div class="text-muted small o_text_overflow" t-if="record.dept_refusal_reason.raw_value">
+                <div class="text-muted small o_text_overflow"
+                  t-if="record.dept_refusal_reason.raw_value">
                   <strong>Dept Refusal:</strong>
                   <span t-out="record.dept_refusal_reason.value" />
                 </div>
-                <div class="text-muted small o_text_overflow" t-if="record.store_refusal_reason.raw_value">
+                <div class="text-muted small o_text_overflow"
+                  t-if="record.store_refusal_reason.raw_value">
                   <strong>Store Refusal:</strong>
                   <span t-out="record.store_refusal_reason.value" />
                 </div>

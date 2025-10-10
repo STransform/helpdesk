@@ -28,7 +28,7 @@
           <button name="action_submit"
             string="Submit"
             type="object"
-            class="btn-primary"
+            class="btn-success"
             invisible="state != 'ongoing' or not is_assigned_inspector" />
           <!-- <button name="action_reset_to_ongoing"
             string="Reopen"

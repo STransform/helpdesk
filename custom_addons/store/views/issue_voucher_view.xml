@@ -48,7 +48,7 @@
                     <button name="%(report_good_issue_voucher_cost)d"
                         string="Print Good Issue Voucher"
                         type="action"
-                        class="btn-primary" />
+                        class="btn-success" />
 
                     <button name="generate_journal_template" string="Generate Journal Template"
                         type="object" class="oe_highlight" groups="store.group_cost_Accountant"

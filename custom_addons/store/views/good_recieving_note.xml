@@ -6,7 +6,7 @@
             <form string="Material Inspection">
                 <header>
                     <button name="update_stock" string="Update Products" invisible="is_updated"
-                        type="object" class="btn-primary"
+                        type="object" class="btn-success"
                         confirm="Are you sure! Do you wish to proceed?" />
                 </header>
                 <field name="is_updated" invisible="1" />
