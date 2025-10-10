@@ -11,6 +11,10 @@ class IncidentHandle(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'name'
 
+    @api.model
+    def _valid_field_parameter(self, field, name):
+        return name == 'states' or super()._valid_field_parameter(field, name)
+
     name = fields.Char(string='Reference', required=True, readonly=True)
     incident_id = fields.Many2one('incident', string='Reference Incident', required=True, readonly=True)
     employee_id = fields.Many2one('hr.employee', string='Employee', readonly=True)

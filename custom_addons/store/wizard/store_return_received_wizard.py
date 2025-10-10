@@ -7,7 +7,7 @@ class StoreReturnReceiveWizard(models.TransientModel):
     _name = 'store.return.receive.wizard'
     _description = 'Store Return Receive Wizard'
 
-    return_id = fields.Many2one('store.return.note', string='Store Return Note')
+    return_id = fields.Many2one('store.return', string='Store Return Note')
     to_location_id = fields.Many2one(
         'stock.location',
         string='Destination Location',
