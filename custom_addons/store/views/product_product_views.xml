@@ -9,6 +9,7 @@
             <!-- Insert is_user_card_product field after the type field in the group_general -->
             <xpath expr="//field[@name='type']" position="after">
                 <field name="is_user_card_product"/>
+                <field name="need_ceo_approval_for_requisition"/>
             </xpath>
         </field>
     </record>

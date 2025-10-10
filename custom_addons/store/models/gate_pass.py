@@ -124,44 +124,47 @@ class MaintainItemGatePass(models.Model):
                 }))
             self.line_ids = new_lines
 
-    @api.model
-    def create(self, vals):
-        if not vals.get('line_ids') and (vals.get('credit_sale') or vals.get('cash_sale')):
-            invoice_id = vals.get('credit_sale') or vals.get('cash_sale')
-            invoice = self.env['account.move'].browse(invoice_id)
-            new_lines = []
-            for invoice_line in invoice.invoice_line_ids.filtered(lambda l: l.product_id):
-                new_lines.append((0, 0, {
-                    'item_no': invoice_line.product_id.default_code or str(invoice_line.id),
-                    'product_id': invoice_line.product_id.id,
-                    'description': invoice_line.name,
-                    'uom_id': invoice_line.product_uom_id.id,
-                    'quantity': invoice_line.quantity,
-                    'unit_price': invoice_line.price_unit,
-                    'total_price': invoice_line.price_subtotal,
-                }))
-            vals['line_ids'] = new_lines
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('line_ids') and (vals.get('credit_sale') or vals.get('cash_sale')):
+                invoice_id = vals.get('credit_sale') or vals.get('cash_sale')
+                invoice = self.env['account.move'].browse(invoice_id)
+                new_lines = []
+                for invoice_line in invoice.invoice_line_ids.filtered(lambda l: l.product_id):
+                    new_lines.append((0, 0, {
+                        'item_no': invoice_line.product_id.default_code or str(invoice_line.id),
+                        'product_id': invoice_line.product_id.id,
+                        'description': invoice_line.name,
+                        'uom_id': invoice_line.product_uom_id.id,
+                        'quantity': invoice_line.quantity,
+                        'unit_price': invoice_line.price_unit,
+                        'total_price': invoice_line.price_subtotal,
+                    }))
+                vals['line_ids'] = new_lines
 
-        if not vals.get('name'):
-            last_record = self.search([], order="id desc", limit=1)
-            last_number = 0
-            if last_record and last_record.name.startswith('OSPM'):
-                match = re.search(r'OSPM(\d+)', last_record.name)
-                if match:
-                    last_number = int(match.group(1))
-            new_name = f'OSPM{str(last_number + 1).zfill(4)}'
-            vals['name'] = new_name
+            if not vals.get('name'):
+                last_record = self.search([], order="id desc", limit=1)
+                last_number = 0
+                if last_record and last_record.name.startswith('OSPM'):
+                    match = re.search(r'OSPM(\d+)', last_record.name)
+                    if match:
+                        last_number = int(match.group(1))
+                new_name = f'OSPM{str(last_number + 1).zfill(4)}'
+                vals['name'] = new_name
 
-        vals['state_by_store_head'] = 'pending'
-        record = super(MaintainItemGatePass, self).create(vals)
-
-        director = self.env.ref("store.group_store_head").users
-        title = "Gate pass requested"
-        message = "A request for the gate pass has been created."
-        for user in director:
-            record.send_notification(message, user, title, model=self._name, res_id=record.id)
-            user.notify_success(title=title, message=message)
-        return record
+            vals['state_by_store_head'] = 'pending'
+        
+        records = super(MaintainItemGatePass, self).create(vals_list)
+        
+        for record in records:
+            director = self.env.ref("store.group_store_head").users
+            title = "Gate pass requested"
+            message = "A request for the gate pass has been created."
+            for user in director:
+                record.send_notification(message, user, title, model=self._name, res_id=record.id)
+                user.notify_success(title=title, message=message)
+        return records
     @api.constrains('plate_number')
     def _validate_plate_number(self):
         for rec in self:

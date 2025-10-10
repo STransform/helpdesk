@@ -26,7 +26,7 @@ class StoreRequisition(models.Model):
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
-    checker_comments = fields.Text(string='Checker Comments', readonly=True)
+    ceo_refusal_reason = fields.Text(string='CEO Refusal Reason', readonly=True)
     issue_voucher_id = fields.Many2one('good.issue.voucher.cost', string='Good Issue Voucher', readonly=True)
     approved_checker_id = fields.Many2one('hr.employee', string='Approved by Checker', readonly=True)
     approved_store_keeper_id = fields.Many2one('hr.employee', string='Approved by Store Keeper', readonly=True)
@@ -39,6 +39,8 @@ class StoreRequisition(models.Model):
         ('dept_approved', 'Department Approved'),
         ('dept_refused','Department Refused'),
         ('checker_checked', 'Checker Checked'),
+        ('ceo_approved', 'CEO Approved'),
+        ('ceo_refused', 'CEO Refused'),
         ('store_approved', 'Store Approved'),
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
@@ -55,6 +57,11 @@ class StoreRequisition(models.Model):
         store=False
     )
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
+    needs_ceo_approval = fields.Boolean(
+        string='Needs CEO Approval',
+        compute='_compute_needs_ceo_approval',
+        store=True
+    )
     # active = fields.Boolean(string='Active', default=True, copy=False)
 
 
@@ -108,6 +115,15 @@ class StoreRequisition(models.Model):
     def _compute_is_checker(self):
         for record in self:
             record.is_checker = record.checker_id.user_id.id == self.env.uid
+
+    @api.depends('requisition_line_ids.product_id.product_tmpl_id.need_ceo_approval_for_requisition')
+    def _compute_needs_ceo_approval(self):
+        for record in self:
+            record.needs_ceo_approval = any(
+                line.product_id.product_tmpl_id.need_ceo_approval_for_requisition 
+                for line in record.requisition_line_ids 
+                if line.product_id
+            )
 
     @api.depends('employee_id')
     def _compute_department_id(self):
@@ -164,14 +180,24 @@ class StoreRequisition(models.Model):
 
     def action_dept_approve(self):
         for record in self:
-            record.state = 'dept_approved'
-            # Notify checker instead of store keeper
-            checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
-            if checker_group:
-                title = "Store Request Approved by Department - Awaiting Checker Comments"
-                message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your comments."
-                for user in checker_group.users:
-                    self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+            if record.needs_ceo_approval:
+                # If CEO approval is needed, notify CEO instead of checker
+                ceo_group = self.env.ref('user_group.group_ceo', raise_if_not_found=False)
+                if ceo_group:
+                    title = "Store Request Approved by Department - Awaiting CEO Approval"
+                    message = f"Store Request for {record.employee_id.name} has been approved by department and requires CEO approval."
+                    for user in ceo_group.users:
+                        self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+                record.state = 'dept_approved'
+            else:
+                # Normal flow: notify checker
+                checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
+                if checker_group:
+                    title = "Store Request Approved by Department - Awaiting Checker Comments"
+                    message = f"Store Request for {record.employee_id.name} has been approved by department and is awaiting your comments."
+                    for user in checker_group.users:
+                        self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+                record.state = 'dept_approved'
         self.env.user.notify_success(
             title=_("Request Approved"),
             message=_("The requisition has been approved by the department."),
@@ -188,10 +214,41 @@ class StoreRequisition(models.Model):
         }
 
     def action_checker_wizard(self):
+        # Only allow checker action if CEO approval is not needed
+        if self.needs_ceo_approval:
+            raise UserError(_("This requisition requires CEO approval and cannot be processed by checker."))
+        
+        for record in self:
+            record.state = 'checker_checked'
+            record.approved_checker_id = self.env.user.employee_id
+            record.checker_approved_date = fields.Datetime.now()
+            
+            store_keeper = self.env.ref("store.group_stock_keeper").users
+            title = "Store Request Checked by Checker"
+            message = f"Store Request for {record.employee_id.name} has been checked by checker."
+            for user in store_keeper:
+                self.send_notification(message=message, user=user, title=title, model=self._name, res_id=record.id)
+        
+        self.env.user.notify_success(
+            title=_("Request Checked"),
+            message=_("The requisition has been checked and forwarded to store keeper."),
+        )
+
+    def action_ceo_approve_wizard(self):
         return {
-            'name': 'Checker Check',
+            'name': 'CEO Approval',
             'type': 'ir.actions.act_window',
-            'res_model': 'store.requisition.checker.wizard',
+            'res_model': 'store.requisition.ceo.approve.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_requisition_id': self.id}
+        }
+
+    def action_ceo_refuse_wizard(self):
+        return {
+            'name': 'CEO Refusal',
+            'type': 'ir.actions.act_window',
+            'res_model': 'store.requisition.ceo.refuse.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_requisition_id': self.id}
@@ -218,6 +275,19 @@ class StoreRequisition(models.Model):
             record.state = 'store_approved'
             record.approved_store_keeper_id = self.env.user.employee_id
             record.store_approved_date = fields.Datetime.now()
+            
+            # Set approved_checker_id based on the path taken
+            if record.needs_ceo_approval:
+                # For CEO approval path, there is no checker, so we can set it to a default or leave it
+                record.approved_checker_id = False
+            else:
+                # For normal path, checker should have been set
+                if not record.approved_checker_id:
+                    # Try to set it from the checker group if not already set
+                    checker_group = self.env.ref('store.group_checker', raise_if_not_found=False)
+                    if checker_group and checker_group.users:
+                        record.approved_checker_id = checker_group.users[0].employee_id
+            
             title = "Store Request Approved by Store Keeper"
             message = f"Store Request for {record.employee_id.name} has been approved."
             self.send_notification(message, record.employee_id.user_id, title, model=self._name, res_id=record.id)
@@ -338,8 +408,8 @@ class StoreRequisition(models.Model):
             # create or update user card for the employee after requisition is received
             user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
             if not user_card:
-                user_card = self.env['user.card'].create({
-                    'name': record.employee_id.name,  # Or a more generic name this will skip the sequence naming
+                user_card = self.env['user.card'].sudo().create({
+                    # 'name': record.employee_id.name,  # Or a more generic name this will skip the sequence naming
                     'employee_id': record.employee_id.id,
                     'department_id': record.department_id.id,
                     'manager_id': record.manager_id.id,
@@ -369,7 +439,7 @@ class StoreRequisition(models.Model):
                         ]
                     
                     # Create the user card product line
-                    self.env['user.card.product.line'].create(line_vals)
+                    self.env['user.card.product.line'].sudo().create(line_vals)
         self.env.user.notify_success(
             title=_("Request Received"),
             message=_("The requisition has been marked as received."),
@@ -387,11 +457,12 @@ class StoreRequisition(models.Model):
     
     def action_set_to_draft(self):
         for record in self:
-            if record.state in ['dept_refused', 'store_refused']:
+            if record.state in ['dept_refused', 'store_refused', 'ceo_refused']:
                 record.state = 'draft'
                 # Clear refusal reasons when setting back to draft
                 record.dept_refusal_reason = False
                 record.store_refusal_reason = False
+                record.ceo_refusal_reason = False
         self.env.user.notify_info(
             title=_("Draft Restored"),
             message=_("The requisition has been reset to draft."),
@@ -527,7 +598,7 @@ class StoreRequisitionLine(models.Model):
             return {
                 'warning': {
                     'title': 'Insufficient Stock',
-                    'message': f"The requested quantity ({self.product_qty}) exceeds the available stock ({self.available}). Please adjust the quantity or make a purchase request."
+                    'message': f"The requested quantity for an item exceeds the available ammount. Please adjust the quantity or make a purchase request."
                 }
             }
 
@@ -627,25 +698,47 @@ class StoreRequisitionStoreRefuseWizard(models.TransientModel):
         self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
 
 
-class StoreRequisitionCheckerWizard(models.TransientModel):
-    _name = 'store.requisition.checker.wizard'
-    _description = 'Store Requisition Checker Wizard'
+class StoreRequisitionCEOApproveWizard(models.TransientModel):
+    _name = 'store.requisition.ceo.approve.wizard'
+    _description = 'Store Requisition CEO Approve Wizard'
 
-    comments = fields.Text(string='Comments')
     requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
 
     def action_confirm(self):
-        self.requisition_id.checker_comments = self.comments
-        self.requisition_id.state = 'checker_checked'
+        self.requisition_id.write({
+            'state': 'ceo_approved'
+        })
         self.env.user.notify_success(
-            title=_("Request Checked"),
-            message=_("Your checker review has been submitted."),
+            title=_("Request Approved"),
+            message=_("Your CEO approval has been submitted."),
         )
         store_keeper = self.env.ref("store.group_stock_keeper").users
-        title = "Store Request Checked by Checker"
-        message = f"Store Request for {self.requisition_id.employee_id.name} has been checked by checker."
+        title = "Store Request CEO Approved"
+        message = f"Store Request for {self.requisition_id.employee_id.name} has been approved by CEO."
         for user in store_keeper:
             self.requisition_id.send_notification(message=message, user=user, title=title, model=self.requisition_id._name, res_id=self.requisition_id.id)
+
+
+class StoreRequisitionCEORefuseWizard(models.TransientModel):
+    _name = 'store.requisition.ceo.refuse.wizard'
+    _description = 'Store Requisition CEO Refuse Wizard'
+
+    refusal_reason = fields.Text(string='Refusal Reason', required=True)
+    requisition_id = fields.Many2one('store.requisition', string='Requisition', required=True)
+
+    def action_refuse(self):
+        self.requisition_id.write({
+            'state': 'ceo_refused',
+            'ceo_refusal_reason': self.refusal_reason
+        })
+        self.env.user.notify_warning(
+            title=_("Request Refused"),
+            message=_("You refused the requisition on behalf of the CEO."),
+        )
+        # Send notification to employee
+        title = "Store Request Refused by CEO"
+        message = f"Your stock Request has been refused by CEO. Reason: {self.refusal_reason}"
+        self.requisition_id.send_notification(message, self.requisition_id.employee_id.user_id, title, model=self.requisition_id._name, res_id=self.requisition_id.id)
 
 
 class StoreRequisitionLineSerial(models.Model):
@@ -681,8 +774,8 @@ class StoreRequisitionSerialSelection(models.TransientModel):
     line_id = fields.Many2one('store.requisition.line', string='Requisition Line', required=True)
     lot_id = fields.Many2one('stock.lot', string='Serial/Lot', domain="[('product_id', '=', product_id), ('id', 'in', available_lot_ids)]")
     specification = fields.Char(string='Specification')
-    product_id = fields.Many2one('product.product', related='line_id.product_id', readonly=True)
-    product_qty = fields.Float(related='line_id.product_qty', readonly=True)
+    product_id = fields.Many2one('product.product', related='line_id.product_id', readonly=True, compute_sudo=True)
+    product_qty = fields.Float(related='line_id.product_qty', readonly=True, compute_sudo=True)
     available_lot_ids = fields.Many2many('stock.lot', string='Available Lots', compute='_compute_available_lot_ids', store=False)
 
     @api.onchange('lot_id')
@@ -745,7 +838,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         res = super().default_get(fields)
         req_id = self._context.get('default_requisition_id')
         if req_id:
-            req = self.env['store.requisition'].browse(req_id)
+            req = self.env['store.requisition'].sudo().browse(req_id)
             selections = []
             
             # Check if we're in edit mode (requisition already approved with serials)
@@ -769,14 +862,14 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                             })
             else:
                 # Initial selection mode
-                picking_type = self.env.ref('stock.picking_type_out')
+                picking_type = self.env.ref('stock.picking_type_out').sudo()
                 source_location = picking_type.default_location_src_id
                 
                 for line in req.requisition_line_ids:
                     # Find available lots for this product with positive available quantity
                     # and not already assigned to pending stock moves
                     # Only include internal stock locations where the product is actually located
-                    quants = self.env['stock.quant'].search([
+                    quants = self.env['stock.quant'].sudo().search([
                         ('product_id', '=', line.product_id.id),
                         ('location_id.usage', '=', 'internal'), 
                         ('quantity', '>', 0),
@@ -789,7 +882,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     # Further filter out lots that are already assigned to confirmed/assigned pickings
                     # that are not yet done or cancelled
                     assigned_lot_ids = set()
-                    pending_moves = self.env['stock.move.line'].search([
+                    pending_moves = self.env['stock.move.line'].sudo().search([
                         ('product_id', '=', line.product_id.id),
                         ('location_id.usage', '=', 'internal'), 
                         ('lot_id', '!=', False),
@@ -804,7 +897,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     )
                     
                     available_lot_ids = final_available_quants.mapped('lot_id.id')
-                    available_lots = self.env['stock.lot'].browse(available_lot_ids)
+                    available_lots = self.env['stock.lot'].sudo().browse(available_lot_ids)
                     
                     # Only add selections if there are available serials
                     if available_lots:
@@ -819,9 +912,9 @@ class StoreRequisitionSerialWizard(models.TransientModel):
 
     def action_confirm(self):
         # Check for empty serial selections
-        empty_selections = self.serial_selection_ids.filtered(lambda s: not s.lot_id)
+        empty_selections = self.serial_selection_ids.sudo().filtered(lambda s: not s.lot_id)
         if empty_selections:
-            empty_products = empty_selections.mapped('line_id.product_id.display_name')
+            empty_products = [name for name in empty_selections.mapped('line_id.product_id.display_name') if name]
             raise UserError(_(
                 "Please assign serial numbers to all products before confirming:\n%s\n\n"
                 "All products require a serial number to be selected."
@@ -829,19 +922,21 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         
         # Check for duplicate serial numbers across different products
         lot_usage = {}
-        for selection in self.serial_selection_ids:
+        for selection in self.serial_selection_ids.sudo():
             if selection.lot_id:
                 lot_id = selection.lot_id.id
-                if lot_id in lot_usage:
-                    lot_usage[lot_id].append(selection.line_id.product_id.display_name)
-                else:
-                    lot_usage[lot_id] = [selection.line_id.product_id.display_name]
-        
+                line = selection.line_id.sudo()
+                if not line:
+                    continue
+                product_name = line.product_id.display_name or _('Unknown Product')
+                lot_usage.setdefault(lot_id, []).append(product_name)
+
         # Check for duplicates
         duplicate_lots = []
         for lot_id, products in lot_usage.items():
             if len(products) > 1:
-                lot_name = self.env['stock.lot'].browse(lot_id).name
+                lot_record = self.env['stock.lot'].sudo().browse(lot_id)
+                lot_name = lot_record.name or _('Unknown Serial')
                 duplicate_lots.append(f"Serial '{lot_name}' is used for products: {', '.join(products)}")
         
         if duplicate_lots:
@@ -852,15 +947,18 @@ class StoreRequisitionSerialWizard(models.TransientModel):
         
         # Collect information before clearing
         line_info = {}
-        for selection in self.serial_selection_ids:
+        for selection in self.serial_selection_ids.sudo():
             if selection.lot_id:
-                line_id = selection.line_id.id
+                line = selection.line_id.sudo()
+                if not line:
+                    continue
+                line_id = line.id
                 if line_id not in line_info:
                     line_info[line_id] = {
-                        'product_id': selection.line_id.product_id.id,
-                        'product_uom_id': selection.line_id.product_uom_id.id,
-                        'is_user_card_product': selection.line_id.is_user_card_product,
-                        'remark': selection.line_id.remark,
+                        'product_id': line.product_id.id,
+                        'product_uom_id': line.product_uom_id.id,
+                        'is_user_card_product': line.is_user_card_product,
+                        'remark': line.remark,
                         'serials': []
                     }
                 line_info[line_id]['serials'].append({
@@ -869,13 +967,14 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                 })
         
         # Clear existing requisition lines
-        self.requisition_id.requisition_line_ids.unlink()
+        requisition = self.requisition_id.sudo()
+        requisition.requisition_line_ids.unlink()
         
         # Create new requisition lines
         for line_id, info in line_info.items():
             for serial in info['serials']:
-                new_line = self.env['store.requisition.line'].create({
-                    'requisition_id': self.requisition_id.id,
+                new_line = self.env['store.requisition.line'].sudo().create({
+                    'requisition_id': requisition.id,
                     'product_id': info['product_id'],
                     'product_qty': 1,
                     'product_uom_id': info['product_uom_id'],
@@ -883,7 +982,7 @@ class StoreRequisitionSerialWizard(models.TransientModel):
                     'remark': info['remark'],
                 })
                 # Create serial line
-                self.env['store.requisition.line.serial'].create({
+                self.env['store.requisition.line.serial'].sudo().create({
                     'line_id': new_line.id,
                     'lot_id': serial['lot_id'],
                     'specification': serial['specification']

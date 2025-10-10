@@ -7,6 +7,10 @@ class Incident(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'name'
 
+    @api.model
+    def _valid_field_parameter(self, field, name):
+        return name == 'states' or super()._valid_field_parameter(field, name)
+
     name = fields.Char(string="Incident Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference number of incident")
     employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
     department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)

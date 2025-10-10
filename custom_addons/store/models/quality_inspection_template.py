@@ -35,12 +35,13 @@ class StoreQualityChecklistTemplate(models.Model):
         default = dict(default or {}, name=_("%s (copy)") % self.name)
         return super().copy(default)
 
-    @api.model
-    def create(self, vals):
-        if 'product_id' in vals and not vals.get('name'):
-            product = self.env['product.product'].browse(vals['product_id'])
-            vals['name'] = product.display_name
-        return super().create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if 'product_id' in vals and not vals.get('name'):
+                product = self.env['product.product'].browse(vals['product_id'])
+                vals['name'] = product.display_name
+        return super().create(vals_list)
 
 
 class StoreQualityChecklistLine(models.Model):

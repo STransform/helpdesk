@@ -7,17 +7,19 @@
                 <header>
                     <button string="Choose Method" type="object" name="action_choose_method"
                         groups="stock.group_stock_manager" invisible="state != 'draft'"
-                        class="btn-primary" />
+                        class="btn-success" />
                     <button string="Process Handling" type="object" name="action_process_handling"
                         invisible="state != 'processing' or not is_creator"
-                        class="btn-primary" />
+                        class="btn-success" />
                     <button string="Approve" type="object" name="action_approve"
                         groups="stock.group_stock_manager" invisible="state != 'in_progress'"
                         class="btn-success" />
                     <button string="Cancel" type="object" name="action_cancel"
-                        groups="stock.group_stock_manager" invisible="state not in ['processing', 'in_progress']"
+                        groups="stock.group_stock_manager"
+                        invisible="state not in ['processing', 'in_progress']"
                         class="btn-danger" />
-                    <button string="Return to Processing" type="object" name="action_return_to_processing"
+                    <button string="Return to Processing" type="object"
+                        name="action_return_to_processing"
                         groups="store.group_stock_keeper" invisible="state != 'cancelled'"
                         class="btn-warning" />
                     <field name="state" widget="statusbar" readonly="1" />
@@ -30,17 +32,22 @@
                         <field name="manager_id" />
                         <field name="category" />
                         <field name="reason" />
-                        <field name="handling_method" widget="selection" readonly="state != 'draft'" force_save="1" />
+                        <field name="handling_method" widget="selection" readonly="state != 'draft'"
+                            force_save="1" />
                         <field name="incident_count" readonly="1" />
                     </group>
                     <group string="Handling Details" invisible="state == 'draft'">
                         <field name="handling_method" readonly="1" />
                         <field name="replace_option" invisible="handling_method != 'replace'" />
                         <field name="total_amount" readonly="1" />
-                        <field name="payment_amount" invisible="handling_method not in ['payment', 'deduct_from_salary']" readonly="state not in ['draft', 'processing']"/>
+                        <field name="payment_amount"
+                            invisible="handling_method not in ['payment', 'deduct_from_salary']"
+                            readonly="state not in ['draft', 'processing']" />
                         <field name="tolerate_reason" invisible="handling_method != 'no_action'" />
-                        <field name="attachment_ids" widget="many2many_binary" invisible="handling_method not in ['payment', 'deduct_from_salary']" />
-                        <field name="cancellation_reason" invisible="state != 'cancelled'" readonly="1" />
+                        <field name="attachment_ids" widget="many2many_binary"
+                            invisible="handling_method not in ['payment', 'deduct_from_salary']" />
+                        <field name="cancellation_reason" invisible="state != 'cancelled'"
+                            readonly="1" />
                     </group>
                     <notebook>
                         <page string="Incident Lines" readonly="1">
@@ -66,9 +73,9 @@
         <field name="model">incident.handle</field>
         <field name="arch" type="xml">
             <kanban default_group_by="state"
-                    class="o_kanban_small_column"
-                    group_create="false"
-                    quick_create="false">
+                class="o_kanban_small_column"
+                group_create="false"
+                quick_create="false">
                 <field name="name" />
                 <field name="employee_id" />
                 <field name="department_id" />
@@ -82,7 +89,7 @@
                 <field name="tolerate_reason" />
                 <field name="cancellation_reason" />
                 <progressbar field="state"
-                             colors='{"draft": "#9e9e9e", "processing": "#f39c12", "in_progress": "#1e88e5", "approved": "#43a047", "cancelled": "#e53935"}' />
+                    colors='{"draft": "#9e9e9e", "processing": "#f39c12", "in_progress": "#1e88e5", "approved": "#43a047", "cancelled": "#e53935"}' />
                 <templates>
                     <t t-name="kanban-box">
                         <div class="oe_kanban_global_click o_kanban_record">
@@ -90,7 +97,8 @@
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="o_kanban_primary_left">
                                         <strong t-esc="record.name.value or _('Handle')" />
-                                        <div class="text-muted small" t-if="record.handling_method.raw_value">
+                                        <div class="text-muted small"
+                                            t-if="record.handling_method.raw_value">
                                             <span class="fa fa-cogs me-1" />
                                             <t t-esc="record.handling_method.value" />
                                         </div>
@@ -125,11 +133,13 @@
                                     <strong>Payment:</strong>
                                     <field name="payment_amount" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.tolerate_reason.raw_value">
+                                <div class="text-muted small o_text_overflow"
+                                    t-if="record.tolerate_reason.raw_value">
                                     <strong>No Action:</strong>
                                     <span t-out="record.tolerate_reason.value" />
                                 </div>
-                                <div class="text-muted small o_text_overflow" t-if="record.cancellation_reason.raw_value">
+                                <div class="text-muted small o_text_overflow"
+                                    t-if="record.cancellation_reason.raw_value">
                                     <strong>Cancellation:</strong>
                                     <span t-out="record.cancellation_reason.value" />
                                 </div>
@@ -182,15 +192,20 @@
                 <field name="state" />
                 <field name="handling_method" />
                 <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]" />
-                <filter name="processing" string="Processing" domain="[('state', '=', 'processing')]" />
-                <filter name="in_progress" string="In Progress" domain="[('state', '=', 'in_progress')]" />
+                <filter name="processing" string="Processing"
+                    domain="[('state', '=', 'processing')]" />
+                <filter name="in_progress" string="In Progress"
+                    domain="[('state', '=', 'in_progress')]" />
                 <filter name="approved" string="Approved" domain="[('state', '=', 'approved')]" />
                 <filter name="cancelled" string="Cancelled" domain="[('state', '=', 'cancelled')]" />
                 <group expand="0" string="Group By">
                     <filter name="group_by_state" string="State" context="{'group_by': 'state'}" />
-                    <filter name="group_by_employee" string="Employee" context="{'group_by': 'employee_id'}" />
-                    <filter name="group_by_department" string="Department" context="{'group_by': 'department_id'}" />
-                    <filter name="group_by_handling_method" string="Handling Method" context="{'group_by': 'handling_method'}" />
+                    <filter name="group_by_employee" string="Employee"
+                        context="{'group_by': 'employee_id'}" />
+                    <filter name="group_by_department" string="Department"
+                        context="{'group_by': 'department_id'}" />
+                    <filter name="group_by_handling_method" string="Handling Method"
+                        context="{'group_by': 'handling_method'}" />
                 </group>
             </search>
         </field>

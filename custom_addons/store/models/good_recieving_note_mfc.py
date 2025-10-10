@@ -10,7 +10,7 @@ class GoodRecievingNote(models.Model):
     recieved_by_id = fields.Many2one('res.partner', string='Recieved By', required=True,  readonly=True)
     date = fields.Date(string='Recieved Date', required=True, readonly=True)
     material_inspection_line_ids = fields.One2many('material.inspection.line.grn.mfc', 'material_inspection_id', string='Material Inspection Lines' , readonly=True)
-    source = fields.Char(string='Source of Material', Default='Manufacturing', readonly=True)
+    source = fields.Char(string='Source of Material', default='Manufacturing', readonly=True)
 
 
 

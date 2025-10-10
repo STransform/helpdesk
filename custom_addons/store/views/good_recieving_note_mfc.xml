@@ -5,7 +5,7 @@
         <field name="arch" type="xml">
             <form string="Material Inspection">
                 <!-- <header> 
-                 <button name="update_stock" string="Update Products" type="object" class="btn-primary" confirm="Are
+                 <button name="update_stock" string="Update Products" type="object" class="btn-success" confirm="Are
                 you sure! Do you wish to proceed?" />
 
                 </header> -->

@@ -7,11 +7,11 @@
         <field name="model">user.card</field>
         <field name="arch" type="xml">
             <form string="User Card" delete="false">
-                <header>
+                <!-- <header>
                     <field name="state" widget="statusbar" />
                     <button string="Issue Products" type="object" name="action_issue_products"
-                        invisible="not has_unissued_lines" class="btn-primary" />
-                </header>
+                        invisible="not has_unissued_lines" class="btn-success" />
+                </header> -->
                 <sheet>
                     <div class="oe_title">
                         <h2>
@@ -45,7 +45,7 @@
                                     <field name="product_code" optional="hide" readonly="issued" />
                                     <field name="quantity" readonly="issued" />
                                     <field name="uom_id" readonly="issued" />
-                                    <field name="serial_no" readonly="issued" />
+                                    <field name="lot_id" readonly="issued" />
                                     <field name="specification" readonly="issued" />
                                     <field name="unit_price" readonly="issued" />
                                     <field name="total_price" readonly="issued" />
