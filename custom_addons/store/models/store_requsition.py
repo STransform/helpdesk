@@ -598,7 +598,7 @@ class StoreRequisitionLine(models.Model):
             return {
                 'warning': {
                     'title': 'Insufficient Stock',
-                    'message': f"The requested quantity ({self.product_qty}) exceeds the available stock ({self.available}). Please adjust the quantity or make a purchase request."
+                    'message': f"The requested quantity for an item exceeds the available ammount. Please adjust the quantity or make a purchase request."
                 }
             }
 

@@ -76,64 +76,64 @@ class UserCard(models.Model):
             # if len(product_ids) != len(rec.property_ids):
             #     raise UserError("Duplicate products are not allowed")
 
-    def action_issue_products(self):
-        for record in self:
-            unissued_lines = record.property_ids.filtered(lambda l: not l.issued)
-            if not unissued_lines:
-                raise UserError("All products are already issued.")
+    # def action_issue_products(self):
+    #     for record in self:
+    #         unissued_lines = record.property_ids.filtered(lambda l: not l.issued)
+    #         if not unissued_lines:
+    #             raise UserError("All products are already issued.")
 
-            # Create and validate stock moves to decrease product quantity
-            picking_type = self.env.ref('stock.picking_type_out')
-            source_location = picking_type.default_location_src_id
-            dest_location = self.env.ref('stock.stock_location_customers')
+    #         # Create and validate stock moves to decrease product quantity
+    #         picking_type = self.env.ref('stock.picking_type_out')
+    #         source_location = picking_type.default_location_src_id
+    #         dest_location = self.env.ref('stock.stock_location_customers')
 
-            picking = self.env['stock.picking'].create({
-                'picking_type_id': picking_type.id,
-                'location_id': source_location.id,
-                'location_dest_id': dest_location.id,
-                'origin': record.name,
-            })
+    #         picking = self.env['stock.picking'].create({
+    #             'picking_type_id': picking_type.id,
+    #             'location_id': source_location.id,
+    #             'location_dest_id': dest_location.id,
+    #             'origin': record.name,
+    #         })
 
-            for line in unissued_lines:
-                move = self.env['stock.move'].create({
-                    'name': f'User Card: {record.name}',
-                    'product_id': line.product_id.id,
-                    'product_uom_qty': line.quantity,
-                    'product_uom': line.uom_id.id,
-                    'picking_id': picking.id,
-                    'location_id': source_location.id,
-                    'location_dest_id': dest_location.id,
-                })
+    #         for line in unissued_lines:
+    #             move = self.env['stock.move'].create({
+    #                 'name': f'User Card: {record.name}',
+    #                 'product_id': line.product_id.id,
+    #                 'product_uom_qty': line.quantity,
+    #                 'product_uom': line.uom_id.id,
+    #                 'picking_id': picking.id,
+    #                 'location_id': source_location.id,
+    #                 'location_dest_id': dest_location.id,
+    #             })
                 
-                # For non-serialized products, create a single move line
-                self.env['stock.move.line'].create({
-                    'move_id': move.id,
-                    'product_id': line.product_id.id,
-                    'product_uom_id': line.uom_id.id,
-                    'location_id': source_location.id,
-                    'location_dest_id': dest_location.id,
-                    'quantity': line.quantity,
-                })
+    #             # For non-serialized products, create a single move line
+    #             self.env['stock.move.line'].create({
+    #                 'move_id': move.id,
+    #                 'product_id': line.product_id.id,
+    #                 'product_uom_id': line.uom_id.id,
+    #                 'location_id': source_location.id,
+    #                 'location_dest_id': dest_location.id,
+    #                 'quantity': line.quantity,
+    #             })
             
-            picking.action_confirm()
-            picking.action_assign()
+    #         picking.action_confirm()
+    #         picking.action_assign()
             
-            # Set the quantity on the move
-            for move in picking.move_ids_without_package:
-                move.quantity = move.product_uom_qty
+    #         # Set the quantity on the move
+    #         for move in picking.move_ids_without_package:
+    #             move.quantity = move.product_uom_qty
             
-            picking.button_validate()
+    #         picking.button_validate()
 
-            unissued_lines.write({'issued': True})
+    #         unissued_lines.write({'issued': True})
 
-            # Set state to issued if all lines are issued
-            if all(l.issued for l in record.property_ids):
-                record.state = 'issued'
+    #         # Set state to issued if all lines are issued
+    #         if all(l.issued for l in record.property_ids):
+    #             record.state = 'issued'
 
-        self.env.user.notify_success(
-            title=_("Products Issued"),
-            message=_("The products have been issued to the employee."),
-        )
+    #     self.env.user.notify_success(
+    #         title=_("Products Issued"),
+    #         message=_("The products have been issued to the employee."),
+    #     )
 
 
 class UserCardProductLine(models.Model):
@@ -145,6 +145,18 @@ class UserCardProductLine(models.Model):
     product_id = fields.Many2one('product.product', string='Product', required=True)
     quantity = fields.Float(string='Quantity', required=True, default=1.0)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True, default = lambda self: self.env.ref('uom.product_uom_unit').id)
+    lot_id = fields.Many2one(
+        'stock.lot',
+        string='Serial No',
+        domain="[('product_id', '=', product_id), ('id', 'in', available_lot_ids)]",
+        help="Select an available serial number for serialized products."
+    )
+    available_lot_ids = fields.Many2many(
+        'stock.lot',
+        string='Available Serials',
+        compute='_compute_available_lot_ids',
+        store=False
+    )
     serial_no = fields.Char(
         string='Serial No',
         compute='_compute_serial_info',
@@ -186,17 +198,39 @@ class UserCardProductLine(models.Model):
         for rec in self:
             rec.is_serialized = rec.product_id.tracking == 'serial' if rec.product_id else False
 
-    @api.depends('serial_line_ids')
+    @api.depends('lot_id', 'serial_line_ids')
     def _compute_serial_info(self):
         for rec in self:
+            serials = []
+            specs = []
+
+            if rec.lot_id:
+                lot_name = rec.lot_id.name or ''
+                if lot_name:
+                    serials.append(lot_name)
+                if rec.lot_id.product_id and rec.lot_id.product_id.description:
+                    specs.append(rec.lot_id.product_id.description)
+
             if rec.serial_line_ids:
-                serials = rec.serial_line_ids.mapped('lot_id.name')
-                rec.serial_no = ', '.join(serials) if serials else ''
-                specs = rec.serial_line_ids.mapped('specification')
-                rec.specification = ', '.join(filter(None, specs)) if specs else ''
-            else:
-                rec.serial_no = ''
-                rec.specification = ''
+                for lot_name in rec.serial_line_ids.mapped('lot_id.name'):
+                    if lot_name and lot_name not in serials:
+                        serials.append(lot_name)
+                for spec in rec.serial_line_ids.mapped('specification'):
+                    if spec and spec not in specs:
+                        specs.append(spec)
+
+            rec.serial_no = ', '.join(serials) if serials else ''
+            rec.specification = ', '.join(specs) if specs else ''
+
+    @api.depends('product_id')
+    def _compute_available_lot_ids(self):
+        for rec in self:
+            if not rec.product_id or rec.product_id.tracking != 'serial':
+                rec.available_lot_ids = False
+                continue
+
+            available_lots = rec._get_available_lots(rec.product_id)
+            rec.available_lot_ids = available_lots
 
     # qunaity must be greater than zero
     @api.constrains('quantity')
@@ -207,7 +241,7 @@ class UserCardProductLine(models.Model):
             if rec.is_serialized:
                 if rec.quantity != 1:
                     raise UserError("Quantity must be 1 for serialized product %s" % rec.product_id.name)
-                if not rec.serial_line_ids:
+                if not rec.lot_id:
                     raise UserError("Serial number is required for serialized product %s" % rec.product_id.name)
 
     @api.constrains('product_id')
@@ -230,6 +264,7 @@ class UserCardProductLine(models.Model):
             quantity = vals.get('quantity', 1.0)
             card_id = vals.get('card_id')
             uom_id = vals.get('uom_id')
+            lot_id = vals.get('lot_id')
             
             if not product_id or not card_id:
                 raise UserError("Product and Card are required")
@@ -288,20 +323,22 @@ class UserCardProductLine(models.Model):
             #     move_line.lot_id = assigned_lot.id
 
             if product.tracking == 'serial':
-                lot_id = vals.get('lot_id')  # Assuming the serial number ID is passed in vals
-                quants = self.env['stock.quant'].search([
-                    ('product_id', '=', product.id),
-                    ('location_id.usage', '=', 'internal'),
-                    ('quantity', '>', 0),
-                    ('lot_id', '=', lot_id) if lot_id else ('lot_id', '!=', False)
-                ])
-                available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity >= quantity)
-                if not available_quants:
-                    raise UserError("Serial number %s not available for product %s" % (vals.get('lot_name', 'Unknown'), product.name))
-                assigned_lot = available_quants[0].lot_id
+                available_lots = self._get_available_lots(product, lot_id)
+                if not available_lots:
+                    lot_name = self.env['stock.lot'].browse(lot_id).name if lot_id else _('Unknown')
+                    raise UserError("Serial number %s not available for product %s" % (lot_name, product.name))
+
+                assigned_lot = lot_id and available_lots.filtered(lambda l: l.id == lot_id)[:1] or available_lots[:1]
+                if not assigned_lot:
+                    lot_name = self.env['stock.lot'].browse(lot_id).name if lot_id else _('Unknown')
+                    raise UserError("Serial number %s not available for product %s" % (lot_name, product.name))
+                assigned_lot = assigned_lot[0]
                 move_line.lot_id = assigned_lot.id
-                # Add serial line to vals
-                vals['serial_line_ids'] = [(0, 0, {'lot_id': assigned_lot.id, 'specification': ''})]
+                vals['lot_id'] = assigned_lot.id
+                vals['serial_line_ids'] = [(0, 0, {
+                    'lot_id': assigned_lot.id,
+                    'specification': assigned_lot.product_id.description or ''
+                })]
             
             picking.action_confirm()
             picking.action_assign()
@@ -326,6 +363,100 @@ class UserCardProductLine(models.Model):
                 # For serialized products, the serial line is already created via vals
         
         return lines
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        if not self:
+            return
+
+        self.ensure_one()
+
+        if not self.product_id:
+            self.lot_id = False
+            return {'domain': {'lot_id': [('id', '=', 0)]}}
+
+        if self.product_id.tracking != 'serial':
+            self.lot_id = False
+            return {'domain': {'lot_id': [('id', '=', 0)]}}
+
+        available_lots = self._get_available_lots(self.product_id)
+        lot_ids = available_lots.ids
+
+        if self.lot_id and self.lot_id.id not in lot_ids:
+            self.lot_id = False
+
+        if not lot_ids:
+            return {'domain': {'lot_id': [('id', '=', 0)]}}
+
+        return {'domain': {'lot_id': [('id', 'in', lot_ids)]}}
+
+    @api.model
+    def _get_available_lots(self, product, preferred_lot_id=None):
+        StockLot = self.env['stock.lot']
+        if not product or product.tracking != 'serial':
+            return StockLot
+
+        domain = [
+            ('product_id', '=', product.id),
+            ('location_id.usage', '=', 'internal'),
+            ('quantity', '>', 0),
+            ('lot_id', '!=', False)
+        ]
+        if preferred_lot_id:
+            domain.append(('lot_id', '=', preferred_lot_id))
+
+        quants = self.env['stock.quant'].search(domain)
+        available_quants = quants.filtered(lambda q: (q.quantity - q.reserved_quantity) > 0 and q.lot_id)
+
+        if not available_quants:
+            return StockLot
+
+        pending_domain = [
+            ('product_id', '=', product.id),
+            ('location_id.usage', '=', 'internal'),
+            ('lot_id', '!=', False),
+            ('state', 'not in', ['done', 'cancel']),
+            ('move_id.state', 'not in', ['done', 'cancel'])
+        ]
+        if preferred_lot_id:
+            pending_domain.append(('lot_id', '=', preferred_lot_id))
+
+        pending_moves = self.env['stock.move.line'].search(pending_domain)
+        assigned_lot_ids = set(pending_moves.mapped('lot_id').ids)
+
+        final_quants = available_quants.filtered(lambda q: q.lot_id.id not in assigned_lot_ids)
+
+        if preferred_lot_id:
+            preferred = final_quants.filtered(lambda q: q.lot_id.id == preferred_lot_id)
+            if preferred:
+                return preferred.mapped('lot_id')
+            return StockLot
+
+        return final_quants.mapped('lot_id')
+
+    def write(self, vals):
+        res = super(UserCardProductLine, self).write(vals)
+
+        if 'lot_id' in vals:
+            serial_line_env = self.env['user.card.product.line.serial']
+            for line in self:
+                if line.product_id.tracking == 'serial':
+                    available_lots = line._get_available_lots(line.product_id, line.lot_id.id if line.lot_id else None)
+                    if line.lot_id and line.lot_id not in available_lots:
+                        raise UserError(_(
+                            "Serial number %s is no longer available for product %s"
+                        ) % (line.lot_id.display_name, line.product_id.display_name))
+                    line.serial_line_ids.unlink()
+                    if line.lot_id:
+                        serial_line_env.create({
+                            'line_id': line.id,
+                            'lot_id': line.lot_id.id,
+                            'specification': line.lot_id.product_id.description or ''
+                        })
+                else:
+                    line.serial_line_ids.unlink()
+
+        return res
 
     # @api.model
     # def write(self, vals):
