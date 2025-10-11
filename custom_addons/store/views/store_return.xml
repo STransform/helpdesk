@@ -129,8 +129,9 @@
                   <field name="product_code" width="10%" />
                   <field name="product_uom_id" width="10%" />
                   <field name="serial_no" width="15%"
-                    domain="[('card_id.employee_id', '=', parent.employee_id), ('product_id', '=', product_id), ('serial_no', '!=', False), ('serial_no', '!=', '')]"
-                    invisible="not is_serialized" />
+                  domain="[('id', 'in', parent.allowed_lot_ids)]"
+                  invisible="not is_serialized"
+                  />
                   <field name="quantity_returned" width="10%"
                     readonly="parent_state != 'draft' or is_serialized" />
                   <field name="available_in_card" readonly="1" width="10%" />

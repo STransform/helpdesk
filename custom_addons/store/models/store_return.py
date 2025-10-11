@@ -54,6 +54,7 @@ class StoreReturn(models.Model):
     is_store_keeper = fields.Boolean(string='Is Store Keeper', compute='_compute_is_store_keeper', store=False)
     active = fields.Boolean(string='Active', default=True, copy=False)
     allowed_product_ids = fields.Many2many('product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
+    allowed_lot_ids = fields.Many2many('stock.lot', string='Allowed Lots', compute='_compute_allowed_lot_ids', store=False)
     incident_id = fields.Many2one('incident', string='Related Incident', readonly=True, copy=False)
     quality_inspection_ids = fields.One2many(
         "store.quality.inspection",
@@ -108,6 +109,19 @@ class StoreReturn(models.Model):
                     record.allowed_product_ids = False
             else:
                 record.allowed_product_ids = False
+
+    @api.depends('employee_id')
+    def _compute_allowed_lot_ids(self):
+        for record in self:
+            if record.employee_id:
+                user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+                if user_card:
+                    lot_ids = user_card.property_ids.mapped('lot_id.id')
+                    record.allowed_lot_ids = [(6, 0, lot_ids)]
+                else:
+                    record.allowed_lot_ids = False
+            else:
+                record.allowed_lot_ids = False
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -210,17 +224,15 @@ class StoreReturn(models.Model):
                     'location_dest_id': dest_location.id,
                 })
                 if line.serial_no:
-                    lot = self.env['stock.lot'].search([('name', '=', line.serial_no.serial_no), ('product_id', '=', line.product_id.id)], limit=1)
-                    if lot:
-                        self.env['stock.move.line'].create({
-                            'move_id': move.id,
-                            'lot_id': lot.id,
-                            'quantity': line.quantity_returned,
-                            'product_id': line.product_id.id,
-                            'product_uom_id': line.product_uom_id.id,
-                            'location_id': source_location.id,
-                            'location_dest_id': dest_location.id,
-                        })
+                    self.env['stock.move.line'].create({
+                        'move_id': move.id,
+                        'lot_id': line.serial_no.id,
+                        'quantity': line.quantity_returned,
+                        'product_id': line.product_id.id,
+                        'product_uom_id': line.product_uom_id.id,
+                        'location_id': source_location.id,
+                        'location_dest_id': dest_location.id,
+                    })
 
             picking.action_confirm()
             picking.action_assign()
@@ -243,8 +255,12 @@ class StoreReturn(models.Model):
             # Delete items from user card
             for line in record.return_line_ids:
                 if line.serial_no:
-                    # Remove the selected serial line from user card
-                    line.serial_no.unlink()
+                    # Find and remove the card line with this lot
+                    user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
+                    if user_card:
+                        card_line = user_card.property_ids.filtered(lambda p: p.lot_id == line.serial_no)
+                        if card_line:
+                            card_line.unlink()
                 else:
                     # Find user card
                     user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
@@ -391,7 +407,7 @@ class StoreReturnLine(models.Model):
     quantity_returned = fields.Float(string='Quantity Returned', default=1.0,required=True)
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_in_card = fields.Float(string='Available in Card', compute='_compute_available_in_card', store=False)
-    serial_no = fields.Many2one('user.card.product.line', string='Serial No', domain=[('serial_no', '!=', False), ('serial_no', '!=', '')])
+    serial_no = fields.Many2one('stock.lot', string='Serial No')
     product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
     parent_state = fields.Selection(related='return_id.state', string='Return State', store=False, readonly=True)
@@ -417,28 +433,25 @@ class StoreReturnLine(models.Model):
             else:
                 rec.available_in_card = 0.0
 
-    @api.depends('product_id', 'return_id')
+    @api.depends('product_id')
     def _compute_is_serialized(self):
         for rec in self:
-            if rec.return_id and rec.return_id.employee_id and rec.product_id:
-                user_card = self.env['user.card'].search([('employee_id', '=', rec.return_id.employee_id.id)], limit=1)
-                if user_card:
-                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id and p.serial_no)
-                    rec.is_serialized = bool(product_lines)
-                else:
-                    rec.is_serialized = False
-            else:
-                rec.is_serialized = False
+            rec.is_serialized = rec.product_id.tracking == 'serial' if rec.product_id else False
 
     def _get_serial_domain(self):
         if self.return_id and self.return_id.employee_id and self.product_id:
-            domain = [
-                ('card_id.employee_id', '=', self.return_id.employee_id.id),
-                ('product_id', '=', self.product_id.id),
-                ('serial_no', '!=', False),
-                ('serial_no', '!=', '')
-            ]
-            return domain
+            # Get lots from user's card for this product
+            user_card = self.env['user.card'].search([('employee_id', '=', self.return_id.employee_id.id)], limit=1)
+            if user_card:
+                card_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.lot_id)
+                lot_ids = card_lines.mapped('lot_id.id')
+                if self.return_id.state != 'store_received':
+                    # Restrict to user's card lots
+                    return [('id', 'in', lot_ids)]
+                else:
+                    # No restriction after return
+                    return []
+            return [('id', '=', False)]
         return [('id', '=', False)]
 
     @api.onchange('product_id')
@@ -537,7 +550,7 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
                 'product_id': line.product_id.id,
                 'quantity_lost': line.quantity_returned,
                 'product_uom_id': line.product_uom_id.id,
-                'serial_no': line.serial_no.serial_no if line.serial_no else '',
+                'serial_no': line.serial_no.name if line.serial_no else '',
             }) for line in self.return_id.return_line_ids],
             'state': 'requested'
         }
