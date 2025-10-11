@@ -29,7 +29,7 @@
 
                     <!-- Visible to CEO when in dept_approved and needs_ceo_approval -->
                     <button string="Approve" groups="user_group.group_ceo" type="object"
-                        name="action_ceo_approve_wizard"
+                        name="action_ceo_confirm"
                         invisible="state not in ['dept_approved'] or not needs_ceo_approval"
                         class="btn-success me-2" />
                     <!-- Visible to CEO when in dept_approved and needs_ceo_approval -->

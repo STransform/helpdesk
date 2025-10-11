@@ -1,5 +1,6 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
+from odoo.tools.float_utils import float_compare
 
 class UserCard(models.Model):
     _name = 'user.card'
@@ -67,6 +68,8 @@ class UserCard(models.Model):
     # atleast there must be on line
     @api.constrains('property_ids')
     def _check_property_ids(self):
+        if self.env.context.get('allow_empty_properties'):
+            return
         for rec in self:
             if not rec.property_ids:
                 raise UserError("There must be atleast one property")
@@ -323,14 +326,16 @@ class UserCardProductLine(models.Model):
             #     move_line.lot_id = assigned_lot.id
 
             if product.tracking == 'serial':
+                if not lot_id:
+                    raise UserError("You did not assign a serial number for product %s" % product.name)
                 available_lots = self._get_available_lots(product, lot_id)
                 if not available_lots:
-                    lot_name = self.env['stock.lot'].browse(lot_id).name if lot_id else _('Unknown')
+                    lot_name = self.env['stock.lot'].browse(lot_id).name
                     raise UserError("Serial number %s not available for product %s" % (lot_name, product.name))
 
-                assigned_lot = lot_id and available_lots.filtered(lambda l: l.id == lot_id)[:1] or available_lots[:1]
+                assigned_lot = available_lots.filtered(lambda l: l.id == lot_id)[:1]
                 if not assigned_lot:
-                    lot_name = self.env['stock.lot'].browse(lot_id).name if lot_id else _('Unknown')
+                    lot_name = self.env['stock.lot'].browse(lot_id).name
                     raise UserError("Serial number %s not available for product %s" % (lot_name, product.name))
                 assigned_lot = assigned_lot[0]
                 move_line.lot_id = assigned_lot.id
@@ -363,6 +368,86 @@ class UserCardProductLine(models.Model):
                 # For serialized products, the serial line is already created via vals
         
         return lines
+
+    def action_transfer(self, dest_card, quantity=None):
+        """Transfer this line to another user card.
+
+        :param recordset dest_card: Destination user.card record.
+        :param float quantity: Optional quantity for non-serialized products.
+        :return: recordset of destination lines updated or created.
+        """
+        if not dest_card:
+            raise UserError(_("Destination card is required to transfer products."))
+
+        dest_card = dest_card.sudo()
+        transferred_lines = self.env['user.card.product.line']
+        for line in self.sudo():
+            product = line.product_id
+            if not product:
+                raise UserError(_("Cannot transfer a line without a product."))
+
+            if product.tracking == 'serial':
+                lot = line.lot_id or line.serial_line_ids[:1].lot_id
+                if not lot:
+                    raise UserError(_("Serialized line for product %s is missing a serial number."))
+
+                vals = {
+                    'card_id': dest_card.id,
+                    'product_id': product.id,
+                    'quantity': 1.0,
+                    'uom_id': line.uom_id.id,
+                    'lot_id': lot.id,
+                    'product_code': line.product_code,
+                    'issued': True,
+                    'status': 'onhand',
+                }
+                if line.serial_line_ids:
+                    vals['serial_line_ids'] = [(0, 0, {
+                        'lot_id': serial.lot_id.id,
+                        'specification': serial.specification or '',
+                    }) for serial in line.serial_line_ids]
+                else:
+                    vals['serial_line_ids'] = [(0, 0, {
+                        'lot_id': lot.id,
+                        'specification': lot.product_id.description or '',
+                    })]
+
+                new_line = super(UserCardProductLine, self.sudo()).create([vals])
+                transferred_lines |= new_line
+                line.unlink()
+            else:
+                transfer_qty = quantity if quantity is not None else line.quantity
+                if float_compare(transfer_qty, 0.0, precision_rounding=line.uom_id.rounding) <= 0:
+                    raise UserError(_("Transfer quantity must be greater than zero for product %s.") % product.display_name)
+                if float_compare(transfer_qty, line.quantity, precision_rounding=line.uom_id.rounding) > 0:
+                    raise UserError(_("Transfer quantity (%s) exceeds available quantity (%s) for product %s.") % (
+                        transfer_qty, line.quantity, product.display_name
+                    ))
+
+                dest_line = dest_card.property_ids.filtered(lambda l: l.product_id.id == product.id and not l.lot_id)[:1]
+                if dest_line:
+                    dest_line.sudo().write({'quantity': dest_line.quantity + transfer_qty})
+                    transferred_lines |= dest_line
+                else:
+                    vals = {
+                        'card_id': dest_card.id,
+                        'product_id': product.id,
+                        'quantity': transfer_qty,
+                        'uom_id': line.uom_id.id,
+                        'product_code': line.product_code,
+                        'issued': True,
+                        'status': 'onhand',
+                    }
+                    new_line = super(UserCardProductLine, self.sudo()).create([vals])
+                    transferred_lines |= new_line
+
+                remaining_qty = line.quantity - transfer_qty
+                if float_compare(remaining_qty, 0.0, precision_rounding=line.uom_id.rounding) <= 0:
+                    line.unlink()
+                else:
+                    line.write({'quantity': remaining_qty})
+
+        return transferred_lines
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
