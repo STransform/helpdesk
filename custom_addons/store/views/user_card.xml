@@ -25,7 +25,7 @@
                             <field name="employee_id" required="1" />
                             <field name="department_id" readonly="1" />
                             <field name="manager_id" readonly="1" />
-                            <field name="state" readonly="1" />
+                            <!-- <field name="state" readonly="1" /> -->
                         </group>
 
                         <div>
@@ -43,14 +43,14 @@
                                 <list editable="bottom" delete="false">
                                     <field name="product_id" readonly="issued" />
                                     <field name="product_code" optional="hide" readonly="issued" />
-                                    <field name="quantity" readonly="issued" />
+                                    <field name="quantity" readonly="issued or is_serialized" />
                                     <field name="uom_id" readonly="issued" />
                                     <field name="lot_id" readonly="issued" />
                                     <field name="specification" readonly="issued" />
-                                    <field name="unit_price" readonly="issued" />
-                                    <field name="total_price" readonly="issued" />
+                                    <field name="unit_price" readonly="1" />
+                                    <field name="total_price" readonly="1" />
                                     <field name="issued" readonly="1" />
-                                    <field name="status" readonly="issued" />
+                                    <!-- <field name="status" readonly="1" /> -->
                                 </list>
                             </field>
                         </page>

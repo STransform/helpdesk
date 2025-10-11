@@ -417,33 +417,53 @@ class StoreRequisition(models.Model):
 
             for line in record.requisition_line_ids:
                 if line.is_user_card_product:  # Only add if flagged for user card
-                    # Prepare vals for the user card product line
-                    line_vals = {
-                        'card_id': user_card.id,
-                        'product_id': line.product_id.id,
-                        'quantity': line.product_qty,
-                        'uom_id': line.product_uom_id.id,
-                        'serial_no': line.serial_no,
-                        'product_code': line.product_code,
-                        'unit_price': line.product_id.standard_price,
-                        'total_price': line.product_qty * line.product_id.standard_price,
-                    }
-                    
-                    # If there are serial lines, include them in the vals
-                    if line.serial_line_ids:
-                        line_vals['serial_line_ids'] = [
-                            (0, 0, {
+                    if line.product_id.tracking == 'serial':
+                        # Create one user card line per serial
+                        for serial in line.serial_line_ids:
+                            line_vals = {
+                                'card_id': user_card.id,
+                                'product_id': line.product_id.id,
+                                'quantity': 1.0,
+                                'uom_id': line.product_uom_id.id,
                                 'lot_id': serial.lot_id.id,
-                                'specification': serial.specification,
-                            }) for serial in line.serial_line_ids
-                        ]
-                    
-                    # Create the user card product line
-                    self.env['user.card.product.line'].sudo().create(line_vals)
+                                'serial_no': serial.lot_id.name,
+                                'product_code': line.product_code,
+                                'unit_price': line.product_id.standard_price,
+                                'total_price': line.product_id.standard_price,
+                            }
+                            self.env['user.card.product.line'].sudo().create(line_vals)
+                    else:
+                        # Non-serialized
+                        line_vals = {
+                            'card_id': user_card.id,
+                            'product_id': line.product_id.id,
+                            'quantity': line.product_qty,
+                            'uom_id': line.product_uom_id.id,
+                            'serial_no': line.serial_no,
+                            'product_code': line.product_code,
+                            'unit_price': line.product_id.standard_price,
+                            'total_price': line.product_qty * line.product_id.standard_price,
+                        }
+                        self.env['user.card.product.line'].sudo().create(line_vals)
         self.env.user.notify_success(
             title=_("Request Received"),
             message=_("The requisition has been marked as received."),
         )
+        
+    def action_ceo_confirm(self):
+        self.write({
+            'state': 'ceo_approved'
+        })
+        self.env.user.notify_success(
+            title=_("Request Approved"),
+            message=_("Your CEO approval has been submitted."),
+        )
+        store_keeper = self.env.ref("store.group_stock_keeper").users
+        title = "Store Request CEO Approved"
+        message = f"Store Request for {self.employee_id.name} has been approved by CEO."
+        for user in store_keeper:
+            self.send_notification(message=message, user=user, title=title, model=self._name, res_id=self.id)
+
 
     def action_reject_wizard(self):
         return {

@@ -1,6 +1,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 from odoo.tools import formatLang
+from odoo.tools.float_utils import float_compare
 from datetime import datetime
 import pytz
 import logging
@@ -512,93 +513,45 @@ class AssetTransfer(models.Model):
             
             # Get or create destination card
             dest_card = self.env['user.card'].sudo().search([('employee_id', '=', record.dest_employee_id.id)], limit=1)
-            created_new = False
             if not dest_card:
-                # Build line vals for the new card
-                line_vals = []
-                for line in record.line_ids:
-                    if line.is_serialized and line.serial_no:
-                        vals = {
-                            'product_id': line.product_id.id,
-                            'quantity': 1.0,
-                            'uom_id': line.serial_no.sudo().uom_id.id,
-                            'serial_no': line.serial_no.sudo().serial_no,
-                            'status': 'onhand'
-                        }
-                        line_vals.append(vals)
-                    else:
-                        vals = {
-                            'product_id': line.product_id.id,
-                            'quantity': line.quantity,
-                            'uom_id': line.product_uom_id.id or line.product_id.uom_id.id,
-                            'serial_no': False,
-                            'status': 'onhand'
-                        }
-                        line_vals.append(vals)
-                dest_card = self.env['user.card'].sudo().create({
+                dest_card = self.env['user.card'].with_context(allow_empty_properties=True).sudo().create({
                     'employee_id': record.dest_employee_id.id,
-                    'property_ids': [(0, 0, vals) for vals in line_vals]
+                    'department_id': record.dest_employee_id.department_id.id if record.dest_employee_id.department_id else False,
+                    'manager_id': record.dest_employee_id.parent_id.id if record.dest_employee_id.parent_id else False,
                 })
-                created_new = True
                 _logger.info(f"Created new user card {dest_card.name} for employee {record.dest_employee_id.name}")
-                # Invalidate the computed field cache so it gets updated
                 record.invalidate_recordset(['dest_card_id'])
-            
-            for line in record.line_ids:
-                if line.is_serialized and line.serial_no:
-                    # For existing dest_card, add the line
-                    if not created_new:
-                        self.env['user.card.product.line'].sudo().create({
-                            'card_id': dest_card.id,
-                            'product_id': line.product_id.id,
-                            'quantity': 1.0,
-                            'uom_id': line.serial_no.sudo().uom_id.id,
-                            'serial_no': line.serial_no.sudo().serial_no,
-                            'status': 'onhand'
+
+            for transfer_line in record.line_ids:
+                product = transfer_line.product_id
+                if transfer_line.is_serialized:
+                    source_line = transfer_line.serial_no.sudo()
+                    if not source_line or source_line.card_id.id != source_card.id:
+                        raise ValidationError(_('Serial number %(serial)s is not assigned to %(employee)s.') % {
+                            'serial': source_line.serial_no if source_line else _('Unknown Serial'),
+                            'employee': record.source_employee_id.name,
                         })
-                    
-                    # Remove the serial line from source card
-                    line.serial_no.sudo().unlink()
-                    
+                    source_line.action_transfer(dest_card)
                 else:
-                    # For existing dest_card, add to destination
-                    if not created_new:
-                        dest_lines = self.env['user.card.product.line'].sudo().search([
-                            ('card_id', '=', dest_card.id),
-                            ('product_id', '=', line.product_id.id),
-                            ('serial_no', '=', False),
-                        ], limit=1)
-                        if dest_lines:
-                            dest_lines.quantity += line.quantity
-                        else:
-                            self.env['user.card.product.line'].sudo().create({
-                                'card_id': dest_card.id,
-                                'product_id': line.product_id.id,
-                                'quantity': line.quantity,
-                                'uom_id': line.product_uom_id.id or line.product_id.uom_id.id,
-                                'status': 'onhand'
-                            })
-                    
-                    # Deduct from source lines
-                    source_lines = self.env['user.card.product.line'].sudo().search([
-                        ('card_id', '=', source_card.id),
-                        ('product_id', '=', line.product_id.id),
-                        ('serial_no', '=', False),
-                    ], order='create_date asc')
+                    transfer_qty = transfer_line.quantity
+                    rounding = transfer_line.product_uom_id.rounding if transfer_line.product_uom_id else transfer_line.product_id.uom_id.rounding
+                    source_lines = source_card.property_ids.filtered(lambda l: l.product_id.id == product.id and not l.lot_id)
                     total_available = sum(source_lines.mapped('quantity'))
-                    if total_available < line.quantity:
-                        raise ValidationError(_('Insufficient quantity for %s') % line.product_id.name)
-                    
-                    # Deduct from source lines
-                    remaining_qty = line.quantity
-                    for src_line in source_lines:
-                        if remaining_qty <= 0:
+                    if float_compare(total_available, transfer_qty, precision_rounding=rounding) < 0:
+                        raise ValidationError(_('Insufficient quantity for %(product)s. Available: %(available)s, Requested: %(requested)s') % {
+                            'product': product.display_name,
+                            'available': total_available,
+                            'requested': transfer_qty,
+                        })
+
+                    remaining = transfer_qty
+                    ordered_lines = source_lines.sorted(key=lambda l: l.create_date or datetime.min)
+                    for src_line in ordered_lines:
+                        if float_compare(remaining, 0.0, precision_rounding=rounding) <= 0:
                             break
-                        deduct_qty = min(src_line.quantity, remaining_qty)
-                        src_line.quantity -= deduct_qty
-                        remaining_qty -= deduct_qty
-                        if src_line.quantity <= 0:
-                            src_line.sudo().unlink()
+                        move_qty = min(src_line.quantity, remaining)
+                        src_line.action_transfer(dest_card, quantity=move_qty)
+                        remaining -= move_qty
 
     @api.onchange('source_employee_id')
     def _onchange_source_location(self):
