@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_store_requisition_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header -->
+                        <div class="text-center">
+                            <h2>Store Issue Voucher</h2>
+                            <h4>Reference: <span t-esc="doc.name" /></h4>
+                        </div>
+
+                        <!-- Employee Info -->
+                        <div class="mt32">
+                            <table class="table table-sm">
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <strong>Employee:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="doc.employee_id.name" />
+                                        </td>
+                                        <td>
+                                            <strong>Department:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="doc.department_id.name" />
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <strong>Manager:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="doc.manager_id.name" />
+                                        </td>
+                                        <td>
+                                            <strong>Checker:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="doc.checker_id.name" />
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <strong>Status:</strong>
+                                        </td>
+                                        <td>
+                                            <span
+                                                t-esc="dict(doc._fields['state'].selection).get(doc.state)" />
+                                        </td>
+                                        <td>
+                                            <strong>Needs CEO Approval:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="'Yes' if doc.needs_ceo_approval else 'No'" />
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Reason -->
+                        <div class="mt16">
+                            <strong>Reason:</strong>
+                            <p>
+                                <span t-esc="doc.reason" />
+                            </p>
+                        </div>
+
+                        <!-- Refusal Reasons -->
+                        <div class="mt16" t-if="doc.employee_reject_reason">
+                            <strong>Employee Rejection Reason:</strong>
+                            <p>
+                                <span t-esc="doc.employee_reject_reason" />
+                            </p>
+                        </div>
+                        <div class="mt16" t-if="doc.dept_refusal_reason">
+                            <strong>Department Refusal Reason:</strong>
+                            <p>
+                                <span t-esc="doc.dept_refusal_reason" />
+                            </p>
+                        </div>
+                        <div class="mt16" t-if="doc.store_refusal_reason">
+                            <strong>Store Refusal Reason:</strong>
+                            <p>
+                                <span t-esc="doc.store_refusal_reason" />
+                            </p>
+                        </div>
+                        <div class="mt16" t-if="doc.ceo_refusal_reason">
+                            <strong>CEO Refusal Reason:</strong>
+                            <p>
+                                <span t-esc="doc.ceo_refusal_reason" />
+                            </p>
+                        </div>
+
+                        <!-- Requisition Lines -->
+                        <div class="mt32">
+                            <h4>Requested Items</h4>
+                            <table class="table table-bordered table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Quantity</th>
+                                        <th>Unit of Measure</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="doc.requisition_line_ids" t-as="line">
+                                        <tr>
+                                            <td>
+                                                <span t-esc="line.product_id.name" />
+                                            </td>
+                                            <td>
+                                                <span t-esc="line.product_qty" />
+                                            </td>
+                                            <td>
+                                                <span t-esc="line.product_uom_id.name" />
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+
+                            </table>
+                        </div>
+
+                        <!-- Approval Info -->
+                        <div class="mt32">
+                            <h4>Approval Information</h4>
+                            <table class="table table-sm">
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <strong>Approved by Checker:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="doc.approved_checker_id.name" />
+                                        </td>
+                                        <td>
+                                            <strong>Checker Approved Date:</strong>
+                                        </td>
+                                        <td>
+                                            <span
+                                                t-esc="doc.checker_approved_date.strftime('%Y-%m-%d %H:%M') if doc.checker_approved_date else ''" />
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <strong>Approved by Store Keeper:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="doc.approved_store_keeper_id.name" />
+                                        </td>
+                                        <td>
+                                            <strong>Store Approved Date:</strong>
+                                        </td>
+                                        <td>
+                                            <span
+                                                t-esc="doc.store_approved_date.strftime('%Y-%m-%d %H:%M') if doc.store_approved_date else ''" />
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <strong>Received Date:</strong>
+                                        </td>
+                                        <td>
+                                            <span
+                                                t-esc="doc.received_date.strftime('%Y-%m-%d %H:%M') if doc.received_date else ''" />
+                                        </td>
+                                        <td>
+                                            <strong>Good Issue Voucher:</strong>
+                                        </td>
+                                        <td>
+                                            <span t-esc="doc.issue_voucher_id.name" />
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Footer -->
+                        <div class="mt32 text-right">
+                            <p>
+                                <strong>Generated By:</strong>
+                                <span t-esc="doc.create_uid.name" />
+                            </p>
+                            <p>
+                                <strong>Date:</strong>
+                                <span
+                                    t-esc="doc.create_date.strftime('%Y-%m-%d') if doc.create_date else ''" />
+                            </p>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

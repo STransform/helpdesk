@@ -570,8 +570,6 @@ class AssetTransferLine(models.Model):
     product_uom_id = fields.Many2one('uom.uom', string='UOM', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_quantity = fields.Float(compute='_compute_available_quantity', readonly=True)
     is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
-    # item_no = fields.Char(string="Item No.")
-    # parent_combined_state = fields.Selection(related='transfer_id.state', string='Parent Combined State', readonly=True)
 
     @api.depends('product_id', 'transfer_id.source_card_id')
     def _compute_available_quantity(self):
