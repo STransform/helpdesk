@@ -77,13 +77,7 @@
                                 <span t-esc="o.store_refusal_reason" />
                             </p>
                         </div>
-                        <div class="mt16" t-if="o.inspector_notes">
-                            <strong>Inspector Notes:</strong>
-                            <p>
-                                <span t-esc="o.inspector_notes" />
-                            </p>
-                        </div>
-
+                       
                         <!-- Return Lines Table -->
                         <div class="mt32">
                             <h4>Return Items</h4>

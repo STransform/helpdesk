@@ -132,9 +132,6 @@
                                                 <span t-esc="inspection.inspector_id.name" />
                                             </td>
                                             <td>
-                                                <span t-esc="inspection.notes" />
-                                            </td>
-                                            <td>
                                                 <span
                                                     t-esc="dict(inspection._fields['state'].selection).get(inspection.state)" />
                                             </td>
