@@ -5,10 +5,53 @@
             <t t-foreach="docs" t-as="doc">
                 <t t-call="web.external_layout">
                     <div class="page">
-                        <!-- Header -->
-                        <div class="text-center">
-                            <h2>Store Issue Voucher</h2>
-                            <h4>Reference: <span t-esc="doc.name" /></h4>
+                        <div style="display: flex; align-items: stretch; border: 0.5px solid black;">
+
+                            <!-- Column 1: Logo -->
+                            <div
+                                style="padding: 10px; border-right: 0.5px solid black; display: flex; align-items: center; justify-content: center;">
+                                <img t-if="user.company_id.logo"
+                                    t-att-src="image_data_uri(user.company_id.logo)"
+                                    style="width: 80px; height: auto;" alt="Company Logo" />
+                            </div>
+
+                            <!-- Column 2: Main Info (takes up remaining space) -->
+                            <div
+                                style="flex-grow: 1; text-align: center; border-right: 0.5px solid black;">
+                                <div style="padding: 5px; border-bottom: 0.5px solid black;">
+                                    <div
+                                        style="font-weight: bold; font-size: 14px; font-family: 'Abyssinica SIL', sans-serif;">
+                                        ኦቴክ ኢንጂነሪንግ እና ቴክኖሎጂ ሶሉሽን ኃ.የተ.የግ.ማ
+                                    </div>
+                                    <div style="font-weight: bold;">
+                                        OTECH ENGINEERING &amp; TECHNOLOGY SOLUTION PLC
+                                    </div>
+                                    <div><i class="fa fa-phone" /> 09-03-35-00-35</div>
+                                </div>
+                                <div style="padding: 10px;">
+                                    <h2
+                                        style="text-align: center; text-decoration: underline; font-weight: bold; margin: 0; font-size: 16px;">
+                                        Store Issue Voucher
+                                    </h2>
+                                </div>
+                            </div>
+
+                            <!-- Column 3: Document Numbers -->
+                            <div style="width: 25%; display: flex; flex-direction: column;">
+                                <div
+                                    style="padding: 5px; border-bottom: 0.5px solid black; flex-grow: 1;">
+                                    Document No.: <span t-esc="doc.name or ''" />
+                                </div>
+                                <div style="display: flex; flex-grow: 1;">
+                                    <div
+                                        style="width: 50%; padding: 5px; border-right: 0.5px solid black;">
+                                        Issue No.:
+                                    </div>
+                                    <div style="width: 50%; padding: 5px;"> Page No.: <span
+                                            class="page" />
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <!-- Employee Info -->

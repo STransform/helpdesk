@@ -32,9 +32,8 @@
         "reports/store_return_note_report_template.xml",
         "reports/store_return_note_report.xml",
         "reports/store_to_store_voucher_report_template.xml",
-        "reports/store_to_store_voucher_report.xml",
-        "reports/good_issue_voucher_report_template.xml",
         "reports/good_issue_voucher_report.xml",
+        "reports/store_to_store_voucher_report.xml",
         
         
         "views/asset_transfer_views.xml",
