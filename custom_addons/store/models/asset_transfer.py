@@ -14,21 +14,21 @@ class AssetTransfer(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin'] 
     _order = 'create_date desc'
 
-    name = fields.Char(string="Transfer Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference Number of Store Transfer", tracking=True)    
+    name = fields.Char(string="Transfer Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference for Store Transfer", tracking=True)    
 
     # checked_by = fields.Many2one('res.users', string="Transferred By", default=lambda self: self.env.user, readonly=True)
     transfer_date = fields.Datetime(string='Transfer Date', default=fields.Datetime.now, required=True, readonly=True)
-    department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True)
-    manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True)
-    source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True)
-    dest_employee_id = fields.Many2one('hr.employee', string="Transfer To", required=True)
+    department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True, tracking=True)
+    manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True, tracking=True)
+    source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True, tracking=True)
+    dest_employee_id = fields.Many2one('hr.employee', string="Transfer To", required=True, tracking=True)
     source_card_id = fields.Many2one('user.card', compute='_compute_source_card', store=True, compute_sudo=True)
     dest_card_id = fields.Many2one('user.card', compute='_compute_dest_card', store=True, compute_sudo=True)
     line_ids = fields.One2many('store.asset.transfer.line', 'transfer_id', string='Transfer Lines')
     dept_refusal_reason = fields.Text("Refusal Reason")
     store_refusal_reason = fields.Text("Refusal Reason")
     receiver_refusal_reason = fields.Text("Refusal Reason")
-    inspector_id = fields.Many2one('res.users', string='Inspector')
+    inspector_id = fields.Many2one('res.users', string='Inspector', tracking=True)
 
     # refusal_reason_store_head = fields.Text("Refusal Reason")
     # refusal_reason_director = fields.Text("Refusal Reason Director")
@@ -55,7 +55,7 @@ class AssetTransfer(models.Model):
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
         ('refused', 'Refused')
-    ], string='Status', default='draft', readonly=True)
+    ], string='Status', default='draft', readonly=True, tracking=True)
 
     inspection_count = fields.Integer(
         string="Inspection Count",
@@ -78,10 +78,17 @@ class AssetTransfer(models.Model):
                 raise UserError(_("Can only send for inspection from Department Approved state."))
             if not record.inspector_id:
                 raise UserError(_("Please assign an inspector before sending for inspection."))
+            # Validate that all products have inspection templates
+            for line in record.line_ids:
+                template = self.env["store.quality.checklist.template"].sudo().search(
+                    [("product_id", "=", line.product_id.id)], limit=1
+                )
+                if not template:
+                    raise UserError(_("Product '%s' does not have an inspection template. Cannot send for inspection.") % line.product_id.display_name)
             # Create quality inspections for each transfer line
             inspections = []
             for line in record.line_ids:
-                inspection = self.env['store.quality.inspection'].create({
+                inspection = self.env['store.quality.inspection'].sudo().create({
                     'product_id': line.product_id.id,
                     'asset_transfer_id': record.id,
                     'employee_id': record.source_employee_id.id,
@@ -150,33 +157,10 @@ class AssetTransfer(models.Model):
         ctx.update({'search_default_asset_transfer_id': self.id})
         action['context'] = ctx
         return action
-
-    
-    
-    
-    # state_by_director = fields.Selection([
-    #     ('draft', "Draft"),
-    #     ('submitted', 'Submitted'),
-    #     ('approved', 'Approved'),
-    #     ('refused', 'Refused'),
-    # ], default='draft', string="Director", tracking=True)
-    # state_by_store_head = fields.Selection([
-    #     ('draft', "Draft"),
-    #     ('submitted', 'Submitted'),
-    #     ('approved', 'Approved'),
-    #     ('refused', 'Refused'),
-    # ], default='draft', string="Store Head", tracking=True)
-    # state_by_receiver = fields.Selection([
-    #     ('draft', "Draft"),
-    #     ('submitted', 'Submitted'),
-    #     ('pending', 'Pending'),
-    #     ('received', 'Received'),
-    # ], default='pending', string="Receiver", tracking=True)
-    
-    
     
     transfer_date_formatted = fields.Char(compute="_compute_transfer_date_formatted", string="Date", store=True, tracking=True)
     available_product_ids = fields.Many2many('product.product', compute='_compute_available_products', string='Available Products', compute_sudo=True)
+    allowed_lot_ids = fields.Many2many('stock.lot', string='Allowed Lots', compute='_compute_allowed_lot_ids', store=False)
 
     @api.depends('source_employee_id')
     def _compute_source_card(self):
@@ -198,10 +182,26 @@ class AssetTransfer(models.Model):
     def _compute_available_products(self):
         for voucher in self:
             if voucher.source_employee_id:
-                card = self.env['user.card'].sudo().search([('employee_id', '=', voucher.source_employee_id.id)], limit=1)
-                voucher.available_product_ids = card.property_ids.mapped('product_id') if card else False
+                user_card = self.env['user.card'].sudo().search([('employee_id', '=', voucher.source_employee_id.id)], limit=1)
+                if user_card:
+                    voucher.available_product_ids = user_card.property_ids.mapped('product_id')
+                else:
+                    voucher.available_product_ids = []
             else:
-                voucher.available_product_ids = False
+                voucher.available_product_ids = []
+
+    @api.depends('source_employee_id')
+    def _compute_allowed_lot_ids(self):
+        for record in self:
+            if record.source_employee_id:
+                user_card = self.env['user.card'].sudo().search([('employee_id', '=', record.source_employee_id.id)], limit=1)
+                if user_card:
+                    lot_ids = user_card.property_ids.mapped('lot_id.id')
+                    record.allowed_lot_ids = [(6, 0, lot_ids)]
+                else:
+                    record.allowed_lot_ids = False
+            else:
+                record.allowed_lot_ids = False
 
     @api.model
     def send_notification(self, message, user, title, model, res_id):
@@ -218,22 +218,6 @@ class AssetTransfer(models.Model):
     def _compute_is_manager(self):
         for record in self:
             record.is_manager = record.manager_id.user_id.id == self.env.uid if record.manager_id and record.manager_id.user_id else False
-
-    # @api.depends('state_by_store_head', 'state_by_director', 'state_by_receiver')
-    # def _compute_combined_state(self):
-    #     for record in self:
-    #         if 'refused' in [record.state_by_store_head, record.state_by_director]:
-    #             record.state = 'refused'
-    #         elif record.state_by_director == 'draft' and record.state_by_store_head == 'draft':
-    #             record.state = 'draft'
-    #         elif record.state_by_director == 'approved' and record.state_by_store_head == 'approved':
-    #             if record.state_by_receiver == 'received':
-    #                 record.state = 'received'
-    #             else:
-    #                 record.state = 'approved'
-    #         else:
-    #             record.state = 'pending'
-
 
     @api.depends('dest_employee_id')
     def _compute_is_receiver(self):
@@ -441,15 +425,6 @@ class AssetTransfer(models.Model):
         for record in self:
             record.is_creator = record.create_uid.id == self.env.user.id
 
-    # @api.depends_context('uid')
-    # def _compute_is_store_head(self):
-    #     for record in self:
-    #         record.is_store_head = self.env.user.has_group("store.group_store_head")
-
-    # @api.depends_context('uid')
-    # def _compute_is_director(self):
-    #     for record in self:
-    #         record.is_director = self.env.user.has_group("store.group_director")
 
     @api.constrains('source_employee_id', 'dest_employee_id')
     def _check_locations(self):
@@ -464,15 +439,7 @@ class AssetTransfer(models.Model):
     def _compute_refusal_reason_store_head_is_visible(self):
         for record in self:
             record.refusal_reason_store_head_is_visible = bool(record.refusal_reason_store_head)
-    
-    # @api.model_create_multi
-    # def create(self, vals_list):
-    #     """Automatically generate a reference number for new store requisition."""
-    #     for vals in vals_list:
-    #         if vals.get('name', _('New')) == _('New'):
-    #             vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition') or _('New')
-    #     return super(StoreRequisition, self).create(vals_list)
-
+ 
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -523,35 +490,20 @@ class AssetTransfer(models.Model):
                 record.invalidate_recordset(['dest_card_id'])
 
             for transfer_line in record.line_ids:
-                product = transfer_line.product_id
-                if transfer_line.is_serialized:
-                    source_line = transfer_line.serial_no.sudo()
-                    if not source_line or source_line.card_id.id != source_card.id:
-                        raise ValidationError(_('Serial number %(serial)s is not assigned to %(employee)s.') % {
-                            'serial': source_line.serial_no if source_line else _('Unknown Serial'),
-                            'employee': record.source_employee_id.name,
-                        })
-                    source_line.action_transfer(dest_card)
-                else:
-                    transfer_qty = transfer_line.quantity
-                    rounding = transfer_line.product_uom_id.rounding if transfer_line.product_uom_id else transfer_line.product_id.uom_id.rounding
-                    source_lines = source_card.property_ids.filtered(lambda l: l.product_id.id == product.id and not l.lot_id)
-                    total_available = sum(source_lines.mapped('quantity'))
-                    if float_compare(total_available, transfer_qty, precision_rounding=rounding) < 0:
-                        raise ValidationError(_('Insufficient quantity for %(product)s. Available: %(available)s, Requested: %(requested)s') % {
-                            'product': product.display_name,
-                            'available': total_available,
-                            'requested': transfer_qty,
-                        })
+                source_line = self.env['user.card.product.line'].sudo().search([
+                    ('card_id', '=', source_card.id),
+                    ('product_id', '=', transfer_line.product_id.id),
+                    ('lot_id', '=', transfer_line.serial_no.id if transfer_line.is_serialized else False)
+                ], limit=1)
 
-                    remaining = transfer_qty
-                    ordered_lines = source_lines.sorted(key=lambda l: l.create_date or datetime.min)
-                    for src_line in ordered_lines:
-                        if float_compare(remaining, 0.0, precision_rounding=rounding) <= 0:
-                            break
-                        move_qty = min(src_line.quantity, remaining)
-                        src_line.action_transfer(dest_card, quantity=move_qty)
-                        remaining -= move_qty
+                if not source_line:
+                    error_msg = f"Item {transfer_line.product_id.display_name}"
+                    if transfer_line.is_serialized:
+                        error_msg += f" with serial {transfer_line.serial_no.name}"
+                    error_msg += " not found in source employee's card."
+                    raise UserError(_(error_msg))
+
+                source_line.sudo().action_transfer(dest_card, transfer_line.quantity)
 
     @api.onchange('source_employee_id')
     def _onchange_source_location(self):
@@ -561,16 +513,15 @@ class AssetTransfer(models.Model):
 class AssetTransferLine(models.Model):
     _name = 'store.asset.transfer.line'
     _description = 'Asset Transfer Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     transfer_id = fields.Many2one('store.asset.transfer', string='Transfer', required=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', string='Product', required=True, domain="[('id', 'in', transfer_id.available_product_ids)]")
-    quantity = fields.Float(string='Quantity', default=1.0, required=True)
-    serial_no = fields.Many2one('user.card.product.line', string='Serial No', domain="[('serial_no', '!=', False), ('serial_no', '!=', '')]")
+    product_id = fields.Many2one('product.product', string='Product', required=True, domain="[('id', 'in', transfer_id.available_product_ids)]", tracking=True)
+    quantity = fields.Float(string='Quantity', default=1.0, required=True, tracking=True)
+    serial_no = fields.Many2one('stock.lot', string='Serial No', tracking=True)
     product_uom_id = fields.Many2one('uom.uom', string='UOM', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_quantity = fields.Float(compute='_compute_available_quantity', readonly=True)
     is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
-    # item_no = fields.Char(string="Item No.")
-    # parent_combined_state = fields.Selection(related='transfer_id.state', string='Parent Combined State', readonly=True)
 
     @api.depends('product_id', 'transfer_id.source_card_id')
     def _compute_available_quantity(self):
@@ -588,7 +539,7 @@ class AssetTransferLine(models.Model):
     def _compute_is_serialized(self):
         for line in self:
             if line.transfer_id.source_employee_id and line.product_id:
-                user_card = self.env['user.card'].search([('employee_id', '=', line.transfer_id.source_employee_id.id)], limit=1)
+                user_card = self.env['user.card'].sudo().search([('employee_id', '=', line.transfer_id.source_employee_id.id)], limit=1)
                 if user_card:
                     product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and p.serial_no)
                     line.is_serialized = bool(product_lines)
@@ -611,7 +562,7 @@ class AssetTransferLine(models.Model):
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id and self.transfer_id and self.transfer_id.source_employee_id:
-            user_card = self.env['user.card'].search([('employee_id', '=', self.transfer_id.source_employee_id.id)], limit=1)
+            user_card = self.env['user.card'].sudo().search([('employee_id', '=', self.transfer_id.source_employee_id.id)], limit=1)
             if user_card:
                 product_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.serial_no)
                 if product_lines:

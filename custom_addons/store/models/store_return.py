@@ -14,20 +14,21 @@ class StoreReturn(models.Model):
         tracking=True,
         default=lambda self: _('New')
     )
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
-    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True, tracking=True)
+    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True, tracking=True)
     manager_id = fields.Many2one(
         'hr.employee', 
         string='Manager', 
         compute="_compute_manager_id",
-        store=True
+        store=True,
+        tracking=True
     )
     return_line_ids = fields.One2many('store.return.line', 'return_id', string='Return Lines', required=True)
-    reason = fields.Text(string='Reason for return')
+    reason = fields.Text(string='Reason for return', tracking=True)
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
-    inspector_id = fields.Many2one('res.users', string='Inspector User')
+    inspector_id = fields.Many2one('res.users', string='Inspector User', tracking=True)
     inspector_notes = fields.Text(string='Inspector Notes', readonly=True)
     inspection_count = fields.Integer(
         compute="_compute_inspection_count",
@@ -44,7 +45,7 @@ class StoreReturn(models.Model):
         ('store_received', 'Store Received'),
         ('store_refused', 'Store Refused'),
         ('rejected', 'Rejected')
-    ], string='Status', readonly=True, copy=False, index=True, default='draft')
+    ], string='Status', readonly=True, copy=False, index=True, default='draft', tracking=True)
     is_manager = fields.Boolean(
         string='Is Manager',
         compute='_compute_is_manager',
@@ -389,6 +390,7 @@ class StoreReturn(models.Model):
 class StoreReturnLine(models.Model):
     _name = 'store.return.line'
     _description = 'Store Return Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     return_id = fields.Many2one(
         'store.return',
@@ -403,11 +405,11 @@ class StoreReturnLine(models.Model):
         "return_line_id",
         string="Inspections",
     )
-    product_id = fields.Many2one('product.product', string='Product', required=True)
-    quantity_returned = fields.Float(string='Quantity Returned', default=1.0,required=True)
+    product_id = fields.Many2one('product.product', string='Product', required=True, tracking=True)
+    quantity_returned = fields.Float(string='Quantity Returned', default=1.0,required=True, tracking=True)
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_in_card = fields.Float(string='Available in Card', compute='_compute_available_in_card', store=False)
-    serial_no = fields.Many2one('stock.lot', string='Serial No')
+    serial_no = fields.Many2one('stock.lot', string='Serial No', tracking=True)
     product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
     parent_state = fields.Selection(related='return_id.state', string='Return State', store=False, readonly=True)
@@ -550,7 +552,7 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
                 'product_id': line.product_id.id,
                 'quantity_lost': line.quantity_returned,
                 'product_uom_id': line.product_uom_id.id,
-                'serial_no': line.serial_no.name if line.serial_no else '',
+                'serial_no': line.serial_no.id if line.serial_no else False,
             }) for line in self.return_id.return_line_ids],
             'state': 'requested'
         }

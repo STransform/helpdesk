@@ -58,10 +58,10 @@
                         invisible="not is_creator or state not in ['store_approved']"
                         class="btn-danger me-2" />
 
-                    <!-- Visible to creator when in dept_refused, store_refused, ceo_refused -->
+                    <!-- Visible to creator when in dept_refused, store_refused, ceo_refused
                     <button string="Set to Draft" type="object" name="action_set_to_draft"
                         invisible="not is_creator or state not in ['dept_refused', 'store_refused', 'ceo_refused']"
-                        class="btn-success" />
+                        class="btn-success" /> -->
 
 
                     <!-- Main statusbar for requisitions that need CEO approval -->

@@ -24,7 +24,7 @@ class UserCard(models.Model):
         tracking = True
     )
 
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, tracking=True)
     property_ids = fields.One2many('user.card.product.line', 'card_id', string='Properties')
     department_id = fields.Many2one('hr.department', string='Department', related='employee_id.department_id', store=True)
     manager_id = fields.Many2one('hr.employee', string='Manager', related='employee_id.parent_id', store=True)
@@ -34,7 +34,7 @@ class UserCard(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('issued', 'Issued')
-    ], string='Status', default='draft', readonly=True)
+    ], string='Status', default='draft', readonly=True, tracking=True)
     
     has_unissued_lines = fields.Boolean(compute='_compute_has_unissued_lines', store=False)
 
@@ -142,17 +142,19 @@ class UserCard(models.Model):
 class UserCardProductLine(models.Model):
     _name = 'user.card.product.line'
     _description = 'User Card Product Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'serial_no'
 
     card_id = fields.Many2one('user.card', string='User Card', required=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', string='Product', required=True)
-    quantity = fields.Float(string='Quantity', required=True, default=1.0)
+    product_id = fields.Many2one('product.product', string='Product', required=True, tracking=True)
+    quantity = fields.Float(string='Quantity', required=True, default=1.0, tracking=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True, default = lambda self: self.env.ref('uom.product_uom_unit').id)
     lot_id = fields.Many2one(
         'stock.lot',
         string='Serial No',
         domain="[('product_id', '=', product_id), ('id', 'in', available_lot_ids)]",
-        help="Select an available serial number for serialized products."
+        help="Select an available serial number for serialized products.",
+        tracking=True
     )
     available_lot_ids = fields.Many2many(
         'stock.lot',
@@ -166,9 +168,7 @@ class UserCardProductLine(models.Model):
         store=True
     )
     specification = fields.Char(
-        string='Specification',
-        compute='_compute_serial_info',
-        store=True
+        string='Specification'
     )
     product_code = fields.Char(string='Product Code')
     unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
@@ -187,7 +187,7 @@ class UserCardProductLine(models.Model):
         ('damaged', 'Damaged'),
         ('lost', 'Lost'), 
         ('onhand', 'On Hand')
-    ], string='Status', default='onhand')
+    ], string='Status', default='onhand', tracking=True)
     is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
     serial_line_ids = fields.One2many('user.card.product.line.serial', 'line_id', string='Serial Lines')
 
@@ -205,26 +205,19 @@ class UserCardProductLine(models.Model):
     def _compute_serial_info(self):
         for rec in self:
             serials = []
-            specs = []
 
             if rec.lot_id:
                 lot_name = rec.lot_id.name or ''
                 if lot_name:
                     serials.append(lot_name)
-                if rec.lot_id.product_id and rec.lot_id.product_id.description:
-                    specs.append(rec.lot_id.product_id.description)
 
             if rec.serial_line_ids:
                 for lot_name in rec.serial_line_ids.mapped('lot_id.name'):
-                    if lot_name and lot_name not in serials:
+                    if lot_name:
                         serials.append(lot_name)
-                for spec in rec.serial_line_ids.mapped('specification'):
-                    if spec and spec not in specs:
-                        specs.append(spec)
 
-            rec.serial_no = ', '.join(serials) if serials else ''
-            rec.specification = ', '.join(specs) if specs else ''
-
+            rec.serial_no = ', '.join(serials) if serials else ''    
+    
     @api.depends('product_id')
     def _compute_available_lot_ids(self):
         for rec in self:
@@ -369,85 +362,50 @@ class UserCardProductLine(models.Model):
         
         return lines
 
-    def action_transfer(self, dest_card, quantity=None):
-        """Transfer this line to another user card.
-
-        :param recordset dest_card: Destination user.card record.
-        :param float quantity: Optional quantity for non-serialized products.
-        :return: recordset of destination lines updated or created.
+    def action_transfer(self, dest_card, quantity_to_transfer=1.0):
         """
-        if not dest_card:
-            raise UserError(_("Destination card is required to transfer products."))
+        Transfers this product line to a destination card.
+        - For serialized items, it moves the entire line.
+        - For non-serialized, it adjusts quantities.
+        """
+        self.ensure_one()
 
-        dest_card = dest_card.sudo()
-        transferred_lines = self.env['user.card.product.line']
-        for line in self.sudo():
-            product = line.product_id
-            if not product:
-                raise UserError(_("Cannot transfer a line without a product."))
+        # For serialized items, just change the card.
+        if self.lot_id:
+            if float_compare(quantity_to_transfer, 1, precision_digits=2) != 0:
+                raise UserError(_("Quantity for serialized items must be 1."))
+            self.write({'card_id': dest_card.id})
+            return self
 
-            if product.tracking == 'serial':
-                lot = line.lot_id or line.serial_line_ids[:1].lot_id
-                if not lot:
-                    raise UserError(_("Serialized line for product %s is missing a serial number."))
+        # For non-serialized items
+        if float_compare(quantity_to_transfer, self.quantity, precision_digits=2) > 0:
+            raise UserError(_("Cannot transfer quantity %s, only %s is available for product %s.") %
+                            (quantity_to_transfer, self.quantity, self.product_id.display_name))
 
-                vals = {
-                    'card_id': dest_card.id,
-                    'product_id': product.id,
-                    'quantity': 1.0,
-                    'uom_id': line.uom_id.id,
-                    'lot_id': lot.id,
-                    'product_code': line.product_code,
-                    'issued': True,
-                    'status': 'onhand',
-                }
-                if line.serial_line_ids:
-                    vals['serial_line_ids'] = [(0, 0, {
-                        'lot_id': serial.lot_id.id,
-                        'specification': serial.specification or '',
-                    }) for serial in line.serial_line_ids]
-                else:
-                    vals['serial_line_ids'] = [(0, 0, {
-                        'lot_id': lot.id,
-                        'specification': lot.product_id.description or '',
-                    })]
+        # Find if a line for the same non-serialized product exists on the destination card
+        dest_line = self.env['user.card.product.line'].search([
+            ('card_id', '=', dest_card.id),
+            ('product_id', '=', self.product_id.id),
+            ('lot_id', '=', False),
+        ], limit=1)
 
-                new_line = super(UserCardProductLine, self.sudo()).create([vals])
-                transferred_lines |= new_line
-                line.unlink()
-            else:
-                transfer_qty = quantity if quantity is not None else line.quantity
-                if float_compare(transfer_qty, 0.0, precision_rounding=line.uom_id.rounding) <= 0:
-                    raise UserError(_("Transfer quantity must be greater than zero for product %s.") % product.display_name)
-                if float_compare(transfer_qty, line.quantity, precision_rounding=line.uom_id.rounding) > 0:
-                    raise UserError(_("Transfer quantity (%s) exceeds available quantity (%s) for product %s.") % (
-                        transfer_qty, line.quantity, product.display_name
-                    ))
+        if dest_line:
+            dest_line.quantity += quantity_to_transfer
+        else:
+            # Create a new line on the destination card
+            self.copy({
+                'card_id': dest_card.id,
+                'quantity': quantity_to_transfer,
+            })
 
-                dest_line = dest_card.property_ids.filtered(lambda l: l.product_id.id == product.id and not l.lot_id)[:1]
-                if dest_line:
-                    dest_line.sudo().write({'quantity': dest_line.quantity + transfer_qty})
-                    transferred_lines |= dest_line
-                else:
-                    vals = {
-                        'card_id': dest_card.id,
-                        'product_id': product.id,
-                        'quantity': transfer_qty,
-                        'uom_id': line.uom_id.id,
-                        'product_code': line.product_code,
-                        'issued': True,
-                        'status': 'onhand',
-                    }
-                    new_line = super(UserCardProductLine, self.sudo()).create([vals])
-                    transferred_lines |= new_line
+        # Decrease quantity from the source line
+        self.quantity -= quantity_to_transfer
 
-                remaining_qty = line.quantity - transfer_qty
-                if float_compare(remaining_qty, 0.0, precision_rounding=line.uom_id.rounding) <= 0:
-                    line.unlink()
-                else:
-                    line.write({'quantity': remaining_qty})
+        # If source quantity is now zero, delete the line
+        if float_compare(self.quantity, 0, precision_rounding=self.product_uom_id.rounding) <= 0:
+            self.unlink()
 
-        return transferred_lines
+        return dest_line or self.env['user.card.product.line']
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
