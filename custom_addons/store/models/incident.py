@@ -12,12 +12,12 @@ class Incident(models.Model):
         return name == 'states' or super()._valid_field_parameter(field, name)
 
     name = fields.Char(string="Incident Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference number of incident")
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
-    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
-    manager_id = fields.Many2one('hr.employee', string='Manager', compute='_compute_manager_id', store=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True, tracking=True)
+    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True, tracking=True)
+    manager_id = fields.Many2one('hr.employee', string='Manager', compute='_compute_manager_id', store=True, tracking=True)
     incident_line_ids = fields.One2many('incident.line', 'incident_id', string='Incident Lines', required=True)
     reason = fields.Text(string='Reason For Incident', required=True)
-    type_id = fields.Many2one('incident.type', string='Incident Type', required=True)
+    type_id = fields.Many2one('incident.type', string='Incident Type', required=True, tracking=True)
     attachment_ids = fields.One2many(
         'ir.attachment', 'res_id',
         string='Attachments',
@@ -30,8 +30,8 @@ class Incident(models.Model):
         ('payment', 'Payment'),
         ('deduct_from_salary', 'Deduct From Salary'),
         ('no_action', 'No Action'),
-    ], string='Management Decision', states={'dept_approved': [('readonly', False)]}, help="Management's decision on how to handle the incident.")
-    payment_amount = fields.Monetary(string='Payment Amount', currency_field='currency_id', help="Amount to be paid when decision is payment.")
+    ], string='Management Decision', states={'dept_approved': [('readonly', False)]}, help="Management's decision on how to handle the incident.", tracking=True)
+    payment_amount = fields.Monetary(string='Payment Amount', currency_field='currency_id', help="Amount to be paid when decision is payment.", tracking=True)
     dceo_attachment_ids = fields.One2many(
         'ir.attachment', 'res_id',
         string='DCEO Attachments',
@@ -49,7 +49,7 @@ class Incident(models.Model):
         ('dceo_refused', 'DCEO Refused'),
         ('approved', 'Approved'),
         ('refused', 'Refused')
-    ], string='Status', readonly=True, copy=False, index=True, default='draft')
+    ], string='Status', readonly=True, copy=False, index=True, default='draft', tracking=True)
     currency_id = fields.Many2one('res.currency', string='Currency', default=lambda self: self.env.company.currency_id, readonly=True)
     is_creator = fields.Boolean(string="Is Creator", compute="_compute_is_creator", store=False)
     is_manager = fields.Boolean(string='Is Manager', compute='_compute_is_manager', store=False)
