@@ -10,8 +10,9 @@
                             <!-- Column 1: Logo -->
                             <div
                                 style="padding: 10px; border-right: 0.5px solid black; display: flex; align-items: center; justify-content: center;">
-                                <img t-if="user.company_id.logo"
-                                    t-att-src="image_data_uri(o.company_id.logo)"
+                                <t t-set="report_company" t-value="o.company_id or o.env.company" />
+                                <img t-if="report_company and report_company.logo"
+                                    t-att-src="image_data_uri(report_company.logo)"
                                     style="width: 80px; height: auto;" alt="Company Logo" />
                             </div>
 
@@ -166,8 +167,8 @@
                                 <thead>
                                     <tr>
                                         <th>Inspector</th>
-                                        <th>Notes</th>
                                         <th>Status</th>
+                                        <th>Notes</th>
                                     </tr>
                                 </thead>
                                 <tbody>

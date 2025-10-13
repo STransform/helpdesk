@@ -13,11 +13,13 @@ class AssetTransfer(models.Model):
     _description = 'Fixed Asset Transfer'
     _inherit = ['mail.thread', 'mail.activity.mixin'] 
     _order = 'create_date desc'
+    _check_company_auto = True
 
     name = fields.Char(string="Transfer Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference for Store Transfer", tracking=True)    
 
     # checked_by = fields.Many2one('res.users', string="Transferred By", default=lambda self: self.env.user, readonly=True)
     transfer_date = fields.Datetime(string='Transfer Date', default=fields.Datetime.now, required=True, readonly=True)
+    company_id = fields.Many2one('res.company', string='Company', required=True, default=lambda self: self.env.company, tracking=True)
     department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True, tracking=True)
     manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True, tracking=True)
     source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True, tracking=True)
@@ -222,6 +224,12 @@ class AssetTransfer(models.Model):
             })
 
     def write(self, vals):
+        vals = dict(vals)
+        if vals.get('source_employee_id') and not vals.get('company_id'):
+            employee = self.env['hr.employee'].browse(vals['source_employee_id'])
+            if employee:
+                company = employee.company_id or self.env.company
+                vals['company_id'] = company.id
         inspector_changes = {}
         if 'inspector_id' in vals:
             for record in self:
@@ -491,7 +499,14 @@ class AssetTransfer(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        employee_model = self.env['hr.employee']
         for vals in vals_list:
+            if not vals.get('company_id'):
+                company = False
+                if vals.get('source_employee_id'):
+                    employee = employee_model.browse(vals['source_employee_id'])
+                    company = employee.company_id
+                vals['company_id'] = (company or self.env.company).id
             # if vals.get('name', 'OTECH') == 'OTECH':
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('store.asset.transfer') or _('New')
@@ -557,6 +572,9 @@ class AssetTransfer(models.Model):
     def _onchange_source_location(self):
         if self.source_employee_id:
             self.line_ids = False
+            self.company_id = self.source_employee_id.company_id or self.env.company
+        else:
+            self.company_id = self.env.company
 
 class AssetTransferLine(models.Model):
     _name = 'store.asset.transfer.line'
