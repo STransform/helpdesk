@@ -552,7 +552,7 @@ class StoreReturnStoreRefuseWizard(models.TransientModel):
                 'product_id': line.product_id.id,
                 'quantity_lost': line.quantity_returned,
                 'product_uom_id': line.product_uom_id.id,
-                'serial_no': line.serial_no.name if line.serial_no else '',
+                'serial_no': line.serial_no.id if line.serial_no else False,
             }) for line in self.return_id.return_line_ids],
             'state': 'requested'
         }

@@ -169,11 +169,20 @@ class IncidentHandle(models.Model):
                 for line in record.incident_handle_line_ids:
                     user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
                     if user_card:
-                        product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
-                        if product_line:
-                            product_line[0].quantity -= line.quantity_lost
-                            if product_line[0].quantity <= 0:
-                                product_line[0].unlink()
+                        if line.is_serialized:
+                            # For serialized products, remove the specific serial number
+                            product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and p.lot_id == line.serial_no)
+                            if product_line:
+                                product_line.unlink()
+                        else:
+                            # For non-serialized products, deduct quantity
+                            product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
+                            if product_line:
+                                new_quantity = product_line[0].quantity - line.quantity_lost
+                                if new_quantity > 0:
+                                    product_line[0].quantity = new_quantity
+                                else:
+                                    product_line[0].unlink()
             title = f"Incident Processing: {record.handling_method.capitalize()}"
             message = f"The incident {record.name} is ready for approval via {record.handling_method.capitalize()}."
             self.send_notification(message, record.manager_id.user_id, title, model=self._name, res_id=self.id)
@@ -201,11 +210,20 @@ class IncidentHandle(models.Model):
                     for line in record.incident_handle_line_ids:
                         user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
                         if user_card:
-                            product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
-                            if product_line:
-                                product_line[0].quantity -= line.quantity_lost
-                                if product_line[0].quantity <= 0:
-                                    product_line[0].unlink()
+                            if line.is_serialized:
+                                # For serialized products, remove the specific serial number
+                                product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and p.lot_id == line.serial_no)
+                                if product_line:
+                                    product_line.unlink()
+                            else:
+                                # For non-serialized products, deduct quantity
+                                product_line = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id)
+                                if product_line:
+                                    new_quantity = product_line[0].quantity - line.quantity_lost
+                                    if new_quantity > 0:
+                                        product_line[0].quantity = new_quantity
+                                    else:
+                                        product_line[0].unlink()
                 elif record.replace_option == 'buy_from_company':
                     # Temporarily disabled - not yet applicable
                     raise ValidationError(_("Buy from Company is not yet available. Please select 'Buy by Self' instead."))
@@ -215,9 +233,9 @@ class IncidentHandle(models.Model):
                 )
                 if not proof_attachments:
                     raise ValidationError(_("No proof of deduction attachment found."))
-            elif record.handling_method == 'no_action':
-                if not record.tolerate_reason:
-                    raise ValidationError(_("Tolerate reason is required for approval."))
+            # elif record.handling_method == 'no_action':
+            #     if not record.tolerate_reason:
+            #         raise ValidationError(_("Tolerate reason is required for approval."))
             
             # No inventory adjustments needed for current implementation
             
@@ -303,11 +321,29 @@ class IncidentLineHandle(models.Model):
         store=True
     )
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurement')
+    serial_no = fields.Many2one('stock.lot', string='Serial No', domain="[('product_id', '=', product_id)]")
+    is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
 
     @api.depends('quantity_lost', 'price_unit')
     def _compute_total_price(self):
         for rec in self:
             rec.total_price = rec.quantity_lost * rec.price_unit
+
+    @api.depends('product_id')
+    def _compute_is_serialized(self):
+        for rec in self:
+            rec.is_serialized = rec.product_id.tracking == 'serial' if rec.product_id else False
+
+    @api.constrains('product_id', 'quantity_lost', 'serial_no', 'is_serialized')
+    def _check_quantity_available(self):
+        for rec in self:
+            if not rec.product_id or not rec.quantity_lost:
+                continue
+            if rec.is_serialized:
+                if rec.quantity_lost != 1:
+                    raise ValidationError("For serialized products, quantity must be 1.")
+                if not rec.serial_no:
+                    raise ValidationError("Please select a serial number for serialized products.")
 
     def write(self, vals):
         for record in self:

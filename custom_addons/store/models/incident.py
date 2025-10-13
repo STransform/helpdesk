@@ -302,14 +302,16 @@ class Incident(models.Model):
 
             # Create related IncidentLineHandle records
             for line in record.incident_line_ids:
+                # Ensure quantity is 1 for serialized products
+                quantity = 1.0 if line.is_serialized else line.quantity_lost
                 self.env['incident.line.handle'].create({
                     'incident_handle_id': incident_handle.id,
                     'product_id': line.product_id.id,
-                    'quantity_lost': line.quantity_lost,
-                    # 'quantity_lost': line.quantity_lost,
+                    'quantity_lost': quantity,
                     'product_uom_id': line.product_uom_id.id,
                     'price_unit': line.price_unit,
                     'total_price': line.total_price,
+                    'serial_no': line.serial_no.id if line.serial_no else False,
                 })
 
             incident_handle.message_post(body="Incident details added.", subtype_xmlid="mail.mt_comment")
@@ -453,17 +455,83 @@ class IncidentLine(models.Model):
     )
     allowed_product_ids = fields.Many2many('product.product', string="Allowed Products", compute="_compute_allowed_products", store=False)
     available_in_card = fields.Float(string='Available in Card', compute='_compute_available_in_card', store=False)
-    serial_no = fields.Char(string='Serial No')
+    serial_no = fields.Many2one('stock.lot', string='Serial No', domain="[('product_id', '=', product_id), ('id', 'in', available_lot_ids)]")
     product_code = fields.Char(string='Product Code', related='product_id.default_code', readonly=True)
     quantity_lost = fields.Float(string='Quantity Lost', default=1.0,required=True)
     price_unit = fields.Float(related='product_id.lst_price', string="Price", readonly=True)
     total_price = fields.Float(string='Total Price', compute='_compute_total_price', store=True)
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True)
+    is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
+    available_lot_ids = fields.Many2many('stock.lot', string='Available Lots', compute='_compute_available_lot_ids', store=False)
 
     @api.depends('quantity_lost', 'price_unit')
     def _compute_total_price(self):
         for rec in self:
             rec.total_price = rec.quantity_lost * rec.price_unit
+
+    @api.depends('product_id')
+    def _compute_is_serialized(self):
+        for rec in self:
+            rec.is_serialized = rec.product_id.tracking == 'serial' if rec.product_id else False
+
+    @api.depends('incident_id.employee_id', 'product_id')
+    def _compute_available_lot_ids(self):
+        for record in self:
+            if record.incident_id and record.incident_id.employee_id and record.product_id:
+                user_card = self.env['user.card'].search([('employee_id', '=', record.incident_id.employee_id.id)], limit=1)
+                if user_card:
+                    card_lines = user_card.property_ids.filtered(lambda p: p.product_id == record.product_id and p.lot_id)
+                    lot_ids = card_lines.mapped('lot_id.id')
+                    record.available_lot_ids = [(6, 0, lot_ids)]
+                else:
+                    record.available_lot_ids = False
+            else:
+                record.available_lot_ids = False
+
+    def _get_serial_domain(self):
+        if self.incident_id and self.incident_id.employee_id and self.product_id:
+            # Get lots from user's card for this product
+            user_card = self.env['user.card'].search([('employee_id', '=', self.incident_id.employee_id.id)], limit=1)
+            if user_card:
+                card_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.lot_id)
+                lot_ids = card_lines.mapped('lot_id.id')
+                return [('id', 'in', lot_ids)]
+            return [('id', '=', False)]
+        return [('id', '=', False)]
+
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        if self.product_id:
+            self.product_uom_id = self.product_id.uom_id
+            self.price_unit = self.product_id.lst_price
+            # If the product is serialized in the user's card, force qty=1 and reset serial for a fresh choice
+            if self.incident_id and self.incident_id.employee_id:
+                user_card = self.env['user.card'].search([('employee_id', '=', self.incident_id.employee_id.id)], limit=1)
+                if user_card:
+                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.lot_id)
+                    if product_lines:
+                        self.quantity_lost = 1.0
+                        self.serial_no = False  # Reset to let user choose
+
+    @api.constrains('product_id', 'quantity_lost', 'serial_no', 'is_serialized')
+    def _check_quantity_available(self):
+        for rec in self:
+            if not rec.product_id or not rec.quantity_lost:
+                continue
+            if rec.is_serialized:
+                if rec.quantity_lost != 1:
+                    raise ValidationError("For serialized products, quantity must be 1.")
+                if not rec.serial_no:
+                    raise ValidationError("Please select a serial number for serialized products.")
+            else:
+                if rec.quantity_lost > rec.available_in_card:
+                    raise ValidationError(_(
+                        "The reported quantity (%s) exceeds the available quantity in your card (%s) for product '%s'."
+                    ) % (
+                        rec.quantity_lost,
+                        rec.available_in_card,
+                        rec.product_id.display_name
+                    ))
 
     @api.depends('product_id', 'incident_id')
     def _compute_available_in_card(self):
@@ -471,8 +539,14 @@ class IncidentLine(models.Model):
             if rec.incident_id and rec.incident_id.employee_id:
                 user_card = self.env['user.card'].search([('employee_id', '=', rec.incident_id.employee_id.id)], limit=1)
                 if user_card:
-                    product_line = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id)
-                    rec.available_in_card = product_line[0].quantity if product_line else 0.0
+                    product_lines = user_card.property_ids.filtered(lambda p: p.product_id == rec.product_id)
+                    if product_lines:
+                        if rec.is_serialized:
+                            rec.available_in_card = len(product_lines.filtered(lambda p: p.lot_id))
+                        else:
+                            rec.available_in_card = sum(product_lines.filtered(lambda p: not p.lot_id).mapped('quantity'))
+                    else:
+                        rec.available_in_card = 0.0
                 else:
                     rec.available_in_card = 0.0
             else:
@@ -486,21 +560,6 @@ class IncidentLine(models.Model):
                 user_card = self.env['user.card'].search([('employee_id', '=', record.incident_id.employee_id.id)], limit=1)
                 record.allowed_product_ids = user_card.property_ids.mapped('product_id') if user_card else False
 
-    @api.onchange('product_id')
-    def _onchange_product_id(self):
-        if self.product_id:
-            self.product_uom_id = self.product_id.uom_id
-            self.price_unit = self.product_id.lst_price
-
-    @api.constrains('product_id', 'quantity_lost')
-    def _check_quantity_available(self):
-        for rec in self:
-            if rec.quantity_lost and rec.product_id:
-                if rec.quantity_lost > rec.available_in_card:
-                    raise ValidationError(
-                        _("The reported quantity (%s) exceeds the available quantity in your card (%s) for product '%s'.") % (
-                            rec.quantity_lost, rec.available_in_card, rec.product_id.display_name
-                        ))
 
 class IncidentType(models.Model):
     _name = 'incident.type'
