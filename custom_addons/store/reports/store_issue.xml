@@ -4,8 +4,8 @@
         <field name="name">Store Requisition</field>
         <field name="model">store.requisition</field>
         <field name="report_type">qweb-pdf</field>
-        <field name="report_name">stock.report_store_requisition_template</field>
-        <field name="report_file">stock.report_store_requisition_template</field>
+        <field name="report_name">store.report_store_requisition_template</field>
+        <field name="report_file">store.report_store_requisition_template</field>
         <field name="binding_model_id" ref="model_store_requisition"/>
         <field name="binding_type">report</field>
     </record>

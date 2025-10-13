@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="action_report_good_issue_voucher" model="ir.actions.report">
+    <field name="name">Good Issue Voucher</field>
+    <field name="model">good.issue.voucher.cost</field>
+    <field name="report_type">qweb-pdf</field>
+    <field name="report_name">store.report_good_issue_voucher_template</field>
+    <field name="report_file">store.report_good_issue_voucher_template</field>
+    <field name="binding_model_id" ref="model_good_issue_voucher_cost" />
+    <field name="binding_type">report</field>
+  </record>
+</odoo>

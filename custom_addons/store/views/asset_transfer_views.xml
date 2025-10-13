@@ -18,6 +18,7 @@
         </field>
     </record>
 
+    <!-- Kanban View -->
     <record id="view_asset_transfer_kanban" model="ir.ui.view">
         <field name="name">store.asset.transfer.kanban</field>
         <field name="model">store.asset.transfer</field>
@@ -241,7 +242,8 @@
                                         domain="[('id', 'in', parent.available_product_ids)]"
                                         readonly="parent.state != 'draft'" />
                                     <field name="serial_no"
-                                        domain="[('card_id.employee_id', '=', parent.source_employee_id), ('product_id', '=', product_id), ('serial_no', '!=', False), ('serial_no', '!=', '')]"
+                                        domain="[('id', 'in', parent.allowed_lot_ids)]"
+                                        invisible="not is_serialized"
                                         readonly="parent.state != 'draft'"
                                         options="{'no_create': True, 'no_open': True}" />
                                     <field name="available_quantity" readonly="1" />

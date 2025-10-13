@@ -1,0 +1,162 @@
+<odoo>
+    <!-- QWeb Report Template -->
+    <template id="report_store_return_note">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <div class="text-center">
+                            <h2>Store Return Note</h2>
+                            <h4>Reference: <span t-esc="o.name" /></h4>
+                        </div>
+                        <!-- General Information Table -->
+                        <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Date</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span
+                                        t-esc="o.create_date.strftime('%Y-%m-%d') if o.create_date else ''" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Department</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.department_id.name" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Manager</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.manager_id.name" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Returned By</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.employee_id.name" />
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="padding: 10px; border: 1px solid #ddd;">Status</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-esc="dict(o._fields['state'].selection).get(o.state)" />
+                                </td>
+                            </tr>
+                            <tr t-if="o.incident_id">
+                                <td style="padding: 10px; border: 1px solid #ddd;">Related Incident</td>
+                                <td style="padding: 10px; border: 1px solid #ddd;">
+                                    <span t-field="o.incident_id.name" />
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Reason -->
+                        <div class="mt16">
+                            <strong>Reason for return:</strong>
+                            <p>
+                                <span t-esc="o.reason" />
+                            </p>
+                        </div>
+
+                        <!-- Refusal Reasons -->
+                        <div class="mt16" t-if="o.employee_reject_reason">
+                            <strong>Employee Rejection Reason:</strong>
+                            <p>
+                                <span t-esc="o.employee_reject_reason" />
+                            </p>
+                        </div>
+                        <div class="mt16" t-if="o.dept_refusal_reason">
+                            <strong>Department Refusal Reason:</strong>
+                            <p>
+                                <span t-esc="o.dept_refusal_reason" />
+                            </p>
+                        </div>
+                        <div class="mt16" t-if="o.store_refusal_reason">
+                            <strong>Store Refusal Reason:</strong>
+                            <p>
+                                <span t-esc="o.store_refusal_reason" />
+                            </p>
+                        </div>
+                       
+                        <!-- Return Lines Table -->
+                        <div class="mt32">
+                            <h4>Return Items</h4>
+                            <table class="table table-bordered table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Serial No.</th>
+                                        <th>Quantity Returned</th>
+                                        <th>Unit of Measure</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="o.return_line_ids" t-as="line">
+                                        <tr>
+                                            <td>
+                                                <span t-field="line.product_id.name" />
+                                            </td>
+                                            <td>
+                                                <span t-field="line.serial_no" />
+                                            </td>
+                                            <td>
+                                                <span t-field="line.quantity_returned" />
+                                            </td>
+                                            <td>
+                                                <span t-field="line.product_uom_id.name" />
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Quality Inspections -->
+                        <div class="mt32" t-if="o.quality_inspection_ids">
+                            <h4>Quality Inspections</h4>
+                            <table class="table table-bordered table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Inspector</th>
+                                        <th>Notes</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="o.quality_inspection_ids" t-as="inspection">
+                                        <tr>
+                                            <td>
+                                                <span t-esc="inspection.inspector_id.name" />
+                                            </td>
+                                            <td>
+                                                <span t-esc="inspection.notes" />
+                                            </td>
+                                            <td>
+                                                <span
+                                                    t-esc="dict(inspection._fields['state'].selection).get(inspection.state)" />
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+
+
+                        <!-- Footer Section -->
+                        <div class="mt32 text-right">
+                            <p>
+                                <strong>Generated By:</strong>
+                                <span t-esc="o.create_uid.name" />
+                            </p>
+                            <p>
+                                <strong>Date:</strong>
+                                <span
+                                    t-esc="o.create_date.strftime('%Y-%m-%d') if o.create_date else ''" />
+                            </p>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
