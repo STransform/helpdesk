@@ -362,85 +362,50 @@ class UserCardProductLine(models.Model):
         
         return lines
 
-    def action_transfer(self, dest_card, quantity=None):
-        """Transfer this line to another user card.
-
-        :param recordset dest_card: Destination user.card record.
-        :param float quantity: Optional quantity for non-serialized products.
-        :return: recordset of destination lines updated or created.
+    def action_transfer(self, dest_card, quantity_to_transfer=1.0):
         """
-        if not dest_card:
-            raise UserError(_("Destination card is required to transfer products."))
+        Transfers this product line to a destination card.
+        - For serialized items, it moves the entire line.
+        - For non-serialized, it adjusts quantities.
+        """
+        self.ensure_one()
 
-        dest_card = dest_card.sudo()
-        transferred_lines = self.env['user.card.product.line']
-        for line in self.sudo():
-            product = line.product_id
-            if not product:
-                raise UserError(_("Cannot transfer a line without a product."))
+        # For serialized items, just change the card.
+        if self.lot_id:
+            if float_compare(quantity_to_transfer, 1, precision_digits=2) != 0:
+                raise UserError(_("Quantity for serialized items must be 1."))
+            self.write({'card_id': dest_card.id})
+            return self
 
-            if product.tracking == 'serial':
-                lot = line.lot_id or line.serial_line_ids[:1].lot_id
-                if not lot:
-                    raise UserError(_("Serialized line for product %s is missing a serial number."))
+        # For non-serialized items
+        if float_compare(quantity_to_transfer, self.quantity, precision_digits=2) > 0:
+            raise UserError(_("Cannot transfer quantity %s, only %s is available for product %s.") %
+                            (quantity_to_transfer, self.quantity, self.product_id.display_name))
 
-                vals = {
-                    'card_id': dest_card.id,
-                    'product_id': product.id,
-                    'quantity': 1.0,
-                    'uom_id': line.uom_id.id,
-                    'lot_id': lot.id,
-                    'product_code': line.product_code,
-                    'issued': True,
-                    'status': 'onhand',
-                }
-                if line.serial_line_ids:
-                    vals['serial_line_ids'] = [(0, 0, {
-                        'lot_id': serial.lot_id.id,
-                        'specification': serial.specification or '',
-                    }) for serial in line.serial_line_ids]
-                else:
-                    vals['serial_line_ids'] = [(0, 0, {
-                        'lot_id': lot.id,
-                        'specification': lot.product_id.description or '',
-                    })]
+        # Find if a line for the same non-serialized product exists on the destination card
+        dest_line = self.env['user.card.product.line'].search([
+            ('card_id', '=', dest_card.id),
+            ('product_id', '=', self.product_id.id),
+            ('lot_id', '=', False),
+        ], limit=1)
 
-                new_line = super(UserCardProductLine, self.sudo()).create([vals])
-                transferred_lines |= new_line
-                line.unlink()
-            else:
-                transfer_qty = quantity if quantity is not None else line.quantity
-                if float_compare(transfer_qty, 0.0, precision_rounding=line.uom_id.rounding) <= 0:
-                    raise UserError(_("Transfer quantity must be greater than zero for product %s.") % product.display_name)
-                if float_compare(transfer_qty, line.quantity, precision_rounding=line.uom_id.rounding) > 0:
-                    raise UserError(_("Transfer quantity (%s) exceeds available quantity (%s) for product %s.") % (
-                        transfer_qty, line.quantity, product.display_name
-                    ))
+        if dest_line:
+            dest_line.quantity += quantity_to_transfer
+        else:
+            # Create a new line on the destination card
+            self.copy({
+                'card_id': dest_card.id,
+                'quantity': quantity_to_transfer,
+            })
 
-                dest_line = dest_card.property_ids.filtered(lambda l: l.product_id.id == product.id and not l.lot_id)[:1]
-                if dest_line:
-                    dest_line.sudo().write({'quantity': dest_line.quantity + transfer_qty})
-                    transferred_lines |= dest_line
-                else:
-                    vals = {
-                        'card_id': dest_card.id,
-                        'product_id': product.id,
-                        'quantity': transfer_qty,
-                        'uom_id': line.uom_id.id,
-                        'product_code': line.product_code,
-                        'issued': True,
-                        'status': 'onhand',
-                    }
-                    new_line = super(UserCardProductLine, self.sudo()).create([vals])
-                    transferred_lines |= new_line
+        # Decrease quantity from the source line
+        self.quantity -= quantity_to_transfer
 
-                remaining_qty = line.quantity - transfer_qty
-                if float_compare(remaining_qty, 0.0, precision_rounding=line.uom_id.rounding) <= 0:
-                    line.unlink()
-                else:
-                    line.write({'quantity': remaining_qty})
+        # If source quantity is now zero, delete the line
+        if float_compare(self.quantity, 0, precision_rounding=self.product_uom_id.rounding) <= 0:
+            self.unlink()
 
-        return transferred_lines
+        return dest_line or self.env['user.card.product.line']
 
     @api.onchange('product_id')
     def _onchange_product_id(self):

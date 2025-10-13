@@ -80,7 +80,7 @@ class AssetTransfer(models.Model):
                 raise UserError(_("Please assign an inspector before sending for inspection."))
             # Validate that all products have inspection templates
             for line in record.line_ids:
-                template = self.env["store.quality.checklist.template"].search(
+                template = self.env["store.quality.checklist.template"].sudo().search(
                     [("product_id", "=", line.product_id.id)], limit=1
                 )
                 if not template:
@@ -88,7 +88,7 @@ class AssetTransfer(models.Model):
             # Create quality inspections for each transfer line
             inspections = []
             for line in record.line_ids:
-                inspection = self.env['store.quality.inspection'].create({
+                inspection = self.env['store.quality.inspection'].sudo().create({
                     'product_id': line.product_id.id,
                     'asset_transfer_id': record.id,
                     'employee_id': record.source_employee_id.id,
@@ -157,30 +157,6 @@ class AssetTransfer(models.Model):
         ctx.update({'search_default_asset_transfer_id': self.id})
         action['context'] = ctx
         return action
-
-    
-    
-    
-    # state_by_director = fields.Selection([
-    #     ('draft', "Draft"),
-    #     ('submitted', 'Submitted'),
-    #     ('approved', 'Approved'),
-    #     ('refused', 'Refused'),
-    # ], default='draft', string="Director", tracking=True)
-    # state_by_store_head = fields.Selection([
-    #     ('draft', "Draft"),
-    #     ('submitted', 'Submitted'),
-    #     ('approved', 'Approved'),
-    #     ('refused', 'Refused'),
-    # ], default='draft', string="Store Head", tracking=True)
-    # state_by_receiver = fields.Selection([
-    #     ('draft', "Draft"),
-    #     ('submitted', 'Submitted'),
-    #     ('pending', 'Pending'),
-    #     ('received', 'Received'),
-    # ], default='pending', string="Receiver", tracking=True)
-    
-    
     
     transfer_date_formatted = fields.Char(compute="_compute_transfer_date_formatted", string="Date", store=True, tracking=True)
     available_product_ids = fields.Many2many('product.product', compute='_compute_available_products', string='Available Products', compute_sudo=True)
@@ -206,7 +182,7 @@ class AssetTransfer(models.Model):
     def _compute_available_products(self):
         for voucher in self:
             if voucher.source_employee_id:
-                user_card = self.env['user.card'].search([('employee_id', '=', voucher.source_employee_id.id)], limit=1)
+                user_card = self.env['user.card'].sudo().search([('employee_id', '=', voucher.source_employee_id.id)], limit=1)
                 if user_card:
                     voucher.available_product_ids = user_card.property_ids.mapped('product_id')
                 else:
@@ -218,7 +194,7 @@ class AssetTransfer(models.Model):
     def _compute_allowed_lot_ids(self):
         for record in self:
             if record.source_employee_id:
-                user_card = self.env['user.card'].search([('employee_id', '=', record.source_employee_id.id)], limit=1)
+                user_card = self.env['user.card'].sudo().search([('employee_id', '=', record.source_employee_id.id)], limit=1)
                 if user_card:
                     lot_ids = user_card.property_ids.mapped('lot_id.id')
                     record.allowed_lot_ids = [(6, 0, lot_ids)]
@@ -242,22 +218,6 @@ class AssetTransfer(models.Model):
     def _compute_is_manager(self):
         for record in self:
             record.is_manager = record.manager_id.user_id.id == self.env.uid if record.manager_id and record.manager_id.user_id else False
-
-    # @api.depends('state_by_store_head', 'state_by_director', 'state_by_receiver')
-    # def _compute_combined_state(self):
-    #     for record in self:
-    #         if 'refused' in [record.state_by_store_head, record.state_by_director]:
-    #             record.state = 'refused'
-    #         elif record.state_by_director == 'draft' and record.state_by_store_head == 'draft':
-    #             record.state = 'draft'
-    #         elif record.state_by_director == 'approved' and record.state_by_store_head == 'approved':
-    #             if record.state_by_receiver == 'received':
-    #                 record.state = 'received'
-    #             else:
-    #                 record.state = 'approved'
-    #         else:
-    #             record.state = 'pending'
-
 
     @api.depends('dest_employee_id')
     def _compute_is_receiver(self):
@@ -465,15 +425,6 @@ class AssetTransfer(models.Model):
         for record in self:
             record.is_creator = record.create_uid.id == self.env.user.id
 
-    # @api.depends_context('uid')
-    # def _compute_is_store_head(self):
-    #     for record in self:
-    #         record.is_store_head = self.env.user.has_group("store.group_store_head")
-
-    # @api.depends_context('uid')
-    # def _compute_is_director(self):
-    #     for record in self:
-    #         record.is_director = self.env.user.has_group("store.group_director")
 
     @api.constrains('source_employee_id', 'dest_employee_id')
     def _check_locations(self):
@@ -488,15 +439,7 @@ class AssetTransfer(models.Model):
     def _compute_refusal_reason_store_head_is_visible(self):
         for record in self:
             record.refusal_reason_store_head_is_visible = bool(record.refusal_reason_store_head)
-    
-    # @api.model_create_multi
-    # def create(self, vals_list):
-    #     """Automatically generate a reference number for new store requisition."""
-    #     for vals in vals_list:
-    #         if vals.get('name', _('New')) == _('New'):
-    #             vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition') or _('New')
-    #     return super(StoreRequisition, self).create(vals_list)
-
+ 
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -560,7 +503,7 @@ class AssetTransfer(models.Model):
                     error_msg += " not found in source employee's card."
                     raise UserError(_(error_msg))
 
-                source_line.action_transfer(dest_card, transfer_line.quantity)
+                source_line.sudo().action_transfer(dest_card, transfer_line.quantity)
 
     @api.onchange('source_employee_id')
     def _onchange_source_location(self):
@@ -596,7 +539,7 @@ class AssetTransferLine(models.Model):
     def _compute_is_serialized(self):
         for line in self:
             if line.transfer_id.source_employee_id and line.product_id:
-                user_card = self.env['user.card'].search([('employee_id', '=', line.transfer_id.source_employee_id.id)], limit=1)
+                user_card = self.env['user.card'].sudo().search([('employee_id', '=', line.transfer_id.source_employee_id.id)], limit=1)
                 if user_card:
                     product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and p.serial_no)
                     line.is_serialized = bool(product_lines)
@@ -619,7 +562,7 @@ class AssetTransferLine(models.Model):
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id and self.transfer_id and self.transfer_id.source_employee_id:
-            user_card = self.env['user.card'].search([('employee_id', '=', self.transfer_id.source_employee_id.id)], limit=1)
+            user_card = self.env['user.card'].sudo().search([('employee_id', '=', self.transfer_id.source_employee_id.id)], limit=1)
             if user_card:
                 product_lines = user_card.property_ids.filtered(lambda p: p.product_id == self.product_id and p.serial_no)
                 if product_lines:
