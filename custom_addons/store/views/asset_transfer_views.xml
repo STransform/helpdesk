@@ -145,8 +145,8 @@
             <form string="Asset Transfer" delete="false">
                 <header>
 
-                    <button string="Approve" class="  btn-success me-2" type="object"
-                        name="action_dept_approve"
+                    <button string="Send for Inspection" class="btn-success me-2" type="object"
+                        name="action_send_for_inspection"
                         invisible="state != 'requested' or not is_manager" />
                     <button string="Refuse" class="btn-danger me-2" type="object"
                         name="action_dept_refuse"
@@ -158,7 +158,7 @@
                         class="  btn-success me-2"
                         invisible="not is_creator or state != 'draft'" />
 
-                    <button string="Approve" class="  btn-success me-2" type="object"
+                    <button string="Approve" class="btn-success me-2" type="object"
                         name="action_approve_store_head"
                         invisible="state != 'inspections_done'"
                         groups="store.group_stock_keeper" />
@@ -167,13 +167,7 @@
                         invisible="state != 'inspections_done'"
                         groups="store.group_stock_keeper" />
 
-                    <!-- Quality Inspection Trigger -->
-                    <button name="action_store_inspect"
-                        string="Send for Inspection"
-                        groups="store.group_stock_keeper"
-                        type="object"
-                        invisible="state not in ['dept_approved']"
-                        class="btn-success" />
+                    <!-- Quality Inspection Trigger (removed, now handled by manager) -->
 
                     <button name="action_receive" string="Receive" type="object"
                         class="  btn-success me-2"
@@ -223,9 +217,9 @@
                         </div>
 
                         <div class="col-md-4">
-                            <group string="Inspector Assignment" groups="store.group_stock_keeper">
+                            <group string="Inspector Assignment">
                                 <field name="inspector_id"
-                                    readonly="state != 'dept_approved'"
+                                    readonly="not is_manager or state != 'requested'"
                                 />
                             </group>
                         </div>
