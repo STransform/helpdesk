@@ -118,17 +118,21 @@
                         <div style="display: flex; justify-content: space-between; margin-top: 20px; border: 1px solid black; padding: 10px;">
                             <div style="text-align: left; width: 33%;">
                                 <strong>Received by:</strong> <span t-field="doc.employee_id.name"/><br/>
-                                <strong>Signature:</strong><br/><br/>
+                                <span t-if="doc.employee_id">(<strong color="#00ff00">Authorized</strong>)</span><br/>
+                                <!-- <strong>Signature:</strong><br/> -->
+                                <br/>
                                 <strong>Date:</strong> <span t-field="doc.received_date" t-options='{"widget": "date"}'/>
                             </div>
                             <div style="text-align: left; width: 33%;">
                                 <strong>Delivered by:</strong> <span t-field="doc.store_keeper_id.name"/><br/>
-                                <strong>Signature:</strong><br/><br/>
+                                <span t-if="doc.store_keeper_id">(<strong color="#00ff00">Authorized</strong>)</span><br/>
+                                <!-- <strong>Signature:</strong><br/><br/> -->
                                 <strong>Date:</strong> <span t-field="doc.store_approved_date" t-options='{"widget": "date"}'/>
                             </div>
                             <div style="text-align: left; width: 33%;">
                                 <strong>Checked by:</strong> <span t-field="doc.checker_id.name"/> <br/>
-                                <strong>Signature:</strong><br/><br/>
+                                <span t-if="doc.checker_id">(<strong color="#00ff00">Authorized</strong>)</span><br/>
+                                <!-- <strong>Signature:</strong><br/><br/> -->
                                 <strong>Date:</strong> <span t-field="doc.checker_approved_date" t-options='{"widget": "date"}'/>
                             </div>
                         </div>
