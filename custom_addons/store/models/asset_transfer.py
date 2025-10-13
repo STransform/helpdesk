@@ -78,6 +78,13 @@ class AssetTransfer(models.Model):
                 raise UserError(_("Can only send for inspection from Department Approved state."))
             if not record.inspector_id:
                 raise UserError(_("Please assign an inspector before sending for inspection."))
+            # Validate that all products have inspection templates
+            for line in record.line_ids:
+                template = self.env["store.quality.checklist.template"].search(
+                    [("product_id", "=", line.product_id.id)], limit=1
+                )
+                if not template:
+                    raise UserError(_("Product '%s' does not have an inspection template. Cannot send for inspection.") % line.product_id.display_name)
             # Create quality inspections for each transfer line
             inspections = []
             for line in record.line_ids:
