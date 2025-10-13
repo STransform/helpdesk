@@ -4,20 +4,21 @@ from odoo.exceptions import UserError
 class GoodIssueVoucher(models.Model):
     _name = 'good.issue.voucher.cost'
     _description = 'Good Issue Voucher'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    name = fields.Char(string='Voucher Number', required=True, copy=False, readonly=True)
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, readonly=True)
-    department_id = fields.Many2one('hr.department', string='Department', readonly=True)
-    manager_id = fields.Many2one('hr.employee', string='Manager', readonly=True)
-    checker_id = fields.Many2one('hr.employee', string='Checker', readonly=True)
-    store_keeper_id = fields.Many2one('hr.employee', string='Store Keeper', readonly=True)
-    checker_approved_date = fields.Datetime(string='Checker Approved Date', readonly=True)
-    store_approved_date = fields.Datetime(string='Store Approved Date', readonly=True)
-    received_date = fields.Datetime(string='Received Date', readonly=True)
-    reason = fields.Text(string='Reason', readonly=True)
+    name = fields.Char(string='Voucher Number', required=True, copy=False, readonly=True, tracking=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, readonly=True, tracking=True)
+    department_id = fields.Many2one('hr.department', string='Department', readonly=True, tracking=True)
+    manager_id = fields.Many2one('hr.employee', string='Manager', readonly=True, tracking=True)
+    checker_id = fields.Many2one('hr.employee', string='Checker', readonly=True, tracking=True)
+    store_keeper_id = fields.Many2one('hr.employee', string='Store Keeper', readonly=True, tracking=True)
+    checker_approved_date = fields.Datetime(string='Checker Approved Date', readonly=True, tracking=True)
+    store_approved_date = fields.Datetime(string='Store Approved Date', readonly=True, tracking=True)
+    received_date = fields.Datetime(string='Received Date', readonly=True, tracking=True)
+    reason = fields.Text(string='Reason', readonly=True, tracking=True)
     issue_voucher_cost_line_ids = fields.One2many('good.issue.voucher.cost.line', 'voucher_id', readonly=True, string='Issue Voucher Lines')
     requisition_id = fields.Many2one('store.requisition', string='Store Requisition', readonly=True)
-    journal_entry_id = fields.Many2one('account.move', string='Journal Entry', readonly=True)
+    journal_entry_id = fields.Many2one('account.move', string='Journal Entry', readonly=True, tracking=True)
     journal_template_line_ids = fields.One2many('good.issue.voucher.journal.line', 'voucher_id', string='Journal Template Lines')
     is_editable = fields.Boolean(string='Is Editable', default=True, compute='_compute_is_editable', store=False)
     create_date = fields.Datetime(string='Creation Date', default=fields.Datetime.now, readonly=True)
@@ -162,13 +163,15 @@ class GoodIssueVoucher(models.Model):
 class GoodIssueVoucherLine(models.Model):
     _name = 'good.issue.voucher.cost.line'
     _description = 'Good Issue Voucher Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     voucher_id = fields.Many2one('good.issue.voucher.cost', string='Voucher', required=True,readonly=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', string='Product', required=True, readonly=True)
-    product_qty = fields.Float(string='Quantity', required=True,readonly=True)
+    product_id = fields.Many2one('product.product', string='Product', required=True, readonly=True, tracking=True)
+    product_qty = fields.Float(string='Quantity', required=True,readonly=True, tracking=True)
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', readonly=True, related='product_id.uom_id')
-    unit_cost = fields.Float(string='Unit Cost', required=True,readonly=True)
+    unit_cost = fields.Float(string='Unit Cost', required=True,readonly=True, tracking=True)
     total_cost = fields.Float(string='Total Cost', compute='_compute_total_cost', store=True,readonly=True)
+    serial_no = fields.Char(string='Serial Numbers', readonly=True, tracking=True)
     remark = fields.Text(string='Remarks')
 
     @api.depends('product_qty', 'unit_cost')

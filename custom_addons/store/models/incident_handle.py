@@ -28,7 +28,7 @@ class IncidentHandle(models.Model):
         ('in_progress', 'In Progress'),
         ('approved', 'Approved'),
         ('cancelled', 'Cancelled'),
-    ], string='Status', readonly=True, copy=False, index=True, default='draft')
+    ], string='Status', readonly=True, copy=False, index=True, default='draft', tracking=True)
     category = fields.Selection([
         ('fixed', 'Fixed'),
         ('nonfixed', 'Non-Fixed'),
@@ -38,18 +38,18 @@ class IncidentHandle(models.Model):
         ('payment', 'Payment'),
         ('deduct_from_salary', 'Deduct From Salary'),
         ('no_action', 'No Action'),
-    ], string='Handling Method', required=True, readonly=True, states={'draft': [('readonly', False)]})
+    ], string='Handling Method', required=True, readonly=True, states={'draft': [('readonly', False)]}, tracking=True)
     replace_option = fields.Selection([
         ('buy_by_self', 'Buy by Self'),
         ('buy_from_company', 'Buy from Company'),
-    ], string='Replace Option', states={'in_progress': [('readonly', False)]})
+    ], string='Replace Option', states={'in_progress': [('readonly', False)]}, tracking=True)
     attachment_ids = fields.One2many(
         'ir.attachment', 'res_id',
         string='Proof of Payment',
         domain=[('res_model', '=', 'incident.handle'), ('res_field', '=', False)],
         help="Attachments for proof of payment or other documents."
     )
-    payment_amount = fields.Monetary(string='Payment Amount', currency_field='currency_id', help="Enter the amount paid as per the proof of payment.")
+    payment_amount = fields.Monetary(string='Payment Amount', currency_field='currency_id', help="Enter the amount paid as per the proof of payment.", tracking=True)
     total_amount = fields.Monetary(
         string='Total Amount Owed',
         currency_field='currency_id',

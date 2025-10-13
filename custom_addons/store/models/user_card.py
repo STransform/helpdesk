@@ -24,7 +24,7 @@ class UserCard(models.Model):
         tracking = True
     )
 
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, tracking=True)
     property_ids = fields.One2many('user.card.product.line', 'card_id', string='Properties')
     department_id = fields.Many2one('hr.department', string='Department', related='employee_id.department_id', store=True)
     manager_id = fields.Many2one('hr.employee', string='Manager', related='employee_id.parent_id', store=True)
@@ -34,7 +34,7 @@ class UserCard(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('issued', 'Issued')
-    ], string='Status', default='draft', readonly=True)
+    ], string='Status', default='draft', readonly=True, tracking=True)
     
     has_unissued_lines = fields.Boolean(compute='_compute_has_unissued_lines', store=False)
 
@@ -142,17 +142,19 @@ class UserCard(models.Model):
 class UserCardProductLine(models.Model):
     _name = 'user.card.product.line'
     _description = 'User Card Product Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'serial_no'
 
     card_id = fields.Many2one('user.card', string='User Card', required=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', string='Product', required=True)
-    quantity = fields.Float(string='Quantity', required=True, default=1.0)
+    product_id = fields.Many2one('product.product', string='Product', required=True, tracking=True)
+    quantity = fields.Float(string='Quantity', required=True, default=1.0, tracking=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True, default = lambda self: self.env.ref('uom.product_uom_unit').id)
     lot_id = fields.Many2one(
         'stock.lot',
         string='Serial No',
         domain="[('product_id', '=', product_id), ('id', 'in', available_lot_ids)]",
-        help="Select an available serial number for serialized products."
+        help="Select an available serial number for serialized products.",
+        tracking=True
     )
     available_lot_ids = fields.Many2many(
         'stock.lot',
@@ -166,9 +168,7 @@ class UserCardProductLine(models.Model):
         store=True
     )
     specification = fields.Char(
-        string='Specification',
-        compute='_compute_serial_info',
-        store=True
+        string='Specification'
     )
     product_code = fields.Char(string='Product Code')
     unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
@@ -187,7 +187,7 @@ class UserCardProductLine(models.Model):
         ('damaged', 'Damaged'),
         ('lost', 'Lost'), 
         ('onhand', 'On Hand')
-    ], string='Status', default='onhand')
+    ], string='Status', default='onhand', tracking=True)
     is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)
     serial_line_ids = fields.One2many('user.card.product.line.serial', 'line_id', string='Serial Lines')
 
@@ -205,26 +205,19 @@ class UserCardProductLine(models.Model):
     def _compute_serial_info(self):
         for rec in self:
             serials = []
-            specs = []
 
             if rec.lot_id:
                 lot_name = rec.lot_id.name or ''
                 if lot_name:
                     serials.append(lot_name)
-                if rec.lot_id.product_id and rec.lot_id.product_id.description:
-                    specs.append(rec.lot_id.product_id.description)
 
             if rec.serial_line_ids:
                 for lot_name in rec.serial_line_ids.mapped('lot_id.name'):
-                    if lot_name and lot_name not in serials:
+                    if lot_name:
                         serials.append(lot_name)
-                for spec in rec.serial_line_ids.mapped('specification'):
-                    if spec and spec not in specs:
-                        specs.append(spec)
 
-            rec.serial_no = ', '.join(serials) if serials else ''
-            rec.specification = ', '.join(specs) if specs else ''
-
+            rec.serial_no = ', '.join(serials) if serials else ''    
+    
     @api.depends('product_id')
     def _compute_available_lot_ids(self):
         for rec in self:

@@ -18,17 +18,17 @@ class AssetTransfer(models.Model):
 
     # checked_by = fields.Many2one('res.users', string="Transferred By", default=lambda self: self.env.user, readonly=True)
     transfer_date = fields.Datetime(string='Transfer Date', default=fields.Datetime.now, required=True, readonly=True)
-    department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True)
-    manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True)
-    source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True)
-    dest_employee_id = fields.Many2one('hr.employee', string="Transfer To", required=True)
+    department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True, tracking=True)
+    manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True, tracking=True)
+    source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True, tracking=True)
+    dest_employee_id = fields.Many2one('hr.employee', string="Transfer To", required=True, tracking=True)
     source_card_id = fields.Many2one('user.card', compute='_compute_source_card', store=True, compute_sudo=True)
     dest_card_id = fields.Many2one('user.card', compute='_compute_dest_card', store=True, compute_sudo=True)
     line_ids = fields.One2many('store.asset.transfer.line', 'transfer_id', string='Transfer Lines')
     dept_refusal_reason = fields.Text("Refusal Reason")
     store_refusal_reason = fields.Text("Refusal Reason")
     receiver_refusal_reason = fields.Text("Refusal Reason")
-    inspector_id = fields.Many2one('res.users', string='Inspector')
+    inspector_id = fields.Many2one('res.users', string='Inspector', tracking=True)
 
     # refusal_reason_store_head = fields.Text("Refusal Reason")
     # refusal_reason_director = fields.Text("Refusal Reason Director")
@@ -55,7 +55,7 @@ class AssetTransfer(models.Model):
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
         ('refused', 'Refused')
-    ], string='Status', default='draft', readonly=True)
+    ], string='Status', default='draft', readonly=True, tracking=True)
 
     inspection_count = fields.Integer(
         string="Inspection Count",
@@ -561,11 +561,12 @@ class AssetTransfer(models.Model):
 class AssetTransferLine(models.Model):
     _name = 'store.asset.transfer.line'
     _description = 'Asset Transfer Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     transfer_id = fields.Many2one('store.asset.transfer', string='Transfer', required=True, ondelete='cascade')
-    product_id = fields.Many2one('product.product', string='Product', required=True, domain="[('id', 'in', transfer_id.available_product_ids)]")
-    quantity = fields.Float(string='Quantity', default=1.0, required=True)
-    serial_no = fields.Many2one('user.card.product.line', string='Serial No', domain="[('serial_no', '!=', False), ('serial_no', '!=', '')]")
+    product_id = fields.Many2one('product.product', string='Product', required=True, domain="[('id', 'in', transfer_id.available_product_ids)]", tracking=True)
+    quantity = fields.Float(string='Quantity', default=1.0, required=True, tracking=True)
+    serial_no = fields.Many2one('user.card.product.line', string='Serial No', domain="[('serial_no', '!=', False), ('serial_no', '!=', '')]", tracking=True)
     product_uom_id = fields.Many2one('uom.uom', string='UOM', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available_quantity = fields.Float(compute='_compute_available_quantity', readonly=True)
     is_serialized = fields.Boolean(string='Is Serialized', compute='_compute_is_serialized', store=False)

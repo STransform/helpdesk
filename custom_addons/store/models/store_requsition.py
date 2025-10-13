@@ -7,22 +7,24 @@ class StoreRequisition(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     name = fields.Char(string="Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference Number of store requisition", tracking = True)
-    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True)
-    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee', required=True, default=lambda self: self._get_employee(), readonly=True, tracking=True)
+    department_id = fields.Many2one('hr.department', string='Department', compute='_compute_department_id', store=True, tracking=True)
     manager_id = fields.Many2one(
         'hr.employee', 
         string='Manager', 
         compute="_compute_manager_id",
-        store=True
+        store=True,
+        tracking=True
     )
     checker_id = fields.Many2one(
         'hr.employee',
         string='Checker',
         compute="_compute_checker_id",
-        store=True
+        store=True,
+        tracking=True
     )
     requisition_line_ids = fields.One2many('store.requisition.line', 'requisition_id', string='Requisition Lines', required=True)
-    reason = fields.Text(string='Reason')
+    reason = fields.Text(string='Reason', tracking=True)
     employee_reject_reason = fields.Text(string='Employee Rejection Reason', readonly=True)
     dept_refusal_reason = fields.Text(string='Department Refusal Reason', readonly=True)
     store_refusal_reason = fields.Text(string='Store Refusal Reason', readonly=True)
@@ -45,7 +47,7 @@ class StoreRequisition(models.Model):
         ('store_refused', 'Store Refused'),
         ('received', 'Received'),
         ('rejected', 'Rejected')
-    ], string='Status', readonly=True, copy=False, index=True, default='draft')
+    ], string='Status', readonly=True, copy=False, index=True, default='draft', tracking=True)
     is_manager = fields.Boolean(
         string='Is Manager',
         compute='_compute_is_manager',
@@ -335,12 +337,15 @@ class StoreRequisition(models.Model):
             
             # create issue voucher lines
             for line in record.requisition_line_ids:
+                # include serial numbers in remark
+                serials = ', '.join(line.serial_line_ids.mapped('lot_id.name')) if line.serial_line_ids else ''
                 self.env['good.issue.voucher.cost.line'].create({
                     'voucher_id': issue_voucher.id,
                     'product_id': line.product_id.id,
                     'product_qty': line.product_qty,
                     'product_uom_id': line.product_uom_id.id,
-                    'unit_cost': line.product_id.standard_price
+                    'unit_cost': line.product_id.standard_price,
+                    'serial_no': serials,
                 })
 
             # # Create and validate stock moves to decrease product quantity
@@ -512,6 +517,7 @@ class StoreRequisition(models.Model):
 class StoreRequisitionLine(models.Model):
     _name = 'store.requisition.line'
     _description = 'Store Requisition Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     requisition_id = fields.Many2one(
         'store.requisition',
@@ -524,7 +530,8 @@ class StoreRequisitionLine(models.Model):
     product_id = fields.Many2one(
         'product.product',
         string='Product',
-        required=True
+        required=True,
+        tracking=True
     )
 
     is_user_card_product = fields.Boolean(
@@ -536,7 +543,8 @@ class StoreRequisitionLine(models.Model):
     product_qty = fields.Float(
         string='Quantity',
         default=1.0,
-        required=True
+        required=True,
+        tracking=True
     )
     product_uom_id = fields.Many2one('uom.uom', string='Unit of Measurements', default=lambda self: self.env.ref('uom.product_uom_unit').id)
     available = fields.Float(string='In Stock Quantity', compute='_compute_available', store=False)
@@ -549,7 +557,8 @@ class StoreRequisitionLine(models.Model):
     serial_no = fields.Char(
         string='Serial No',
         compute='_compute_serial_info',
-        store=True
+        store=True,
+        tracking=True
     )
     specification = fields.Char(
         string='Specification',
@@ -560,7 +569,7 @@ class StoreRequisitionLine(models.Model):
     product_code = fields.Char(string='Product Code',related='product_id.default_code', readonly=True)
     unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
     parent_state = fields.Selection(related='requisition_id.state', string='Requisition State', store=False, readonly=True)    
-    remark = fields.Text(string='Remarks')
+    remark = fields.Text(string='Remarks', tracking=True)
     total_price = fields.Float(string='Total Price', compute='_compute_total_price', store=True)
 
     show_available_stock_on_requisition = fields.Boolean(
