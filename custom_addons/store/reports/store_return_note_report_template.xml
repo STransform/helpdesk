@@ -162,8 +162,8 @@
                                 <thead>
                                     <tr>
                                         <th>Inspector</th>
-                                        <th>Notes</th>
                                         <th>Status</th>
+                                        <th>Notes</th>
                                     </tr>
                                 </thead>
                                 <tbody>

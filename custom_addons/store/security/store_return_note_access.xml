@@ -41,6 +41,17 @@
         <field name="groups" eval="[(4, ref('base.group_user'))]" />
     </record>
 
+    <record id="store_return_inspector_rule" model="ir.rule">
+        <field name="name">Store Return: Assigned Inspector</field>
+        <field name="model_id" ref="model_store_return" />
+        <field name="domain_force">[('inspector_id', '=', user.id)]</field>
+        <field name="groups" eval="[(4, ref('store.group_quality_inspector'))]" />
+        <field name="perm_read" eval="1" />
+        <field name="perm_write" eval="1" />
+        <field name="perm_create" eval="0" />
+        <field name="perm_unlink" eval="0" />
+    </record>
+
     <!--for
     fixed assset transfer access rights -->
     <!-- Rule for Creator: Access only their own records -->
