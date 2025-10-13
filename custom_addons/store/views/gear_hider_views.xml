@@ -98,5 +98,20 @@
         </field>
     </record>
 
+    <record id="view_user_card_form_hide_gear" model="ir.ui.view">
+        <field name="name">user.card.form.no_gear</field>
+        <field name="model">user.card</field>
+        <field name="inherit_id" ref="store.view_user_card_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="create">true</attribute>
+                <attribute name="edit">true</attribute>
+                <attribute name="delete">false</attribute>
+                <attribute name="duplicate">false</attribute>   
+            </xpath>
+        </field>
+    </record>
+
+
 
 </odoo>

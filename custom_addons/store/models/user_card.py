@@ -168,9 +168,7 @@ class UserCardProductLine(models.Model):
         store=True
     )
     specification = fields.Char(
-        string='Specification',
-        compute='_compute_serial_info',
-        store=True
+        string='Specification'
     )
     product_code = fields.Char(string='Product Code')
     unit_price = fields.Float(related='product_id.lst_price', string="Unit Price", readonly=True)
@@ -207,26 +205,19 @@ class UserCardProductLine(models.Model):
     def _compute_serial_info(self):
         for rec in self:
             serials = []
-            specs = []
 
             if rec.lot_id:
                 lot_name = rec.lot_id.name or ''
                 if lot_name:
                     serials.append(lot_name)
-                if rec.lot_id.product_id and rec.lot_id.product_id.description:
-                    specs.append(rec.lot_id.product_id.description)
 
             if rec.serial_line_ids:
                 for lot_name in rec.serial_line_ids.mapped('lot_id.name'):
-                    if lot_name and lot_name not in serials:
+                    if lot_name:
                         serials.append(lot_name)
-                for spec in rec.serial_line_ids.mapped('specification'):
-                    if spec and spec not in specs:
-                        specs.append(spec)
 
-            rec.serial_no = ', '.join(serials) if serials else ''
-            rec.specification = ', '.join(specs) if specs else ''
-
+            rec.serial_no = ', '.join(serials) if serials else ''    
+    
     @api.depends('product_id')
     def _compute_available_lot_ids(self):
         for rec in self:
