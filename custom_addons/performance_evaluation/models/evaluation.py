@@ -54,6 +54,25 @@ class PerformanceEvaluationSchedule(models.Model):
         tracking=True,
         help='Department for which the evaluation is scheduled'
     )
+    employee_ids = fields.Many2many(
+        'hr.employee',
+        string='Employees',
+        required=True,
+        tracking=True,
+        help='Employees to be evaluated in this schedule'
+    )
+    
+    performance_type = fields.Selection(
+        [
+            ('expert', 'Expert'),
+            ('management', 'Management'),
+        ],
+        string='Performance Type',
+        default='expert',
+        required=True,
+        tracking=True,
+        help='Type of performance evaluation'
+    )
     state = fields.Selection(
         [
             ('draft', 'Draft'),
@@ -129,7 +148,7 @@ class PerformanceEvaluationSchedule(models.Model):
         if not self.env['hr.employee'].search([('department_id', '=', self.department_id.id)]):
             raise ValidationError(_("No employees available to evaluate in the selected department."))
 
-        employees = self.env['hr.employee'].search([('department_id', '=', self.department_id.id)])
+        employees = self.employee_ids
         action_id = self.env.ref('performance_evaluation.action_performance_evaluation').id  # Replace with your module's action
 
         for employee in employees:
@@ -138,6 +157,7 @@ class PerformanceEvaluationSchedule(models.Model):
                 'employee_id': employee.id,
                 'start_date': self.start_date,
                 'end_date': self.end_date,
+                'performance_type': self.performance_type,
             })
 
             if employee.parent_id.user_id:
@@ -213,6 +233,16 @@ class PerformanceEvaluation(models.Model):
         required=True,
         help='End of the evaluation period',
         tracking=True
+    )
+    performance_type = fields.Selection(
+        [
+            ('expert', 'Expert'),
+            ('management', 'Management'),
+        ],
+        string='Performance Type',
+        default='expert',
+        tracking=True,
+        help='Type of performance evaluation'
     )
     state = fields.Selection(
         [
@@ -347,7 +377,7 @@ class PerformanceEvaluation(models.Model):
         department_id = evualation.department_id.id if evualation.department_id else False
         characteristics = self.env['performance.evaluation.config'].search([
             ('type', '=', 'characteristic'),
-            '|', ('department_id', '=', department_id), ('department_id', '=', False)
+            ('performance_type', '=', evualation.performance_type),
         ])
         if not characteristics:
             raise ValidationError("No characteristics defined for the evaluation.")
@@ -651,6 +681,7 @@ class PerformanceCharacteristicEvaluation(models.Model):
         store=True,
         help='State of the characteristic evaluation'
     )
+    
 
     @api.depends('evaluation_id.state')
     def _compute_state(self):
@@ -707,6 +738,17 @@ class PerformanceEvaluationConfig(models.Model):
         string='Department',
         help='Leave empty for company-wide configuration'
     )
+    performance_type = fields.Selection(
+        [
+            ('expert', 'Expert'),
+            ('management', 'Management'),
+        ],
+        string='Performance Type',
+        default='expert',
+        tracking=True,
+        help='Type of performance evaluation'
+    )
+
 
     @api.constrains('weight')
     def _check_weight(self):
