@@ -143,6 +143,27 @@ class StoreReturn(models.Model):
                 'action_res_id': res_id
             })
 
+    def write(self, vals):
+        vals = dict(vals)
+        inspector_changes = {}
+        if 'inspector_id' in vals:
+            for record in self:
+                inspector_changes[record.id] = record.inspector_id
+        res = super().write(vals)
+        if 'inspector_id' in vals:
+            for record in self:
+                previous_inspector = inspector_changes.get(record.id)
+                new_inspector = record.inspector_id
+                if new_inspector and new_inspector != previous_inspector:
+                    title = _("Store Return Inspector Assigned")
+                    message = _(
+                        "You have been assigned to inspect the store return %(return_name)s requested by %(employee)s.",
+                        return_name=record.name,
+                        employee=record.employee_id.name if record.employee_id else ''
+                    )
+                    record.send_notification(message, new_inspector, title, record._name, record.id)
+        return res
+
     def _check_inspections_done(self):
         for record in self:
             if record.state != 'under_inspection':
@@ -294,6 +315,11 @@ class StoreReturn(models.Model):
             raise UserError(_("You can only start inspection after department approval."))
         if not self.inspector_id:
             raise UserError(_("Please set an Inspector before starting inspection."))
+        inspector_user = self.inspector_id
+        if not inspector_user.has_group("store.group_quality_inspector"):
+            raise UserError(_("The selected inspector must belong to the Quality Inspector group."))
+        if inspector_user.has_group("store.group_stock_keeper"):
+            raise UserError(_("The selected inspector cannot be a member of the Store Keeper group."))
 
         inspections_to_open = self.env['store.quality.inspection']
         for line in self.return_line_ids:

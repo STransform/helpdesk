@@ -126,7 +126,7 @@ class StoreQualityInspection(models.Model):
         for inspection in self:
             inspection.is_editable = (
                 inspection.state == "ongoing" and inspection.inspector_id == user
-            ) or user.has_group("store.group_stock_keeper")
+            )
 
     @api.depends('inspector_id')
     def _compute_is_assigned_inspector(self):
@@ -193,9 +193,23 @@ class StoreQualityInspection(models.Model):
         return inspections
 
     def write(self, vals):
+        user = self.env.user
+        allowed_chatter_fields = {
+            'message_follower_ids',
+            'activity_ids',
+        }
+        if (
+            not self.env.is_superuser()
+            and not user.has_group("store.group_stock_keeper")
+        ):
+            editable_fields = set(vals.keys()) - allowed_chatter_fields
+            if editable_fields:
+                unauthorized_records = self.filtered(lambda rec: rec.inspector_id != user)
+                if unauthorized_records:
+                    raise UserError(_("Only the assigned inspector can modify this inspection."))
         if (
             any(record.state == "submitted" for record in self)
-            and not self.env.user.has_group("store.group_stock_keeper")
+            and not user.has_group("store.group_stock_keeper")
         ):
             protected_fields = {
                 "line_ids",
@@ -228,6 +242,11 @@ class StoreQualityInspection(models.Model):
 
     def action_submit(self):
         self.ensure_one()
+        if (
+            not self.env.is_superuser()
+            and self.inspector_id != self.env.user
+        ):
+            raise UserError(_("Only the assigned inspector can submit this inspection."))
         self._validate_lines_before_submit()
 
         summary_parts = [f"Inspection '{self.name}' submitted by {self.inspector_id.name} on {fields.Datetime.now()}:"]

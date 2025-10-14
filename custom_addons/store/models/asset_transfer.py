@@ -13,11 +13,13 @@ class AssetTransfer(models.Model):
     _description = 'Fixed Asset Transfer'
     _inherit = ['mail.thread', 'mail.activity.mixin'] 
     _order = 'create_date desc'
+    _check_company_auto = True
 
     name = fields.Char(string="Transfer Reference", default=lambda self: _('New'), readonly=True, copy=False, help="Reference for Store Transfer", tracking=True)    
 
     # checked_by = fields.Many2one('res.users', string="Transferred By", default=lambda self: self.env.user, readonly=True)
     transfer_date = fields.Datetime(string='Transfer Date', default=fields.Datetime.now, required=True, readonly=True)
+    company_id = fields.Many2one('res.company', string='Company', required=True, default=lambda self: self.env.company, tracking=True)
     department_id = fields.Many2one('hr.department', string='Department', related='source_employee_id.department_id', store=True, tracking=True)
     manager_id = fields.Many2one('hr.employee', string='Manager', related='source_employee_id.parent_id', store=True, tracking=True)
     source_employee_id = fields.Many2one('hr.employee', string="Transfer From", readonly=True, default=lambda self: self._get_current_employee(), required=True, tracking=True)
@@ -157,6 +159,13 @@ class AssetTransfer(models.Model):
         ctx.update({'search_default_asset_transfer_id': self.id})
         action['context'] = ctx
         return action
+
+    def _check_inspections_done(self):
+        for record in self:
+            if record.state == 'under_inspection':
+                all_done = all(i.state == 'submitted' for i in record.quality_inspection_ids)
+                if all_done and record.quality_inspection_ids:
+                    record.write({'state': 'inspections_done'})
     
     transfer_date_formatted = fields.Char(compute="_compute_transfer_date_formatted", string="Date", store=True, tracking=True)
     available_product_ids = fields.Many2many('product.product', compute='_compute_available_products', string='Available Products', compute_sudo=True)
@@ -214,6 +223,32 @@ class AssetTransfer(models.Model):
                 'action_res_id': res_id
             })
 
+    def write(self, vals):
+        vals = dict(vals)
+        if vals.get('source_employee_id') and not vals.get('company_id'):
+            employee = self.env['hr.employee'].browse(vals['source_employee_id'])
+            if employee:
+                company = employee.company_id or self.env.company
+                vals['company_id'] = company.id
+        inspector_changes = {}
+        if 'inspector_id' in vals:
+            for record in self:
+                inspector_changes[record.id] = record.inspector_id
+        res = super().write(vals)
+        if 'inspector_id' in vals:
+            for record in self:
+                previous_inspector = inspector_changes.get(record.id)
+                new_inspector = record.inspector_id
+                if new_inspector and new_inspector != previous_inspector:
+                    title = _("Asset Transfer Inspector Assigned")
+                    message = _(
+                        "You have been assigned to inspect the asset transfer %(transfer)s from %(employee)s.",
+                        transfer=record.name,
+                        employee=record.source_employee_id.name if record.source_employee_id else ''
+                    )
+                    record.send_notification(message, new_inspector, title, record._name, record.id)
+        return res
+
     @api.depends('manager_id')
     def _compute_is_manager(self):
         for record in self:
@@ -240,29 +275,50 @@ class AssetTransfer(models.Model):
             if not record.line_ids:
                 raise ValidationError(_('Asset transfer must have at least one item.'))
 
-    def action_dept_approve(self):
+    def action_send_for_inspection(self):
         for record in self:
             if not record.manager_id or not record.manager_id.user_id:
                 raise UserError(_("No manager assigned to the source employee's department."))
             if self.env.user != record.manager_id.user_id:
                 raise UserError(_("You are not the manager for this employee's department."))
             if record.state != 'requested':
-                raise UserError(_("Director can only approve from Requested state"))
+                raise UserError(_("Department Manager can only send for inspection from Requested state"))
+            if not record.inspector_id:
+                raise UserError(_("You must assign an inspector before sending for inspection."))   
+            inspector_user = record.inspector_id
+            if not inspector_user.has_group("store.group_quality_inspector"):
+                raise UserError(_("The selected inspector must belong to the Quality Inspector group."))
+            if inspector_user.has_group("store.group_stock_keeper"):
+                raise UserError(_("The selected inspector cannot be a member of the Store Keeper group."))
+            for line in record.line_ids:
+                template_exists = self.env['store.quality.checklist.template'].sudo().search([
+                    ('product_id', '=', line.product_id.id)
+                ], limit=1)
+                if not template_exists:
+                    raise UserError(_("No inspection template is configured for product '%s'.") % (line.product_id.display_name or line.product_id.name))
             record.write({
-                'state': 'dept_approved',
+                'state': 'under_inspection',
                 'dept_approved_date': fields.Datetime.now()
             })
-            store_keepers = self.env.ref("store.group_stock_keeper").users
-            title = "Transfer Approved by Director"
-            message = f"Transfer from {record.source_employee_id.name} has been approved by Director and is pending your approval."
-            for user in store_keepers:
-                if user:
-                    record.send_notification(message, user, title, record._name, record.id)
-                    user.notify_success(title=title, message=message)
-        self.env.user.notify_success(
-            title=_("Department Approval"),
-            message=_("The asset transfer has been approved by the department."),
-        )
+            # Create quality inspections for each transfer line
+            inspections = []
+            for line in record.line_ids:
+                inspection = self.env['store.quality.inspection'].sudo().create({
+                    'product_id': line.product_id.id,
+                    'asset_transfer_id': record.id,
+                    'employee_id': record.source_employee_id.id,
+                    'inspector_id': record.inspector_id.id,
+                })
+                inspections.append(inspection.id)
+            # Optionally notify inspector(s)
+            self.env.user.notify_success(
+                title=_("Inspection Triggered"),
+                message=_("Quality inspections have been created and the transfer is now under inspection."),
+            )
+            # Notify inspector
+            title = "Asset Transfer Assigned for Inspection"
+            message = f"You have been assigned to inspect the asset transfer from {record.source_employee_id.name}."
+            record.send_notification(message, record.inspector_id, title, record._name, record.id)
 
     def action_dept_refuse(self):
         for record in self:
@@ -298,7 +354,7 @@ class AssetTransfer(models.Model):
     def action_approve_store_head(self):
         for record in self:
             if record.state != 'inspections_done':
-                raise UserError(_("Store Head can only approve from Inspections Done state"))
+                raise UserError(_("Store Keeper can only approve from Inspections Done state"))
             if not self.env.user.has_group("store.group_stock_keeper"):
                 raise UserError(_("Only Store Keeper can approve."))
             if not record.line_ids:
@@ -443,7 +499,14 @@ class AssetTransfer(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        employee_model = self.env['hr.employee']
         for vals in vals_list:
+            if not vals.get('company_id'):
+                company = False
+                if vals.get('source_employee_id'):
+                    employee = employee_model.browse(vals['source_employee_id'])
+                    company = employee.company_id
+                vals['company_id'] = (company or self.env.company).id
             # if vals.get('name', 'OTECH') == 'OTECH':
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('store.asset.transfer') or _('New')
@@ -509,6 +572,9 @@ class AssetTransfer(models.Model):
     def _onchange_source_location(self):
         if self.source_employee_id:
             self.line_ids = False
+            self.company_id = self.source_employee_id.company_id or self.env.company
+        else:
+            self.company_id = self.env.company
 
 class AssetTransferLine(models.Model):
     _name = 'store.asset.transfer.line'

@@ -31,7 +31,7 @@
                                 <div style="padding: 10px;">
                                     <h2
                                         style="text-align: center; text-decoration: underline; font-weight: bold; margin: 0; font-size: 16px;">
-                                        Store Issue Voucher
+                                        Store Requisition Report
                                     </h2>
                                 </div>
                             </div>
@@ -146,6 +146,7 @@
                                 <thead>
                                     <tr>
                                         <th>Product</th>
+                                        <th>Serial Number</th>
                                         <th>Quantity</th>
                                         <th>Unit of Measure</th>
                                     </tr>
@@ -155,6 +156,10 @@
                                         <tr>
                                             <td>
                                                 <span t-esc="line.product_id.name" />
+                                            </td>
+                                            <td>
+                                                <span
+                                                    t-esc="line.serial_no or ', '.join(line.serial_line_ids.mapped('lot_id.name'))" />
                                             </td>
                                             <td>
                                                 <span t-esc="line.product_qty" />
@@ -216,7 +221,8 @@
                                             <strong>Good Issue Voucher:</strong>
                                         </td>
                                         <td>
-                                            <span t-esc="doc.issue_voucher_id.name" />
+                                            <span
+                                                t-esc="doc.sudo().issue_voucher_id.display_name if doc.sudo().issue_voucher_id else ''" />
                                         </td>
                                     </tr>
                                 </tbody>
