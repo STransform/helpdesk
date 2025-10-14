@@ -408,7 +408,7 @@ class StoreQualityInspectionLine(models.Model):
         [("pass", "Pass"), ("fail", "Fail")],
         string="Result",
     )
-    response_number = fields.Float(string="Result", default=True)
+    response_number = fields.Float(string="Result", default=False)
     response_text = fields.Text(string="Result")
     # Unified virtual result field to expose a single editable column in the UI
     # regardless of underlying response type. It is NOT stored; it simply
