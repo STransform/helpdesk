@@ -1,7 +1,5 @@
 from odoo import models, fields, api
-from datetime import time
-from odoo.tools import float_to_time
-import pytz
+from datetime import datetime, time
 
 class HrAttendance(models.Model):
     _inherit = 'hr.attendance'
@@ -20,34 +18,32 @@ class HrAttendance(models.Model):
                 rec.status = False
                 continue
 
-            # Get company
-            company = rec.employee_id.company_id or self.env.company
+            company = rec.employee_id.company_id or rec.env.company
 
-            # Define thresholds (8.45 = 08:27, 17.0 = 17:00)
-            check_in_threshold_hours = company.attendance_check_in_threshold or 8.45
-            check_out_threshold_hours = company.attendance_check_out_threshold or 17.0
+            # --- Parse check-in threshold ---
+            check_in_str = str(company.attendance_check_in_threshold or "08:45")
+            check_out_str = str(company.attendance_check_out_threshold or "17:00")
 
             try:
-                # Convert float hours to time objects
-                check_in_threshold = float_to_time(check_in_threshold_hours)
-                check_out_threshold = float_to_time(check_out_threshold_hours)
+                in_hour, in_minute = map(int, check_in_str.split(':'))
+                out_hour, out_minute = map(int, check_out_str.split(':'))
+                check_in_threshold = time(in_hour, in_minute)
+                check_out_threshold = time(out_hour, out_minute)
             except Exception:
-                rec.status = False
-                continue
+                # fallback for float-based thresholds
+                check_in_val = float(company.attendance_check_in_threshold or 8.5)
+                check_out_val = float(company.attendance_check_out_threshold or 17.0)
+                check_in_threshold = time(int(check_in_val), int((check_in_val % 1) * 60))
+                check_out_threshold = time(int(check_out_val), int((check_out_val % 1) * 60))
 
-            # Convert check-in/check-out to EAT (UTC+3)
-            tz = 'Africa/Nairobi'  # EAT timezone
-            check_in_local = rec.check_in.astimezone(pytz.timezone(tz))
-            check_out_local = rec.check_out.astimezone(pytz.timezone(tz)) if rec.check_out else None
+            check_in_time = rec.check_in.time()
+            check_out_time = rec.check_out.time() if rec.check_out else None
 
-            check_in_time = check_in_local.time()
-            check_out_time = check_out_local.time() if check_out_local else None
-
-            # Determine status
+            # --- Compute lateness ---
             late_in = check_in_time > check_in_threshold
             early_out = (
                 check_out_time and
-                check_out_local.date() == check_in_local.date() and
+                rec.check_out.date() == rec.check_in.date() and
                 check_out_time < check_out_threshold
             )
 
