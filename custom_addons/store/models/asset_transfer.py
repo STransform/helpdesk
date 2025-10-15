@@ -288,8 +288,8 @@ class AssetTransfer(models.Model):
             inspector_user = record.inspector_id
             if not inspector_user.has_group("store.group_quality_inspector"):
                 raise UserError(_("The selected inspector must belong to the Quality Inspector group."))
-            if inspector_user.has_group("store.group_stock_keeper"):
-                raise UserError(_("The selected inspector cannot be a member of the Store Keeper group."))
+            # if inspector_user.has_group("store.group_stock_keeper"):
+            #     raise UserError(_("The selected inspector cannot be a member of the Store Keeper group."))
             for line in record.line_ids:
                 template_exists = self.env['store.quality.checklist.template'].sudo().search([
                     ('product_id', '=', line.product_id.id)

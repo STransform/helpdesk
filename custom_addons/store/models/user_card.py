@@ -261,6 +261,7 @@ class UserCardProductLine(models.Model):
             card_id = vals.get('card_id')
             uom_id = vals.get('uom_id')
             lot_id = vals.get('lot_id')
+            is_card_transfer = bool(self.env.context.get('card_transfer'))
             
             if not product_id or not card_id:
                 raise UserError("Product and Card are required")
@@ -268,40 +269,50 @@ class UserCardProductLine(models.Model):
             product = self.env['product.product'].browse(product_id)
             card = self.env['user.card'].browse(card_id)
             
-            # Check stock availability
-            if product.qty_available < quantity:
-                raise UserError("Not enough stock for product %s. Available: %s, Requested: %s" % (product.name, product.qty_available, quantity))
+            # Check stock availability unless this creation is part of a card-to-card transfer.
+            # Card transfers should not depend on warehouse on-hand (qty_available) because the
+            # item is already assigned to a user card and is being re-assigned, not issued from stock.
+            if not self.env.context.get('card_transfer'):
+                if product.qty_available < quantity:
+                    raise UserError(
+                        "Not enough stock for product %s. Available: %s, Requested: %s" % (
+                            product.name, product.qty_available, quantity
+                        )
+                    )
             
-            # Create picking to move product to location_customer
-            picking_type = self.env.ref('stock.picking_type_out')
-            source_location = picking_type.default_location_src_id
-            dest_location = self.env.ref('stock.stock_location_customers')
-            
-            picking = self.env['stock.picking'].create({
-                'picking_type_id': picking_type.id,
-                'location_id': source_location.id,
-                'location_dest_id': dest_location.id,
-                'origin': f'User Card Add: {card.name}',
-            })
-            
-            move = self.env['stock.move'].create({
-                'name': f'User Card Add: {card.name}',
-                'product_id': product.id,
-                'product_uom_qty': quantity,
-                'product_uom': uom_id,
-                'picking_id': picking.id,
-                'location_id': source_location.id,
-                'location_dest_id': dest_location.id,
-            })
-            
-            move_line = self.env['stock.move.line'].create({
-                'move_id': move.id,
-                'product_id': product.id,
-                'product_uom_id': uom_id,
-                'location_id': source_location.id,
-                'location_dest_id': dest_location.id,
-                'quantity': quantity,
-            })
+            # For card-to-card transfer we do not create warehouse stock moves.
+            # Only when issuing from warehouse do we create and validate a picking.
+            if not is_card_transfer:
+                # Create picking to move product to location_customer
+                picking_type = self.env.ref('stock.picking_type_out')
+                source_location = picking_type.default_location_src_id
+                dest_location = self.env.ref('stock.stock_location_customers')
+                
+                picking = self.env['stock.picking'].create({
+                    'picking_type_id': picking_type.id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                    'origin': f'User Card Add: {card.name}',
+                })
+                
+                move = self.env['stock.move'].create({
+                    'name': f'User Card Add: {card.name}',
+                    'product_id': product.id,
+                    'product_uom_qty': quantity,
+                    'product_uom': uom_id,
+                    'picking_id': picking.id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                })
+                
+                move_line = self.env['stock.move.line'].create({
+                    'move_id': move.id,
+                    'product_id': product.id,
+                    'product_uom_id': uom_id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                    'quantity': quantity,
+                })
             
             # For serialized products, assign a specific lot
             assigned_lot = None
@@ -318,7 +329,7 @@ class UserCardProductLine(models.Model):
             #     assigned_lot = available_quants[0].lot_id
             #     move_line.lot_id = assigned_lot.id
 
-            if product.tracking == 'serial':
+            if product.tracking == 'serial' and not is_card_transfer:
                 if not lot_id:
                     raise UserError("You did not assign a serial number for product %s" % product.name)
                 available_lots = self._get_available_lots(product, lot_id)
@@ -338,10 +349,11 @@ class UserCardProductLine(models.Model):
                     'specification': assigned_lot.product_id.description or ''
                 })]
             
-            picking.action_confirm()
-            picking.action_assign()
-            move.quantity = quantity
-            picking.button_validate()
+            if not is_card_transfer:
+                picking.action_confirm()
+                picking.action_assign()
+                move.quantity = quantity
+                picking.button_validate()
             
             # Check for existing line with same product, but only if not serialized
             existing_line = self.env['user.card.product.line']
@@ -383,7 +395,7 @@ class UserCardProductLine(models.Model):
                             (quantity_to_transfer, self.quantity, self.product_id.display_name))
 
         # Find if a line for the same non-serialized product exists on the destination card
-        dest_line = self.env['user.card.product.line'].search([
+        dest_line = self.env['user.card.product.line'].sudo().search([
             ('card_id', '=', dest_card.id),
             ('product_id', '=', self.product_id.id),
             ('lot_id', '=', False),
@@ -392,18 +404,23 @@ class UserCardProductLine(models.Model):
         if dest_line:
             dest_line.quantity += quantity_to_transfer
         else:
-            # Create a new line on the destination card
-            self.copy({
+            # Create a new line on the destination card.
+            # Use context to mark this as a card-to-card transfer so warehouse stock checks are skipped.
+            self.sudo().with_context(card_transfer=True).copy({
                 'card_id': dest_card.id,
                 'quantity': quantity_to_transfer,
             })
 
-        # Decrease quantity from the source line
-        self.quantity -= quantity_to_transfer
-
-        # If source quantity is now zero, delete the line
-        if float_compare(self.quantity, 0, precision_rounding=self.product_uom_id.rounding) <= 0:
+        # Decrease quantity from the source line without ever writing a 0 quantity (violates constraint).
+        new_qty = self.quantity - quantity_to_transfer
+        # Use the line's UoM rounding for safe comparison (fallback to product's UoM or 0.01)
+        precision = (self.uom_id and self.uom_id.rounding) or \
+                    (self.product_id and self.product_id.uom_id and self.product_id.uom_id.rounding) or 0.01
+        if float_compare(new_qty, 0, precision_rounding=precision) <= 0:
+            # If it would be zero or negative, remove the line directly to avoid constraint on quantity>0
             self.unlink()
+        else:
+            self.quantity = new_qty
 
         return dest_line or self.env['user.card.product.line']
 
