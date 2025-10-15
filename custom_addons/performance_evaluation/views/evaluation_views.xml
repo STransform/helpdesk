@@ -13,6 +13,7 @@
                 <field name="end_date"/>
                 <field name="deadline"/>
                 <field name="department_id"/>
+                <field name="performance_type"/>
                 <field name="state"/>
             </list>
         </field>
@@ -41,6 +42,8 @@
                         <group>
                             <field name="deadline" readonly="state != 'draft'"/>
                             <field name="department_id" readonly="state != 'draft'"/>
+                            <field name="performance_type" readonly="state != 'draft'"/>
+                            <field name="employee_ids" widget="many2many_tags" readonly="state != 'draft'"/>
                             <field name="state" invisible="1"/>
                         </group>
                     </group>
@@ -70,6 +73,7 @@
                 <field name="start_date"/>
                 <field name="end_date"/>
                 <field name="total_score"/>
+                <field name="performance_type"/>
                 <field name="state" decoration-muted="state == 'draft'" decoration-primary="state == 'submitted'" decoration-info="state == 'evaluated'" decoration-success="state == 'approved'" decoration-danger="state == 'rejected'"/>
             </list>
         </field>
@@ -101,7 +105,6 @@
                         <group>
                             <field name="schedule_id" string="Evaluation Schedule" readonly="1"/>
                             <field name="employee_id"  readonly = "1"/>
-
                             <field name="department_id" readonly="1"/>
                             <field name="job_id" readonly="1"/>
                             <field name="start_date" readonly="1"/>
@@ -109,10 +112,10 @@
                         </group>
                         <group>
                             <field name="manager_id" readonly="1"/>
+                            <field name="performance_type" readonly="1"/>
                             <field name="total_task_score" string="Total Task Score out of 70" readonly="1"/>
                             <field name="total_characteristic_score" string="Total Characteristic Score out of 30" readonly="1"/>
                             <field name="total_score" string="Total Score" readonly="1"/>
-
                         </group>
                     </group>
                     <notebook>
@@ -193,6 +196,7 @@
             <list>
                 <field name="name"/>
                 <field name="type"/>
+                <field name="performance_type" invisible="type != 'characteristic'"/>
                 <field name="description" invisible="type != 'characteristic'"/>
                 <field name="weight"/>
                 <field name="department_id"/>
@@ -210,6 +214,7 @@
                     <group>
                         <field name="name" placeholder="e.g., Quality, Reliability"/>
                         <field name="type"/>
+                        <field name="performance_type" invisible="type != 'characteristic'" required="type == 'characteristic'"/>
                         <field name="description" invisible="type != 'characteristic'"/>
                         <field name="weight" placeholder="e.g., 30 for task criteria, 8 for characteristic"/>
                         <field name="department_id" />

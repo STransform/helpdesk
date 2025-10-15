@@ -76,8 +76,9 @@
                     <button name="action_submit_for_legal" string="Submit for Legal Review" type="object" invisible="state != 'draft' or not is_creator" class="btn-primary" confirm="Are you sure you want to submit the contract for legal review? Please double check it."/>
                     <button name="action_legal_approve" string="Legal Approve" type="object" invisible="state != 'submitted_legal' or not is_legal_checker" class="btn-success"/>
                     <button name="action_ceo_approve" string="CEO Approve" type="object" invisible="state != 'legal_approved' or not is_ceo_approver" class="btn-success"/>
-                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'ceo_approved'" class="btn-primary" confirm="Are you sure you want to confirm the contract? Please double check it."/>
-                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('submitted_legal', 'legal_approved') or not (is_legal_checker or is_ceo_approver)" class="btn-danger"/>
+                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'ceo_approved' or not is_confirm" class="btn-primary" confirm="Are you sure you want to confirm the contract? Please double check it."/>
+                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('submitted_legal') or not (is_legal_checker)" class="btn-danger"/>
+                    <button name="action_reject" string="Reject" type="object" invisible="state not in ('legal_approved') or not (is_ceo_approver)" class="btn-danger"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object" invisible="state != 'rejected' or not is_creator" class="btn-primary" confirm="Are you sure you want to reset the contract to draft? Please double check it."/>
                     <button name="action_send_email" string="Send by Email" type="object" class="oe_highlight" invisible="state not in ['active', 'expired_soon']"/>
                 </header>
@@ -125,7 +126,7 @@
                             <field name="description" readonly="state != 'draft'"/>
                         </page>
                         <page string="Deliverables">
-                            <field name="deliverable_ids" nolabel="1" readonly="state != 'draft'">
+                            <field name="deliverable_ids" nolabel="1">
                                 <list editable="bottom">
                                     <field name="description"/>
                                     <field name="planned_completion_date"/>
@@ -138,7 +139,7 @@
                             </field>
                         </page>
                         <page string="Milestones">
-                            <field name="milestone_ids" nolabel="1" readonly="state != 'draft'">
+                            <field name="milestone_ids" nolabel="1">
                                 <list editable="bottom">
                                     <field name="description"/>
                                     <field name="planned_amount"/>
