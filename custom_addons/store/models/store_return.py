@@ -290,9 +290,12 @@ class StoreReturn(models.Model):
                         # Find and update the product line in user card
                         product_lines = user_card.property_ids.filtered(lambda p: p.product_id == line.product_id and not p.serial_no)
                         if product_lines:
-                            product_lines[0].quantity -= line.quantity_returned
-                            if product_lines[0].quantity <= 0:
-                                product_lines[0].unlink()
+                                    pl = product_lines[0]
+                                    new_qty = pl.quantity - line.quantity_returned
+                                    if new_qty <= 0:
+                                        pl.unlink()
+                                    else:
+                                        pl.write({'quantity': new_qty})
         self.env.user.notify_success(
             title=_("Return Received"),
             message=_("The return has been received by the store."),
@@ -318,8 +321,8 @@ class StoreReturn(models.Model):
         inspector_user = self.inspector_id
         if not inspector_user.has_group("store.group_quality_inspector"):
             raise UserError(_("The selected inspector must belong to the Quality Inspector group."))
-        if inspector_user.has_group("store.group_stock_keeper"):
-            raise UserError(_("The selected inspector cannot be a member of the Store Keeper group."))
+        # if inspector_user.has_group("store.group_stock_keeper"):
+        #     raise UserError(_("The selected inspector cannot be a member of the Store Keeper group."))
 
         inspections_to_open = self.env['store.quality.inspection']
         for line in self.return_line_ids:
