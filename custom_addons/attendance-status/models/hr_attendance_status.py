@@ -1,5 +1,9 @@
 from odoo import models, fields, api
-from datetime import datetime, time
+from datetime import time
+import pytz
+import logging
+
+_logger = logging.getLogger(__name__)
 
 class HrAttendance(models.Model):
     _inherit = 'hr.attendance'
@@ -20,26 +24,27 @@ class HrAttendance(models.Model):
 
             company = rec.employee_id.company_id or rec.env.company
 
-            # --- Parse check-in threshold ---
-            check_in_str = str(company.attendance_check_in_threshold or "08:45")
-            check_out_str = str(company.attendance_check_out_threshold or "17:00")
+            # Determine timezone
+            user_tz = self.env.user.tz or 'UTC'
+            tz = pytz.timezone(user_tz)
 
-            try:
-                in_hour, in_minute = map(int, check_in_str.split(':'))
-                out_hour, out_minute = map(int, check_out_str.split(':'))
-                check_in_threshold = time(in_hour, in_minute)
-                check_out_threshold = time(out_hour, out_minute)
-            except Exception:
-                # fallback for float-based thresholds
-                check_in_val = float(company.attendance_check_in_threshold or 8.5)
-                check_out_val = float(company.attendance_check_out_threshold or 17.0)
-                check_in_threshold = time(int(check_in_val), int((check_in_val % 1) * 60))
-                check_out_threshold = time(int(check_out_val), int((check_out_val % 1) * 60))
+            # Convert check-in/out to local time
+            check_in_local = pytz.UTC.localize(rec.check_in).astimezone(tz)
+            check_in_time = check_in_local.time()
 
-            check_in_time = rec.check_in.time()
-            check_out_time = rec.check_out.time() if rec.check_out else None
+            check_out_time = None
+            if rec.check_out:
+                check_out_local = pytz.UTC.localize(rec.check_out).astimezone(tz)
+                check_out_time = check_out_local.time()
 
-            # --- Compute lateness ---
+            # --- Get threshold times ---
+            check_in_val = float(company.attendance_check_in_threshold or 8.5)
+            check_out_val = float(company.attendance_check_out_threshold or 17.0)
+            check_in_threshold = time(int(check_in_val), int((check_in_val % 1) * 60))
+            check_out_threshold = time(int(check_out_val), int((check_out_val % 1) * 60))
+
+
+            # --- Compare ---
             late_in = check_in_time > check_in_threshold
             early_out = (
                 check_out_time and
@@ -55,3 +60,17 @@ class HrAttendance(models.Model):
                 rec.status = 'early_out'
             else:
                 rec.status = 'on_time'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        for rec in records:
+            rec._compute_status()
+        return records
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'check_in' in vals or 'check_out' in vals:
+            for rec in self:
+                rec._compute_status()
+        return res
