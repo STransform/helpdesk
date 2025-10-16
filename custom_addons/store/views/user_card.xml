@@ -46,7 +46,7 @@
                                     <field name="quantity" readonly="issued or is_serialized" />
                                     <field name="uom_id" readonly="issued" />
                                     <field name="lot_id" readonly="issued" />
-                                    <field name="specification" readonly="issued" />
+                                    <field name="specification" />
                                     <field name="unit_price" readonly="1" />
                                     <field name="total_price" readonly="1" />
                                     <field name="issued" readonly="1" />

@@ -169,7 +169,7 @@ class UserCardProductLine(models.Model):
         compute='_compute_serial_info',
         store=True
     )
-    specification = fields.Char(
+    specification = fields.Html(
         string='Specification'
     )
     product_code = fields.Char(string='Product Code')
