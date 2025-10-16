@@ -91,15 +91,15 @@ class PerformanceEvaluationSchedule(models.Model):
         help='Indicates if evaluations have been created for this schedule'
     )
 
-    @api.depends('start_date', 'end_date', 'department_id')
+    @api.depends('start_date', 'end_date', 'performance_type')
     def _compute_name(self):
         for record in self:
-            if record.start_date and record.end_date and record.department_id:
+            if record.start_date and record.end_date:
                 months = self._diff_month(record.start_date, record.end_date)
                 record.name = (
                     f"Performance Evaluation from {record.start_date.month}/{record.start_date.year} "
                     f"to {record.end_date.month}/{record.end_date.year} ({months} months) "
-                    f"for {record.department_id.name}"
+                    f"for Performance Type {record.performance_type}"
                 )
             else:
                 record.name = "Performance Evaluation"
@@ -819,7 +819,19 @@ class RejectionWizard(models.TransientModel):
             })
         else:
             raise ValidationError("Rejection can only be done in 'Evaluated' or 'Approved' state.")
-            
+        
+        if evaluation.state == 'rejected':
+            # Notify the employee about the rejection
+            if evaluation.employee_id.user_id:
+                message = f"Your performance evaluation has been rejected. Reason: {self.rejection_reason}"
+                title = "Performance Evaluation Rejected"
+                self.env['custom.notification'].sudo().create({
+                    'title': title,
+                    'message': message,
+                    'user_id': evaluation.employee_id.user_id.id,
+                    'action_model': 'performance.evaluation',
+                    'action_res_id': evaluation.id,
+                })
 
         
         
