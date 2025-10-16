@@ -145,6 +145,8 @@ class UserCardProductLine(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'serial_no'
 
+    create_date = fields.Datetime(string='Creation Date', readonly=False)
+
     card_id = fields.Many2one('user.card', string='User Card', required=True, ondelete='cascade')
     product_id = fields.Many2one('product.product', string='Product', required=True, tracking=True)
     quantity = fields.Float(string='Quantity', required=True, default=1.0, tracking=True)
