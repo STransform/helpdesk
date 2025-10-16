@@ -50,9 +50,10 @@ class PerformanceEvaluationSchedule(models.Model):
     department_id = fields.Many2one(
         'hr.department',
         string='Department',
-        required=True,
+        required=False,
         tracking=True,
-        help='Department for which the evaluation is scheduled'
+        help='Department for which the evaluation is scheduled',
+        store=False
     )
     employee_ids = fields.Many2many(
         'hr.employee',
@@ -106,19 +107,23 @@ class PerformanceEvaluationSchedule(models.Model):
     def _diff_month(self, date1, date2):
         return (date2.year - date1.year) * 12 + date2.month - date1.month
 
-    @api.constrains('year', 'department_id')
-    def _check_max_two_schedules_per_dept_per_year(self):
+
+    @api.constrains('year', 'performance_type')
+    def _check_max_two_schedules_per_performance_type_per_year(self):
         for record in self:
+            # count other schedules with same year and performance_type
             existing = self.search_count([
                 ('year', '=', record.year),
-                ('department_id', '=', record.department_id.id),
+                ('performance_type', '=', record.performance_type),
                 ('id', '!=', record.id),
             ])
             if existing >= 2:
+                # get human readable label for performance_type
+                selection = dict(self._fields['performance_type'].selection)
+                perf_label = selection.get(record.performance_type, record.performance_type or _('(No type)'))
                 raise ValidationError(
-                    _(
-                        "Only two evaluation schedules are allowed for department '%s' in the year %s."
-                    ) % (record.department_id.name, record.year)
+                    _("Only two evaluation schedules are allowed for performance type '%s' in the year %s.")
+                    % (perf_label, record.year)
                 )
 
     @api.constrains('start_date', 'end_date')
@@ -131,25 +136,32 @@ class PerformanceEvaluationSchedule(models.Model):
 
     @api.model
     def send_notification(self, message, user, title, model, res_id, action_id=None):
+        # normalize user -> id
+        user_id = None
+        if user:
+            user_id = user.id if hasattr(user, 'id') else int(user)
         vals = {
             'title': title,
             'message': message,
-            'user_id': user.id,
+            'user_id': user.id if hasattr(user, 'id') else user,
             'action_model': model,
             'action_res_id': res_id,
         }
         if action_id:
             vals['action_id'] = action_id
-        self.env['custom.notification'].create(vals)
+        # create with sudo to avoid permission issues for system notifications
+        try:
+            return self.env['custom.notification'].sudo().create(vals)
+        except Exception:
+        # fail silently (or log) so main flow isn't interrupted
+            return False
 
 
     def action_schedule(self):
         """Activate the schedule and create evaluation records for employees."""
-        if not self.env['hr.employee'].search([('department_id', '=', self.department_id.id)]):
-            raise ValidationError(_("No employees available to evaluate in the selected department."))
-
         employees = self.employee_ids
-        action_id = self.env.ref('performance_evaluation.action_performance_evaluation').id  # Replace with your module's action
+        action = self.env.ref('performance_evaluation.action_performance_evaluation', raise_if_not_found=False)
+        action_id = action.id if action else False
 
         for employee in employees:
             evaluation = self.env['performance.evaluation'].create({
@@ -159,7 +171,7 @@ class PerformanceEvaluationSchedule(models.Model):
                 'end_date': self.end_date,
                 'performance_type': self.performance_type,
             })
-
+            # notify manager   
             if employee.parent_id.user_id:
                 message = f"New Performance Evaluation to be submitted for Employee {employee.name}"
                 title = "New Performance Evaluation to be submitted"
@@ -171,9 +183,29 @@ class PerformanceEvaluationSchedule(models.Model):
                     res_id=evaluation.id,
                     action_id=action_id,
                 )
-                employee.parent_id.user_id.notify_success(title=title, message=message)
+                # server-side: post a message on the manager's partner (no notify_* call on user)
+                partner = employee.parent_id.user_id.partner_id
+                if partner:
+                    partner.sudo().message_post(body=f"<b>{title}</b><br/>{message}")
 
-        self.env.user.notify_success("Evaluations have been created successfully.")
+            # notify employee
+            if employee.user_id:
+                emp_message = f"A performance evaluation has been scheduled for you ({self.start_date} to {self.end_date})."
+                emp_title = "Performance Evaluation Scheduled"
+                self.send_notification(
+                    message=emp_message,
+                    user=employee.user_id,
+                    title=emp_title,
+                    model='performance.evaluation',
+                    res_id=evaluation.id,
+                    action_id=action_id,
+                )
+                emp_partner = employee.user_id.partner_id
+                if emp_partner:
+                    emp_partner.sudo().message_post(body=f"<b>{emp_title}</b><br/>{emp_message}")
+
+        # post schedule notification
+        self.message_post(body="Evaluations have been created successfully.")
         self.state = 'active'
         self.evaluations_created = True
 
@@ -210,7 +242,7 @@ class PerformanceEvaluation(models.Model):
         'hr.department',
         string='Department',
         related='employee_id.department_id',
-        store=True,
+        store=False,
         help='Department of the employee',
         tracking=True
     )
@@ -484,7 +516,7 @@ class PerformanceTaskEvaluation(models.Model):
         help='Manager’s overall comments on the task'
     )
     total = fields.Float(
-        String="Total",
+        string="Total",
         default = 0,
         compute = "_compute_total"
     )
@@ -816,6 +848,16 @@ class CommentWizard(models.TransientModel):
                 'ceo_comments': self.comment,
                 'state': 'approved',
             })
+            # notify CEO user(s) — replace group or user search as needed
+            ceo_users = self.env['res.users'].search([('groups_id', 'in', self.env.ref('user_group.group_ceo').id)])
+            for u in ceo_users:
+                self.env['custom.notification'].sudo().create({
+                    'title': "Evaluation Approved",
+                    'message': f"Evaluation for {evaluation.employee_id.name} was approved.",
+                    'user_id': u.id,
+                    'action_model': 'performance.evaluation',
+                    'action_res_id': evaluation.id,
+                })
         elif evaluation.state == 'approved':
             evaluation.write({
                 'employee_comments': self.comment,
@@ -823,4 +865,4 @@ class CommentWizard(models.TransientModel):
             })
         else:
             raise ValidationError("Comments can only be added in 'Submitted' or 'Evaluated' state.")
-    
+
