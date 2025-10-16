@@ -50,7 +50,7 @@
                                     <field name="unit_price" readonly="1" />
                                     <field name="total_price" readonly="1" />
                                     <field name="issued" readonly="1" />
-                                    <field name="create_date" string="Creation Date" />
+                                    <field name="create_date" string="Creation Date" readonly="issued" />
                                     <!-- <field name="status" readonly="1" /> -->
                                 </list>
                             </field>
