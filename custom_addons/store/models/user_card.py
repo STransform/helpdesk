@@ -8,13 +8,6 @@ class UserCard(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_name = 'name'
 
-    # name = fields.Char(
-    #     string="Card NO.",
-    #     readonly=True,
-    #     copy=False,
-    #     tracking=True,
-    #     default=lambda self: _('New')
-    # )
     name = fields.Char(
         string="Card NO.", 
         default=lambda self: _('New'), 
@@ -73,71 +66,6 @@ class UserCard(models.Model):
         for rec in self:
             if not rec.property_ids:
                 raise UserError("There must be atleast one property")
-
-            # check if the line is unique 
-            # product_ids = rec.property_ids.mapped('product_id')
-            # if len(product_ids) != len(rec.property_ids):
-            #     raise UserError("Duplicate products are not allowed")
-
-    # def action_issue_products(self):
-    #     for record in self:
-    #         unissued_lines = record.property_ids.filtered(lambda l: not l.issued)
-    #         if not unissued_lines:
-    #             raise UserError("All products are already issued.")
-
-    #         # Create and validate stock moves to decrease product quantity
-    #         picking_type = self.env.ref('stock.picking_type_out')
-    #         source_location = picking_type.default_location_src_id
-    #         dest_location = self.env.ref('stock.stock_location_customers')
-
-    #         picking = self.env['stock.picking'].create({
-    #             'picking_type_id': picking_type.id,
-    #             'location_id': source_location.id,
-    #             'location_dest_id': dest_location.id,
-    #             'origin': record.name,
-    #         })
-
-    #         for line in unissued_lines:
-    #             move = self.env['stock.move'].create({
-    #                 'name': f'User Card: {record.name}',
-    #                 'product_id': line.product_id.id,
-    #                 'product_uom_qty': line.quantity,
-    #                 'product_uom': line.uom_id.id,
-    #                 'picking_id': picking.id,
-    #                 'location_id': source_location.id,
-    #                 'location_dest_id': dest_location.id,
-    #             })
-                
-    #             # For non-serialized products, create a single move line
-    #             self.env['stock.move.line'].create({
-    #                 'move_id': move.id,
-    #                 'product_id': line.product_id.id,
-    #                 'product_uom_id': line.uom_id.id,
-    #                 'location_id': source_location.id,
-    #                 'location_dest_id': dest_location.id,
-    #                 'quantity': line.quantity,
-    #             })
-            
-    #         picking.action_confirm()
-    #         picking.action_assign()
-            
-    #         # Set the quantity on the move
-    #         for move in picking.move_ids_without_package:
-    #             move.quantity = move.product_uom_qty
-            
-    #         picking.button_validate()
-
-    #         unissued_lines.write({'issued': True})
-
-    #         # Set state to issued if all lines are issued
-    #         if all(l.issued for l in record.property_ids):
-    #             record.state = 'issued'
-
-    #     self.env.user.notify_success(
-    #         title=_("Products Issued"),
-    #         message=_("The products have been issued to the employee."),
-    #     )
-
 
 class UserCardProductLine(models.Model):
     _name = 'user.card.product.line'
@@ -318,18 +246,6 @@ class UserCardProductLine(models.Model):
             
             # For serialized products, assign a specific lot
             assigned_lot = None
-            # if product.tracking == 'serial':
-            #     quants = self.env['stock.quant'].search([
-            #         ('product_id', '=', product.id),
-            #         ('location_id.usage', '=', 'internal'),
-            #         ('quantity', '>', 0),
-            #         ('lot_id', '!=', False)
-            #     ])
-            #     available_quants = quants.filtered(lambda q: q.quantity - q.reserved_quantity > 0)
-            #     if not available_quants:
-            #         raise UserError("No available serials for product %s" % product.name)
-            #     assigned_lot = available_quants[0].lot_id
-            #     move_line.lot_id = assigned_lot.id
 
             if product.tracking == 'serial' and not is_card_transfer:
                 if not lot_id:
@@ -519,15 +435,6 @@ class UserCardProductLine(models.Model):
                     line.serial_line_ids.unlink()
 
         return res
-
-    # @api.model
-    # def write(self, vals):
-    #     for rec in self:
-    #         if rec.issued and any(key in vals for key in ['product_id', 'quantity', 'uom_id', 'serial_no', 'specification', 'product_code']):
-    #             raise UserError("Cannot modify an issued product line.")
-    #     return super(UserCardProductLine, self).write(vals)
-
-    
 
 class UserCardProduct(models.Model):
     _inherit = 'product.template'
