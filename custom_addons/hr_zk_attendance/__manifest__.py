@@ -40,6 +40,7 @@
         'views/hr_employee_views.xml',
         'views/daily_attendance_views.xml',
         'views/biometric_device_attendance_menus.xml',
+        'data/data.xml',
     ],
     'images': ['static/description/banner.jpg'],
     'license': 'AGPL-3',
