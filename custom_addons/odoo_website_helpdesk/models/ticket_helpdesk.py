@@ -22,6 +22,7 @@
 import logging
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+import json
 
 _logger = logging.getLogger(__name__)
 
@@ -40,6 +41,7 @@ RATING = [
     ('4', 'Very High'),
     ('5', 'Extreme High')
 ]
+
 
 class TicketHelpDesk(models.Model):
     """Helpdesk Ticket model"""
@@ -164,11 +166,7 @@ class TicketHelpDesk(models.Model):
         string='Team Leader',
         compute='_compute_team_head_id',
         help='Team Leader Name')
-    assigned_user_id = fields.Many2one(
-        comodel_name='res.users',
-        string='Assigned User',
-        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_user').id)],
-        help='Assigned User Name')
+    # assigned_user_id = fields.Many2one('res.users', string='Assigned User')
     category_id = fields.Many2one(
         comodel_name='helpdesk.category',
         string='Category',
@@ -186,6 +184,11 @@ class TicketHelpDesk(models.Model):
         inverse_name='res_id',
         string='Attachments',
         help='Attachment Line')
+    assigned_user_id = fields.Many2one(
+        'res.users',
+        string='Assigned User',
+        domain=lambda self: [('id', 'in', self.team_id.member_ids.ids)] if self.team_id else [('active', '=', True)]
+    )
     merge_ticket_invisible = fields.Boolean(
         string='Merge Ticket',
         default=False,
@@ -471,12 +474,28 @@ class TicketHelpDesk(models.Model):
             return super().search_count(search_args)
         return result
 
+    def action_open_assign_wizard(self):
+        """Open wizard to assign ticket to another user"""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Assign Ticket',
+            'res_model': 'assign.ticket.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+                'default_assigned_user_id': self.assigned_user_id.id,
+            },
+        }
+
+
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
     assigned_city_ids = fields.Many2many(
         comodel_name='ticket.location',
-        string='Assigned Cities',
+        string='Assigned Cities', tracking=True,
         help='Cities assigned to this user for helpdesk tickets.'
     )
     @api.model
@@ -512,7 +531,7 @@ class AssignCitiesWizard(models.TransientModel):
     assigned_city_ids = fields.Many2many(
         comodel_name='ticket.location',
         string='Assigned Cities',
-        required=True,
+        required=True, tracking=True,
         help='Select cities to assign to the selected users.'
     )
 
@@ -520,4 +539,53 @@ class AssignCitiesWizard(models.TransientModel):
         """Assign selected cities to selected users."""
         for user in self.user_ids:
             user.assigned_city_ids = [(6, 0, self.assigned_city_ids.ids)]
+        return {'type': 'ir.actions.act_window_close'}
+
+class AssignTicketWizard(models.TransientModel):
+    _name = 'assign.ticket.wizard'
+    _description = 'Assign Ticket Wizard'
+
+    ticket_id = fields.Many2one('ticket.helpdesk', string="Ticket", readonly=True, required=True)
+    assigned_user_id = fields.Many2one('res.users', string="Assign To", tracking=True, domain=lambda self: self._get_assigned_user_domain())
+    reason = fields.Text(string="Reason")
+
+    def _get_assigned_user_domain(self):
+        """Return domain for assigned_user_id based on the ticket's team members."""
+        if self._context.get('active_id'):
+            ticket = self.env['ticket.helpdesk'].browse(self._context['active_id'])
+            if ticket.team_id:
+                member_ids = ticket.team_id.member_ids.ids
+                if member_ids:
+                    return [('id', 'in', member_ids)]
+        return [('active', '=', True)]
+
+    def action_assign_ticket(self):
+        """Assign ticket and log activity"""
+        self.ensure_one()
+        if not self.ticket_id:
+            raise ValidationError(_("No ticket selected for assignment."))
+
+        ticket = self.ticket_id
+        previous_user = ticket.assigned_user_id.name or 'Unassigned'
+        new_user = self.assigned_user_id.name if self.assigned_user_id else 'Unassigned'
+
+        # Log reassignment in chatter
+        ticket.message_post(
+            body=(
+                f"<b>Ticket Forwarded/Reassigned</b><br/>"
+                f"From: {previous_user}<br/>"
+                f"To: {new_user}<br/>"
+                f"Date: {fields.Datetime.now()}<br/>"
+                f"Reason: {self.reason or 'No reason provided'}"
+            ),
+            message_type='notification',
+            subtype_id=self.env.ref('mail.mt_note').id
+        )
+
+        # Update ticket with new assigned user
+        ticket.write({
+            'assigned_user_id': self.assigned_user_id.id if self.assigned_user_id else False,
+            # 'assigned_date': fields.Datetime.now(),
+        })
+
         return {'type': 'ir.actions.act_window_close'}
