@@ -8,7 +8,7 @@
         <field name="arch" type="xml">
             <!-- Add UOM field after quantity field in the tree view -->
             <field name="product_qty" position="after">
-                <field name="product_uom_id" string = "Unit of Measure"/>
+                <field name="product_uom_id"/>
             </field>
         </field>
     </record>
