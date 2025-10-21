@@ -19,3 +19,7 @@ access_ticket_location_manager,ticket_location_manager,model_ticket_location,,1,
 access_ticket_kit_type_manager,ticket_kit_type_manager,model_ticket_kit_type,,1,1,1,1
 access_res_users_manager,access.res.users.manager,model_res_users,odoo_website_helpdesk.helpdesk_manager,1,1,0,0
 access_assign_cities_wizard,access.assign.cities.wizard,model_assign_cities_wizard,odoo_website_helpdesk.helpdesk_manager,1,1,1,1
+access_assign_ticket_wizard_manager,access.assign.ticket.wizard.manager,model_assign_ticket_wizard,odoo_website_helpdesk.helpdesk_manager,1,1,1,1
+access_assign_ticket_wizard_team_leader,access.assign.ticket.wizard.team_leader,model_assign_ticket_wizard,odoo_website_helpdesk.helpdesk_team_leader,1,1,1,1
+access_assign_ticket_wizard_user,access.assign.ticket.wizard.user,model_assign_ticket_wizard,odoo_website_helpdesk.helpdesk_user,1,1,1,1
+access_assign_ticket_wizard_admin,access.assign.ticket.wizard.admin,model_assign_ticket_wizard,base.group_system,1,1,1,1
