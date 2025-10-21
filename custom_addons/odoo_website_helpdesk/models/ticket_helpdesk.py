@@ -228,7 +228,12 @@ class TicketHelpDesk(models.Model):
     kit_number = fields.Char(
         string='Kit Number',
         help='Kit Number')
-
+    reason = fields.Text(
+        string='Assignment Reason',
+        help='Reason for ticket assignment',
+        readonly=True,
+        tracking=True
+    )
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):
         """Update assigned_user_id domain based on team members"""
@@ -556,7 +561,7 @@ class AssignTicketWizard(models.TransientModel):
         })
 
     def action_assign_ticket(self):
-        """Assign ticket to another user without posting chatter logs."""
+        """Assign ticket to another user and write the reason to the ticket."""
         self.ensure_one()
 
         if not self.ticket_id:
@@ -564,14 +569,28 @@ class AssignTicketWizard(models.TransientModel):
 
         ticket = self.ticket_id
         new_user = self.assigned_user_id
-        ticket.write({
+        # Prepare values to update, including reason and tracking message
+        vals = {
             'assigned_user_id': new_user.id if new_user else False,
-        })
+            'reason': self.reason or False,
+        }
+        # Write the values and post a message in the chatter
+        ticket.with_context(mail_track_log_only=True).write(vals)
+        if self.reason:
+            ticket.message_post(
+                body=_("Ticket assigned to %s by %s. Reason: %s") % (
+                    new_user.name if new_user else "Unassigned",
+                    self.env.user.name,
+                    self.reason
+                ),
+                message_type='notification'
+            )
         if new_user:
             title = _("New Ticket Assigned")
             message = (
                 f"A ticket '{ticket.name}' has been assigned to you.\n"
-                f"Assigned by: {self.env.user.name}"
+                f"Assigned by: {self.env.user.name}\n"
+                f"Reason: {self.reason or 'No reason provided'}"
             )
             self.send_notification(message, new_user, title, model=ticket._name, res_id=ticket.id)
 
