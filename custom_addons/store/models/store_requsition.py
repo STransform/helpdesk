@@ -64,7 +64,7 @@ class StoreRequisition(models.Model):
         compute='_compute_needs_ceo_approval',
         store=True
     )
-    # active = fields.Boolean(string='Active', default=True, copy=False)
+    # (active field removed — handled globally if needed)
 
 
     @api.depends('employee_id')
@@ -134,18 +134,7 @@ class StoreRequisition(models.Model):
 
   
 
-    # @api.model
-    # def create(self, vals):
-    #     if vals.get('name', 'New') == 'New':
-    #         vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition') or 'New'
-    #     return super(StoreRequisition, self).create(vals)
-
-    # @api.model_create_multi
-    # def create(self, vals):
-    #     """Automatically generate a reference number for new store requisition."""
-    #     if vals.get('name', _('New')) == _('New'):
-    #         vals['name'] = self.env['ir.sequence'].next_by_code('store.requisition')
-    #     return super(LibraryBook, self).create(vals)
+    # Note: sequence-based naming handled in create below. Removed older commented variants.
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -334,8 +323,71 @@ class StoreRequisition(models.Model):
             
             # Store the issue voucher reference on the requisition
             record.issue_voucher_id = issue_voucher.id
-            
-            # create issue voucher lines
+
+            # Create stock picking and moves for non-user-card products
+            non_user_lines = record.requisition_line_ids.filtered(lambda l: not l.is_user_card_product)
+            picking = False
+            if non_user_lines:
+                picking_type = self.env.ref('stock.picking_type_out', raise_if_not_found=False)
+                if picking_type:
+                    source_location = picking_type.default_location_src_id
+                    dest_location = picking_type.default_location_dest_id or self.env.ref('stock.stock_location_customers', raise_if_not_found=False)
+                    picking_vals = {
+                        'picking_type_id': picking_type.id,
+                        'location_id': source_location.id if source_location else False,
+                        'location_dest_id': dest_location.id if dest_location else False,
+                        'origin': record.name,
+                    }
+                    picking = self.env['stock.picking'].create(picking_vals)
+
+                    for line in non_user_lines:
+                        move_vals = {
+                            'name': f'Requisition: {record.name}',
+                            'product_id': line.product_id.id,
+                            'product_uom_qty': line.product_qty,
+                            'product_uom': line.product_uom_id.id,
+                            'picking_id': picking.id,
+                            'location_id': source_location.id if source_location else False,
+                            'location_dest_id': dest_location.id if dest_location else False,
+                        }
+                        move = self.env['stock.move'].create(move_vals)
+
+                        # Create move lines based on product tracking
+                        if line.product_id.tracking == 'serial':
+                            if not line.serial_line_ids:
+                                raise UserError(_(
+                                    "Serial numbers are required for serialized product '%s'."
+                                ) % line.product_id.display_name)
+                            for serial_line in line.serial_line_ids:
+                                self.env['stock.move.line'].create({
+                                    'move_id': move.id,
+                                    'product_id': line.product_id.id,
+                                    'product_uom_id': line.product_uom_id.id,
+                                    'location_id': source_location.id if source_location else False,
+                                    'location_dest_id': dest_location.id if dest_location else False,
+                                    'lot_id': serial_line.lot_id.id,
+                                    'quantity': 1.0,
+                                })
+                        else:
+                            # For non-serialized products, create a single move line with qty_done
+                            self.env['stock.move.line'].create({
+                                'move_id': move.id,
+                                'product_id': line.product_id.id,
+                                'product_uom_id': line.product_uom_id.id,
+                                'location_id': source_location.id if source_location else False,
+                                'location_dest_id': dest_location.id if dest_location else False,
+                                'quantity': line.product_qty,
+                            })
+
+                    # Confirm and validate the picking to apply stock moves
+                    try:
+                        picking.action_confirm()
+                        picking.action_assign()
+                        picking.button_validate()
+                    except Exception as e:
+                        raise UserError(_("Stock picking failed: %s") % e)
+
+            # create issue voucher lines (all products)
             for line in record.requisition_line_ids:
                 # include serial numbers in remark
                 serials = ', '.join(line.serial_line_ids.mapped('lot_id.name')) if line.serial_line_ids else ''
@@ -348,73 +400,11 @@ class StoreRequisition(models.Model):
                     'serial_no': serials,
                 })
 
-            # # Create and validate stock moves to decrease product quantity
-            # picking_type = self.env.ref('stock.picking_type_out')
-            # source_location = picking_type.default_location_src_id
-            # dest_location = self.env.ref('stock.stock_location_customers')
 
-            # picking = self.env['stock.picking'].create({
-            #     'picking_type_id': picking_type.id,
-            #     'location_id': source_location.id,
-            #     'location_dest_id': dest_location.id,
-            #     'origin': record.name,
-            # })
-
-            # for line in record.requisition_line_ids:
-            #     move = self.env['stock.move'].create({
-            #         'name': f'Requisition: {record.name}',
-            #         'product_id': line.product_id.id,
-            #         'product_uom_qty': line.product_qty,
-            #         'product_uom': line.product_uom_id.id,
-            #         'picking_id': picking.id,
-            #         'location_id': source_location.id,
-            #         'location_dest_id': dest_location.id,
-            #     })
-                
-            #     # Create move lines based on product tracking
-            #     if line.product_id.tracking == 'serial':
-            #         if not line.serial_line_ids:
-            #             raise UserError(_(
-            #                 "Serial numbers are required for serialized product '%s'."
-            #             ) % line.product_id.display_name)
-            #         for serial_line in line.serial_line_ids:
-            #             self.env['stock.move.line'].create({
-            #                 'move_id': move.id,
-            #                 'product_id': line.product_id.id,
-            #                 'product_uom_id': line.product_uom_id.id,
-            #                 'location_id': source_location.id,
-            #                 'location_dest_id': dest_location.id,
-            #                 'lot_id': serial_line.lot_id.id,
-            #                 'quantity': 1.0,
-            #             })
-            #     else:
-            #         # For non-serialized products, create a single move line
-            #         self.env['stock.move.line'].create({
-            #             'move_id': move.id,
-            #             'product_id': line.product_id.id,
-            #             'product_uom_id': line.product_uom_id.id,
-            #             'location_id': source_location.id,
-            #             'location_dest_id': dest_location.id,
-            #             'quantity': line.product_qty,
-            #         })
-            
-            # picking.action_confirm()
-            # picking.action_assign()
-            
-            # # For moves with serial numbers, the move lines are already created with qty_done
-            # # For non-serial moves, we need to set the quantity on the move
-            # for move in picking.move_ids_without_package:
-            #     if not move.move_line_ids:
-            #         # Only set quantity for moves without move lines (non-serialized products)
-            #         move.quantity = move.product_uom_qty
-            
-            # picking.button_validate()
-
-            # create or update user card for the employee after requisition is received
+            # Create or update user card for user-card products
             user_card = self.env['user.card'].search([('employee_id', '=', record.employee_id.id)], limit=1)
             if not user_card:
                 user_card = self.env['user.card'].sudo().create({
-                    # 'name': record.employee_id.name,  # Or a more generic name this will skip the sequence naming
                     'employee_id': record.employee_id.id,
                     'department_id': record.department_id.id,
                     'manager_id': record.manager_id.id,
@@ -590,15 +580,12 @@ class StoreRequisitionLine(models.Model):
         for rec in self:
             rec.available = rec.product_id.qty_available if rec.product_id else 0.0
 
-    @api.depends()
     def _compute_show_available_stock_on_requisition(self):
         # Read system parameter, default to 'False' if not set
         value = self.env['ir.config_parameter'].sudo().get_param('store.show_available_stock_on_requisition')
-        
         for rec in self:
             rec.show_available_stock_on_requisition = value
 
-    @api.depends()
     def _compute_is_stock_keeper(self):
         for rec in self:
             rec.is_stock_keeper = self.env.user.has_group('store.group_stock_keeper')

@@ -56,3 +56,4 @@ package.json
 
 # Windows zone identifier files
 *:Zone.Identifier
+venv/
