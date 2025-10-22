@@ -1,27 +1,7 @@
-# -*- coding: utf-8 -*-
-################################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2024-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Bhagyadev KP (<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
-#    (LGPL v3) along with this program.
-#    If not, see <http://www.gnu.org/licenses/>.
-#
-################################################################################
 import logging
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
+import json
 
 _logger = logging.getLogger(__name__)
 
@@ -164,11 +144,6 @@ class TicketHelpDesk(models.Model):
         string='Team Leader',
         compute='_compute_team_head_id',
         help='Team Leader Name')
-    assigned_user_id = fields.Many2one(
-        comodel_name='res.users',
-        string='Assigned User',
-        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_user').id)],
-        help='Assigned User Name')
     category_id = fields.Many2one(
         comodel_name='helpdesk.category',
         string='Category',
@@ -186,6 +161,11 @@ class TicketHelpDesk(models.Model):
         inverse_name='res_id',
         string='Attachments',
         help='Attachment Line')
+    assigned_user_id = fields.Many2one(
+        'res.users',
+        string='Assigned User',
+        domain=lambda self: [('id', 'in', self.team_id.member_ids.ids)] if self.team_id else [('active', '=', True)]
+    )
     merge_ticket_invisible = fields.Boolean(
         string='Merge Ticket',
         default=False,
@@ -248,7 +228,12 @@ class TicketHelpDesk(models.Model):
     kit_number = fields.Char(
         string='Kit Number',
         help='Kit Number')
-
+    reason = fields.Text(
+        string='Assignment Reason',
+        help='Reason for ticket assignment',
+        readonly=True,
+        tracking=True
+    )
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):
         """Update assigned_user_id domain based on team members"""
@@ -445,40 +430,51 @@ class TicketHelpDesk(models.Model):
 
     @api.model
     def search(self, *args, **kwargs):
-        """Override search to apply location-based filtering for Assigned Cities view"""
         search_args = args[0] if args else kwargs.get('args', [])
         offset = kwargs.get('offset', 0)
         limit = kwargs.get('limit', None)
         order = kwargs.get('order', None)
         count = kwargs.get('count', False)
 
-        _logger.info("Search args before filtering: %s", search_args)
-        _logger.info("User: %s, Groups: %s", self.env.user.name, self.env.user.groups_id.mapped('name'))
-
+        # Apply city-based filter for helpdesk users when from_assigned_cities_action is True
         if self.env.context.get('from_assigned_cities_action') and \
-        self.env.user.has_group('odoo_website_helpdesk.helpdesk_user'):
+           self.env.user.has_group('odoo_website_helpdesk.helpdesk_user') and \
+           not self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader'):
             assigned_city_ids = self.env.user.assigned_city_ids.ids
-            _logger.info("Assigned city IDs for user %s: %s", self.env.user.name, assigned_city_ids)
             if assigned_city_ids:
-                search_args = [('location_id', 'in', assigned_city_ids)] + search_args
+                search_args = ['|', ('location_id', 'in', assigned_city_ids), ('location_id', '=', False)] + search_args
             else:
                 search_args = [('id', '=', False)]
-            _logger.info("Search args after filtering: %s", search_args)
 
         result = super().search(search_args, offset=offset, limit=limit, order=order)
-        _logger.info("Search results: %s", result.mapped('name'))
         if count:
             return super().search_count(search_args)
         return result
+
+    def action_open_assign_wizard(self):
+        """Open wizard to assign ticket to another user"""
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Assign Ticket',
+            'res_model': 'assign.ticket.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+                'default_assigned_user_id': self.assigned_user_id.id,
+            },
+        }
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
     assigned_city_ids = fields.Many2many(
         comodel_name='ticket.location',
-        string='Assigned Cities',
+        string='Assigned Cities', tracking=True,
         help='Cities assigned to this user for helpdesk tickets.'
     )
+
     @api.model
     def action_assign_cities(self):
         """Generate the action for Assign Cities with resolved group ID."""
@@ -487,7 +483,7 @@ class ResUsers(models.Model):
             'type': 'ir.actions.act_window',
             'name': 'Assign Cities',
             'res_model': 'res.users',
-            'view_mode': 'list,form',  # List view first
+            'view_mode': 'list,form',
             'domain': [('groups_id', 'in', helpdesk_user_group.id)],
             'context': {'default_groups_id': [(4, helpdesk_user_group.id)]},
             'view_ids': [
@@ -497,27 +493,105 @@ class ResUsers(models.Model):
             ],
         }
 
-
 class AssignCitiesWizard(models.TransientModel):
     _name = 'assign.cities.wizard'
     _description = 'Assign Cities to Users Wizard'
 
     user_ids = fields.Many2many(
-        comodel_name='res.users',
+        'res.users',
         string='Users',
-        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_user').id)],
-        required=True,
         help='Select users to assign cities to.'
     )
     assigned_city_ids = fields.Many2many(
         comodel_name='ticket.location',
         string='Assigned Cities',
-        required=True,
+        required=True, tracking=True,
         help='Select cities to assign to the selected users.'
     )
 
     def action_assign_cities(self):
-        """Assign selected cities to selected users."""
+        """Assign selected cities to the selected users."""
+        if not self.user_ids:
+            raise UserError(_('Please select at least one user.'))
+        if not self.assigned_city_ids:
+            raise UserError(_('Please select at least one city.'))
+
         for user in self.user_ids:
             user.assigned_city_ids = [(6, 0, self.assigned_city_ids.ids)]
+
+        return {'type': 'ir.actions.act_window_close'}
+
+class AssignTicketWizard(models.TransientModel):
+    _name = 'assign.ticket.wizard'
+    _description = 'Assign Ticket Wizard'
+
+    ticket_id = fields.Many2one(
+        'ticket.helpdesk',
+        string="Ticket",
+        readonly=True,
+        required=True
+    )
+    assigned_user_id = fields.Many2one(
+        'res.users',
+        string="Assign To",
+        tracking=True,
+        domain=lambda self: self._get_assigned_user_domain()
+    )
+    reason = fields.Text(string="Reason")
+
+    def _get_assigned_user_domain(self):
+        """Return domain for assigned_user_id based on the ticket's team members."""
+        if self._context.get('active_id'):
+            ticket = self.env['ticket.helpdesk'].browse(self._context['active_id'])
+            if ticket.team_id:
+                member_ids = ticket.team_id.member_ids.ids
+                if member_ids:
+                    return [('id', 'in', member_ids)]
+        return [('active', '=', True)]
+
+    @api.model
+    def send_notification(self, message, user, title, model, res_id):
+        """Send a notification to the assigned user."""
+        self.env['custom.notification'].create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id
+        })
+
+    def action_assign_ticket(self):
+        """Assign ticket to another user and write the reason to the ticket."""
+        self.ensure_one()
+
+        if not self.ticket_id:
+            raise ValidationError(_("No ticket selected for assignment."))
+
+        ticket = self.ticket_id
+        new_user = self.assigned_user_id
+        # Prepare values to update, including reason and tracking message
+        vals = {
+            'assigned_user_id': new_user.id if new_user else False,
+            'reason': self.reason or False,
+        }
+        # Write the values and post a message in the chatter
+        ticket.with_context(mail_track_log_only=True).write(vals)
+        if self.reason:
+            ticket.message_post(
+                body=_("Ticket assigned to %s by %s. Reason: %s") % (
+                    new_user.name if new_user else "Unassigned",
+                    self.env.user.name,
+                    self.reason
+                ),
+                message_type='notification'
+            )
+        if new_user:
+            title = _("New Ticket Assigned")
+            message = (
+                f"A ticket '{ticket.name}' has been assigned to you.\n"
+                f"Assigned by: {self.env.user.name}\n"
+                f"Reason: {self.reason or 'No reason provided'}"
+            )
+            self.send_notification(message, new_user, title, model=ticket._name, res_id=ticket.id)
+
         return {'type': 'ir.actions.act_window_close'}

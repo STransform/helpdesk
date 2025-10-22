@@ -30,7 +30,7 @@
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': "http://www.cybrosys.com",
-    'depends': ['website', 'project', 'sale_project', 'hr_timesheet',
+    'depends': ['website', 'project', 'sale_project', 'hr_timesheet', 'custom_notification',
                 'mail', 'contacts'],
     'data': [
         'security/odoo_website_helpdesk_groups.xml',
