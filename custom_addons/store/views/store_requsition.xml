@@ -161,7 +161,10 @@
                         <page string="Requisition Lines">
                             <field name="requisition_line_ids"
                             >
-                                <list editable="bottom" delete="false">
+                                <!-- Disable inline create to avoid the web client auto-adding a
+                                blank line which marks the form as dirty and triggers an autosave on
+                                leaving -->
+                                <list editable="bottom" delete="false" create="false">
                                     <field name="product_id" width="20%"
                                         readonly="parent_state not in ['draft']" />
                                     <field name="product_code" width="14%"
@@ -403,6 +406,7 @@
                 <separator />
                 <filter string="My Requisitions" name="my_requisitions"
                     domain="[('employee_id.user_id', '=', uid)]" />
+                <filter string="Archived" name="archived" domain="[('active','=',False)]" />
                 <separator />
                 <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
                 <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
