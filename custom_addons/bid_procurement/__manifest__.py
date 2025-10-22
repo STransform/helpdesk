@@ -10,10 +10,7 @@
     'author': 'Your Company',
     'website': 'https://github.com/nigus1bekele',
     'depends': ['base', 'purchase', 'purchase_requisition'],
-    'data': [
-        'views/purchase_requistion_views.xml',
-        'views/purchase_order_views.xml',
-    ],
+    'data': [],
     'demo': [],
     'installable': True,
     'application': True,
