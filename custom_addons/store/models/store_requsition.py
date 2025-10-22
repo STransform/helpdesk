@@ -64,7 +64,7 @@ class StoreRequisition(models.Model):
         compute='_compute_needs_ceo_approval',
         store=True
     )
-    active = fields.Boolean(string='Active', default=True)
+    # active = fields.Boolean(string='Active', default=True)
 
 
     @api.depends('employee_id')

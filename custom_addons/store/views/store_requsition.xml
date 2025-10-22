@@ -3,7 +3,7 @@
         <field name="name">store.requisition.form</field>
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
-            <form string="Store Requisition" delete="false">
+            <form string="Store Requisition" delete="false" >
 
                 <header>
 
@@ -296,7 +296,7 @@
         <field name="name">store.requisition.tree</field>
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition" delete="false">
+            <list string="Store Requisition">
                 <field name="name" />
                 <field name="employee_id" />
                 <field name="department_id" />
@@ -406,7 +406,6 @@
                 <separator />
                 <filter string="My Requisitions" name="my_requisitions"
                     domain="[('employee_id.user_id', '=', uid)]" />
-                <filter string="Archived" name="archived" domain="[('active','=',False)]" />
                 <separator />
                 <filter string="Status" name="group_by_state" context="{'group_by': 'state'}" />
                 <filter string="Date" name="group_by_date" context="{'group_by': 'create_date'}" />
