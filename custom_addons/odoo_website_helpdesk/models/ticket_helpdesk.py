@@ -1,8 +1,7 @@
 import logging
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
-import json
-
+from datetime import datetime, timedelta
 _logger = logging.getLogger(__name__)
 
 PRIORITIES = [
@@ -234,6 +233,7 @@ class TicketHelpDesk(models.Model):
         readonly=True,
         tracking=True
     )
+
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):
         """Update assigned_user_id domain based on team members"""
@@ -398,8 +398,8 @@ class TicketHelpDesk(models.Model):
 
     def action_open_merged_tickets(self):
         """Open merged tickets list view"""
-        ticket_ids = self.env['support.ticket'].search([('merged_ticket', '=', self.id)])
-        helpdesk_ticket_ids = ticket_ids.mapped('display_name')
+        ticket_ids = self.env['ticket.helpdesk'].search([('merged_ticket', '=', self.id)])
+        helpdesk_ticket_ids = ticket_ids.mapped('name')
         help_ticket_records = self.env['ticket.helpdesk'].search([('name', 'in', helpdesk_ticket_ids)])
         return {
             'type': 'ir.actions.act_window',
@@ -465,13 +465,86 @@ class TicketHelpDesk(models.Model):
                 'default_assigned_user_id': self.assigned_user_id.id,
             },
         }
+    @api.model
+    def get_dashboard_data(self, date_start=None):
+        """Fetch dashboard statistics for tickets."""
+        domain = []
+        if date_start:
+            try:
+                date_start = datetime.strptime(date_start, '%Y-%m-%d')
+                domain.append(('create_date', '>=', date_start))
+            except ValueError:
+                pass  # Ignore invalid date format
+
+        # Total Issues Reported
+        total_issues = self.search_count(domain)
+
+        # Resolved Issues (assuming 'Done' or 'Closed' stages are resolved)
+        resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
+        resolved_issues = self.search_count(resolved_domain)
+
+        # Issues in Progress
+        in_progress_domain = domain + [('stage_id.name', '=', 'In Progress')]
+        in_progress_issues = self.search_count(in_progress_domain)
+
+        # Average Resolution Time (in hours)
+        resolved_tickets = self.search(resolved_domain)
+        total_resolution_time = 0
+        resolved_count = len(resolved_tickets)
+        for ticket in resolved_tickets:
+            if ticket.start_date and ticket.end_date:
+                resolution_time = (ticket.end_date - ticket.start_date).total_seconds() / 3600.0
+                total_resolution_time += resolution_time
+        average_resolution_time = total_resolution_time / resolved_count if resolved_count > 0 else 0
+
+        # Issues by Location
+        location_data = []
+        locations = self.env['ticket.location'].search([])
+        for location in locations:
+            count = self.search_count(domain + [('location_id', '=', location.id)])
+            if count > 0:
+                location_data.append({'label': location.name, 'value': count})
+        issue_locations = {
+            'labels': [data['label'] for data in location_data],
+            'datasets': [{
+                'label': 'Issues by Location',
+                'data': [data['value'] for data in location_data],
+                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+            }]
+        }
+
+        # Officer Performance
+        officer_data = []
+        users = self.env['res.users'].search([('id', 'in', self.search(domain).mapped('assigned_user_id').ids)])
+        for user in users:
+            count = self.search_count(domain + [('assigned_user_id', '=', user.id)])
+            if count > 0:
+                officer_data.append({'label': user.name, 'value': count})
+        officer_performance = {
+            'labels': [data['label'] for data in officer_data],
+            'datasets': [{
+                'label': 'Tickets per Officer',
+                'data': [data['value'] for data in officer_data],
+                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+            }]
+        }
+
+        return {
+            'total_issues': total_issues,
+            'resolved_issues': resolved_issues,
+            'in_progress_issues': in_progress_issues,  # New metric
+            'average_resolution_time': round(average_resolution_time, 2),
+            'issue_locations': issue_locations,
+            'officer_performance': officer_performance
+        }
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
     assigned_city_ids = fields.Many2many(
         comodel_name='ticket.location',
-        string='Assigned Cities', tracking=True,
+        string='Assigned Cities',
+        tracking=True,
         help='Cities assigned to this user for helpdesk tickets.'
     )
 
@@ -505,7 +578,8 @@ class AssignCitiesWizard(models.TransientModel):
     assigned_city_ids = fields.Many2many(
         comodel_name='ticket.location',
         string='Assigned Cities',
-        required=True, tracking=True,
+        required=True,
+        tracking=True,
         help='Select cities to assign to the selected users.'
     )
 
