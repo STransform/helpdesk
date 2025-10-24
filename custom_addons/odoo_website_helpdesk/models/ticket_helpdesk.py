@@ -467,44 +467,44 @@ class TicketHelpDesk(models.Model):
         }
     @api.model
     def get_dashboard_data(self, date_start=None):
-        """Fetch dashboard statistics for tickets."""
+        """Fetch dashboard statistics for tickets, bypassing record rules for aggregate data."""
         domain = []
         if date_start:
             try:
                 date_start = datetime.strptime(date_start, '%Y-%m-%d')
                 domain.append(('create_date', '>=', date_start))
             except ValueError:
-                pass  # Ignore invalid date format
+                _logger.warning("Invalid date format for date_start: %s", date_start)
+                pass
+
+        # Use sudo() to bypass record rules
+        ticket_model = self.sudo()
 
         # Total Issues Reported
-        total_issues = self.search_count(domain)
+        total_issues = ticket_model.search_count(domain)
+        _logger.info("Total Issues: %s", total_issues)
 
-        # Resolved Issues (assuming 'Done' or 'Closed' stages are resolved)
+        # Resolved Issues
         resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
-        resolved_issues = self.search_count(resolved_domain)
+        resolved_issues = ticket_model.search_count(resolved_domain)
+        _logger.info("Resolved Issues: %s", resolved_issues)
 
         # Issues in Progress
         in_progress_domain = domain + [('stage_id.name', '=', 'In Progress')]
-        in_progress_issues = self.search_count(in_progress_domain)
+        in_progress_issues = ticket_model.search_count(in_progress_domain)
+        _logger.info("In Progress Issues: %s", in_progress_issues)
 
-        # Average Resolution Time (in hours)
-        resolved_tickets = self.search(resolved_domain)
-        total_resolution_time = 0
-        resolved_count = len(resolved_tickets)
-        for ticket in resolved_tickets:
-            if ticket.start_date and ticket.end_date:
-                resolution_time = (ticket.end_date - ticket.start_date).total_seconds() / 3600.0
-                total_resolution_time += resolution_time
-        average_resolution_time = total_resolution_time / resolved_count if resolved_count > 0 else 0
-
-        # Issues by Location
+        # Issues by Location (Pie, Bar, and Line Charts)
         location_data = []
-        locations = self.env['ticket.location'].search([])
+        locations = self.env['ticket.location'].sudo().search([])
         for location in locations:
-            count = self.search_count(domain + [('location_id', '=', location.id)])
+            count = ticket_model.search_count(domain + [('location_id', '=', location.id)])
             if count > 0:
                 location_data.append({'label': location.name, 'value': count})
-        issue_locations = {
+        _logger.info("Location Data: %s", location_data)
+
+        # Pie Chart: Issues by Location
+        issue_locations_pie = {
             'labels': [data['label'] for data in location_data],
             'datasets': [{
                 'label': 'Issues by Location',
@@ -512,30 +512,39 @@ class TicketHelpDesk(models.Model):
                 'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
             }]
         }
+        _logger.info("Issues by Location (Pie): %s", issue_locations_pie)
 
-        # Officer Performance
-        officer_data = []
-        users = self.env['res.users'].search([('id', 'in', self.search(domain).mapped('assigned_user_id').ids)])
-        for user in users:
-            count = self.search_count(domain + [('assigned_user_id', '=', user.id)])
-            if count > 0:
-                officer_data.append({'label': user.name, 'value': count})
-        officer_performance = {
-            'labels': [data['label'] for data in officer_data],
+        # Bar Chart: Issues by Location
+        issue_locations_bar = {
+            'labels': [data['label'] for data in location_data],
             'datasets': [{
-                'label': 'Tickets per Officer',
-                'data': [data['value'] for data in officer_data],
+                'label': 'Issues by Location',
+                'data': [data['value'] for data in location_data],
                 'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
             }]
         }
+        _logger.info("Issues by Location (Bar): %s", issue_locations_bar)
+
+        # Line Chart: Issues by Location
+        issue_locations_line = {
+            'labels': [data['label'] for data in location_data],
+            'datasets': [{
+                'label': 'Issues by Location',
+                'data': [data['value'] for data in location_data],
+                'borderColor': '#36A2EB',
+                'fill': False,
+                'tension': 0.1
+            }]
+        }
+        _logger.info("Issues by Location (Line): %s", issue_locations_line)
 
         return {
             'total_issues': total_issues,
             'resolved_issues': resolved_issues,
-            'in_progress_issues': in_progress_issues,  # New metric
-            'average_resolution_time': round(average_resolution_time, 2),
-            'issue_locations': issue_locations,
-            'officer_performance': officer_performance
+            'in_progress_issues': in_progress_issues,
+            'issue_locations_pie': issue_locations_pie,
+            'issue_locations_bar': issue_locations_bar,
+            'issue_locations_line': issue_locations_line
         }
 
 class ResUsers(models.Model):

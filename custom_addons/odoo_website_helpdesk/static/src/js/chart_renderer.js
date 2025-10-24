@@ -19,11 +19,23 @@ export class ChartRenderer extends Component {
     }
 
     renderChart() {
+        console.log("Rendering chart with config:", this.props.config);
+        if (!this.props.config || !this.props.config.labels || !this.props.config.datasets) {
+            console.warn("Invalid chart config: missing config, labels, or datasets");
+            this.chartRef.el.innerHTML = "<p class='no-data-message'>No data available for chart</p>";
+            return;
+        }
+        if (!this.props.config.labels.length) {
+            console.warn(`No data provided for ${this.props.title} chart`);
+            this.chartRef.el.innerHTML = `<p class='no-data-message'>No data available for ${this.props.title}</p>`;
+            return;
+        }
         new Chart(this.chartRef.el, {
             type: this.props.type,
             data: this.props.config,
             options: {
                 responsive: true,
+                maintainAspectRatio: false,
                 plugins: {
                     legend: {
                         position: 'bottom',
@@ -31,21 +43,86 @@ export class ChartRenderer extends Component {
                     title: {
                         display: true,
                         text: this.props.title,
+                        font: {
+                            size: 16
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: (context) => `${context.dataset.label}: ${context.raw}`
+                        }
                     }
                 },
                 scales: this.props.type === 'bar' ? {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Locations',
+                            font: {
+                                size: 14
+                            }
+                        },
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 0,
+                            font: {
+                                size: 12
+                            },
+                            padding: 10
+                        }
+                    },
                     y: {
                         beginAtZero: true,
-                        position: 'left',
-                    },
-                    y1: {
-                        beginAtZero: true,
-                        position: 'right',
-                        grid: {
-                            drawOnChartArea: false
+                        title: {
+                            display: true,
+                            text: 'Tickets',
+                            font: {
+                                size: 14
+                            }
+                        },
+                        ticks: {
+                            stepSize: 1,
+                            font: {
+                                size: 12
+                            }
                         }
                     }
-                } : {}
+                } : this.props.type === 'line' ? {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Locations',
+                            font: {
+                                size: 14
+                            }
+                        },
+                        ticks: {
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 0,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: 'Tickets',
+                            font: {
+                                size: 14
+                            }
+                        },
+                        ticks: {
+                            stepSize: 1,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    }
+                } : {} // No scales for pie chart
             }
         });
     }

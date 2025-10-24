@@ -56,6 +56,7 @@
             '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
             '/odoo_website_helpdesk/static/src/xml/card.xml',
             '/odoo_website_helpdesk/static/src/xml/chart_renderer.xml',
+            '/odoo_website_helpdesk/static/src/css/helpdesk.css',
             'https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js',
             'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
         ],

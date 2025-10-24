@@ -23,38 +23,63 @@
 
             <!-- Key Metrics Section -->
             <div class="row g-3 py-4 px-3">
-                <Card name="'Total Issues Reported'" value="state.total_issues.value"
-                      onClick="() => viewAllTickets()" color="'text-success'"/>
-                <Card name="'Resolved Issues'" value="state.resolved_issues.value"
-                      onClick="() => viewResolvedTickets()" color="'text-primary'"/>
-                <Card name="'Issues in Progress'" value="state.in_progress_issues.value"
-                      onClick="() => viewInProgressTickets()" color="'text-warning'"/>
-                <Card name="'Avg Resolution Time'" value="state.average_resolution_time.value"
-                      onClick="() => viewResolvedTickets()" color="'text-info'"/>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <Card name="'Total Issues Reported'" 
+                          value="state.total_issues.value"
+                          iconClass="'fas fa-ticket-alt'"
+                          onClick="() => viewAllTickets()" 
+                          color="'text-success'"/>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <Card name="'Resolved Issues'" 
+                          value="state.resolved_issues.value"
+                          iconClass="'fas fa-check-circle'"
+                          onClick="() => viewResolvedTickets()" 
+                          color="'text-primary'"/>
+                </div>
+                <div class="col-12 col-sm-6 col-md-4">
+                    <Card name="'Issues in Progress'" 
+                          value="state.in_progress_issues.value"
+                          iconClass="'fas fa-spinner'"
+                          onClick="() => viewInProgressTickets()" 
+                          color="'text-warning'"/>
+                </div>
             </div>
 
             <!-- Charts Section -->
             <div class="row g-3 py-4 px-3">
-                <!-- Pie Chart -->
-                <div class="col-12 col-md-6">
+                <!-- Pie Chart: Issues by Location -->
+                <div class="col-12 col-md-4">
                     <div class="card shadow-lg border-0 h-100">
                         <div class="card-body">
-                            <h5 class="card-title">Issues by Location</h5>
-                            <div class="mt-3">
-                                <ChartRenderer type="'pie'" title="'Issues by Location'"
-                                               config="state.issue_locations.data"/>
+                            <h5 class="card-title">Issues by Location (Pie)</h5>
+                            <div class="mt-3 chart-container">
+                                <ChartRenderer type="'pie'" title="'Issues by Location (Pie)'"
+                                               config="state.issue_locations_pie.data"/>
                             </div>
                         </div>
                     </div>
                 </div>
-                <!-- Bar Chart -->
-                <div class="col-12 col-md-6">
+                <!-- Bar Chart: Issues by Location -->
+                <div class="col-12 col-md-4">
                     <div class="card shadow-lg border-0 h-100">
                         <div class="card-body">
-                            <h5 class="card-title">Weekly Officer Performance</h5>
-                            <div class="mt-3">
-                                <ChartRenderer type="'bar'" title="'Weekly Officer Performance'"
-                                               config="state.officer_performance.data"/>
+                            <h5 class="card-title">Issues by Location (Bar)</h5>
+                            <div class="mt-3 chart-container">
+                                <ChartRenderer type="'bar'" title="'Issues by Location (Bar)'"
+                                               config="state.issue_locations_bar.data"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Line Chart: Issues by Location -->
+                <div class="col-12 col-md-4">
+                    <div class="card shadow-lg border-0 h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">Issues by Location (Line)</h5>
+                            <div class="mt-3 chart-container">
+                                <ChartRenderer type="'line'" title="'Issues by Location (Line)'"
+                                               config="state.issue_locations_line.data"/>
                             </div>
                         </div>
                     </div>

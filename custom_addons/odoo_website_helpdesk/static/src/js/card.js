@@ -9,6 +9,6 @@ export class Card extends Component {
         value: Number,
         onClick: Function,
         color: { type: String, optional: true },
-        category: { type: String, optional: true } // Make category optional
+        category: { type: String, optional: true } 
     };
 }

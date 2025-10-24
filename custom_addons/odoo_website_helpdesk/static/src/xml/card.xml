@@ -1,22 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="helpdesk.Card" owl="1">
-        <div class="col-lg-4 m-0 p-0">
-            <div class="shadow-sm border m-2 p-4 bg-white text-center cursor-pointer"
-                 t-on-click="() => props.onClick()">
-                <div class="h1 fw-bold text-dark" style="font-size:48px">
-                    <span t-esc="props.value"/>
+        <div class="card-metric card h-100" t-on-click="props.onClick">
+            <div class="card-body d-flex align-items-center">
+                <div class="metric-icon me-3">
+                    <i t-att-class="props.iconClass"/>
                 </div>
-                <div class="h3 text-muted">
-                    <span t-esc="props.name"/>
+                <div class="metric-content">
+                    <h5 class="card-title mb-1" t-att-class="props.color">
+                        <t t-esc="props.name"/>
+                    </h5>
+                    <p class="card-text metric-value" t-att-class="props.color">
+                        <t t-esc="props.value"/>
+                    </p>
                 </div>
-                <!-- Removed category display -->
-                <!-- <div class="h3 mt-5">
-                    <span t-attf-class="props.color" class="text-success">
-                        <span class="fa fa-arrow-up"/>
-                        <span t-esc="props.category"/>
-                    </span>
-                </div> -->
             </div>
         </div>
     </t>

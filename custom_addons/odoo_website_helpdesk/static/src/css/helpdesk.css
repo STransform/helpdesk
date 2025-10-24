@@ -1,0 +1,91 @@
+/* General Reset */
+.no-data-message {
+    text-align: center;
+    color: #666;
+    padding: 20px;
+    font-size: 14px;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    width: 100%;
+}
+
+/* Metric Card Styling */
+.card-metric {
+    background-color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.card-metric:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.card-metric .card-body {
+    padding: 20px;
+}
+
+.metric-icon {
+    font-size: 2.5rem;
+    opacity: 0.8;
+}
+
+.metric-icon i {
+    transition: transform 0.3s ease;
+}
+
+.card-metric:hover .metric-icon i {
+    transform: scale(1.1);
+}
+
+.metric-content {
+    flex-grow: 1;
+}
+
+.card-metric .card-title {
+    font-size: 1rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.card-metric .metric-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+/* Color Overrides for Consistency */
+.card-metric .text-success {
+    color: #28a745 !important;
+}
+
+.card-metric .text-primary {
+    color: #007bff !important;
+}
+
+.card-metric .text-warning {
+    color: #ffc107 !important;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 576px) {
+    .card-metric .card-title {
+        font-size: 0.9rem;
+    }
+
+    .card-metric .metric-value {
+        font-size: 1.5rem;
+    }
+
+    .metric-icon {
+        font-size: 2rem;
+    }
+}

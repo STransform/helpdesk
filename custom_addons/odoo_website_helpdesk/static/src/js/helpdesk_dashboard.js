@@ -18,12 +18,12 @@ export class HelpdeskDashboard extends Component {
         this.state = useState({
             total_issues: { value: 0 },
             resolved_issues: { value: 0 },
-            in_progress_issues: { value: 0 }, // New state for in-progress issues
-            average_resolution_time: { value: 0 },
+            in_progress_issues: { value: 0 },
             period: 90,
             date: moment().subtract(90, 'days').format('YYYY-MM-DD'),
-            issue_locations: { data: { labels: [], datasets: [] } },
-            officer_performance: { data: { labels: [], datasets: [] } },
+            issue_locations_pie: { data: { labels: [], datasets: [] } },
+            issue_locations_bar: { data: { labels: [], datasets: [] } },
+            issue_locations_line: { data: { labels: [], datasets: [] } }
         });
 
         this.orm = useService('orm');
@@ -58,10 +58,13 @@ export class HelpdeskDashboard extends Component {
             if (result) {
                 this.state.total_issues.value = result.total_issues || 0;
                 this.state.resolved_issues.value = result.resolved_issues || 0;
-                this.state.in_progress_issues.value = result.in_progress_issues || 0; // Update state
-                this.state.average_resolution_time.value = result.average_resolution_time || 0;
-                this.state.issue_locations.data = result.issue_locations || { labels: [], datasets: [] };
-                this.state.officer_performance.data = result.officer_performance || { labels: [], datasets: [] };
+                this.state.in_progress_issues.value = result.in_progress_issues || 0;
+                this.state.issue_locations_pie.data = result.issue_locations_pie || { labels: [], datasets: [] };
+                this.state.issue_locations_bar.data = result.issue_locations_bar || { labels: [], datasets: [] };
+                this.state.issue_locations_line.data = result.issue_locations_line || { labels: [], datasets: [] };
+                console.log("Issues by Location (Pie) Chart Data:", this.state.issue_locations_pie.data);
+                console.log("Issues by Location (Bar) Chart Data:", this.state.issue_locations_bar.data);
+                console.log("Issues by Location (Line) Chart Data:", this.state.issue_locations_line.data);
             } else {
                 console.warn("No data returned from get_dashboard_data");
             }
@@ -84,7 +87,7 @@ export class HelpdeskDashboard extends Component {
         this.actionService.doAction('odoo_website_helpdesk.helpdesk_ticket_action_resolved');
     }
 
-    viewInProgressTickets() { // New method to view in-progress tickets
+    viewInProgressTickets() {
         this.actionService.doAction({
             type: 'ir.actions.act_window',
             name: 'In Progress Tickets',
