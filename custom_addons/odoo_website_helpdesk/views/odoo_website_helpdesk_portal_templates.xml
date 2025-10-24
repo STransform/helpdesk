@@ -16,6 +16,7 @@
             </li>
         </xpath>
     </template>
+
     <!-- Template for the "Tickets" section in the portal home -->
     <template id="portal_my_home_helpdesk" name="Tickets"
               inherit_id="portal.portal_my_home" priority="1"
@@ -30,71 +31,111 @@
             </t>
         </xpath>
     </template>
+
     <!-- Template for displaying My Tickets portal page -->
     <template id="portal_my_tickets" name="My Tickets">
         <t t-call="portal.portal_layout">
             <t t-set="breadcrumbs_searchbar" t-value="True"/>
-
             <t t-call="portal.portal_searchbar">
                 <t t-set="title">My Tickets</t>
             </t>
-            <t t-call="odoo_website_helpdesk.ticket_table"/>
+
+            <div id="helpdesk_filters" class="container mb-3">
+                <div class="row align-items-center">
+                    <!-- Metrics -->
+                    <div class="col-md-6">
+                        <div class="d-flex flex-wrap">
+                            <div class="me-3 mb-2">
+                                <span class="fw-bold">Total Tickets:</span> <span id="total_issues">0</span>
+                            </div>
+                            <div class="me-3 mb-2">
+                                <span class="fw-bold">Technical Issues:</span> <a href="#" class="filter-link text-primary" data-filter="technical"><span id="technical_issues">0</span></a>
+                            </div>
+                            <div class="me-3 mb-2">
+                                <span class="fw-bold">Resolved Issues:</span> <a href="#" class="filter-link text-primary" data-filter="resolved"><span id="resolved_issues">0</span></a>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Filters -->
+                    <div class="col-md-6 text-md-end">
+                        <div class="d-flex flex-wrap justify-content-md-end">
+                            <div class="me-2 mb-2">
+                                <select id="city_filter" class="form-select form-select-sm">
+                                    <option value="">All Cities</option>
+                                </select>
+                            </div>
+                            <div class="me-2 mb-2">
+                                <select id="officer_filter" class="form-select form-select-sm">
+                                    <option value="">All Officers</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <select id="period_filter" class="form-select form-select-sm">
+                                    <option value="all" selected="selected">All Time</option>
+                                    <option value="week">This Week</option>
+                                    <option value="month">This Month</option>
+                                    <option value="year">This Year</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="ticket_table_container">
+                <t t-call="odoo_website_helpdesk.ticket_table"/>
+            </div>
         </t>
     </template>
-    <!-- Template for displaying ticket table -->
 
+    <!-- Template for displaying ticket table -->
     <template id="ticket_table">
         <div class="search_ticket">
-            <t t-if="tickets" t-call="portal.portal_table">
+            <t t-if="tickets and tickets != []" t-call="portal.portal_table">
                 <thead>
                     <tr class="active">
                         <th>
-                            <span class='d-none d-md-inline'>Ticket #</span>
+                            <span class="d-none d-md-inline">Ticket #</span>
                         </th>
                         <th class="text-right">Subject</th>
-                        <th style="display:none;" class="text-right">Priority
-                        </th>
+                        <th style="display:none;" class="text-right">Priority</th>
                         <th class="text-right">Date</th>
                         <th class="text-right">Stage</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody id="ticket_table_body">
                     <t t-foreach="tickets" t-as="ticket">
                         <tr>
                             <td id="my_selector">
-                                <a id="popover"
-                                   t-attf-href="/my/tickets/{{ticket.id}}">
-                                    <t t-esc="ticket.name" t-value="ticket.id"/>
+                                <a id="popover" t-attf-href="/my/tickets/{{ticket.id}}">
+                                    <t t-esc="ticket.name"/>
                                 </a>
                             </td>
                             <td style="display:none;">
-                                <span t-field="ticket.name"/>
+                                <span t-esc="ticket.name"/>
                             </td>
                             <td style="display:none;">
-                                <span t-field="ticket.subject"/>
+                                <span t-esc="ticket.subject"/>
                             </td>
                             <td style="display:none;">
-                                <span t-field="ticket.description"/>
+                                <span t-esc="ticket.description"/>
                             </td>
                             <td style="display:none;">
-                                <span t-field="ticket.cost"/>
+                                <span t-esc="ticket.cost"/>
                             </td>
                             <td class="text-right">
-                                <span t-field="ticket.subject"/>
+                                <span t-esc="ticket.subject"/>
                             </td>
                             <td class="text-right" style="display:none;">
-                                <span t-field="ticket.priority"/>
+                                <span t-esc="ticket.priority"/>
                             </td>
                             <td class="text-right">
-                                <span t-field="ticket.create_date"
-                                      t-options="{'widget': 'date'}"/>
+                                <span t-esc="ticket.create_date" t-options="{'widget': 'date'}"/>
                                 &amp;nbsp;
-                                <span class='d-none d-md-inline'
-                                      t-field="ticket.create_date"
-                                      t-options="{'time_only': True}"/>
+                                <span class="d-none d-md-inline" t-esc="ticket.create_date" t-options="{'time_only': True}"/>
                             </td>
                             <td class="text-right">
-                                <span t-field="ticket.stage_id.name"/>
+                                <span t-esc="ticket.stage_id[1]"/>
                             </td>
                         </tr>
                     </t>
@@ -105,11 +146,11 @@
             </p>
         </div>
     </template>
+
     <!-- Template for displaying ticket details -->
     <template id="portal_ticket_details" name="My Tickets">
         <t t-call="portal.portal_layout">
             <div class="row mt16 o_portal_sale_sidebar">
-                <!-- Sidebar -->
                 <t t-call="portal.portal_record_sidebar">
                     <t t-set="classes" t-value="'col-lg-auto d-print-none'"/>
                     <t t-set="title">
@@ -147,14 +188,12 @@
                         </ul>
                     </t>
                 </t>
-                <!-- Page content -->
                 <div id="helpdesk_content"
                      class="col-12 col-lg justify-content-end">
                     <div t-attf-class="card #{'pb-5' if report_type == 'html' else ''}"
                          id="portal_doc_content">
                         <div t-call="odoo_website_helpdesk.helpdesk_content_preview"/>
                     </div>
-                    <!-- chatter -->
                     <div id="helpdesk_ticket_communication" class="mt-4">
                         <h2>History</h2>
                         <t t-call="portal.message_thread">
@@ -165,6 +204,7 @@
             </div>
         </t>
     </template>
+
     <!-- Template for displaying ticket content preview -->
     <template id="helpdesk_content_preview" name="Sales Order Portal Content">
         <div id="introduction"
@@ -246,17 +286,17 @@
             </table>
         </div>
     </template>
-    <!--        Template for displaying tickets grouped by certain criteria in a table format.-->
+
+    <!-- Template for displaying tickets grouped by certain criteria in a table format -->
     <template id="ticket_group_by_table">
-        <t t-if="tickets" t-call="portal.portal_table">
+        <t t-if="tickets and tickets != []" t-call="portal.portal_table">
             <thead>
                 <tr class="active">
                     <th>
                         <span class="d-none d-md-inline">Ticket #</span>
                     </th>
                     <th class="text-right">Subject</th>
-                    <th style="display:none;" class="text-right">Priority
-                    </th>
+                    <th style="display:none;" class="text-right">Priority</th>
                     <th class="text-right">Date</th>
                     <th class="text-right">Stage</th>
                 </tr>
@@ -270,44 +310,39 @@
                             </th>
                         </t>
                     </tr>
-                    <t t-foreach="ticket['data']" t-as="ticket">
-                        <t t-foreach="ticket" t-as="data">
-
+                    <t t-foreach="ticket['data']" t-as="ticket_data">
+                        <t t-foreach="ticket_data" t-as="data">
                             <tr>
                                 <td id="my_selector">
-                                    <a id="popover"
-                                       t-attf-href="/my/tickets/{{ticket.id}}">
-                                        <t t-esc="ticket.name" t-value="ticket.id"/>
+                                    <a id="popover" t-attf-href="/my/tickets/{{ticket_data.id}}">
+                                        <t t-esc="ticket_data.name"/>
                                     </a>
                                 </td>
                                 <td style="display:none;">
-                                    <span t-field="data.name"/>
+                                    <span t-esc="data.name"/>
                                 </td>
                                 <td style="display:none;">
-                                    <span t-field="data.subject"/>
+                                    <span t-esc="data.subject"/>
                                 </td>
                                 <td style="display:none;">
-                                    <span t-field="data.description"/>
+                                    <span t-esc="data.description"/>
                                 </td>
                                 <td style="display:none;">
-                                    <span t-field="data.cost"/>
+                                    <span t-esc="data.cost"/>
                                 </td>
                                 <td class="text-right">
-                                    <span t-field="data.subject"/>
+                                    <span t-esc="data.subject"/>
                                 </td>
                                 <td class="text-right" style="display:none;">
-                                    <span t-field="data.priority"/>
+                                    <span t-esc="data.priority"/>
                                 </td>
                                 <td class="text-right">
-                                    <span t-field="data.create_date"
-                                          t-options="{'widget': 'date'}"/>
+                                    <span t-esc="data.create_date" t-options="{'widget': 'date'}"/>
                                     &amp;nbsp;
-                                    <span class="d-none d-md-inline"
-                                          t-field="data.create_date"
-                                          t-options="{'time_only': True}"/>
+                                    <span class="d-none d-md-inline" t-esc="data.create_date" t-options="{'time_only': True}"/>
                                 </td>
                                 <td class="text-right">
-                                    <span t-field="data.stage_id.name"/>
+                                    <span t-esc="data.stage_id[1]"/>
                                 </td>
                             </tr>
                         </t>
@@ -315,8 +350,6 @@
                 </t>
             </tbody>
         </t>
-        <p t-else="">There are currently no tickets issued for your
-            account.
-        </p>
+        <p t-else="">There are currently no tickets issued for your account.</p>
     </template>
 </odoo>

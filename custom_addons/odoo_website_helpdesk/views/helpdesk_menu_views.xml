@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <!-- Helpdesk Menu -->
     <menuitem id="menu_helpdesk" name="Helpdesk"
@@ -6,69 +6,73 @@
               sequence="1"/>
     <!-- Tickets Submenu -->
     <menuitem id="helpdesk_management" parent="menu_helpdesk" name="Tickets"
-              action="ticket_helpdesk_action" sequence="2"/>
+              action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="2"/>
     <!-- My Tickets -->
     <menuitem id="helpdesk_tickets_my" parent="helpdesk_management"
               name="My Tickets"
-              action="ticket_helpdesk_action_my" sequence="1"/>
+              action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"/>
     <!-- Assigned Cities -->
     <menuitem id="helpdesk_tickets_assigned_cities" parent="helpdesk_management"
               name="Assigned Cities"
-              action="ticket_helpdesk_action_assigned_cities" sequence="2"
-              />
+              action="odoo_website_helpdesk.ticket_helpdesk_action_assigned_cities" sequence="2"/>
     <!-- All Tickets -->
     <menuitem id="helpdesk_tickets" parent="helpdesk_management"
               name="All Tickets"
-              action="ticket_helpdesk_action" sequence="3"
+              action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="3"
               groups="odoo_website_helpdesk.helpdesk_manager"/>
     <!-- Helpdesk Team Menu -->
     <menuitem id="menu_helpdesk_team" name="Helpdesk Team"
-              action="action_helpdesk_team"
+              action="odoo_website_helpdesk.action_helpdesk_team"
               parent="helpdesk_management" sequence="10"/>
     <!-- Configuration Menu -->
     <menuitem id="menu_helpdesk_configuration" name="Configuration"
               sequence="50" parent="menu_helpdesk"/>
     <!-- Helpdesk Team Configuration -->
     <menuitem id="menu_helpdesk_team_config" name="Helpdesk Team"
-              action="action_helpdesk_team"
+              action="odoo_website_helpdesk.action_helpdesk_team"
               parent="menu_helpdesk_configuration" sequence="10"/>
     <!-- Categories Configuration -->
     <menuitem id="menu_helpdesk_categories" name="Categories"
-              action="action_helpdesk_category"
+              action="odoo_website_helpdesk.action_helpdesk_category"
               groups="odoo_website_helpdesk.group_show_category"
               parent="menu_helpdesk_configuration" sequence="11"/>
     <!-- Settings Configuration -->
     <menuitem id="menu_helpdesk_settings" name="Settings"
-              action="action_helpdesk_general_settings"
+              action="odoo_website_helpdesk.action_helpdesk_general_settings"
               parent="menu_helpdesk_configuration" sequence="1"/>
     <!-- Teams Configuration -->
     <menuitem id="menu_helpdesk_team_config_duplicate" name="Teams"
-              action="action_helpdesk_team"
+              action="odoo_website_helpdesk.action_helpdesk_team"
               parent="menu_helpdesk_configuration" sequence="3"/>
     <!-- Tags Configuration -->
     <menuitem id="menu_helpdesk_tag" name="Tags"
-              action="action_helpdesk_tag"
+              action="odoo_website_helpdesk.action_helpdesk_tag"
               parent="menu_helpdesk_configuration" sequence="4"/>
     <!-- Stages Configuration -->
     <menuitem id="menu_helpdesk_stage" name="Stages"
-              action="action_helpdesk_stage"
+              action="odoo_website_helpdesk.action_helpdesk_stage"
               parent="menu_helpdesk_configuration" sequence="5"/>
     <!-- Types Configuration -->
     <menuitem id="menu_helpdesk_types" name="Types"
-              action="action_helpdesk_type"
+              action="odoo_website_helpdesk.action_helpdesk_type"
               parent="menu_helpdesk_configuration" sequence="6"/>
     <!-- Helpdesk Report -->
     <menuitem id="report_helpdesk" name="Report" parent="menu_helpdesk"
               sequence="3"
-              action="ticket_helpdesk_action_report"/>
+              action="odoo_website_helpdesk.ticket_helpdesk_action_report"/>
     <!-- Location Configuration -->
     <menuitem id="report_helpdesk_location" name="Location"
               parent="menu_helpdesk_configuration"
               sequence="7"
-              action="action_ticket_location"/>
+              action="odoo_website_helpdesk.action_ticket_location"/>
     <!-- Kit Type Configuration -->
     <menuitem id="report_helpdesk_kit_type" name="Kit Type"
               parent="menu_helpdesk_configuration"
               sequence="8"
-              action="action_ticket_kit_type"/>
+              action="odoo_website_helpdesk.action_ticket_kit_type"/>
+    <!-- Dashboard Menu -->
+    <menuitem id="menu_helpdesk_dashboard" name="Dashboard" 
+              parent="menu_helpdesk" 
+              action="odoo_website_helpdesk.helpdesk_dashboard_action"
+              sequence="1"/>
 </odoo>

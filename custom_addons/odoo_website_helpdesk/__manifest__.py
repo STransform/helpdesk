@@ -1,37 +1,18 @@
 # -*- coding: utf-8 -*-
-################################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2024-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Bhagyadev KP (<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
-#    (LGPL v3) along with this program.
-#    If not, see <http://www.gnu.org/licenses/>.
-#
-################################################################################
 {
     'name': "Website Helpdesk Management",
     'version': '18.0.1.0.2',
     'category': 'Website',
-    'summary': """The website allows for the creation of tickets, which can 
-    then be controlled from the backend.""",
-    'description': """Website Helpdesk, Odoo Helpdesk, Helpdesk, Helpdesk Management, Helpdesk Ticket, Odoo18 Helpdesk, Website Ticket, Support Ticket, Odoo18""",
+    'summary': """The website allows creation of tickets controlled from the backend.""",
+    'description': """Website Helpdesk Management for Odoo 18""",
     'author': "Cybrosys Techno Solutions",
     'company': 'Cybrosys Techno Solutions',
     'maintainer': 'Cybrosys Techno Solutions',
     'website': "http://www.cybrosys.com",
-    'depends': ['website', 'project', 'sale_project', 'hr_timesheet', 'custom_notification',
-                'mail', 'contacts'],
+    'depends': [
+        'website', 'project', 'sale_project', 'hr_timesheet',
+        'custom_notification', 'mail', 'contacts'
+    ],
     'data': [
         'security/odoo_website_helpdesk_groups.xml',
         'security/odoo_website_helpdesk_security.xml',
@@ -43,6 +24,7 @@
         'data/ir_sequence_data.xml',
         'data/mail_template_data.xml',
         'data/ticket_stage_data.xml',
+        'views/helpdesk_dashboard_action.xml',
         'views/helpdesk_category_views.xml',
         'views/helpdesk_tag_views.xml',
         'views/helpdesk_type_views.xml',
@@ -59,7 +41,6 @@
         'views/helpdesk_location_view.xml',
         'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
-        # 'views/assign_cities_views.xml',
         'views/assign_cities_wizard_views.xml',
     ],
     'assets': {
@@ -67,7 +48,19 @@
             '/odoo_website_helpdesk/static/src/js/ticket_details.js',
             '/odoo_website_helpdesk/static/src/js/portal_search.js',
             '/odoo_website_helpdesk/static/src/js/multiple_product_choose.js',
-        ]
+        ],
+        'web.assets_backend': [
+            '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',
+            '/odoo_website_helpdesk/static/src/js/card.js',
+            '/odoo_website_helpdesk/static/src/js/chart_renderer.js',
+            '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
+            '/odoo_website_helpdesk/static/src/xml/card.xml',
+            '/odoo_website_helpdesk/static/src/xml/chart_renderer.xml',
+            '/odoo_website_helpdesk/static/src/css/helpdesk.css',
+            'https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js',
+            'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
+        ],
+
     },
     'images': ['static/description/banner.jpg'],
     'license': 'LGPL-3',
