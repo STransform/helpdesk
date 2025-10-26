@@ -19,7 +19,9 @@
 #    If not, see <http://www.gnu.org/licenses/>.
 #
 ################################################################################
-from odoo import fields, models, _
+from odoo import fields, models,api, _
+import logging
+_logger = logging.getLogger(__name__)
 from odoo.exceptions import UserError
 
 
@@ -64,3 +66,14 @@ class TicketStage(models.Model):
             else:
                 res = super().unlink()
                 return res
+    @api.model
+    def ensure_done_stage_is_closing(self):
+        """Ensure the 'Done' stage is marked as closing."""
+        done_stage = self.search([('name', '=', 'Done')], limit=1)
+        if done_stage and not done_stage.closing_stage:
+            done_stage.closing_stage = True
+            _logger.info("Updated 'Done' stage to be a closing stage.")
+        closed_stage = self.search([('name', '=', 'Closed')], limit=1)
+        if closed_stage and closed_stage.closing_stage:
+            closed_stage.closing_stage = False
+            _logger.info("Removed 'Closing' status from 'Closed' stage.")

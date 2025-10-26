@@ -19,15 +19,21 @@ export class HelpdeskDashboard extends Component {
             total_issues: { value: 0 },
             resolved_issues: { value: 0 },
             in_progress_issues: { value: 0 },
+            officer_resolved_issues: [],
             period: 90,
-            date: moment().subtract(90, 'days').format('YYYY-MM-DD'),
+            date: null,
             issue_locations_pie: { data: { labels: [], datasets: [] } },
             issue_locations_bar: { data: { labels: [], datasets: [] } },
-            issue_locations_line: { data: { labels: [], datasets: [] } }
+            issue_locations_line: { data: { labels: [], datasets: [] } },
+            issue_resolved_by_officer_pie: { data: { labels: [], datasets: [] } },
+            issue_resolved_by_officer_bar: { data: { labels: [], datasets: [] } },
+            issue_resolved_by_officer_line: { data: { labels: [], datasets: [] } },
+            error: null,
         });
 
         this.orm = useService('orm');
         this.actionService = useService('action');
+        console.log("actionService initialized:", this.actionService);
 
         onWillStart(async () => {
             console.log("HelpdeskDashboard: Initializing data...");
@@ -41,7 +47,9 @@ export class HelpdeskDashboard extends Component {
         if (days === 0) {
             this.state.date = null; // All time
         } else {
-            this.state.date = moment().subtract(days, 'days').format('YYYY-MM-DD');
+            const date = new Date();
+            date.setDate(date.getDate() - days);
+            this.state.date = date.toISOString().split('T')[0];
         }
         console.log("Computed date range:", this.state.date);
     }
@@ -59,17 +67,24 @@ export class HelpdeskDashboard extends Component {
                 this.state.total_issues.value = result.total_issues || 0;
                 this.state.resolved_issues.value = result.resolved_issues || 0;
                 this.state.in_progress_issues.value = result.in_progress_issues || 0;
+                this.state.officer_resolved_issues = result.officer_resolved_issues || [];
                 this.state.issue_locations_pie.data = result.issue_locations_pie || { labels: [], datasets: [] };
                 this.state.issue_locations_bar.data = result.issue_locations_bar || { labels: [], datasets: [] };
                 this.state.issue_locations_line.data = result.issue_locations_line || { labels: [], datasets: [] };
-                console.log("Issues by Location (Pie) Chart Data:", this.state.issue_locations_pie.data);
-                console.log("Issues by Location (Bar) Chart Data:", this.state.issue_locations_bar.data);
-                console.log("Issues by Location (Line) Chart Data:", this.state.issue_locations_line.data);
+                this.state.issue_resolved_by_officer_pie.data = result.issue_resolved_by_officer_pie || { labels: [], datasets: [] };
+                this.state.issue_resolved_by_officer_bar.data = result.issue_resolved_by_officer_bar || { labels: [], datasets: [] };
+                this.state.issue_resolved_by_officer_line.data = result.issue_resolved_by_officer_line || { labels: [], datasets: [] };
+                console.log("Issues by Location (Line) Data:", this.state.issue_locations_line.data);
+                console.log("Issues Resolved by Officer (Line) Data:", this.state.issue_resolved_by_officer_line.data);
+                console.log("Officer Resolved Issues:", this.state.officer_resolved_issues);
+                this.state.error = null;
             } else {
                 console.warn("No data returned from get_dashboard_data");
+                this.state.error = "No data available";
             }
         } catch (error) {
             console.error("Error fetching dashboard data:", error);
+            this.state.error = "Failed to load dashboard data";
         }
     }
 
@@ -79,25 +94,69 @@ export class HelpdeskDashboard extends Component {
         await this.getDashboardData();
     }
 
-    viewAllTickets() {
-        this.actionService.doAction('odoo_website_helpdesk.helpdesk_ticket_action_all');
+    viewAllTickets = () => {
+        if (!this.actionService) {
+            console.error("actionService is not initialized");
+            return;
+        }
+        this.actionService.doAction({
+            type: 'ir.actions.act_window',
+            name: 'All Tickets',
+            res_model: 'ticket.helpdesk',
+            domain: [],
+            view_mode: 'kanban',
+            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+            target: 'current',
+        });
     }
 
-    viewResolvedTickets() {
-        this.actionService.doAction('odoo_website_helpdesk.helpdesk_ticket_action_resolved');
+    viewResolvedTickets = () => {
+        if (!this.actionService) {
+            console.error("actionService is not initialized");
+            return;
+        }
+        this.actionService.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Resolved Tickets',
+            res_model: 'ticket.helpdesk',
+            domain: [['stage_id.name', '=', 'Done']],
+            view_mode: 'kanban',
+            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+            target: 'current',
+        });
     }
 
-    viewInProgressTickets() {
+    viewInProgressTickets = () => {
+        if (!this.actionService) {
+            console.error("actionService is not initialized");
+            return;
+        }
         this.actionService.doAction({
             type: 'ir.actions.act_window',
             name: 'In Progress Tickets',
             res_model: 'ticket.helpdesk',
             domain: [['stage_id.name', '=', 'In Progress']],
-            view_mode: 'kanban,list,form,calendar,activity,pivot,graph',
+            view_mode: 'kanban',
+            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+            target: 'current',
+        });
+    }
+
+    viewIssuesResolvedByOfficer = (officerId) => {
+        if (!this.actionService) {
+            console.error("actionService is not initialized");
+            return;
+        }
+        this.actionService.doAction({
+            type: 'ir.actions.act_window',
+            name: 'Issues Resolved by Officer',
+            res_model: 'ticket.helpdesk',
+            domain: [['stage_id.name', '=', 'Done'], ['resolved_by', '=', officerId]],
+            view_mode: 'kanban',
+            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+            target: 'current',
         });
     }
 }
 
-console.log("HelpdeskDashboard: Registering helpdesk.dashboard action");
 actionRegistry.add("helpdesk.dashboard", HelpdeskDashboard);
-console.log("HelpdeskDashboard: Action registered successfully");

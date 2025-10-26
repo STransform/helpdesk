@@ -91,6 +91,7 @@
                                 <field name="team_id"/>
                                 <field name="team_head_id"/>
                                 <field name="category_id" groups="odoo_website_helpdesk.group_show_category"/>
+                                <field name="resolved_by"/>
                             </group>
                             <group>
                                 <field name="project_id"/>

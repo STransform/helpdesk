@@ -24,6 +24,7 @@
         'data/ir_sequence_data.xml',
         'data/mail_template_data.xml',
         'data/ticket_stage_data.xml',
+        'report/report_helpdesk_ticket.xml',
         'views/helpdesk_dashboard_action.xml',
         'views/helpdesk_category_views.xml',
         'views/helpdesk_tag_views.xml',

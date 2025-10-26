@@ -233,6 +233,12 @@ class TicketHelpDesk(models.Model):
         readonly=True,
         tracking=True
     )
+    resolved_by = fields.Many2one(
+        'res.users',
+        string='Resolved By',
+        readonly=True,
+        help='User who resolved the ticket'
+    )
 
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):
@@ -315,8 +321,14 @@ class TicketHelpDesk(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        """Update tickets"""
-        return super().write(vals)
+        """Update tickets and set resolved_by when moving to Done stage"""
+        res = super().write(vals)
+        for rec in self:
+            if 'stage_id' in vals:
+                stage = self.env['ticket.stage'].browse(vals['stage_id'])
+                if stage.name == 'Done' and not rec.resolved_by:
+                    rec.resolved_by = self.env.user
+        return res
 
     def action_create_invoice(self):
         """Create invoice based on ticket tasks"""
@@ -474,7 +486,6 @@ class TicketHelpDesk(models.Model):
                 date_start = datetime.strptime(date_start, '%Y-%m-%d')
                 domain.append(('create_date', '>=', date_start))
             except ValueError:
-                _logger.warning("Invalid date format for date_start: %s", date_start)
                 pass
 
         # Use sudo() to bypass record rules
@@ -482,25 +493,43 @@ class TicketHelpDesk(models.Model):
 
         # Total Issues Reported
         total_issues = ticket_model.search_count(domain)
-        _logger.info("Total Issues: %s", total_issues)
 
-        # Resolved Issues
-        resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
+        # Resolved Issues (only Done stage)
+        resolved_domain = domain + [('stage_id.name', '=', 'Done')]
         resolved_issues = ticket_model.search_count(resolved_domain)
-        _logger.info("Resolved Issues: %s", resolved_issues)
 
         # Issues in Progress
         in_progress_domain = domain + [('stage_id.name', '=', 'In Progress')]
         in_progress_issues = ticket_model.search_count(in_progress_domain)
-        _logger.info("In Progress Issues: %s", in_progress_issues)
 
-        # Issues by Location (Pie, Bar, and Line Charts)
+        # Issues Resolved by Officer (for cards and charts, only Done stage)
+        resolved_by_officer = ticket_model.read_group(
+            resolved_domain, 
+            fields=['resolved_by'], 
+            groupby=['resolved_by'], 
+            lazy=False
+        )
+        officer_data = []
+        officer_resolved_issues = []
+        for group in resolved_by_officer:
+            if group['resolved_by']:
+                user_id = group['resolved_by'][0]
+                user_name = group['resolved_by'][1]
+                count = group['__count']
+                if count > 0:
+                    officer_data.append({'label': user_name, 'value': count})
+                    officer_resolved_issues.append({'name': user_name, 'count': count, 'user_id': user_id})
+
+        _logger.info("Officer Resolved Issues: %s", officer_resolved_issues)
+
+        # Pie Chart: Issues by Location
         location_data = []
         locations = self.env['ticket.location'].sudo().search([])
         for location in locations:
             count = ticket_model.search_count(domain + [('location_id', '=', location.id)])
             if count > 0:
                 location_data.append({'label': location.name, 'value': count})
+
         _logger.info("Location Data: %s", location_data)
 
         # Pie Chart: Issues by Location
@@ -512,7 +541,6 @@ class TicketHelpDesk(models.Model):
                 'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
             }]
         }
-        _logger.info("Issues by Location (Pie): %s", issue_locations_pie)
 
         # Bar Chart: Issues by Location
         issue_locations_bar = {
@@ -523,7 +551,6 @@ class TicketHelpDesk(models.Model):
                 'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
             }]
         }
-        _logger.info("Issues by Location (Bar): %s", issue_locations_bar)
 
         # Line Chart: Issues by Location
         issue_locations_line = {
@@ -536,15 +563,50 @@ class TicketHelpDesk(models.Model):
                 'tension': 0.1
             }]
         }
-        _logger.info("Issues by Location (Line): %s", issue_locations_line)
+
+        # Pie Chart: Issues Resolved by Officer
+        issue_resolved_by_officer_pie = {
+            'labels': [data['label'] for data in officer_data],
+            'datasets': [{
+                'label': 'Issues Resolved by Officer',
+                'data': [data['value'] for data in officer_data],
+                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+            }]
+        }
+
+        # Bar Chart: Issues Resolved by Officer
+        issue_resolved_by_officer_bar = {
+            'labels': [data['label'] for data in officer_data],
+            'datasets': [{
+                'label': 'Issues Resolved by Officer',
+                'data': [data['value'] for data in officer_data],
+                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+            }]
+        }
+
+        # Line Chart: Issues Resolved by Officer
+        issue_resolved_by_officer_line = {
+            'labels': [data['label'] for data in officer_data],
+            'datasets': [{
+                'label': 'Issues Resolved by Officer',
+                'data': [data['value'] for data in officer_data],
+                'borderColor': '#36A2EB',
+                'fill': False,
+                'tension': 0.1
+            }]
+        }
 
         return {
             'total_issues': total_issues,
             'resolved_issues': resolved_issues,
             'in_progress_issues': in_progress_issues,
+            'officer_resolved_issues': officer_resolved_issues,
             'issue_locations_pie': issue_locations_pie,
             'issue_locations_bar': issue_locations_bar,
-            'issue_locations_line': issue_locations_line
+            'issue_locations_line': issue_locations_line,
+            'issue_resolved_by_officer_pie': issue_resolved_by_officer_pie,
+            'issue_resolved_by_officer_bar': issue_resolved_by_officer_bar,
+            'issue_resolved_by_officer_line': issue_resolved_by_officer_line
         }
 
 class ResUsers(models.Model):
