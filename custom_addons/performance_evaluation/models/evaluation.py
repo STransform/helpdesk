@@ -91,6 +91,31 @@ class PerformanceEvaluationSchedule(models.Model):
         help='Indicates if evaluations have been created for this schedule'
     )
 
+    @api.onchange('performance_type', 'department_id')
+    def _onchange_performance_type(self):
+        """Auto-load employees from configuration based on performance type."""
+        for record in self:
+            if not record.performance_type:
+                record.employee_ids = [(5, 0, 0)]  # clear
+                return
+
+            domain = [('performance_type', '=', record.performance_type), ('active', '=', True)]
+            if record.department_id:
+                domain.append(('department_id', '=', record.department_id))
+
+            config = self.env['performance.type.config'].search(domain, limit=1)
+
+            if config:
+                record.employee_ids = [(6, 0, config.employee_ids.ids)]
+            else:
+                record.employee_ids = [(5, 0, 0)]
+                return {
+                    'warning': {
+                        'title': _('No Configuration Found'),
+                        'message': _('No configuration found for this performance type. Please create one first.')
+                    }
+                }
+
     @api.depends('start_date', 'end_date', 'performance_type')
     def _compute_name(self):
         for record in self:

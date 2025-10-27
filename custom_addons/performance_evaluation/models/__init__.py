@@ -1,4 +1,4 @@
 # -*- coding: utf-8 -*-
 
-from . import models, evaluation, cumulative
+from . import models, evaluation, cumulative, performance_type_config
 
