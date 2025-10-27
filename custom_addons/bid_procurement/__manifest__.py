@@ -1,5 +1,5 @@
 {
-    'name': 'Bid Evaluation and Procurement',
+    'name': 'Bid Procurement',
     'version': '18.0.1.0.0',
     'category': 'Purchase',
     'summary': 'Enhanced Purchase Order and Requisition Features',
@@ -10,10 +10,7 @@
     'author': 'Your Company',
     'website': 'https://github.com/nigus1bekele',
     'depends': ['base', 'purchase', 'purchase_requisition'],
-    'data': [
-        'views/purchase_requistion_views.xml',
-        'views/purchase_order_views.xml',
-    ],
+    'data': [],
     'demo': [],
     'installable': True,
     'application': True,

@@ -3,7 +3,7 @@
         <field name="name">store.requisition.form</field>
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
-            <form string="Store Requisition" delete="false">
+            <form string="Store Requisition" delete="false" >
 
                 <header>
 
@@ -161,7 +161,10 @@
                         <page string="Requisition Lines">
                             <field name="requisition_line_ids"
                             >
-                                <list editable="bottom" delete="false">
+                                <!-- Disable inline create to avoid the web client auto-adding a
+                                blank line which marks the form as dirty and triggers an autosave on
+                                leaving -->
+                                <list editable="bottom" delete="false" >
                                     <field name="product_id" width="20%"
                                         readonly="parent_state not in ['draft']" />
                                     <field name="product_code" width="14%"
@@ -293,7 +296,7 @@
         <field name="name">store.requisition.tree</field>
         <field name="model">store.requisition</field>
         <field name="arch" type="xml">
-            <list string="Store Requisition" delete="false">
+            <list string="Store Requisition">
                 <field name="name" />
                 <field name="employee_id" />
                 <field name="department_id" />

@@ -476,6 +476,87 @@ class TicketHelpDesk(models.Model):
                 'default_assigned_user_id': self.assigned_user_id.id,
             },
         }
+    @api.model
+    def get_dashboard_data(self, date_start=None):
+        """Fetch dashboard statistics for tickets, bypassing record rules for aggregate data."""
+        domain = []
+        if date_start:
+            try:
+                date_start = datetime.strptime(date_start, '%Y-%m-%d')
+                domain.append(('create_date', '>=', date_start))
+            except ValueError:
+                _logger.warning("Invalid date format for date_start: %s", date_start)
+                pass
+
+        # Use sudo() to bypass record rules
+        ticket_model = self.sudo()
+
+        # Total Issues Reported
+        total_issues = ticket_model.search_count(domain)
+        _logger.info("Total Issues: %s", total_issues)
+
+        # Resolved Issues
+        resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
+        resolved_issues = ticket_model.search_count(resolved_domain)
+        _logger.info("Resolved Issues: %s", resolved_issues)
+
+        # Issues in Progress
+        in_progress_domain = domain + [('stage_id.name', '=', 'In Progress')]
+        in_progress_issues = ticket_model.search_count(in_progress_domain)
+        _logger.info("In Progress Issues: %s", in_progress_issues)
+
+        # Issues by Location (Pie, Bar, and Line Charts)
+        location_data = []
+        locations = self.env['ticket.location'].sudo().search([])
+        for location in locations:
+            count = ticket_model.search_count(domain + [('location_id', '=', location.id)])
+            if count > 0:
+                location_data.append({'label': location.name, 'value': count})
+        _logger.info("Location Data: %s", location_data)
+
+        # Pie Chart: Issues by Location
+        issue_locations_pie = {
+            'labels': [data['label'] for data in location_data],
+            'datasets': [{
+                'label': 'Issues by Location',
+                'data': [data['value'] for data in location_data],
+                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+            }]
+        }
+        _logger.info("Issues by Location (Pie): %s", issue_locations_pie)
+
+        # Bar Chart: Issues by Location
+        issue_locations_bar = {
+            'labels': [data['label'] for data in location_data],
+            'datasets': [{
+                'label': 'Issues by Location',
+                'data': [data['value'] for data in location_data],
+                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
+            }]
+        }
+        _logger.info("Issues by Location (Bar): %s", issue_locations_bar)
+
+        # Line Chart: Issues by Location
+        issue_locations_line = {
+            'labels': [data['label'] for data in location_data],
+            'datasets': [{
+                'label': 'Issues by Location',
+                'data': [data['value'] for data in location_data],
+                'borderColor': '#36A2EB',
+                'fill': False,
+                'tension': 0.1
+            }]
+        }
+        _logger.info("Issues by Location (Line): %s", issue_locations_line)
+
+        return {
+            'total_issues': total_issues,
+            'resolved_issues': resolved_issues,
+            'in_progress_issues': in_progress_issues,
+            'issue_locations_pie': issue_locations_pie,
+            'issue_locations_bar': issue_locations_bar,
+            'issue_locations_line': issue_locations_line
+        }
 
     @api.model
     def get_dashboard_data(self, date_start=None):
