@@ -23,3 +23,4 @@ access_assign_ticket_wizard_manager,access.assign.ticket.wizard.manager,model_as
 access_assign_ticket_wizard_team_leader,access.assign.ticket.wizard.team_leader,model_assign_ticket_wizard,odoo_website_helpdesk.helpdesk_team_leader,1,1,1,1
 access_assign_ticket_wizard_user,access.assign.ticket.wizard.user,model_assign_ticket_wizard,odoo_website_helpdesk.helpdesk_user,1,1,1,1
 access_assign_ticket_wizard_admin,access.assign.ticket.wizard.admin,model_assign_ticket_wizard,base.group_system,1,1,1,1
+access_help_ticket_user,access.ticket.helpdesk.user,model_ticket_helpdesk,odoo_website_helpdesk.helpdesk_user,1,0,0,0

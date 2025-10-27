@@ -33,12 +33,23 @@
         <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="True"/>
     </record>
+    <!-- Record rule for user - Assigned Cities -->
+    <record id="help_desk_dashboard_user_assigned_cities" model="ir.rule">
+        <field name="name">Record Rule for user - Assigned Cities</field>
+        <field name="model_id" ref="model_ticket_helpdesk"/>
+        <field name="groups" eval="[(4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
+        <field name="domain_force">[('location_id', 'in', user.assigned_city_ids.ids)]</field>
+        <field name="perm_read" eval="True"/>
+        <field name="perm_write" eval="True"/>
+        <field name="perm_create" eval="True"/>
+        <field name="perm_unlink" eval="True"/>
+    </record>
     <!-- Record rule for stages leader -->
     <record id="help_desk_stage_rule_leader" model="ir.rule">
         <field name="name">Record Rule stages leader</field>
         <field name="model_id" ref="model_ticket_stage"/>
         <field name="groups" eval="[(4, ref('odoo_website_helpdesk.helpdesk_team_leader'))]"/>
-        <field name="domain_force">[('group_ids.users', 'in', user.id)]</field>
+        <field name="domain_force">[(1, '=', 1)]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="True"/>
@@ -66,15 +77,16 @@
         <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="True"/>
     </record>
-    <!-- Record rule for user - Assigned Cities -->
-    <record id="help_desk_dashboard_user_assigned_cities" model="ir.rule">
-        <field name="name">Record Rule for user - Assigned Cities</field>
-        <field name="model_id" ref="model_ticket_helpdesk"/>
-        <field name="groups" eval="[(4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
-        <field name="domain_force">[('location_id', 'in', user.assigned_city_ids.ids)]</field>
+    <!-- Record rule for ticket.location -->
+    <record id="help_desk_location_rule" model="ir.rule">
+        <field name="name">Record Rule for ticket location</field>
+        <field name="model_id" ref="model_ticket_location"/>
+        <field name="groups" eval="[(4, ref('odoo_website_helpdesk.helpdesk_manager')), (4, ref('odoo_website_helpdesk.helpdesk_team_leader')), (4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
         <field name="perm_read" eval="True"/>
         <field name="perm_write" eval="True"/>
         <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="True"/>
     </record>
+    
 </odoo>

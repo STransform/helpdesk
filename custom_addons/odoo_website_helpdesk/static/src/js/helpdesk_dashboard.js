@@ -110,21 +110,21 @@ export class HelpdeskDashboard extends Component {
         });
     }
 
-    viewResolvedTickets = () => {
-        if (!this.actionService) {
-            console.error("actionService is not initialized");
-            return;
-        }
-        this.actionService.doAction({
-            type: 'ir.actions.act_window',
-            name: 'Resolved Tickets',
-            res_model: 'ticket.helpdesk',
-            domain: [['stage_id.name', '=', 'Done']],
-            view_mode: 'kanban',
-            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
-            target: 'current',
-        });
+   viewResolvedTickets = () => {
+    if (!this.actionService) {
+        console.error("actionService is not initialized");
+        return;
     }
+    this.actionService.doAction({
+        type: 'ir.actions.act_window',
+        name: 'Resolved Tickets',
+        res_model: 'ticket.helpdesk',
+        domain: [['stage_id.name', 'in', ['Done', 'Closed']]],
+        view_mode: 'kanban',
+        views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+        target: 'current',
+    });
+}
 
     viewInProgressTickets = () => {
         if (!this.actionService) {

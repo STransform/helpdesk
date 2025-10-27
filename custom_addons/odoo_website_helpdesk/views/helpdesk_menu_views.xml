@@ -19,7 +19,7 @@
     <menuitem id="helpdesk_tickets" parent="helpdesk_management"
               name="All Tickets"
               action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="3"
-              groups="odoo_website_helpdesk.helpdesk_manager"/>
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader"/>
     <!-- Helpdesk Team Menu -->
     <menuitem id="menu_helpdesk_team" name="Helpdesk Team"
               action="odoo_website_helpdesk.action_helpdesk_team"
@@ -74,5 +74,6 @@
     <menuitem id="menu_helpdesk_dashboard" name="Dashboard" 
               parent="menu_helpdesk" 
               action="odoo_website_helpdesk.helpdesk_dashboard_action"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"
               sequence="1"/>
 </odoo>

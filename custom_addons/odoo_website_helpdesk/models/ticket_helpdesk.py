@@ -1,8 +1,6 @@
-import logging
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 from datetime import datetime, timedelta
-_logger = logging.getLogger(__name__)
 
 PRIORITIES = [
     ('0', 'Very Low'),
@@ -321,12 +319,12 @@ class TicketHelpDesk(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
-        """Update tickets and set resolved_by when moving to Done stage"""
+        """Update tickets and set resolved_by when moving to Done or Closed stage"""
         res = super().write(vals)
         for rec in self:
             if 'stage_id' in vals:
                 stage = self.env['ticket.stage'].browse(vals['stage_id'])
-                if stage.name == 'Done' and not rec.resolved_by:
+                if stage.name in ['Done', 'Closed'] and not rec.resolved_by:
                     rec.resolved_by = self.env.user
         return res
 
@@ -448,10 +446,11 @@ class TicketHelpDesk(models.Model):
         order = kwargs.get('order', None)
         count = kwargs.get('count', False)
 
-        # Apply city-based filter for helpdesk users when from_assigned_cities_action is True
-        if self.env.context.get('from_assigned_cities_action') and \
-           self.env.user.has_group('odoo_website_helpdesk.helpdesk_user') and \
-           not self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader'):
+        # Apply city-based filter for helpdesk users only for Assigned Cities action
+        if (self.env.context.get('from_assigned_cities_action') and
+            self.env.user.has_group('odoo_website_helpdesk.helpdesk_user') and
+            not self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader') and
+            not self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager')):
             assigned_city_ids = self.env.user.assigned_city_ids.ids
             if assigned_city_ids:
                 search_args = ['|', ('location_id', 'in', assigned_city_ids), ('location_id', '=', False)] + search_args
@@ -477,6 +476,7 @@ class TicketHelpDesk(models.Model):
                 'default_assigned_user_id': self.assigned_user_id.id,
             },
         }
+
     @api.model
     def get_dashboard_data(self, date_start=None):
         """Fetch dashboard statistics for tickets, bypassing record rules for aggregate data."""
@@ -488,21 +488,21 @@ class TicketHelpDesk(models.Model):
             except ValueError:
                 pass
 
-        # Use sudo() to bypass record rules
+        # Use sudo() to bypass record rules for all users
         ticket_model = self.sudo()
 
         # Total Issues Reported
         total_issues = ticket_model.search_count(domain)
 
-        # Resolved Issues (only Done stage)
-        resolved_domain = domain + [('stage_id.name', '=', 'Done')]
+        # Resolved Issues (Done or Closed stages)
+        resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
         resolved_issues = ticket_model.search_count(resolved_domain)
 
         # Issues in Progress
         in_progress_domain = domain + [('stage_id.name', '=', 'In Progress')]
         in_progress_issues = ticket_model.search_count(in_progress_domain)
 
-        # Issues Resolved by Officer (for cards and charts, only Done stage)
+        # Issues Resolved by Officer (for cards and charts, Done or Closed stages)
         resolved_by_officer = ticket_model.read_group(
             resolved_domain, 
             fields=['resolved_by'], 
@@ -520,8 +520,6 @@ class TicketHelpDesk(models.Model):
                     officer_data.append({'label': user_name, 'value': count})
                     officer_resolved_issues.append({'name': user_name, 'count': count, 'user_id': user_id})
 
-        _logger.info("Officer Resolved Issues: %s", officer_resolved_issues)
-
         # Pie Chart: Issues by Location
         location_data = []
         locations = self.env['ticket.location'].sudo().search([])
@@ -529,8 +527,6 @@ class TicketHelpDesk(models.Model):
             count = ticket_model.search_count(domain + [('location_id', '=', location.id)])
             if count > 0:
                 location_data.append({'label': location.name, 'value': count})
-
-        _logger.info("Location Data: %s", location_data)
 
         # Pie Chart: Issues by Location
         issue_locations_pie = {
@@ -596,7 +592,7 @@ class TicketHelpDesk(models.Model):
             }]
         }
 
-        return {
+        result = {
             'total_issues': total_issues,
             'resolved_issues': resolved_issues,
             'in_progress_issues': in_progress_issues,
@@ -608,6 +604,7 @@ class TicketHelpDesk(models.Model):
             'issue_resolved_by_officer_bar': issue_resolved_by_officer_bar,
             'issue_resolved_by_officer_line': issue_resolved_by_officer_line
         }
+        return result
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
