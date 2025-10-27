@@ -140,6 +140,7 @@ class TicketHelpDesk(models.Model):
         comodel_name='res.users',
         string='Team Leader',
         compute='_compute_team_head_id',
+        store=True,#added store=true because of search  and non-stored computed fields cannot be used in search queries
         help='Team Leader Name')
     category_id = fields.Many2one(
         comodel_name='helpdesk.category',
@@ -699,20 +700,14 @@ class ResUsers(models.Model):
 
     @api.model
     def action_assign_cities(self):
-        """Generate the action for Assign Cities with resolved group ID."""
-        helpdesk_user_group = self.env.ref('odoo_website_helpdesk.helpdesk_user')
+        """Open the Assign Cities wizard for team leaders and managers."""
         return {
             'type': 'ir.actions.act_window',
             'name': 'Assign Cities',
-            'res_model': 'res.users',
-            'view_mode': 'list,form',
-            'domain': [('groups_id', 'in', helpdesk_user_group.id)],
-            'context': {'default_groups_id': [(4, helpdesk_user_group.id)]},
-            'view_ids': [
-                (5, 0, 0),
-                (0, 0, {'view_mode': 'list', 'view_id': self.env.ref('odoo_website_helpdesk.assign_cities_view_list').id}),
-                (0, 0, {'view_mode': 'form', 'view_id': self.env.ref('odoo_website_helpdesk.assign_cities_view_form').id}),
-            ],
+            'res_model': 'assign.cities.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'view_id': self.env.ref('odoo_website_helpdesk.assign_cities_wizard_view_form').id,
         }
 
 class AssignCitiesWizard(models.TransientModel):
