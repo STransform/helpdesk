@@ -12,6 +12,7 @@
         'security/ir.model.access.csv',
         'data/evaluation_config_data.xml',
         # 'data/cron_data.xml',
+        'views/performance_type_config_views.xml',
         'views/evaluation_views.xml',
         # 'views/config_views.xml',
         'wizards/wizard.xml',
