@@ -32,5 +32,5 @@
               parent="menu_helpdesk_configuration"
               action="action_assign_cities"
               sequence="9"
-              groups="odoo_website_helpdesk.helpdesk_manager"/>
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader"/>
 </odoo>
