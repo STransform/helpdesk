@@ -1,56 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <report
-        id="report_helpdesk_ticket"
-        model="ticket.helpdesk"
-        string="Helpdesk Tickets"
-        report_type="qweb-pdf"
-        name="odoo_website_helpdesk.report_helpdesk_ticket_template"
-        file="odoo_website_helpdesk.report_helpdesk_ticket"
-        menu="True"
-    />
+    <data>
 
-    <template id="report_helpdesk_ticket_template">
-        <t t-call="web.html_container">
-            <t t-call="web.external_layout">
-                <div class="page">
-                    <h2>Helpdesk Tickets</h2>
-                    <t t-foreach="docs" t-as="ticket">
-                        <div style="margin-bottom: 20px;">
-                            <h3>Ticket: <span t-field="ticket.name"/></h3>
-                            <table class="table table-bordered">
-                                <tr>
-                                    <td><strong>Subject</strong></td>
-                                    <td><span t-field="ticket.subject"/></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Customer</strong></td>
-                                    <td><span t-field="ticket.customer_id.name"/></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Stage</strong></td>
-                                    <td><span t-field="ticket.stage_id.name"/></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Resolved By</strong></td>
-                                    <td><span t-field="ticket.resolved_by.name"/></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Description</strong></td>
-                                    <td><span t-field="ticket.description" t-options='{"widget": "text"}'/></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Creation Date</strong></td>
-                                    <td><span t-field="ticket.create_date" t-options='{"widget": "date"}'/></td>
-                                </tr>
-                            </table>
-                        </div>
-                    </t>
-                    <t t-if="not docs">
-                        <p>No tickets found for this selection.</p>
-                    </t>
-                </div>
-            </t>
-        </t>
-    </template>
+        <!-- Report Action -->
+        <record id="action_report_ticket_helpdesk" model="ir.actions.report">
+            <field name="name">Helpdesk Ticket Report</field>
+            <field name="model">ticket.report.wizard</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">odoo_website_helpdesk.report_ticket_helpdesk_template</field>
+            <field name="report_file">odoo_website_helpdesk.report_ticket_helpdesk_template</field>
+            <field name="binding_model_id" ref="model_ticket_report_wizard"/>
+            <field name="binding_type">report</field>
+        </record>
+
+    </data>
 </odoo>

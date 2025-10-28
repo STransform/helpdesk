@@ -486,7 +486,6 @@ class TicketHelpDesk(models.Model):
                 date_start = datetime.strptime(date_start, '%Y-%m-%d')
                 domain.append(('create_date', '>=', date_start))
             except ValueError:
-                _logger.warning("Invalid date format for date_start: %s", date_start)
                 pass
 
         # Use sudo() to bypass record rules
@@ -494,17 +493,14 @@ class TicketHelpDesk(models.Model):
 
         # Total Issues Reported
         total_issues = ticket_model.search_count(domain)
-        _logger.info("Total Issues: %s", total_issues)
 
         # Resolved Issues
         resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
         resolved_issues = ticket_model.search_count(resolved_domain)
-        _logger.info("Resolved Issues: %s", resolved_issues)
 
         # Issues in Progress
         in_progress_domain = domain + [('stage_id.name', '=', 'In Progress')]
         in_progress_issues = ticket_model.search_count(in_progress_domain)
-        _logger.info("In Progress Issues: %s", in_progress_issues)
 
         # Issues by Location (Pie, Bar, and Line Charts)
         location_data = []
@@ -513,7 +509,6 @@ class TicketHelpDesk(models.Model):
             count = ticket_model.search_count(domain + [('location_id', '=', location.id)])
             if count > 0:
                 location_data.append({'label': location.name, 'value': count})
-        _logger.info("Location Data: %s", location_data)
 
         # Pie Chart: Issues by Location
         issue_locations_pie = {
@@ -524,7 +519,6 @@ class TicketHelpDesk(models.Model):
                 'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
             }]
         }
-        _logger.info("Issues by Location (Pie): %s", issue_locations_pie)
 
         # Bar Chart: Issues by Location
         issue_locations_bar = {
@@ -535,7 +529,6 @@ class TicketHelpDesk(models.Model):
                 'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
             }]
         }
-        _logger.info("Issues by Location (Bar): %s", issue_locations_bar)
 
         # Line Chart: Issues by Location
         issue_locations_line = {
@@ -548,41 +541,6 @@ class TicketHelpDesk(models.Model):
                 'tension': 0.1
             }]
         }
-        _logger.info("Issues by Location (Line): %s", issue_locations_line)
-
-        return {
-            'total_issues': total_issues,
-            'resolved_issues': resolved_issues,
-            'in_progress_issues': in_progress_issues,
-            'issue_locations_pie': issue_locations_pie,
-            'issue_locations_bar': issue_locations_bar,
-            'issue_locations_line': issue_locations_line
-        }
-
-    @api.model
-    def get_dashboard_data(self, date_start=None):
-        """Fetch dashboard statistics for tickets, bypassing record rules for aggregate data."""
-        domain = []
-        if date_start:
-            try:
-                date_start = datetime.strptime(date_start, '%Y-%m-%d')
-                domain.append(('create_date', '>=', date_start))
-            except ValueError:
-                pass
-
-        # Use sudo() to bypass record rules for all users
-        ticket_model = self.sudo()
-
-        # Total Issues Reported
-        total_issues = ticket_model.search_count(domain)
-
-        # Resolved Issues (Done or Closed stages)
-        resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
-        resolved_issues = ticket_model.search_count(resolved_domain)
-
-        # Issues in Progress
-        in_progress_domain = domain + [('stage_id.name', '=', 'In Progress')]
-        in_progress_issues = ticket_model.search_count(in_progress_domain)
 
         # Issues Resolved by Officer (for cards and charts, Done or Closed stages)
         resolved_by_officer = ticket_model.read_group(
@@ -601,46 +559,6 @@ class TicketHelpDesk(models.Model):
                 if count > 0:
                     officer_data.append({'label': user_name, 'value': count})
                     officer_resolved_issues.append({'name': user_name, 'count': count, 'user_id': user_id})
-
-        # Pie Chart: Issues by Location
-        location_data = []
-        locations = self.env['ticket.location'].sudo().search([])
-        for location in locations:
-            count = ticket_model.search_count(domain + [('location_id', '=', location.id)])
-            if count > 0:
-                location_data.append({'label': location.name, 'value': count})
-
-        # Pie Chart: Issues by Location
-        issue_locations_pie = {
-            'labels': [data['label'] for data in location_data],
-            'datasets': [{
-                'label': 'Issues by Location',
-                'data': [data['value'] for data in location_data],
-                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
-            }]
-        }
-
-        # Bar Chart: Issues by Location
-        issue_locations_bar = {
-            'labels': [data['label'] for data in location_data],
-            'datasets': [{
-                'label': 'Issues by Location',
-                'data': [data['value'] for data in location_data],
-                'backgroundColor': ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40']
-            }]
-        }
-
-        # Line Chart: Issues by Location
-        issue_locations_line = {
-            'labels': [data['label'] for data in location_data],
-            'datasets': [{
-                'label': 'Issues by Location',
-                'data': [data['value'] for data in location_data],
-                'borderColor': '#36A2EB',
-                'fill': False,
-                'tension': 0.1
-            }]
-        }
 
         # Pie Chart: Issues Resolved by Officer
         issue_resolved_by_officer_pie = {
@@ -674,7 +592,7 @@ class TicketHelpDesk(models.Model):
             }]
         }
 
-        result = {
+        return {
             'total_issues': total_issues,
             'resolved_issues': resolved_issues,
             'in_progress_issues': in_progress_issues,
@@ -686,7 +604,6 @@ class TicketHelpDesk(models.Model):
             'issue_resolved_by_officer_bar': issue_resolved_by_officer_bar,
             'issue_resolved_by_officer_line': issue_resolved_by_officer_line
         }
-        return result
 
 class ResUsers(models.Model):
     _inherit = 'res.users'
@@ -813,3 +730,55 @@ class AssignTicketWizard(models.TransientModel):
             self.send_notification(message, new_user, title, model=ticket._name, res_id=ticket.id)
 
         return {'type': 'ir.actions.act_window_close'}
+
+
+class TicketReportWizard(models.TransientModel):
+    _name = 'ticket.report.wizard'
+    _description = 'Helpdesk Ticket Report Wizard'
+
+    date_from = fields.Date(string='From Date')
+    date_to   = fields.Date(string='To Date', default=fields.Date.today)
+    period    = fields.Selection([
+        ('7', 'Last 7 days'),
+        ('30', 'Last 30 days'),
+        ('90', 'Last 3 months'),
+        ('365', 'Last year'),
+        ('custom', 'Custom')
+    ], string='Quick Period', default='30')
+    
+    @api.onchange('period')
+    def _onchange_period(self):
+        if self.period != 'custom':
+            days = int(self.period)
+            self.date_to = fields.Date.today()
+            self.date_from = self.date_to - timedelta(days=days)
+        else:
+            self.date_from = self.date_to = False
+
+    def action_generate_report(self):
+        """Generate the PDF report with proper date handling."""
+        self.ensure_one()
+
+        # Build domain
+        domain = []
+
+        if self.date_from:
+            domain.append(('create_date', '>=', self.date_from))
+
+        if self.date_to:
+            # Convert date to datetime with end of day
+            end_of_day = datetime.combine(self.date_to, datetime.max.time())
+            domain.append(('create_date', '<=', end_of_day))
+
+        # Fetch tickets
+        tickets = self.env['ticket.helpdesk'].search(domain)
+
+        # Pass data to QWeb report
+        return self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk').report_action(
+            self,
+            data={
+                'tickets': tickets.ids,
+                'date_from': self.date_from,
+                'date_to': self.date_to,
+            }
+        )

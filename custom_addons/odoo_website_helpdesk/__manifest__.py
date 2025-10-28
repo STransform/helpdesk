@@ -24,16 +24,20 @@
         'data/ir_sequence_data.xml',
         'data/mail_template_data.xml',
         'data/ticket_stage_data.xml',
+        'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
+        'views/ticket_report_wizard_views.xml',
+   
+       
         'views/helpdesk_dashboard_action.xml',
         'views/helpdesk_category_views.xml',
         'views/helpdesk_tag_views.xml',
         'views/helpdesk_type_views.xml',
         'views/merge_ticket_views.xml',
-        'views/odoo_website_helpdesk_portal_templates.xml',
+        
         'views/portal_templates.xml',
         'views/rating_form.xml',
-        'report/helpdesk_ticket_report_template.xml',
+
         'views/res_config_settings_views.xml',
         'views/team_helpdesk_views.xml',
         'views/ticket_helpdesk_views.xml',
@@ -61,6 +65,7 @@
             'https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js',
             'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
+            'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
         ],
 
     },
