@@ -1,114 +1,69 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Define a Qweb template for the support ticket report -->
-    <template id="report_helpdesk_ticket">
-        <t t-call="web.html_container">
-            <t t-foreach="docs" t-as="o">
-                <t t-call="web.external_layout">
+    <data>
+
+        <!-- QWeb Report Template -->
+        <template id="report_ticket_helpdesk_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-set="tickets" t-value="env['ticket.helpdesk'].browse(data.tickets)"/>
+                    <t t-set="date_from" t-value="data.date_from"/>
+                    <t t-set="date_to" t-value="data.date_to"/>
+                    <t t-set="stage_names" t-value="', '.join(env['ticket.stage'].browse(data.get('stage_ids', [])).mapped('name')) if data.get('stage_ids') else 'All Stages'"/>
+
                     <div class="page">
-                        <div style="margin-bottom: 10px;">
-                            <div class="text-center"
-                                 style="font-weight: 400 !important; font-size: 2rem !important;">
-                                <t t-esc="o.name"/>
-                                -
-                                <t t-esc="o.subject"/>
-                            </div>
-                            <br/>
-                            <table class="table table-bordered mt32">
-                                <thead>
-                                    <tr>
-                                        <th class="text-center">
-                                            <span>Name</span>
-                                        </th>
-                                        <th class="text-center">
-                                            <span>Description </span>
-                                        </th>
-                                        <th class="text-center">
-                                            <span>Priority </span>
-                                        </th>
-                                        <!-- <th class="text-center">
-                                            <span>Products</span>
-                                        </th> -->
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr class="text-center">
-                                        <td>
-                                            <span t-field="o.customer_id"
-                                                  t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": True}'/>
-                                        </td>
-                                        <td>
-                                            <span t-field="o.description"/>
-                                        </td>
-                                        <td>
-                                            <span t-field="o.priority"/>
-                                        </td>
-                                        <!-- <td>
-                                            <span t-field="o.product_ids"/>
-                                        </td> -->
-                                    </tr>
-                                </tbody>
-                            </table>
+                        <div class="header">
+                            <h2 class="text-center">Helpdesk Ticket Report</h2>
+                            <p class="text-center">
+                                <strong>Period:</strong>
+                                <t t-if="date_from"><t t-esc="date_from"/></t>
+                                <t t-else="">-</t>
+                                <t t-if="date_to"> – <t t-esc="date_to"/></t>
+                                <br/>
+                                <strong>Stages:</strong> <t t-esc="stage_names"/>
+                            </p>
                         </div>
-                        <!-- <t t-set="tasks"
-                           t-value="request.env['project.task'].search([('ticket_id', '=', o.id)])"/>
-                        <t t-if="tasks">
-                            <div>
-                                <h3 class="text-center">
-                                    <strong>Tasks</strong>
-                                </h3>
-                            </div>
-                            <table class="table table-bordered mt32">
-                                <thead>
+
+                        <table class="table table-bordered table-sm">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Ticket #</th>
+                                    <th>Subject</th>
+                                    <th>Location</th>
+                                    <th>Stage</th>
+                                    <th>Raised On</th>
+                                    <th>Resolved By</th>
+                                    <th>Due On</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="tickets" t-as="ticket">
                                     <tr>
-                                        <th class="text-center">
-                                            <span>Task Name</span>
-                                        </th>
-                                        <th class="text-center">
-                                            <span>Analytic Account</span>
-                                        </th>
-                                        <th class="text-center">
-                                            <span>Assigned to</span>
-                                        </th>
-                                        <th class="text-center">
-                                            <span>Total Hours Spend</span>
-                                        </th>
+                                        <td><t t-esc="ticket.name"/></td>
+                                        <td><t t-esc="ticket.subject"/></td>
+                                        <td><t t-esc="ticket.location_id.name or '-'"/></td>
+                                        <td><t t-esc="ticket.stage_id.name"/></td>
+                                        <td><t t-esc="ticket.create_date.strftime('%Y-%m-%d') if ticket.create_date else '-'"/></td>
+                                        <td><t t-esc="ticket.resolved_by.name or '-'"/></td>
+                                        <td><t t-esc="ticket.end_date.strftime('%Y-%m-%d') if ticket.end_date else '-'"/></td>
                                     </tr>
-                                </thead>
-                                <t t-foreach="tasks" t-as="task">
-                                    <tbody>
-                                        <tr class="text-center">
-                                            <td>
-                                                <span t-field="task.name"/>
-                                            </td>
-                                            <td>
-                                                <span t-field="task.analytic_account_id"/>
-                                            </td>
-                                            <td>
-                                                <span t-esc="', '.join(map(lambda x: (x.name), task.user_ids))"/>
-                                            </td>
-                                            <td>
-                                                <span t-field="task.effective_hours"/>
-                                            </td>
-                                        </tr>
-                                    </tbody>
                                 </t>
-                            </table>
-                        </t> -->
+                                <t t-if="not tickets">
+                                    <tr><td colspan="7" class="text-center">No tickets found</td></tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div class="footer">
+                            <p class="text-right">
+                                Generated on 
+                                <t t-esc="context_timestamp(datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                            </p>
+                        </div>
                     </div>
                 </t>
             </t>
-        </t>
-    </template>
-    <!-- Define an action for the Support Ticket report -->
-    <record id="report_ticket" model="ir.actions.report">
-        <field name="name">Support Ticket</field>
-        <field name="model">ticket.helpdesk</field>
-        <field name="report_type">qweb-pdf</field>
-        <field name="report_name">odoo_website_helpdesk.report_helpdesk_ticket</field>
-        <field name="report_file">odoo_website_helpdesk.report_helpdesk_ticket</field>
-        <field name="binding_model_id" ref="model_ticket_helpdesk"/>
-        <field name="binding_view_types"/>
-        <field name="binding_type">report</field>
-    </record>
+        </template>
+
+    </data>
 </odoo>
