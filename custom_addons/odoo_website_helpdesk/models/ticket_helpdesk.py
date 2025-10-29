@@ -614,7 +614,67 @@ class TicketHelpDesk(models.Model):
             'issue_resolved_by_officer_bar': issue_resolved_by_officer_bar,
             'issue_resolved_by_officer_line': issue_resolved_by_officer_line
         }
+    @api.model
+    def action_print_dashboard_report(self, *args, **kwargs):
+        """
+        Generate PDF report from dashboard filters.
+        Called via JS orm.call().
+        """
+        # === Extract from args OR kwargs OR context ===
+        period = '30'
+        date_from_str = None
+        date_to_str = None
 
+        if args:
+            if len(args) >= 1:
+                period = str(args[0])
+            if len(args) >= 2:
+                date_from_str = args[1]
+            if len(args) >= 3:
+                date_to_str = args[2]
+
+        period = kwargs.get('period', period)
+        date_from_str = kwargs.get('date_from', date_from_str)
+        date_to_str = kwargs.get('date_to', date_to_str)
+
+        period = period or self.env.context.get('period', '30')
+        date_from_str = date_from_str or self.env.context.get('date_from')
+        date_to_str = date_to_str or self.env.context.get('date_to')
+
+        # === Build dates ===
+        if period == 'custom':
+            if not date_from_str or not date_to_str:
+                raise UserError(_("Please select both From and To dates."))
+            date_from = fields.Date.from_string(date_from_str)
+            date_to = fields.Date.from_string(date_to_str)
+        else:
+            days = int(period)
+            date_to = fields.Date.today()
+            date_from = date_to - timedelta(days=days)
+
+        # === Convert to UTC ===
+        tz_name = self.env.context.get('tz') or self.env.user.tz or 'UTC'
+        local_tz = pytz.timezone(tz_name)
+
+        start_local = local_tz.localize(datetime.combine(date_from, datetime.min.time()))
+        end_local = local_tz.localize(datetime.combine(date_to, datetime.max.time()))
+        start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        end_utc = end_local.astimezone(pytz.UTC).replace(tzinfo=None)
+
+        # === Search tickets ===
+        domain = [('create_date', '>=', start_utc), ('create_date', '<=', end_utc)]
+        tickets = self.env['ticket.helpdesk'].sudo().search(domain)
+
+        if not tickets:
+            raise UserError(_("No tickets found for the selected period."))
+
+        # === Return report with data= ONLY ===
+        report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
+        return report.report_action(tickets, data={
+            'tickets': tickets.ids,
+            'date_from': date_from.strftime('%Y-%m-%d'),
+            'date_to': date_to.strftime('%Y-%m-%d'),
+        })
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
@@ -748,43 +808,4 @@ class AssignTicketWizard(models.TransientModel):
         date_from_str = self.env.context.get('date_from')
         date_to_str = self.env.context.get('date_to')
 
-        # Parse dates with timezone
-        tz = self.env.context.get('tz') or self.env.user.tz or 'UTC'
-        local_tz = pytz.timezone(tz)
-
-        if period != 'custom':
-            days = int(period or '30')
-            today = fields.Date.today()
-            date_from = today - timedelta(days=days)
-            date_to = today
-        else:
-            if not date_from_str or not date_to_str:
-                raise UserError(_("Please select both From and To dates for custom range."))
-            date_from = fields.Date.from_string(date_from_str)
-            date_to = fields.Date.from_string(date_to_str)
-
-        # Convert to UTC-aware datetimes
-        start_dt = datetime.combine(date_from, datetime.min.time())
-        end_dt = datetime.combine(date_to, datetime.max.time())
-
-        start_local = local_tz.localize(start_dt, is_dst=None)
-        end_local = local_tz.localize(end_dt, is_dst=None)
-
-        start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
-        end_utc = end_local.astimezone(pytz.UTC).replace(tzinfo=None)
-
-        domain = [
-            ('create_date', '>=', start_utc),
-            ('create_date', '<=', end_utc),
-        ]
-
-        tickets = self.env['ticket.helpdesk'].search(domain)
-
-        return self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk').report_action(
-            self,
-            data={
-                'tickets': tickets.ids,
-                'date_from': date_from,
-                'date_to': date_to,
-            },
-        )
+    

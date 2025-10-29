@@ -80,17 +80,7 @@
             <div class="row py-4 px-3 bg-white shadow-sm">
                 <div class="col-12 d-flex flex-wrap align-items-center justify-content-between">
                     <h1 class="text-primary fw-bold mb-3 mb-lg-0">Helpdesk Dashboard</h1>
-                    <!-- <div class="d-flex gap-2">
-                        <select id="period-select" class="form-select"
-                                t-model="state.period"
-                                t-on-change="onChangePeriod">
-                            <option value="0">All Time</option>
-                            <option value="7">Week</option>
-                            <option value="30">Month</option>
-                            <option value="90">Quarter</option>
-                            <option value="365">Year</option>
-                        </select>
-                    </div> -->
+                 
                 </div>
             </div>
 

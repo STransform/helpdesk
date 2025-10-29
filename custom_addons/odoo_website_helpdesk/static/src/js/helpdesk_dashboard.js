@@ -173,25 +173,41 @@ export class HelpdeskDashboard extends Component {
         XLSX.writeFile(wb, `Helpdesk_Report_${new Date().toISOString().split("T")[0]}.xlsx`);
     }
 
-    openReportWizard() {
-        // Disable PDF if no period selected
-        if (this.state.report_period === "none") return;
+  async openReportWizard() {
+    if (this.state.report_period === "none") return;
 
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Ticket Report",
-            res_model: "ticket.report.wizard",
-            view_mode: "form",
-            views: [[false, "form"]],
-            target: "new",
-            context: {
-                default_period: this.state.report_period,
-                default_date_from: this.state.date_from,
-                default_date_to: this.state.date_to,
-            },
-        });
+    let date_from, date_to;
+    const today = new Date().toISOString().split("T")[0];
+
+    if (this.state.report_period === "custom") {
+        if (!this.state.date_from || !this.state.date_to) {
+            this.env.services.notification.add("Please select both dates.", { type: "warning" });
+            return;
+        }
+        date_from = this.state.date_from;
+        date_to = this.state.date_to;
+    } else {
+        const days = parseInt(this.state.report_period, 10);
+        const d = new Date();
+        d.setDate(d.getDate() - days);
+        date_from = d.toISOString().split("T")[0];
+        date_to = today;
     }
 
+    try {
+        const action = await this.orm.call(
+            "ticket.helpdesk",
+            "action_print_dashboard_report",
+            [this.state.report_period, date_from, date_to]  // ← args: [period, from, to]
+        );
+        if (action) this.actionService.doAction(action);
+    } catch (err) {
+        // SHOW REAL ERROR FROM SERVER
+        const msg = err.message?.data?.message || err.message || "Unknown error";
+        console.error("PDF ERROR:", err);
+        this.env.services.notification.add(`PDF Failed: ${msg}`, { type: "danger" });
+    }
+}
     // -------------------------------------------------
     // Card click actions 
     // -------------------------------------------------

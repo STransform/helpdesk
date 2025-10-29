@@ -1,69 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <data>
-
-        <!-- QWeb Report Template -->
         <template id="report_ticket_helpdesk_template">
             <t t-call="web.html_container">
-                <t t-foreach="docs" t-as="doc">
-                    <t t-set="tickets" t-value="env['ticket.helpdesk'].browse(data.tickets)"/>
-                    <t t-set="date_from" t-value="data.date_from"/>
-                    <t t-set="date_to" t-value="data.date_to"/>
-                    <t t-set="stage_names" t-value="', '.join(env['ticket.stage'].browse(data.get('stage_ids', [])).mapped('name')) if data.get('stage_ids') else 'All Stages'"/>
+                <t t-set="tickets" t-value="env['ticket.helpdesk'].sudo().browse(data.get('tickets', []))"/>
+                <t t-set="date_from" t-value="data.get('date_from')"/>
+                <t t-set="date_to" t-value="data.get('date_to')"/>
 
-                    <div class="page">
-                        <div class="header">
-                            <h2 class="text-center">Helpdesk Ticket Report</h2>
-                            <p class="text-center">
-                                <strong>Period:</strong>
-                                <t t-if="date_from"><t t-esc="date_from"/></t>
-                                <t t-else="">-</t>
-                                <t t-if="date_to"> – <t t-esc="date_to"/></t>
-                                <br/>
-                                <strong>Stages:</strong> <t t-esc="stage_names"/>
-                            </p>
-                        </div>
+                <div class="page">
+                    <h2 class="text-center">Helpdesk Ticket Report</h2>
+                    <p class="text-center">
+                        <strong>Period:</strong>
+                        <t t-if="date_from"><t t-esc="date_from"/></t>
+                        <t t-if="date_to"> – <t t-esc="date_to"/></t>
+                        <br/>
+                        <strong>Generated on:</strong>
+                        <t t-esc="context_timestamp(datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                    </p>
 
-                        <table class="table table-bordered table-sm">
-                            <thead class="thead-light">
+                    <table class="table table-bordered table-sm">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Ticket #</th>
+                                <th>Subject</th>
+                                <th>Location</th>
+                                <th>Stage</th>
+                                <th>Raised On</th>
+                                <th>Resolved By</th>
+                                <th>Due On</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="tickets" t-as="ticket">
                                 <tr>
-                                    <th>Ticket #</th>
-                                    <th>Subject</th>
-                                    <th>Location</th>
-                                    <th>Stage</th>
-                                    <th>Raised On</th>
-                                    <th>Resolved By</th>
-                                    <th>Due On</th>
+                                    <td><t t-esc="ticket.name"/></td>
+                                    <td><t t-esc="ticket.subject"/></td>
+                                    <td><t t-esc="ticket.location_id.name or '-'"/></td>
+                                    <td><t t-esc="ticket.stage_id.name"/></td>
+                                    <td><t t-esc="ticket.create_date.strftime('%Y-%m-%d') if ticket.create_date else '-'"/></td>
+                                    <td><t t-esc="ticket.resolved_by.name or '-'"/></td>
+                                    <td><t t-esc="ticket.end_date.strftime('%Y-%m-%d') if ticket.end_date else '-'"/></td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                <t t-foreach="tickets" t-as="ticket">
-                                    <tr>
-                                        <td><t t-esc="ticket.name"/></td>
-                                        <td><t t-esc="ticket.subject"/></td>
-                                        <td><t t-esc="ticket.location_id.name or '-'"/></td>
-                                        <td><t t-esc="ticket.stage_id.name"/></td>
-                                        <td><t t-esc="ticket.create_date.strftime('%Y-%m-%d') if ticket.create_date else '-'"/></td>
-                                        <td><t t-esc="ticket.resolved_by.name or '-'"/></td>
-                                        <td><t t-esc="ticket.end_date.strftime('%Y-%m-%d') if ticket.end_date else '-'"/></td>
-                                    </tr>
-                                </t>
-                                <t t-if="not tickets">
-                                    <tr><td colspan="7" class="text-center">No tickets found</td></tr>
-                                </t>
-                            </tbody>
-                        </table>
-
-                        <div class="footer">
-                            <p class="text-right">
-                                Generated on 
-                                <t t-esc="context_timestamp(datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
-                            </p>
-                        </div>
-                    </div>
-                </t>
+                            </t>
+                            <t t-if="not tickets">
+                                <tr><td colspan="7" class="text-center">No tickets found</td></tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
             </t>
         </template>
-
     </data>
 </odoo>
