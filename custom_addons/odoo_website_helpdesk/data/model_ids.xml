@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Define model XML ID for report binding -->
+        <record id="model_ticket_helpdesk" model="ir.model">
+            <field name="name">ticket.helpdesk</field>
+            <field name="model">ticket.helpdesk</field>
+            <field name="state">manual</field>
+        </record>
+    </data>
+</odoo>

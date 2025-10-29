@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
     <data>
-
-        <!-- Report Action – now bound to ticket.helpdesk -->
         <record id="action_report_ticket_helpdesk" model="ir.actions.report">
             <field name="name">Helpdesk Ticket Report</field>
             <field name="model">ticket.helpdesk</field>
             <field name="report_type">qweb-pdf</field>
             <field name="report_name">odoo_website_helpdesk.report_ticket_helpdesk_template</field>
             <field name="report_file">odoo_website_helpdesk.report_ticket_helpdesk_template</field>
+            <!-- REMOVE THIS LINE:
             <field name="binding_model_id" ref="odoo_website_helpdesk.model_ticket_helpdesk"/>
+            -->
             <field name="binding_type">report</field>
         </record>
-
     </data>
 </odoo>
