@@ -26,8 +26,8 @@
         'data/ticket_stage_data.xml',
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
-        'views/ticket_report_wizard_views.xml',
-   
+        # 'views/ticket_report_wizard_views.xml',
+        
        
         'views/helpdesk_dashboard_action.xml',
         'views/helpdesk_category_views.xml',
