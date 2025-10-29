@@ -1,7 +1,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 from datetime import datetime, timedelta
-
+import pytz
 PRIORITIES = [
     ('0', 'Very Low'),
     ('1', 'Low'),
@@ -238,6 +238,16 @@ class TicketHelpDesk(models.Model):
         readonly=True,
         help='User who resolved the ticket'
     )
+    period = fields.Selection([
+        ('7', 'Last 7 days'),
+        ('30', 'Last 30 days'),
+        ('90', 'Last 3 months'),
+        ('365', 'Last year'),
+        ('custom', 'Custom')
+    ], string='Quick Period', default='30')
+
+    date_from = fields.Date(string='From Date')
+    date_to   = fields.Date(string='To Date', default=fields.Date.today)
 
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):
@@ -730,55 +740,51 @@ class AssignTicketWizard(models.TransientModel):
             self.send_notification(message, new_user, title, model=ticket._name, res_id=ticket.id)
 
         return {'type': 'ir.actions.act_window_close'}
+    def action_print_dashboard_report(self):
+        """
+        Generate PDF report with same filters as dashboard table.
+        """
+        period = self.env.context.get('period')
+        date_from_str = self.env.context.get('date_from')
+        date_to_str = self.env.context.get('date_to')
 
+        # Parse dates with timezone
+        tz = self.env.context.get('tz') or self.env.user.tz or 'UTC'
+        local_tz = pytz.timezone(tz)
 
-class TicketReportWizard(models.TransientModel):
-    _name = 'ticket.report.wizard'
-    _description = 'Helpdesk Ticket Report Wizard'
-
-    date_from = fields.Date(string='From Date')
-    date_to   = fields.Date(string='To Date', default=fields.Date.today)
-    period    = fields.Selection([
-        ('7', 'Last 7 days'),
-        ('30', 'Last 30 days'),
-        ('90', 'Last 3 months'),
-        ('365', 'Last year'),
-        ('custom', 'Custom')
-    ], string='Quick Period', default='30')
-    
-    @api.onchange('period')
-    def _onchange_period(self):
-        if self.period != 'custom':
-            days = int(self.period)
-            self.date_to = fields.Date.today()
-            self.date_from = self.date_to - timedelta(days=days)
+        if period != 'custom':
+            days = int(period or '30')
+            today = fields.Date.today()
+            date_from = today - timedelta(days=days)
+            date_to = today
         else:
-            self.date_from = self.date_to = False
+            if not date_from_str or not date_to_str:
+                raise UserError(_("Please select both From and To dates for custom range."))
+            date_from = fields.Date.from_string(date_from_str)
+            date_to = fields.Date.from_string(date_to_str)
 
-    def action_generate_report(self):
-        """Generate the PDF report with proper date handling."""
-        self.ensure_one()
+        # Convert to UTC-aware datetimes
+        start_dt = datetime.combine(date_from, datetime.min.time())
+        end_dt = datetime.combine(date_to, datetime.max.time())
 
-        # Build domain
-        domain = []
+        start_local = local_tz.localize(start_dt, is_dst=None)
+        end_local = local_tz.localize(end_dt, is_dst=None)
 
-        if self.date_from:
-            domain.append(('create_date', '>=', self.date_from))
+        start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        end_utc = end_local.astimezone(pytz.UTC).replace(tzinfo=None)
 
-        if self.date_to:
-            # Convert date to datetime with end of day
-            end_of_day = datetime.combine(self.date_to, datetime.max.time())
-            domain.append(('create_date', '<=', end_of_day))
+        domain = [
+            ('create_date', '>=', start_utc),
+            ('create_date', '<=', end_utc),
+        ]
 
-        # Fetch tickets
         tickets = self.env['ticket.helpdesk'].search(domain)
 
-        # Pass data to QWeb report
         return self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk').report_action(
             self,
             data={
                 'tickets': tickets.ids,
-                'date_from': self.date_from,
-                'date_to': self.date_to,
-            }
+                'date_from': date_from,
+                'date_to': date_to,
+            },
         )
