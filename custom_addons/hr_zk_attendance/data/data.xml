@@ -19,6 +19,7 @@
             <field name="code">model.action_resync_hr_attendance()</field>
             <field name="interval_number">11</field>
             <field name="interval_type">minutes</field>
+        </record>
     </data>
 </odoo>
 
