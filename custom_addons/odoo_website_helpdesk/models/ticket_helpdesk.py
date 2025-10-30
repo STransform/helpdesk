@@ -450,28 +450,21 @@ class TicketHelpDesk(models.Model):
         }
 
     @api.model
-    def search(self, *args, **kwargs):
-        search_args = args[0] if args else kwargs.get('args', [])
-        offset = kwargs.get('offset', 0)
-        limit = kwargs.get('limit', None)
-        order = kwargs.get('order', None)
-        count = kwargs.get('count', False)
+    def search(self, args, offset=0, limit=None, order=None, count=False):
+        # Let record rules do the base filtering
+        args = args or []
 
-        # Apply city-based filter for helpdesk users only for Assigned Cities action
-        if (self.env.context.get('from_assigned_cities_action') and
-            self.env.user.has_group('odoo_website_helpdesk.helpdesk_user') and
-            not self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader') and
-            not self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager')):
-            assigned_city_ids = self.env.user.assigned_city_ids.ids
-            if assigned_city_ids:
-                search_args = ['|', ('location_id', 'in', assigned_city_ids), ('location_id', '=', False)] + search_args
-            else:
-                search_args = [('id', '=', False)]
+        # Apply view-specific filter
+        view_filter = self.env.context.get('view_mode_filter')
+        if view_filter == 'my_tickets':
+            my_domain = ['|', ('assigned_user_id', '=', self.env.uid), ('team_head_id', '=', self.env.uid)]
+            args = ['&'] + my_domain + args
+        elif view_filter == 'assigned_cities':
+            city_domain = [('location_id', 'in', self.env.user.assigned_city_ids.ids),
+                        ('assigned_user_id', '!=', self.env.uid)]
+            args = ['&'] + city_domain + args
 
-        result = super().search(search_args, offset=offset, limit=limit, order=order)
-        if count:
-            return super().search_count(search_args)
-        return result
+        return super().search(args, offset=offset, limit=limit, order=order, count=count)
 
     def action_open_assign_wizard(self):
         """Open wizard to assign ticket to another user"""
