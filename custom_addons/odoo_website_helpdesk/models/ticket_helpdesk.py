@@ -1,7 +1,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 from datetime import datetime, timedelta
-
+import pytz
 PRIORITIES = [
     ('0', 'Very Low'),
     ('1', 'Low'),
@@ -238,6 +238,16 @@ class TicketHelpDesk(models.Model):
         readonly=True,
         help='User who resolved the ticket'
     )
+    period = fields.Selection([
+        ('7', 'Last 7 days'),
+        ('30', 'Last 30 days'),
+        ('90', 'Last 3 months'),
+        ('365', 'Last year'),
+        ('custom', 'Custom')
+    ], string='Quick Period', default='30')
+
+    date_from = fields.Date(string='From Date')
+    date_to   = fields.Date(string='To Date', default=fields.Date.today)
 
     @api.onchange('team_id', 'team_head_id')
     def _onchange_team_id(self):
@@ -604,7 +614,67 @@ class TicketHelpDesk(models.Model):
             'issue_resolved_by_officer_bar': issue_resolved_by_officer_bar,
             'issue_resolved_by_officer_line': issue_resolved_by_officer_line
         }
+    @api.model
+    def action_print_dashboard_report(self, *args, **kwargs):
+        """
+        Generate PDF report from dashboard filters.
+        Called via JS orm.call().
+        """
+        # === Extract from args OR kwargs OR context ===
+        period = '30'
+        date_from_str = None
+        date_to_str = None
 
+        if args:
+            if len(args) >= 1:
+                period = str(args[0])
+            if len(args) >= 2:
+                date_from_str = args[1]
+            if len(args) >= 3:
+                date_to_str = args[2]
+
+        period = kwargs.get('period', period)
+        date_from_str = kwargs.get('date_from', date_from_str)
+        date_to_str = kwargs.get('date_to', date_to_str)
+
+        period = period or self.env.context.get('period', '30')
+        date_from_str = date_from_str or self.env.context.get('date_from')
+        date_to_str = date_to_str or self.env.context.get('date_to')
+
+        # === Build dates ===
+        if period == 'custom':
+            if not date_from_str or not date_to_str:
+                raise UserError(_("Please select both From and To dates."))
+            date_from = fields.Date.from_string(date_from_str)
+            date_to = fields.Date.from_string(date_to_str)
+        else:
+            days = int(period)
+            date_to = fields.Date.today()
+            date_from = date_to - timedelta(days=days)
+
+        # === Convert to UTC ===
+        tz_name = self.env.context.get('tz') or self.env.user.tz or 'UTC'
+        local_tz = pytz.timezone(tz_name)
+
+        start_local = local_tz.localize(datetime.combine(date_from, datetime.min.time()))
+        end_local = local_tz.localize(datetime.combine(date_to, datetime.max.time()))
+        start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
+        end_utc = end_local.astimezone(pytz.UTC).replace(tzinfo=None)
+
+        # === Search tickets ===
+        domain = [('create_date', '>=', start_utc), ('create_date', '<=', end_utc)]
+        tickets = self.env['ticket.helpdesk'].sudo().search(domain)
+
+        if not tickets:
+            raise UserError(_("No tickets found for the selected period."))
+
+        # === Return report with data= ONLY ===
+        report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
+        return report.report_action(tickets, data={
+            'tickets': tickets.ids,
+            'date_from': date_from.strftime('%Y-%m-%d'),
+            'date_to': date_to.strftime('%Y-%m-%d'),
+        })
 class ResUsers(models.Model):
     _inherit = 'res.users'
 
@@ -730,55 +800,12 @@ class AssignTicketWizard(models.TransientModel):
             self.send_notification(message, new_user, title, model=ticket._name, res_id=ticket.id)
 
         return {'type': 'ir.actions.act_window_close'}
+    def action_print_dashboard_report(self):
+        """
+        Generate PDF report with same filters as dashboard table.
+        """
+        period = self.env.context.get('period')
+        date_from_str = self.env.context.get('date_from')
+        date_to_str = self.env.context.get('date_to')
 
-
-class TicketReportWizard(models.TransientModel):
-    _name = 'ticket.report.wizard'
-    _description = 'Helpdesk Ticket Report Wizard'
-
-    date_from = fields.Date(string='From Date')
-    date_to   = fields.Date(string='To Date', default=fields.Date.today)
-    period    = fields.Selection([
-        ('7', 'Last 7 days'),
-        ('30', 'Last 30 days'),
-        ('90', 'Last 3 months'),
-        ('365', 'Last year'),
-        ('custom', 'Custom')
-    ], string='Quick Period', default='30')
     
-    @api.onchange('period')
-    def _onchange_period(self):
-        if self.period != 'custom':
-            days = int(self.period)
-            self.date_to = fields.Date.today()
-            self.date_from = self.date_to - timedelta(days=days)
-        else:
-            self.date_from = self.date_to = False
-
-    def action_generate_report(self):
-        """Generate the PDF report with proper date handling."""
-        self.ensure_one()
-
-        # Build domain
-        domain = []
-
-        if self.date_from:
-            domain.append(('create_date', '>=', self.date_from))
-
-        if self.date_to:
-            # Convert date to datetime with end of day
-            end_of_day = datetime.combine(self.date_to, datetime.max.time())
-            domain.append(('create_date', '<=', end_of_day))
-
-        # Fetch tickets
-        tickets = self.env['ticket.helpdesk'].search(domain)
-
-        # Pass data to QWeb report
-        return self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk').report_action(
-            self,
-            data={
-                'tickets': tickets.ids,
-                'date_from': self.date_from,
-                'date_to': self.date_to,
-            }
-        )
