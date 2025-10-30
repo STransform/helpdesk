@@ -258,3 +258,62 @@ class BiometricDeviceDetails(models.Model):
                 password=0,
                 force_udp=False, ommit_ping=False)
         self.device_connect(zk).restart()
+        
+        
+    def action_resync_hr_attendance(self):
+        """Synchronize HR Attendance from zk.machine.attendance based on punch type.
+        Ensures one attendance record per employee per day and fills missing check-ins/check-outs."""
+        
+        zk_attendance_records = self.env['zk.machine.attendance'].search([], order='punching_time asc')
+        hr_attendance_model = self.env['hr.attendance']
+
+        for record in zk_attendance_records:
+            emp = record.employee_id
+            if not emp:
+                continue
+
+            # Convert to date for grouping by day
+            punch_dt = fields.Datetime.from_string(record.punching_time)
+            punch_date = punch_dt.date()
+
+            # Search for existing attendance record for that employee on the same day
+            attendance = hr_attendance_model.search([
+                ('employee_id', '=', emp.id),
+                ('check_in', '>=', fields.Datetime.to_string(datetime.datetime.combine(punch_date, datetime.time.min))),
+                ('check_in', '<=', fields.Datetime.to_string(datetime.datetime.combine(punch_date, datetime.time.max)))
+            ], limit=1)
+
+            if record.punch_type == '0':  # Check-In
+                if attendance:
+                    # If already has a check-in, skip creating a new one
+                    continue
+                else:
+                    hr_attendance_model.create({
+                        'employee_id': emp.id,
+                        'check_in': record.punching_time
+                    })
+
+            elif record.punch_type == '1':  # Check-Out
+                if attendance:
+                    # Update check-out if not filled yet or if this time is later
+                    if not attendance.check_out or fields.Datetime.from_string(record.punching_time) > fields.Datetime.from_string(attendance.check_out):
+                        attendance.write({'check_out': record.punching_time})
+                else:
+                    # No check-in exists → create a record with both check-in/out as same
+                    hr_attendance_model.create({
+                        'employee_id': emp.id,
+                        'check_in': record.punching_time,
+                        'check_out': record.punching_time
+                    })
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'message': 'HR attendance successfully re-synced and updated based on punch type',
+                'type': 'success',
+                'sticky': False
+            }
+        }
+
+

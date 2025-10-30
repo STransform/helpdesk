@@ -24,6 +24,9 @@
                     <button name="action_download_attendance"
                             string="Download Data"
                             type="object" class="oe_highlight"/>
+                    <button name="action_resync_hr_attendance"
+                            string="Resync Data"
+                            type="object" class="oe_highlight"/>
                     <button name="action_clear_attendance" string="Clear Data"
                             type="object" class="oe_highlight"
                             confirm="Are you sure you want to clear all
