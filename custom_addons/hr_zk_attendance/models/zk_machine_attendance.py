@@ -31,7 +31,15 @@ class ZkMachineAttendance(models.Model):
     @api.constrains('check_in', 'check_out', 'employee_id')
     def _check_validity(self):
         """Overriding the __check_validity function for employee attendance."""
-        pass
+        return True
+    
+    @api.constrains('check_in', 'check_out')
+    def _check_validity_check_in_check_out(self):
+        """Overriding the __check_validity_check_in_check_out function for
+        employee attendance."""
+        return True
+    
+    
 
     device_id_num = fields.Char(string='Biometric Device ID',
                                 help="The ID of the Biometric Device")
@@ -50,3 +58,18 @@ class ZkMachineAttendance(models.Model):
                                     help="Punching time in the device")
     address_id = fields.Many2one('res.partner', string='Working Address',
                                  help="Working address of the employee")
+    
+    
+class HrAttendance(models.Model):
+    _inherit = 'hr.attendance'
+
+    @api.constrains('check_in', 'check_out', 'employee_id')
+    def _check_validity(self):
+        """Overriding the __check_validity function for employee attendance."""
+        pass
+    
+    @api.constrains('check_in', 'check_out')
+    def _check_validity_check_in_check_out(self):
+        """Overriding the __check_validity_check_in_check_out function for
+        employee attendance."""
+        pass
