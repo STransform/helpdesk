@@ -91,16 +91,23 @@ class PerformanceEvaluationSchedule(models.Model):
         help='Indicates if evaluations have been created for this schedule'
     )
 
+    # ------------------------------------------------------------
+    # ONCHANGE: Auto-load employees based on performance type
+    # ------------------------------------------------------------
     @api.onchange('performance_type', 'department_id')
     def _onchange_performance_type(self):
-        """Auto-load employees from configuration based on performance type."""
+        """Auto-load employees from configuration when type (and optionally department) changes."""
         for record in self:
             if not record.performance_type:
-                record.employee_ids = [(5, 0, 0)]  # clear
-                return
+                record.employee_ids = [(5, 0, 0)]  # Clear
+                continue
 
-            domain = [('performance_type', '=', record.performance_type), ('active', '=', True)]
-            if record.department_id:
+            domain = [
+                ('performance_type', '=', record.performance_type),
+                ('active', '=', True)
+            ]
+            # Only apply this if your config model includes department_id
+            if record.department_id and 'department_id' in self.env['performance.type.config']._fields:
                 domain.append(('department_id', '=', record.department_id))
 
             config = self.env['performance.type.config'].search(domain, limit=1)
@@ -116,6 +123,70 @@ class PerformanceEvaluationSchedule(models.Model):
                     }
                 }
 
+    # ------------------------------------------------------------
+    # CREATE OVERRIDE: Persist employees on save
+    # ------------------------------------------------------------
+    @api.model
+    def create(self, vals):
+        # Populate employee_ids from performance.type.config when not provided
+        if vals.get('performance_type') and not vals.get('employee_ids'):
+            domain = [
+                ('performance_type', '=', vals['performance_type']),
+                ('active', '=', True)
+            ]
+            if vals.get('department_id') and 'department_id' in self.env['performance.type.config']._fields:
+                domain.append(('department_id', '=', vals['department_id']))
+
+            config = self.env['performance.type.config'].search(domain, limit=1)
+            if config:
+                vals['employee_ids'] = [(6, 0, config.employee_ids.ids)]
+
+        return super().create(vals)
+
+    def write(self, vals):
+        """
+        Persist employee_ids when performance_type or department_id changes from the UI.
+
+        The web client runs the @api.onchange and updates the M2M on-screen, but
+        depending on what the client sends in `vals` the server may not receive
+        `employee_ids`. The create() override already handles the create path;
+        this write() ensures updates are persisted when the user changes
+        `performance_type` or `department_id` on an existing schedule.
+        """
+        # First perform the normal write
+        result = super(PerformanceEvaluationSchedule, self).write(vals)
+
+        # If the client explicitly provided employee_ids, nothing to do.
+        if 'employee_ids' in vals:
+            return result
+
+        # If performance_type or department_id changed (or included in vals), recompute employees
+        if any(k in vals for k in ('performance_type', 'department_id')):
+            for rec in self:
+                # If no type, clear employees
+                if not rec.performance_type:
+                    # use super to write explicit employee_ids so this method won't loop
+                    super(PerformanceEvaluationSchedule, rec).write({'employee_ids': [(5, 0, 0)]})
+                    continue
+
+                domain = [
+                    ('performance_type', '=', rec.performance_type),
+                    ('active', '=', True),
+                ]
+                if rec.department_id and 'department_id' in self.env['performance.type.config']._fields:
+                    domain.append(('department_id', '=', rec.department_id.id))
+
+                config = self.env['performance.type.config'].search(domain, limit=1)
+                if config:
+                    super(PerformanceEvaluationSchedule, rec).write({'employee_ids': [(6, 0, config.employee_ids.ids)]})
+                else:
+                    super(PerformanceEvaluationSchedule, rec).write({'employee_ids': [(5, 0, 0)]})
+
+        return result
+
+    # ------------------------------------------------------------
+    # COMPUTE: Auto name generation
+    # ------------------------------------------------------------
     @api.depends('start_date', 'end_date', 'performance_type')
     def _compute_name(self):
         for record in self:
@@ -425,7 +496,83 @@ class PerformanceEvaluation(models.Model):
         for record in self:
             record.total_score = record.total_task_score + record.total_characteristic_score
             
-            
+    def populate_tasks_from_project_tasks(self):
+        """
+        Populate this evaluation with task evaluations based on Odoo project.task.
+
+        - Only runs for evaluations in 'draft' state.
+        - Detects whether project.task uses user_id and/or user_ids and builds a safe domain.
+        """
+        created_ids = []
+        Task = self.env['project.task']
+        PerfTask = self.env['performance.task.evaluation']
+
+        for evaluation in self:
+            if evaluation.state != 'draft' or not evaluation.employee_id or not evaluation.employee_id.user_id:
+                continue
+            user = evaluation.employee_id.user_id
+
+            # Build a safe domain depending on available fields on project.task
+            parts = []
+            if 'user_id' in Task._fields:
+                parts.append(('user_id', '=', user.id))
+            if 'user_ids' in Task._fields:
+                parts.append(('user_ids', 'in', [user.id]))
+            if not parts:
+                # nothing to search by on this installation
+                continue
+            if len(parts) == 1:
+                domain = parts
+            else:
+                # combine two parts with OR
+                domain = ['|', parts[0], parts[1]]
+
+            # limit to tasks inside evaluation date range 
+            if evaluation.start_date:
+                domain += [
+                    ("date_deadline", ">=", evaluation.start_date),
+                    ("date_deadline", "<=", evaluation.end_date),
+                ]
+            # Only include tasks in the Done state
+            # In this installation project.task uses the '1_done' key for Done state.
+            # If you prefer to include all closed tasks (done or cancelled) you can
+            # use ('is_closed', '=', True) instead.
+            domain.append(('state', '=', '1_done'))
+            tasks = Task.search(domain)
+            if not tasks:
+                continue
+
+            # avoid duplicates by project_task_id if that field exists on PerfTask
+            existing_task_ids = set()
+            if 'project_task_id' in PerfTask._fields:
+                existing_task_ids = set(PerfTask.search([('evaluation_id', '=', evaluation.id), ('project_task_id', '!=', False)]).mapped('project_task_id') or [])
+
+            # Prefetch existing names to avoid per-task DB queries
+            existing_names = set(PerfTask.search([('evaluation_id', '=', evaluation.id)]).mapped('name') or [])
+
+            to_create = []
+            for task in tasks:
+                if task.id in existing_task_ids:
+                    continue
+                name = (task.name or "").strip() or "Project Task"
+                if name in existing_names:
+                    continue
+                existing_names.add(name)
+                vals = {
+                    'evaluation_id': evaluation.id,
+                    'name': name,
+                    'description': task.description or '',
+                }
+                if 'project_task_id' in PerfTask._fields:
+                    vals['project_task_id'] = task.id
+                to_create.append(vals)
+
+            if to_create:
+                created = PerfTask.with_context(skip_employee_check=True).create(to_create)
+                created_ids += created.ids
+
+        return created_ids
+
     @api.model
     def create(self, vals):
         evualation = super(PerformanceEvaluation, self).create(vals)
@@ -453,6 +600,8 @@ class PerformanceEvaluation(models.Model):
             } for char in characteristics
         ]
         self.env['performance.characteristic.evaluation'].create(characteristic_vals)
+
+        evualation.populate_tasks_from_project_tasks()
         return evualation
 
 
@@ -516,6 +665,12 @@ class PerformanceTaskEvaluation(models.Model):
         string='Evaluation',
         required=True,
         ondelete='cascade'
+    )
+    project_task_id = fields.Many2one(
+        'project.task',
+        string='Project Task',
+        ondelete='set null',
+        help='Optional link to the original project task'
     )
     name = fields.Char(
         string='Task Name',
@@ -631,7 +786,8 @@ class PerformanceTaskEvaluation(models.Model):
         if task.state != 'draft':
             raise ValidationError("Task evaluations can only be created in draft state.")
         
-        if not task.is_employee:
+        # allow programmatic creation when context contains skip_employee_check
+        if not task.is_employee and not self._context.get('skip_employee_check'):
             raise ValidationError("Only employees can create task evaluations.")
         self.env['performance.task.criterion.evaluation'].create(criterion_vals)
         
