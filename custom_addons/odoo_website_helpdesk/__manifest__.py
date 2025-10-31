@@ -18,7 +18,7 @@
         'security/odoo_website_helpdesk_security.xml',
         'security/ir.model.access.csv',
         'data/helpdesk_category_data.xml',
-        'data/model_ids.xml',
+     
         'data/helpdesk_replay_template_data.xml',
         'data/helpdesk_type_data.xml',
         'data/ir_cron_data.xml',
