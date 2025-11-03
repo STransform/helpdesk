@@ -7,3 +7,4 @@ from . import sub_contract
 from . import deliverable
 from . import milestone
 from . import sale_order
+from . import payment

@@ -14,8 +14,8 @@ class SubContract(models.Model):
     name = fields.Char('Subcontract Reference', required=True, default='New', tracking=True, readonly=True)
     title = fields.Char('Title', required=True, tracking=True)
     parent_contract_id = fields.Many2one('customer.contract', string='Parent Contract', required=True, tracking=True, ondelete='cascade')
-    subcontractor_id = fields.Many2one('res.partner', string='Subcontractor', required=True, tracking=True)
-    consultant_ids = fields.Many2many('res.partner', string='Consultants', tracking=True)
+    subcontractor_id = fields.Many2one('res.partner', string='Subcontractor', domain=[('is_company', '=', True)], required=True, tracking=True)
+    consultant_ids = fields.Many2many('res.partner', string='Consultants', domain=[('is_company', '=', True)], tracking=True)
     contract_type_id = fields.Many2one('contract.type', string='Contract Type', tracking=True)
     tag_ids = fields.Many2many('contract.tag', string='Tags', tracking=True)
     stage_id = fields.Many2one('contract.stage', string='Stage', default=lambda self: self.env['contract.stage'].search([('name', '=', 'Draft')], limit=1).id, group_expand='_read_group_stage_ids', tracking=True)
@@ -37,8 +37,10 @@ class SubContract(models.Model):
         ('rejected', 'Rejected'),
     ], string='Status', default='draft', tracking=True)
     currency_id = fields.Many2one('res.currency', default=lambda self: self.env.company.currency_id)
-    payment_term_id = fields.Many2one('account.payment.term', string='Payment Terms')
+    payment_term = fields.Integer('Payment Terms', default=1, tracking=True)
     total_contract_value = fields.Monetary('Total Contract Value', currency_field='currency_id', tracking=True)
+    tax_id = fields.Many2one('account.tax', string='Tax', tracking=True)
+    total_after_tax = fields.Monetary('Total Value After Tax', currency_field='currency_id', compute='_compute_total_after_tax', store=True)
     contract_document = fields.Binary(string="Subcontract Document (PDF)")
     contract_attachment_id = fields.Many2many(
         'ir.attachment',
@@ -49,6 +51,7 @@ class SubContract(models.Model):
     )
     deliverable_ids = fields.One2many('contract.deliverable', 'subcontract_id', string='Deliverables')
     milestone_ids = fields.One2many('contract.milestone', 'subcontract_id', string='Milestones')
+    payment_ids = fields.One2many('contract.payment', 'subcontract_id', string='Payments')
     paid_amount = fields.Monetary('Paid Amount', currency_field='currency_id', compute='_compute_paid_amount', store=True)
     remaining_amount = fields.Monetary('Remaining Amount', currency_field='currency_id', compute='_compute_paid_amount', store=True)
     legal_checker = fields.Many2one('hr.employee', string="Legal Checker", required=True)
@@ -62,6 +65,25 @@ class SubContract(models.Model):
     attachment_ids = fields.Many2many('ir.attachment', string='Attachments')
     
     is_confirm = fields.Boolean(compute='_compute_is_confirm', string="Is Confirm", store=False)
+    
+    
+    # Validate payment terms to be positive and payment lines not exceeding payment terms
+    @api.constrains('payment_term', 'payment_ids')
+    def _check_payment_terms(self):
+        for record in self:
+            if record.payment_term <= 0:
+                raise UserError(_("Payment Terms must be a positive integer."))
+            if len(record.payment_ids) > record.payment_term:
+                raise UserError(_("Number of payment lines cannot exceed the payment terms."))
+    
+    @api.depends('total_contract_value', 'tax_id')
+    def _compute_total_after_tax(self):
+        for record in self:
+            if record.total_contract_value and record.tax_id:
+                tax_amount = record.total_contract_value * record.tax_id.amount / 100
+                record.total_after_tax = record.total_contract_value + tax_amount
+            else:
+                record.total_after_tax = record.total_contract_value or 0.0
     
     
     def _compute_is_confirm(self):
@@ -96,13 +118,15 @@ class SubContract(models.Model):
         user.notify_info(message=message, title=title)
 
     # Computed fields
-    @api.depends('milestone_ids')
+    @api.depends('payment_ids.amount_paid')
     def _compute_paid_amount(self):
         for record in self:
-            paid = sum(record.milestone_ids.mapped('paid_amount'))
+            # Sum of paid amounts from all payments
+            paid = sum(record.payment_ids.mapped('amount_paid'))
             record.paid_amount = paid
-            record.remaining_amount = (record.total_contract_value or 0) - paid
-    
+            # Remaining amount is total contract value minus paid amount
+            record.remaining_amount = (record.total_after_tax or 0.0) - paid
+                
     @api.depends('paid_amount')
     def _compute_remaining_amount(self):
         for record in self:
@@ -156,12 +180,14 @@ class SubContract(models.Model):
             else:
                 record.contract_document = False
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('sub.contract') or '/'
+    @api.model_create_multi
+    def create(self, val_list):
+        for vals in val_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('sub.contract') or 'New'
+        records = super().create(val_list)
         self.update_contract_states()
-        return super().create(vals)
+        return records
 
     def write(self, values):
         res = super().write(values)
