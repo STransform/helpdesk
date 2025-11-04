@@ -170,6 +170,52 @@ class HrPayslip(models.Model):
                 self.get_contract(payslip.employee_id, payslip.date_from, payslip.date_to)
             if not contract_ids:
                 raise ValidationError(_("No running contract found for the employee: %s or no contract in the given period" % payslip.employee_id.name))
+            # --- Attendance report integration: create payslip input lines for confirmed attendance reports
+            # This will add input codes 'ATTND_HOURS' and 'ATTND_DAYS' with negative amounts (deductions).
+            # Behaviour: idempotent — previously created generated inputs (by these codes) are removed and recreated.
+            try:
+                domain = [
+                    ('employee_id', '=', payslip.employee_id.id),
+                    ('state', '=', 'confirm'),
+                    ('start_date', '<=', payslip.date_to),
+                    ('end_date', '>=', payslip.date_from),
+                ]
+                report_lines = self.env['hr.attendance.report.for.finance.line'].search(domain)
+            except Exception:
+                report_lines = self.env['hr.attendance.report.for.finance.line'].browse()
+
+            total_hours_amount = sum(report_lines.mapped('absent_hours_amount'))
+            total_days_amount = sum(report_lines.mapped('absent_days_amount'))
+
+            # remove previously-generated attendance inputs on this payslip (by code)
+            generated_codes = ('ATTND_HOURS', 'ATTND_DAYS')
+            existing_generated = payslip.input_line_ids.filtered(lambda i: i.code in generated_codes)
+            if existing_generated:
+                existing_generated.unlink()
+
+            # determine contract to attach inputs to (use explicit contract if present, else first active contract)
+            contract_id = payslip.contract_id.id or (contract_ids and contract_ids[0]) or False
+            inputs_vals = []
+            if total_hours_amount:
+                inputs_vals.append({
+                    'name': 'Attendance: Absent Hours',
+                    'code': 'ATTND_HOURS',
+                    'amount': -float(total_hours_amount),
+                    'payslip_id': payslip.id,
+                    'contract_id': contract_id,
+                })
+            if total_days_amount:
+                inputs_vals.append({
+                    'name': 'Attendance: Absent Days',
+                    'code': 'ATTND_DAYS',
+                    'amount': -float(total_days_amount),
+                    'payslip_id': payslip.id,
+                    'contract_id': contract_id,
+                })
+
+            if inputs_vals:
+                # create new input lines (do not touch other manual inputs)
+                self.env['hr.payslip.input'].create(inputs_vals)
             lines = [(0, 0, line) for line in self._get_payslip_lines(contract_ids, payslip.id)]
             payslip.write({'line_ids': lines, 'number': number})
         return True

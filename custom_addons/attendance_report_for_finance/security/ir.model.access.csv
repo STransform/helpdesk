@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_attendance_report_for_finance,access.attendance.report.for.finance,model_hr_attendance_report_for_finance,base.group_user,1,1,1,1
+access_attendance_report_for_finance_line,access.attendance.report.for.finance.line,model_hr_attendance_report_for_finance_line,base.group_user,1,1,1,1
