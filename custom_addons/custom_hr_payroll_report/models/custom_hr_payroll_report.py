@@ -141,15 +141,45 @@ class customHrPayrollReport(models.TransientModel):
             else:
                 contract_date_start = contract.date_start
                 contract_wage = contract.wage
-            working_days =0,0
-            total_worked_days=0
-            if date_from and date_to:
-                working_days = self.env['hr.attendance'].calculate_working_days(date_from, date_to,
-                                                                                contract.resource_calendar_id)
-                total_worked_days = self.env['hr.attendance'].compute_worked_days(pays.employee_id, date_from, date_to,
-                                                                                  working_days[1])
-                if working_days[0] < total_worked_days:
-                    total_worked_days = working_days[0]
+            # compute expected working days and approximate worked days
+            working_days = (0.0, 0.0)
+            total_worked_days = 0.0
+            if date_from and date_to and contract and contract.resource_calendar_id:
+                # compute total expected work days/hours using employee calendar
+                try:
+                    day_from = datetime.datetime.combine(date_from, datetime.time.min)
+                    day_to = datetime.datetime.combine(date_to, datetime.time.max)
+                    work_data = pays.employee_id._get_work_days_data(day_from, day_to, calendar=contract.resource_calendar_id, compute_leaves=False)
+                    # work_data is a dict with 'days' and 'hours'
+                    expected_days = float(work_data.get('days', 0.0))
+                    expected_hours = float(work_data.get('hours', 0.0))
+                    working_days = (expected_days, expected_hours)
+
+                    # estimate worked days from attendances: sum attendance durations and divide by expected hours/day
+                    attendances = self.env['hr.attendance'].search([
+                        ('employee_id', '=', pays.employee_id.id),
+                        ('check_in', '>=', date_from),
+                        ('check_out', '<=', date_to),
+                    ])
+                    total_att_hours = 0.0
+                    for att in attendances:
+                        try:
+                            if att.check_in and att.check_out:
+                                delta = att.check_out - att.check_in
+                                total_att_hours += (delta.total_seconds() / 3600.0)
+                        except Exception:
+                            # ignore malformed attendance timestamps
+                            continue
+
+                    hours_per_day = expected_hours / expected_days if expected_days > 0 else 8.0
+                    total_worked_days = (total_att_hours / hours_per_day) if hours_per_day > 0 else 0.0
+                    # cap to expected days
+                    if total_worked_days > expected_days:
+                        total_worked_days = expected_days
+                except Exception:
+                    # fallback if calendar methods are unavailable or data malformed
+                    working_days = (0.0, 0.0)
+                    total_worked_days = 0.0
 
 
             report_row = {

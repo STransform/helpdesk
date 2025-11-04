@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<odoo>
+    <menuitem
+        id="attendance_for_finance_menu"
+        name="Attendance For Finance"
+        action="hr_attendance_report_for_finance_action"
+        parent="hr.menu_hr_root"
+        sequence="100"/>
+</odoo>
