@@ -25,7 +25,11 @@ class HrPayrollRequestForm(models.TransientModel):
                 'type': 'ir.actions.act_window',
                 'name': 'Custom Payroll Report',
                 'res_model': 'custom.hr.payroll.report',
+<<<<<<< Updated upstream
                 'view_mode': 'list',
+=======
+                'view_mode': 'tree',
+>>>>>>> Stashed changes
                 'target': 'current',
             }
 

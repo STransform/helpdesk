@@ -134,52 +134,61 @@ class customHrPayrollReport(models.TransientModel):
         for pays in payslips:
             payroll_amount = self.update_payslips(pays.line_ids)
             contract = pays.employee_id.contract_id
-            # guard against missing contract
-            if not contract:
-                contract_date_start = None
-                contract_wage = 0.0
-            else:
-                contract_date_start = contract.date_start
-                contract_wage = contract.wage
-            # compute expected working days and approximate worked days
-            working_days = (0.0, 0.0)
-            total_worked_days = 0.0
-            if date_from and date_to and contract and contract.resource_calendar_id:
-                # compute total expected work days/hours using employee calendar
+            # Fallback computation: the code previously called
+            # hr.attendance.calculate_working_days / compute_worked_days which
+            # are not present in this codebase. Compute a safe approximation:
+            # - expected working days = number of business days (Mon-Fri) in range
+            # - actual worked days = sum(attendance.worked_hours) / 8.0 (8h day)
+            # - cap actual worked days to expected working days
+            working_days = 0
+            total_worked_days = 0
+            if date_from and date_to:
+                # normalize dates (they may be date or string)
                 try:
-                    day_from = datetime.datetime.combine(date_from, datetime.time.min)
-                    day_to = datetime.datetime.combine(date_to, datetime.time.max)
-                    work_data = pays.employee_id._get_work_days_data(day_from, day_to, calendar=contract.resource_calendar_id, compute_leaves=False)
-                    # work_data is a dict with 'days' and 'hours'
-                    expected_days = float(work_data.get('days', 0.0))
-                    expected_hours = float(work_data.get('hours', 0.0))
-                    working_days = (expected_days, expected_hours)
+                    start_date = date_from
+                    end_date = date_to
+                except Exception:
+                    start_date = date_from
+                    end_date = date_to
 
-                    # estimate worked days from attendances: sum attendance durations and divide by expected hours/day
+                # compute expected working days (Mon-Fri)
+                try:
+                    sd = start_date
+                    ed = end_date
+                    # if they are datetimes, convert to date
+                    if hasattr(sd, 'date'):
+                        sd = sd.date()
+                    if hasattr(ed, 'date'):
+                        ed = ed.date()
+                    day_count = (ed - sd).days + 1
+                    business_days = 0
+                    for i in range(day_count):
+                        cur = sd + datetime.timedelta(days=i)
+                        if cur.weekday() < 5:  # 0-4 are Mon-Fri
+                            business_days += 1
+                    working_days = business_days
+                except Exception:
+                    # fallback to full day count
+                    try:
+                        working_days = (date_to - date_from).days + 1
+                    except Exception:
+                        working_days = 0
+
+                # sum actual attendance hours for the employee in the date range
+                try:
                     attendances = self.env['hr.attendance'].search([
                         ('employee_id', '=', pays.employee_id.id),
                         ('check_in', '>=', date_from),
                         ('check_out', '<=', date_to),
+                        ('check_out', '!=', False),
                     ])
-                    total_att_hours = 0.0
-                    for att in attendances:
-                        try:
-                            if att.check_in and att.check_out:
-                                delta = att.check_out - att.check_in
-                                total_att_hours += (delta.total_seconds() / 3600.0)
-                        except Exception:
-                            # ignore malformed attendance timestamps
-                            continue
-
-                    hours_per_day = expected_hours / expected_days if expected_days > 0 else 8.0
-                    total_worked_days = (total_att_hours / hours_per_day) if hours_per_day > 0 else 0.0
-                    # cap to expected days
-                    if total_worked_days > expected_days:
-                        total_worked_days = expected_days
+                    total_hours = sum(att.worked_hours or 0.0 for att in attendances)
+                    # assume 8 working hours per day
+                    total_worked_days = float(total_hours) / 8.0 if total_hours else 0.0
+                    if working_days and total_worked_days > working_days:
+                        total_worked_days = working_days
                 except Exception:
-                    # fallback if calendar methods are unavailable or data malformed
-                    working_days = (0.0, 0.0)
-                    total_worked_days = 0.0
+                    total_worked_days = 0
 
 
             report_row = {
@@ -188,10 +197,11 @@ class customHrPayrollReport(models.TransientModel):
                 # 'tin_no': pays.employee_id.tin_no,
                 'department_id': pays.employee_id.department_id.id,
                 # 'pension_no': pays.employee_id.pension_no,
-                'employment_date': contract_date_start,
+                'employment_date': contract.date_start,
+
                 'payslip_run_name': pays.name,
-                'monthly_basic_salary': contract_wage,
-                'total_working_days':working_days[0],
+                'monthly_basic_salary':contract.wage,
+                'total_working_days': working_days,
                 'total_day_worked':total_worked_days,
                 'bank_account_id': pays.employee_id.bank_account_id.id,
                 'structure': pays.struct_id.name,
@@ -270,7 +280,7 @@ class customHrPayrollReport(models.TransientModel):
                 'type': 'ir.actions.act_window',
                 'name': 'Payslip',
                 'res_model': 'hr.payslip',
-                'view_mode': 'form,list',
+                'view_mode': 'form,tree',
                 'target': 'current',
                 'res_id': rec.payslip_id.id,
                 'context': {
