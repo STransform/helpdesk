@@ -17,12 +17,8 @@ export class SaleListController extends ListController {
        this.actionService.doAction({
           type: 'ir.actions.act_window',
           res_model: 'sale.order.report',
-          name:'Refresh',
-<<<<<<< Updated upstream
-          view_mode: 'list',
-=======
+          name: 'Refresh',
           view_mode: 'tree',
->>>>>>> Stashed changes
           view_type: 'tree',
           views: [[false, 'tree']],
           target: 'current',
