@@ -8,6 +8,7 @@ class HrAttendanceRemark(models.Model):
     _name = 'hr.attendance.remark'
     _description = 'Attendance Remark'
 
+    name = fields.Char(string="Remark Reference", compute='_compute_name', store=False)
     attendance_id = fields.Many2one(
         'hr.attendance', 
         string="Attendance", 
@@ -59,6 +60,14 @@ class HrAttendanceRemark(models.Model):
          'unique(attendance_id)', 
          'The selected attendance ID already has a remark.')
     ]
+
+    @api.depends('attendance_id')
+    def _compute_name(self):
+        for record in self:
+            if record.attendance_id:
+                record.name = f"Remark for {record.attendance_id.employee_id.name} on {record.attendance_id.check_in.strftime('%Y-%m-%d')}"
+            else:
+                record.name = "New Remark"
 
     # add notification function 
     @api.model
@@ -201,6 +210,25 @@ class HrAttendanceRemark(models.Model):
             else:
                 _logger.warning('action_submit: no manager user for employee %s; skipping notification', record.employee_id.name)
         return {'type': 'ir.actions.client', 'tag': 'reload'}
+
+    # prevent duplication via the 'Duplicate' action
+    def copy(self, default=None):
+        """Disallow duplication of attendance remarks to avoid data inconsistencies.
+
+        If duplication is attempted, present a clear message to the user. Administrators
+        can still duplicate by temporarily modifying code if required.
+        """
+        raise UserError('Duplication of attendance remarks is disabled.')
+
+    def unlink(self):
+        """Prevent deletion of attendance remarks from the UI by default.
+
+        Allow deletion only for system administrators (has_group('base.group_system')).
+        This guards accidental data loss while keeping administrators able to clean up.
+        """
+        if not self.env.user.has_group('base.group_system'):
+            raise UserError('Deletion of attendance remarks is disabled.')
+        return super(HrAttendanceRemark, self).unlink()
 
 
 class HrAttendance(models.Model):

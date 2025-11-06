@@ -37,14 +37,14 @@
             type="object"
             class="oe_highlight"
             confirm="Are you sure! Do you wish to proceed ?"
-            invisible="manager_id.user_id == uid or state in ['draft', 'approved', 'rejected']"/>
+            invisible="not is_manager or state in ['draft', 'approved', 'rejected']"/>
 
         <button name="action_refuse"
             string="Refuse"
             type="object"
             class="oe_highlight"
             confirm="Are you sure! Do you wish to proceed ?"
-            invisible="manager_id.user_id == uid or state in ['draft', 'approved', 'rejected']"/>
+            invisible="not is_manager or state in ['draft', 'approved', 'rejected']"/>
 
                 <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected"/>
             </header>
@@ -81,6 +81,33 @@
                 <field name="attendance_status" />
                 <field name="remark"  />  
             </list>
+        </field>
+    </record>
+    
+    <!-- Inherit the list and form views to hide create/delete/duplicate actions in the UI -->
+    <record id="view_attendance_remark_list_no_actions" model="ir.ui.view">
+        <field name="name">hr.attendance.remark.list.no.actions</field>
+        <field name="model">hr.attendance.remark</field>
+        <field name="inherit_id" ref="hr_attendance_remark.view_attendance_remark_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <!-- allow creation from list but disable delete so users can add remarks but not delete them -->
+                <attribute name="create">true</attribute>
+                <attribute name="delete">false</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="hr_attendance_remark_form_no_actions" model="ir.ui.view">
+        <field name="name">hr.attendance.remark.form.no.actions</field>
+        <field name="model">hr.attendance.remark</field>
+        <field name="inherit_id" ref="hr_attendance_remark.hr_attendance_remark_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <!-- keep creation allowed from the form but disable delete to prevent record removal -->
+                <attribute name="create">true</attribute>
+                <attribute name="delete">false</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>
