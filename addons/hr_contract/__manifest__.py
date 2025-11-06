@@ -17,7 +17,7 @@ Add all information on the employee form to manage contracts.
 
 You can assign several contracts per employee.
     """,
-    'website': 'https://www.odoo.com/app/employees',
+    'website': '',
     'depends': ['hr'],
     'data': [
         'security/security.xml',

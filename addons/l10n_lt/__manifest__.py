@@ -17,7 +17,7 @@ This module also includes:
     """,
     'license': 'LGPL-3',
     'author': 'Focusate',
-    'website': 'https://www.odoo.com/documentation/master/applications/finance/fiscal_localizations.html',
+    'website': '',
     'category': 'Accounting/Localizations/Account Charts',
     'depends': [
         'account',

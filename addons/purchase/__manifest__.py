@@ -7,7 +7,7 @@
     'category': 'Inventory/Purchase',
     'sequence': 35,
     'summary': 'Purchase orders, tenders and agreements',
-    'website': 'https://www.odoo.com/app/purchase',
+    'website': '',
     'depends': ['account'],
     'data': [
         'security/purchase_security.xml',
