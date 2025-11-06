@@ -2,7 +2,7 @@
 
 {
     'name': 'United States - Accounting',
-    'website': 'https://www.odoo.com/documentation/18.0/applications/finance/fiscal_localizations.html',
+    'website': '',
     'icon': '/account/static/description/l10n.png',
     'countries': ['us'],
     'version': '1.0',

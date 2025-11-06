@@ -58,7 +58,7 @@
     ],
     'installable': True,
     'application': True,
-    'website': 'https://www.odoo.com/app/point-of-sale-shop',
+    'website': '',
     'assets': {
 
         # In general, you DON'T NEED to declare new assets here, just put the

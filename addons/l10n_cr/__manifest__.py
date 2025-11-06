@@ -3,9 +3,9 @@
     'name': 'Costa Rica - Accounting',
     'icon': '/account/static/description/l10n.png',
     'countries': ['cr'],
-    'url': 'https://github.com/CLEARCORP/odoo-costa-rica',
+    'url': '',
     'author': 'ClearCorp S.A.',
-    'website': 'https://www.odoo.com/documentation/master/applications/finance/fiscal_localizations.html',
+    'website': '',
     'category': 'Accounting/Localizations/Account Charts',
     'description': """
 Chart of accounts for Costa Rica.

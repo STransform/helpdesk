@@ -8,7 +8,7 @@
     'Developer': 'Simon Temesgen',
     'sequence': 90,
     'summary': 'Track your recruitment pipeline',
-    'website': 'https://www.odoo.com/app/recruitment',
+    'website': '',
     'depends': [
         'hr',
         'calendar',

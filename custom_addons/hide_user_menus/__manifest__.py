@@ -18,7 +18,7 @@
         for users who do not need these features in their daily use.
     """,
     'maintainer': 'Odoo Hub',
-    'website': 'https://apps.odoo.com/apps/modules/browse?author=Odoo%20Hub',
+    'website': '',
     'version': '1.0',
     'depends': ['base', 'web'],
     'assets': {

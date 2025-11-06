@@ -7,7 +7,7 @@
     'category': 'Accounting/Localizations/Account Charts',
     'version': '1.1',
     'author': 'Odoo PS',
-    'website': 'https://www.odoo.com/documentation/master/applications/finance/fiscal_localizations/philippines.html',
+    'website': '',
     'depends': [
         'account',
         'base_vat',

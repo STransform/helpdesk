@@ -6,7 +6,7 @@
     'version': '3.0',
     'category': 'Accounting/Localizations/Account Charts',
     'author': 'Vauxoo, Odoo S.A.',
-    'website': 'https://www.odoo.com/documentation/master/applications/finance/fiscal_localizations/peru.html',
+    'website': '',
     'license': 'LGPL-3',
     'depends': [
         'base_vat',
