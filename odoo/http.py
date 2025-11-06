@@ -380,7 +380,7 @@ def db_filter(dbs, host=None):
         return [db for db in dbs if dbfilter_re.match(db)]
 
     if config['db_name']:
-        # In case --db-filter is not provided and --database is passed, Odoo will
+        # In case --db-filter is not provided and --database is passed, the system will
         # use the value of --database as a comma separated list of exposed databases.
         exposed_dbs = {db.strip() for db in config['db_name'].split(',')}
         return sorted(exposed_dbs.intersection(dbs))
