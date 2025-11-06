@@ -115,7 +115,7 @@ class customHrPayrollReport(models.TransientModel):
 
 
 
-    def fetch_and_update_report(self, date_from, date_to, department_id):
+    def fetch_and_update_report(self, date_from=None, date_to=None, department_id=None):
         last_update = datetime.datetime.now()
         default_company = self.env.user.company_id
 
