@@ -1,53 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <data>
+    <data noupdate="0">
+
         <template id="report_ticket_helpdesk_template">
             <t t-call="web.html_container">
-                <t t-set="tickets" t-value="env['ticket.helpdesk'].sudo().browse(data.get('tickets', []))"/>
-                <t t-set="date_from" t-value="data.get('date_from')"/>
-                <t t-set="date_to" t-value="data.get('date_to')"/>
+               
+                     <t t-set="tickets" t-value="env['ticket.helpdesk'].sudo().browse(context.get('report_data', {}).get('tickets', []))"/>
 
-                <div class="page">
-                    <h2 class="text-center">Helpdesk Ticket Report</h2>
-                    <p class="text-center">
-                        <strong>Period:</strong>
-                        <t t-if="date_from"><t t-esc="date_from"/></t>
-                        <t t-if="date_to"> – <t t-esc="date_to"/></t>
-                        <br/>
-                        <strong>Generated on:</strong>
-                        <t t-esc="context_timestamp(datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
-                    </p>
+                     <t t-set="date_from" t-value="context.get('report_data', {}).get('date_from', '')"/>
+                     <t t-set="date_to"   t-value="context.get('report_data', {}).get('date_to', '')"/>
+                     <t t-set="period_label" t-value="context.get('report_data', {}).get('period_label', 'Custom Range')"/>
 
-                    <table class="table table-bordered table-sm">
-                        <thead class="thead-light">
-                            <tr>
-                                <th>Ticket #</th>
-                                <th>Subject</th>
-                                <th>Location</th>
-                                <th>Stage</th>
-                                <th>Raised On</th>
-                                <th>Resolved By</th>
-                                <th>Due On</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <t t-foreach="tickets" t-as="ticket">
+               
+                <t t-call="web.external_layout">
+                    <div class="page">
+
+                       
+                        <div style="text-align:center; margin-bottom:20px;">
+                            <h2 style="color:#2c3e50;">Helpdesk Ticket Report</h2>
+
+                            <p>
+                                <strong>Period:</strong>
+                                <t t-if="date_from"><span t-esc="date_from"/></t>
+                                <t t-if="date_to"> – <span t-esc="date_to"/></t>
+                                <t t-if="period_label"> (<span t-esc="period_label"/>)</t>
+                            </p>
+
+                            <p style="font-style:italic; color:#7f8c8d;">
+                                Generated on:
+                                <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
+                            </p>
+                        </div>
+
+                        
+                        <table class="table table-bordered table-sm o_main_table">
+                            <thead class="thead-light">
                                 <tr>
-                                    <td><t t-esc="ticket.name"/></td>
-                                    <td><t t-esc="ticket.subject"/></td>
-                                    <td><t t-esc="ticket.location_id.name or '-'"/></td>
-                                    <td><t t-esc="ticket.stage_id.name"/></td>
-                                    <td><t t-esc="ticket.create_date.strftime('%Y-%m-%d') if ticket.create_date else '-'"/></td>
-                                    <td><t t-esc="ticket.resolved_by.name or '-'"/></td>
-                                    <td><t t-esc="ticket.end_date.strftime('%Y-%m-%d') if ticket.end_date else '-'"/></td>
+                                    <th class="text-left">Ticket #</th>
+                                    <th class="text-left">Subject</th>
+                                    <th class="text-left">Location</th>
+                                    <th class="text-left">Stage</th>
+                                    <th class="text-left">Raised On</th>
+                                    <th class="text-left">Resolved By</th>
+                                    <th class="text-left">Due On</th>
                                 </tr>
-                            </t>
-                            <t t-if="not tickets">
-                                <tr><td colspan="7" class="text-center">No tickets found</td></tr>
-                            </t>
-                        </tbody>
-                    </table>
-                </div>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="tickets" t-as="t">
+                                    <tr>
+                                        <td><span t-esc="t.name"/></td>
+                                        <td><span t-esc="t.subject"/></td>
+                                        <td><span t-esc="t.location_id.name or '-'"/></td>
+                                        <td><span t-esc="t.stage_id.name"/></td>
+                                        <td>
+                                            <t t-if="t.create_date">
+                                                <span t-esc="t.create_date.strftime('%Y-%m-%d')"/>
+                                            </t>
+                                            <t t-else="">-</t>
+                                        </td>
+                                        <td><span t-esc="t.resolved_by.name or '-'"/></td>
+                                        <td>
+                                            <t t-if="t.end_date">
+                                                <span t-esc="t.end_date.strftime('%Y-%m-%d')"/>
+                                            </t>
+                                            <t t-else="">-</t>
+                                        </td>
+                                    </tr>
+                                </t>
+
+                                <!-- No tickets -->
+                                <t t-if="not tickets">
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-3">
+                                            No tickets found for the selected period.
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        
+                        <div style="margin-top:40px; text-align:center; font-size:11px; color:#777;">
+                            <p>Helpdesk Dashboard – automatically generated report</p>
+                        </div>
+
+                    </div>
+                </t>
             </t>
         </template>
     </data>
