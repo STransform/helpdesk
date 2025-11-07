@@ -1,0 +1,7 @@
+<odoo>
+    <template id="superset_iframe" name="Superset Iframe">
+        <div style="width: 100%; height: 100vh; position: relative;">
+            <iframe t-att-src="'/superset/dashboard/p/' + str(dashboard_id)" style="width: 100%; height: 100%; border: none;" frameborder="0"/>
+        </div>
+    </template>
+</odoo>

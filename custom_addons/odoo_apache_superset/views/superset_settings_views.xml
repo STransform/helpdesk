@@ -1,0 +1,19 @@
+<odoo>
+    <record id="view_superset_settings_list" model="ir.ui.view">
+        <field name="name">superset.config.settings.list</field>
+        <field name="model">superset.config.settings</field>
+        <field name="arch" type="xml">
+            <list string="Superset Settings" editable="bottom">
+                <field name="superset_site_url"/>
+                <button name="action_test_connection" string="Test Connection" type="object" icon="fa-television" class="btn-secondary"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_superset_settings" model="ir.actions.act_window">
+        <field name="name">Superset Settings</field>
+        <field name="res_model">superset.config.settings</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_superset_settings_list"/>
+    </record>
+</odoo>
