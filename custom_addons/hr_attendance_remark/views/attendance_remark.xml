@@ -79,7 +79,8 @@
                 <field name="employee_id" />
                 <field name="manager_id" />
                 <field name="attendance_status" />
-                <field name="remark"  />  
+                <field name="remark"  /> 
+                <field name="state" /> 
             </list>
         </field>
     </record>
