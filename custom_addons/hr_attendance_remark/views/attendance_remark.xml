@@ -85,28 +85,28 @@
     </record>
     
     <!-- Inherit the list and form views to hide create/delete/duplicate actions in the UI -->
-    <record id="view_attendance_remark_list_no_actions" model="ir.ui.view">
-        <field name="name">hr.attendance.remark.list.no.actions</field>
+    <record id="view_attendance_remark_list_no_delete" model="ir.ui.view">
+        <field name="name">hr.attendance.remark.list.no.delete</field>
         <field name="model">hr.attendance.remark</field>
         <field name="inherit_id" ref="hr_attendance_remark.view_attendance_remark_list"/>
         <field name="arch" type="xml">
             <xpath expr="//list" position="attributes">
-                <!-- allow creation from list but disable delete so users can add remarks but not delete them -->
-                <attribute name="create">true</attribute>
                 <attribute name="delete">false</attribute>
             </xpath>
         </field>
     </record>
 
-    <record id="hr_attendance_remark_form_no_actions" model="ir.ui.view">
-        <field name="name">hr.attendance.remark.form.no.actions</field>
+
+    <record id="hr_attendance_remark_form_dynamic_delete" model="ir.ui.view">
+        <field name="name">hr.attendance.remark.form.dynamic.delete</field>
         <field name="model">hr.attendance.remark</field>
         <field name="inherit_id" ref="hr_attendance_remark.hr_attendance_remark_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="attributes">
-                <!-- keep creation allowed from the form but disable delete to prevent record removal -->
-                <attribute name="create">true</attribute>
-                <attribute name="delete">false</attribute>
+                <attribute name="delete">true</attribute>
+            </xpath>
+            <xpath expr="//header" position="before">
+                <field name="state" invisible="1"/>
             </xpath>
         </field>
     </record>

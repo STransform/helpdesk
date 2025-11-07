@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError, UserError
 import logging
 
@@ -219,15 +219,15 @@ class HrAttendanceRemark(models.Model):
         can still duplicate by temporarily modifying code if required.
         """
         raise UserError('Duplication of attendance remarks is disabled.')
+        
 
     def unlink(self):
-        """Prevent deletion of attendance remarks from the UI by default.
-
-        Allow deletion only for system administrators (has_group('base.group_system')).
-        This guards accidental data loss while keeping administrators able to clean up.
-        """
-        if not self.env.user.has_group('base.group_system'):
-            raise UserError('Deletion of attendance remarks is disabled.')
+        for record in self:
+            # Allow delete only if record is in 'draft' state and created by current user
+            if record.state != 'draft':
+                raise UserError(_("You can only delete remarks in 'Draft' state."))
+            if record.employee_id.user_id != self.env.user:
+                raise UserError(_("You can only delete your own attendance remarks."))
         return super(HrAttendanceRemark, self).unlink()
 
 
