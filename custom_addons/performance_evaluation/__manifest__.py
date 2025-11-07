@@ -10,6 +10,7 @@
     'depends': ['base', 'hr', 'mail', 'user_group'],
     'data': [
         'security/ir.model.access.csv',
+        'data/performance_type_data.xml',
         'data/evaluation_config_data.xml',
         # 'data/cron_data.xml',
         'views/performance_type_config_views.xml',
