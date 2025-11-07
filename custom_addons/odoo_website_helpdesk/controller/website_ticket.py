@@ -24,7 +24,7 @@ from odoo.http import request
 
 
 class WebsiteDesk(http.Controller):
-    @http.route(['/helpdesk_ticket'], type='http', auth="user", website=True,
+    @http.route(['/helpdesk_ticket'], type='http', auth="public", website=True,
                 sitemap=True)
     def helpdesk_ticket(self, **kwargs):
         """
@@ -33,10 +33,18 @@ class WebsiteDesk(http.Controller):
             http.Response: The HTTP response rendering the helpdesk ticket form.
         """
         types = request.env['helpdesk.type'].sudo().search([])
+        # Ensure core categories exist on older DBs where data file might not have been loaded
+        try:
+            request.env['ticket.helpdesk'].sudo().ensure_core_categories_exist()
+        except Exception:
+            # don't fail rendering if something goes wrong; silently continue
+            pass
         categories = request.env['helpdesk.category'].sudo().search([])
         product = request.env['product.template'].sudo().search([])
         locations = request.env['ticket.location'].sudo().search([])
         kit_types = request.env['ticket.kit.type'].sudo().search([])
+
+        # No runtime logging: we intentionally avoid emitting debug logs here.
         values = {}
         values.update({
             'types': types,

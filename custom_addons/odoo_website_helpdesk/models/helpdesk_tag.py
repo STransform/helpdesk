@@ -28,3 +28,4 @@ class HelpdeskTag(models.Model):
     _description = 'Helpdesk Tags'
 
     name = fields.Char(string='Tag', help='Tag name of the helpdesk.')
+    color = fields.Integer(string='Color', default=0)
