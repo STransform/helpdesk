@@ -8,12 +8,12 @@
     </record>
     <!-- Helpdesk User Group -->
     <record id="helpdesk_user" model="res.groups">
-        <field name="name">User</field>
+        <field name="name">Supervisor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
     <!-- Helpdesk Team Leader Group -->
     <record id="helpdesk_team_leader" model="res.groups">
-        <field name="name">Team Leader</field>
+        <field name="name">Technical Support</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
     </record>
@@ -35,4 +35,7 @@
     <record id="base.default_user" model="res.users">
         <field name="groups_id" eval="[(4,ref('odoo_website_helpdesk.helpdesk_manager'))]"/>
     </record>
+
+   
+
 </odoo>
