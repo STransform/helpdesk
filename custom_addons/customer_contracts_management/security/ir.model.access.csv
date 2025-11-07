@@ -11,3 +11,4 @@ access_contract_deliverable_manager,contract_deliverable_manager,model_contract_
 access_sub_contract_manager,sub_contract_manager,model_sub_contract,,1,1,1,1
 access_wizard_reject_contract_manager,wizard_reject_contract_manager,model_wizard_reject_contract,,1,1,1,1
 access_wizard_approve_contract_manager,wizard_approve_contract_manager,model_wizard_approve_contract,,1,1,1,1
+access_contract_payment_manager,contract_payment_manager,model_contract_payment,,1,1,1,1

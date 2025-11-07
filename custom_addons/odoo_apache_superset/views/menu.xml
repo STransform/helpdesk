@@ -1,0 +1,9 @@
+<odoo>
+    <menuitem id="menu_superset_root" name="Superset" sequence="2000"/>
+    <menuitem id="menu_superset_dashboards" name="Dashboards"
+              parent="menu_superset_root"
+              action="action_superset_dashboard"/>
+    <menuitem id="menu_superset_settings" name="Settings"
+              parent="menu_superset_root"
+              action="action_superset_settings"/>
+</odoo>
