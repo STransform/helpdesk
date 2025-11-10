@@ -1,10 +1,17 @@
 # Odoo Debrand
 
-A simple Odoo module for replacing "Odoo" text mentions with "the system" in the user interface.
+A comprehensive Odoo module for debranding your Odoo ERP system. This module removes Odoo branding, replaces "Odoo" mentions with "the system", removes enterprise features, disables online bindings, and debrands the portal.
 
 ## Features
 
+### Client-Side Debranding
 - **Text Replacement**: Automatically replaces "Odoo" with "the system" in on-screen text (excluding code blocks, scripts, and modal dialogs to avoid breaking functionality).
+- **User Menu Cleanup**: Removes "Documentation", "Support", and "Odoo Account" items from the user menu.
+- **Portal Debranding**: Hides Odoo branding elements in the portal interface.
+
+### Server-Side Debranding
+- **Enterprise Feature Removal**: Hides enterprise-only settings in configuration views and filters out modules that require purchase.
+- **Online Feature Disabling**: Disables publisher warranty contract updates and other online connectivity features.
 
 ## Installation
 
@@ -18,7 +25,10 @@ A simple Odoo module for replacing "Odoo" text mentions with "the system" in the
 
 ## Usage
 
-After installation, the module will automatically replace "Odoo" text with "the system" throughout the interface.
+After installation, the module will automatically:
+- Replace "Odoo" text with "the system" throughout the interface.
+- Hide enterprise features and online connectivity options.
+- Clean up the user menu and portal branding.
 
 No additional configuration is required. The module works transparently in the background.
 
