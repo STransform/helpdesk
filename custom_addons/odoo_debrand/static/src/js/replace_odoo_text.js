@@ -31,15 +31,32 @@ function replaceText(node) {
         return;
     }
     node.nodeValue = value.replace(TARGET, getReplacement);
+}
+
+function replaceAttributes(element) {
+    // Disable href attributes containing odoo
+    const href = element.getAttribute('href');
+    if (href && href.toLowerCase().includes('odoo')) {
+        element.setAttribute('href', '#');
+    }
+    // Disable src attributes containing odoo
+    const src = element.getAttribute('src');
+    if (src && src.toLowerCase().includes('odoo')) {
+        element.setAttribute('src', '');
+    }
 }    function scrubDocument(root) {
         // Process the current DOM snapshot for pending replacements.
         if (!root) {
             return;
         }
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
         let current = walker.nextNode();
         while (current) {
-            replaceText(current);
+            if (current.nodeType === Node.TEXT_NODE) {
+                replaceText(current);
+            } else if (current.nodeType === Node.ELEMENT_NODE) {
+                replaceAttributes(current);
+            }
             current = walker.nextNode();
         }
     }
@@ -50,6 +67,9 @@ function replaceText(node) {
             for (const mutation of mutations) {
                 if (mutation.type === 'characterData') {
                     replaceText(mutation.target);
+                }
+                if (mutation.type === 'attributes') {
+                    replaceAttributes(mutation.target);
                 }
                 if (mutation.type === 'childList') {
                     mutation.addedNodes.forEach((node) => {
@@ -64,6 +84,8 @@ function replaceText(node) {
         });
         observer.observe(document.body, {
             characterData: true,
+            attributes: true,
+            attributeFilter: ['href', 'src'],
             childList: true,
             subtree: true,
         });

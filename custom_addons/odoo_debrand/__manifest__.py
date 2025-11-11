@@ -23,6 +23,10 @@ Comprehensive Odoo debranding module that:
             'odoo_debrand/static/src/js/replace_odoo_text.js',
             'odoo_debrand/static/src/js/user_menu_items.esm.js',
         ],
+        'web.assets_frontend': [
+            'odoo_debrand/static/src/js/prevent_redirect.js',
+            'odoo_debrand/static/src/js/replace_odoo_text.js',
+        ],
     },
     'installable': True,
     'auto_install': False,
