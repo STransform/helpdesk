@@ -153,52 +153,111 @@ export class HelpdeskDashboard extends Component {
         }
     }
 
-    async loadReportData() {
-        if (this.state.report_period === "none") {
-            this.state.report_tickets = [];
-            return;
-        }
-
-        let domain = [];
-        if (this.state.report_period === "custom") {
-            if (!this.state.date_from || !this.state.date_to) return;
-            domain = [
-                ["create_date", ">=", this.state.date_from],
-                ["create_date", "<=", this.state.date_to + " 23:59:59"],
-            ];
-        } else {
-            const days = parseInt(this.state.report_period, 10);
-            const d = new Date();
-            d.setDate(d.getDate() - days);
-            domain = [["create_date", ">=", d.toISOString().split("T")[0]]];
-        }
-
-        if (this.state.report_stage_id) {
-            domain.push(["stage_id", "=", this.state.report_stage_id]);
-        }
-
-        try {
-            const tickets = await this.orm.searchRead(
-                "ticket.helpdesk",
-                domain,
-                ["name", "subject", "location_id", "stage_id", "create_date", "resolved_by", "end_date"],
-                { limit: 500 }
-            );
-            this.state.report_tickets = tickets.map((t) => {
-                const end_date = t.end_date && typeof t.end_date === 'string' ? t.end_date : null;
-                return {
-                    ...t,
-                    end_date,
-                    location_id: t.location_id ? { name: t.location_id[1] } : null,
-                    stage_id: { name: t.stage_id[1] },
-                    resolved_by: t.resolved_by ? { name: t.resolved_by[1] } : null,
-                };
-            });
-        } catch (e) {
-            console.error("Report data error:", e);
-            this.state.report_tickets = [];
-        }
+   async loadReportData() {
+    if (this.state.report_period === "none") {
+        this.state.report_tickets = [];
+        return;
     }
+
+    // --- 1. Build domain ---
+    let domain = [];
+    if (this.state.report_period === "custom") {
+        if (!this.state.date_from || !this.state.date_to) return;
+        domain = [
+            ["create_date", ">=", this.state.date_from],
+            ["create_date", "<=", this.state.date_to + " 23:59:59"],
+        ];
+    } else {
+        const days = parseInt(this.state.report_period, 10);
+        const d = new Date();
+        d.setDate(d.getDate() - days);
+        domain = [["create_date", ">=", d.toISOString().split("T")[0]]];
+    }
+    if (this.state.report_stage_id) {
+        domain.push(["stage_id", "=", this.state.report_stage_id]);
+    }
+
+    // --- 2. Fetch tickets ---
+    const tickets = await this.orm.searchRead(
+        "ticket.helpdesk",
+        domain,
+        [
+            "id",
+            "name",
+            "subject",
+            "location_id",
+            "stage_id",
+            "create_date",
+            "end_date",
+            "assigned_user_id",
+        ],
+        { limit: 500 }
+    );
+
+    if (!tickets.length) {
+        this.state.report_tickets = [];
+        return;
+    }
+
+    const ticketIds = tickets.map(t => t.id);
+
+    // --- 3. Fetch tracking with CORRECT domain & fields ---
+    const tracking = await this.orm.searchRead(
+        "mail.tracking.value",
+        [
+            ["mail_message_id.model", "=", "ticket.helpdesk"],
+            ["mail_message_id.res_id", "in", ticketIds],   // CORRECT
+            ["field_id.name", "=", "issue_fixed"],
+            ["new_value_char", "=", "Yes"],
+        ],
+        ["mail_message_id"],   // Only need message ID
+        { order: "id desc" }
+    );
+
+    // --- 4. Extract message IDs ---
+    const messageIds = [...new Set(tracking.map(t => t.mail_message_id[0]))];
+
+    let authorMap = {};
+    if (messageIds.length) {
+        const messages = await this.orm.searchRead(
+            "mail.message",
+            [["id", "in", messageIds]],
+            ["id", "author_id"]
+        );
+        messages.forEach(m => {
+            authorMap[m.id] = m.author_id?.[0] || false;
+        });
+    }
+
+    // --- 5. Map: ticket_id → author_id (latest only) ---
+    const resolverMap = {};
+    tracking.forEach(tr => {
+        const ticketId = tr.mail_message_id[1]; // res_id from mail_message_id relation
+        const messageId = tr.mail_message_id[0];
+        if (!resolverMap[ticketId]) {
+            resolverMap[ticketId] = authorMap[messageId] || false;
+        }
+    });
+
+    // --- 6. Build final rows ---
+    this.state.report_tickets = tickets.map(t => {
+        const resolverId = resolverMap[t.id];
+        const resolved_by = resolverId
+            ? { id: resolverId, name: this.orm.cache.get(resolverId, "res.users")?.name || "Unknown" }
+            : t.assigned_user_id
+                ? { id: t.assigned_user_id[0], name: t.assigned_user_id[1] }
+                : null;
+
+        return {
+            ...t,
+            location_id: t.location_id ? { name: t.location_id[1] } : null,
+            stage_id: { name: t.stage_id[1] },
+            resolved_by,
+            end_date: t.end_date ? t.end_date.split(" ")[0] : null,
+            create_date: t.create_date.split(" ")[0],
+        };
+    });
+}
 
     onStageChange(ev) {
         const val = ev.target.value;

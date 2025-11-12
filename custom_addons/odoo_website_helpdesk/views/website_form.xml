@@ -265,63 +265,19 @@
                                                 </div>
                                                 <div class="col-lg-6">
                                                     
-                                                    <div class="col-12">
-                                                        <div
-                                                            class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <!-- LABEL – exactly like the other
-                                                            fields -->
-                                                            <label
-                                                                class="col-form-label col-sm-auto s_website_form_label"
-                                                                style="width: 200px;"
-                                                                for="category_select">
-                                                                <span
-                                                                    class="s_website_form_label_content">
-                                                                    Category
-                                                                </span>
+                                                   <div class="col-12">
+                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
+                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px;" for="category_select">
+                                                                <span class="s_website_form_label_content">Category</span>
                                                                 <span class="s_website_form_mark"> *</span>
                                                             </label>
-
-                                                            <!-- SELECT (dropdown) -->
                                                             <div class="col-sm">
-                                                                <select name="category_id"
-                                                                    id="category_select"
-                                                                    class="form-control s_website_form_input"
-                                                                    required="required">
-                                                                    <option value="">-- Select
-                                                                        Category --</option>
-
-                                                                    <!-- Normal case: categories are
-                                                                    passed to the template -->
-                                                                    <t t-set="categories_local"
-                                                                        t-value="categories" />
-                                                                    <t t-if="categories_local">
-                                                                        <t
-                                                                            t-foreach="categories_local"
-                                                                            t-as="cat">
-                                                                            <option
-                                                                                t-att-value="cat.id">
-                                                                                <t t-esc="cat.name" />
-                                                                            </option>
-                                                                        </t>
-                                                                    </t>
-
-                                                                    <!-- Fallback when no categories
-                                                                    are passed -->
-                                                                    <t t-else="">
-                                                                        <t t-set="tech_rec"
-                                                                            t-value="request.env['helpdesk.category'].sudo().search([('code','=','TECH')], limit=1)" />
-                                                                        <t t-if="tech_rec">
-                                                                            <option
-                                                                                t-att-value="tech_rec.id">
-                                                                                <t
-                                                                                    t-esc="tech_rec.name" />
-                                                                            </option>
-                                                                        </t>
-                                                                        <t t-else="">
-                                                                            <option value=""
-                                                                                disabled="">No
-                                                                                categories available</option>
-                                                                        </t>
+                                                                <select name="category_id" id="category_select" class="form-control s_website_form_input" required="required">
+                                                                    <option value="">-- Select Category --</option>
+                                                                    <t t-foreach="request.env['helpdesk.category'].sudo().search([('website_published', '=', True)], order='name')" t-as="cat">
+                                                                        <option t-att-value="cat.id">
+                                                                            <t t-esc="cat.name" />
+                                                                        </option>
                                                                     </t>
                                                                 </select>
                                                             </div>
@@ -419,7 +375,7 @@
                                                         </div>
                                                         <br />
                                                     </div>
-                                                    <t t-set="product"
+                                                    <!-- <t t-set="product"
                                                         t-value="request.env['ir.config_parameter'].sudo().get_param('odoo_website_helpdesk.product_website')" />
                                                     <t t-if="product">
                                                         <div
@@ -451,7 +407,7 @@
                                                             </div>
                                                             <br />
                                                         </div>
-                                                    </t>
+                                                    </t> -->
                                                 </div>
 
 

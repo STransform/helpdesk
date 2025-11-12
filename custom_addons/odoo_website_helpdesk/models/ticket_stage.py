@@ -55,17 +55,21 @@ class TicketStage(models.Model):
     def unlink(self):
         """Unlinking Function to unlink the stage"""
         for rec in self:
-            tickets = rec.search([])
-            sequence = tickets.mapped('sequence')
-            lowest_sequence = tickets.filtered(
-                lambda x: x.sequence == min(sequence))
-            if self.name == "Draft":
+            # Block deletion of 'Draft' stage
+            if rec.name == "Draft":
                 raise UserError(_("Cannot Delete This Stage"))
-            if rec == lowest_sequence:
-                raise UserError(_("Cannot Delete '%s'" % (rec.name)))
-            else:
-                res = super().unlink()
-                return res
+
+            # Find tickets using this stage
+            tickets = self.env['ticket.helpdesk'].search([('stage_id', '=', rec.id)])
+            if tickets:
+                # Move tickets to Draft stage before deletion
+                draft_stage = self.env['ticket.stage'].search([('name', '=', 'Draft')], limit=1)
+                if not draft_stage:
+                    raise UserError(_("Draft stage not found. Cannot delete stage."))
+                tickets.write({'stage_id': draft_stage.id})
+
+        # Now safe to delete
+        return super(TicketStage, self).unlink()
     @api.model
     def ensure_done_stage_is_closing(self):
         """Ensure the 'Done' stage is marked as closing."""

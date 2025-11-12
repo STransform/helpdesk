@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+
+        <!-- PORTAL: My Tickets List -->
+        <template id="portal_my_tickets" name="My Tickets">
+            <t t-call="website.layout">
+                <t t-set="head">
+                    <title>My Support Tickets</title>
+                </t>
+
+                <div id="wrap" class="oe_structure oe_empty">
+                    <section class="s_title pt32 pb32" style="background-color: #f8f9fa;">
+                        <div class="container">
+                            <h1 class="text-center">My Support Tickets</h1>
+                            <p class="text-center text-muted">View and track all your submitted tickets</p>
+                        </div>
+                    </section>
+
+                    <section class="pt-5 pb-5">
+                        <div class="container">
+                            <t t-if="not tickets">
+                                <div class="alert alert-info text-center">
+                                    <strong>No tickets found.</strong><br/>
+                                    <a href="/helpdesk_ticket" class="btn btn-primary mt-3">Create New Ticket</a>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="table-responsive">
+                                    <table class="table table-hover o_portal_my_doc_table">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th>Ticket ID</th>
+                                                <th>Subject</th>
+                                                <th>Created On</th>
+                                                <th>Status</th>
+                                                <!-- <th>Priority</th> -->
+                                                <th>Severity</th>
+                                                <th class="text-center">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="tickets" t-as="ticket">
+                                                <tr>
+                                                    <td>
+                                                        <strong>
+                                                            <a t-att-href="'/my/tickets/' + str(ticket.id)">
+                                                                <t t-esc="ticket.name"/>
+                                                            </a>
+                                                        </strong>
+                                                    </td>
+                                                    <td><t t-esc="ticket.subject or 'No Subject'"/></td>
+                                                    <td>
+                                                        <t t-esc="ticket.create_date" t-options="{'widget': 'date'}"/>
+                                                    </td>
+                                                    <td>
+                                                        <span t-att-class="'badge badge-' + ('success' if ticket.stage_id.name in ('Done', 'Closed') else 'warning' if ticket.stage_id.name == 'In Progress' else 'info')">
+                                                            <t t-esc="ticket.stage_id.name or 'Draft'"/>
+                                                        </span>
+                                                    </td>
+                                                  
+                                                    <td>
+                                                        <span t-att-class="'badge badge-' + ('danger' if ticket.severity == 'high' else 'warning' if ticket.severity == 'medium' else 'secondary')">
+                                                            <t t-esc="(ticket.severity or 'medium').title()"/>
+                                                        </span>
+                                                    </td>
+                                                    <td class="text-center">
+                                                        <a t-att-href="'/my/tickets/' + str(ticket.id)" class="btn btn-sm btn-primary">
+                                                            View
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="mt-4 text-center">
+                                    <a href="/helpdesk_ticket" class="btn btn-success btn-lg">
+                                        Create New Ticket
+                                    </a>
+                                </div>
+                            </t>
+                        </div>
+                    </section>
+                </div>
+            </t>
+        </template>
+
+        <!-- PORTAL: Ticket Details -->
+        <template id="portal_ticket_details" name="Ticket Details">
+            <t t-call="website.layout">
+                <div id="wrap" class="oe_structure oe_empty">
+                    <section class="s_title pt32 pb32" style="background-color: #875A7B; color: white;">
+                        <div class="container">
+                            <h1>Ticket: <t t-esc="details.name"/></h1>
+                            <p>Subject: <strong><t t-esc="details.subject"/></strong></p>
+                        </div>
+                    </section>
+
+                    <section class="pt-5 pb-5">
+                        <div class="container">
+                            <div class="row">
+                                <div class="col-lg-8">
+                                    <div class="card mb-4">
+                                        <div class="card-header">
+                                            <strong>Ticket Information</strong>
+                                        </div>
+                                        <div class="card-body">
+                                            <p><strong>Created:</strong> <t t-esc="details.create_date" t-options="{'widget': 'datetime'}"/></p>
+                                            <p><strong>Status:</strong> 
+                                                <span t-att-class="'badge badge-' + ('success' if details.stage_id.name in ('Done','Closed') else 'warning' if details.stage_id.name == 'In Progress' else 'info')">
+                                                    <t t-esc="details.stage_id.name or 'Draft'"/>
+                                                </span>
+                                            </p>
+                                            <!-- <p><strong>Priority:</strong> 
+                                                <t t-set="priority_map" t-value="{'0': 'Very Low', '1': 'Low', '2': 'Normal', '3': 'High', '4': 'Very High'}"/>
+                                                <t t-esc="priority_map.get(details.priority or '1', 'Low')"/>
+                                            </p> -->
+                                            <p><strong>Severity:</strong> 
+                                                <span t-att-class="'badge badge-' + ('danger' if details.severity == 'high' else 'warning' if details.severity == 'medium' else 'secondary')">
+                                                    <t t-esc="(details.severity or 'medium').title()"/>
+                                                </span>
+                                            </p>
+                                            <p><strong>Assigned To:</strong> <t t-esc="details.assigned_user_id.name or 'Not Assigned'"/></p>
+                                            <p><strong>Category:</strong> <t t-esc="details.category_id.name or 'N/A'"/></p>
+                                        </div>
+                                    </div>
+
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <strong>Description</strong>
+                                        </div>
+                                       
+                                    </div>
+
+                                    <t t-if="details.attachment_ids">
+                                        <div class="card mt-4">
+                                            <div class="card-header">
+                                                <strong>Attachments</strong>
+                                            </div>
+                                            <div class="card-body">
+                                                <t t-foreach="details.attachment_ids" t-as="att">
+                                                    <a t-att-href="'/web/content/' + str(att.id) + '?download=true'" class="btn btn-sm btn-outline-primary mb-2 d-block">
+                                                        Download <t t-esc="att.name"/>
+                                                    </a>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+
+                                <div class="col-lg-4">
+                                    <div class="card">
+                                        <div class="card-header bg-primary text-white">
+                                            <strong>Customer Rating</strong>
+                                        </div>
+                                        <div class="card-body">
+                                            <t t-if="details.customer_rating and details.customer_rating != '0'">
+                                                <p>Rating: 
+                                                    <span t-esc="'Very Low' if details.customer_rating == '0' else 'Low' if details.customer_rating == '1' else 'Normal' if details.customer_rating == '2' else 'High' if details.customer_rating == '3' else 'Very High' if details.customer_rating == '4' else 'Extreme High'"/>
+                                                </p>
+                                                <p><em><t t-esc="details.review"/></em></p>
+                                            </t>
+                                            <t t-else="">
+                                                <p><em>No rating yet.</em></p>
+                                                <a t-att-href="'/rating/' + str(details.id)" class="btn btn-success btn-sm">Rate This Ticket</a>
+                                            </t>
+                                        </div>
+                                    </div>
+
+                                    <div class="mt-4 text-center">
+                                        <a href="/my/tickets" class="btn btn-secondary">Back to My Tickets</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </t>
+        </template>
+
+    </data>
+</odoo>
