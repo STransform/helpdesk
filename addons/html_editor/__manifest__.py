@@ -9,7 +9,7 @@ Html Editor
 This addon provides an extensible, maintainable editor.
     """,
 
-    'website': "https://www.odoo.com",
+    'website': "",
     'version': '1.0',
     'category': 'Hidden',
     'depends': ['base', 'bus', 'web'],

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Action for Attendance Remarks -->
+    <record id="action_hr_attendance_remark" model="ir.actions.act_window">
+        <field name="name">Attendance Remarks</field>
+        <field name="res_model">hr.attendance.remark</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    
+    <!-- Menu for Attendance Remarks -->
+    <menuitem id="menu_hr_attendance_remark_root"
+              name="Attendance Remarks"
+              sequence="20"
+              action="action_hr_attendance_remark"
+              web_icon="hr_attendance_remark,static/description/attendance.png"
+               />
+
+    <!-- views -->
+
+    <record id="hr_attendance_remark_view_form" model="ir.ui.view">
+    <field name="name">hr.attendance.remark.form</field>
+    <field name="model">hr.attendance.remark</field>
+    <field name="arch" type="xml">
+        <form string="Attendance Remark">
+            <header>
+        <button name="action_submit"
+            string="Submit"
+            type="object"
+            class="oe_highlight"
+            confirm="Are you sure! Do you wish to proceed ?"
+            invisible="not is_creator or state in ['approved', 'rejected', 'submitted']"/>
+
+        <button name="action_approve"
+            string="Approve"
+            type="object"
+            class="oe_highlight"
+            confirm="Are you sure! Do you wish to proceed ?"
+            invisible="not is_manager or state in ['draft', 'approved', 'rejected']"/>
+
+        <button name="action_refuse"
+            string="Refuse"
+            type="object"
+            class="oe_highlight"
+            confirm="Are you sure! Do you wish to proceed ?"
+            invisible="not is_manager or state in ['draft', 'approved', 'rejected']"/>
+
+                <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,rejected"/>
+            </header>
+
+            <sheet>
+            <group>
+                <field name="attendance_id"
+                  readonly="employee_id.user_id == uid or state in ['approved', 'rejected', 'submitted']" />
+
+                    <field name="attendance_status"/>
+                    <field name="manager_id"/>
+
+                <field name="remark"
+                  readonly="employee_id.user_id == uid or state in ['approved', 'rejected', 'submitted']"/>
+
+                <field name="is_manager" invisible="1"/>
+                <field name="is_creator" invisible="1"/>
+            </group>
+            </sheet>
+
+        </form>
+    </field>
+    </record>
+
+
+    <record id="view_attendance_remark_list" model="ir.ui.view">
+        <field name="name">hr.attendance.remark.list</field>
+        <field name="model">hr.attendance.remark</field>
+        <field name="arch" type="xml">
+            <list string="Attendance Remarks">
+                <field name="attendance_id"  />
+                <field name="employee_id" />
+                <field name="manager_id" />
+                <field name="attendance_status" />
+                <field name="remark"  /> 
+                <field name="state" /> 
+            </list>
+        </field>
+    </record>
+    
+    <!-- Inherit the list and form views to hide create/delete/duplicate actions in the UI -->
+    <record id="view_attendance_remark_list_no_delete" model="ir.ui.view">
+        <field name="name">hr.attendance.remark.list.no.delete</field>
+        <field name="model">hr.attendance.remark</field>
+        <field name="inherit_id" ref="hr_attendance_remark.view_attendance_remark_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="delete">false</attribute>
+            </xpath>
+        </field>
+    </record>
+
+
+    <record id="hr_attendance_remark_form_dynamic_delete" model="ir.ui.view">
+        <field name="name">hr.attendance.remark.form.dynamic.delete</field>
+        <field name="model">hr.attendance.remark</field>
+        <field name="inherit_id" ref="hr_attendance_remark.hr_attendance_remark_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="delete">true</attribute>
+            </xpath>
+            <xpath expr="//header" position="before">
+                <field name="state" invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

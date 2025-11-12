@@ -8,7 +8,7 @@
     'Developer': 'Simon Temesgen',
     'sequence': 90,
     'summary': 'Track your recruitment pipeline',
-    'website': 'https://www.odoo.com/app/recruitment',
+    'website': '',
     'depends': [
         'hr',
         'calendar',
@@ -65,7 +65,7 @@
             'hr_recruitment/static/src/**/*.scss',
             'hr_recruitment/static/src/**/*.xml',
             'hr_recruitment/static/src/js/tours/hr_recruitment.js',
-            'hr_recruitment/static/src/js/applicant_summary_tags.js',
+            'hr_recruitment/static/src/js/tours/applicant_summary_tags.js',
         ],
         'web.assets_unit_tests': [
             'hr_recruitment/static/tests/**/*',

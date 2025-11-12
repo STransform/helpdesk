@@ -4,7 +4,7 @@
     'author': 'Odoo Mates, Odoo SA',
     'version': '1.0.0',
     'sequence': 1,
-    'website': 'https://www.odoomates.tech',
+    'website': '',
     'license': 'LGPL-3',
     'live_test_url': 'https://www.youtube.com/watch?v=0kaHMTtn7oY',
     'summary': 'Generic Payroll system Integrated with Accounting',

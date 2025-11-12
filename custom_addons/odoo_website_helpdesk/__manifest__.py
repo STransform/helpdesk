@@ -10,7 +10,7 @@
     'maintainer': 'Cybrosys Techno Solutions',
     'website': "http://www.cybrosys.com",
     'depends': [
-        'website', 'project', 'sale_project', 'hr_timesheet',
+        'website', 'base','project', 'sale_project', 'hr_timesheet',
         'custom_notification', 'mail', 'contacts'
     ],
     'data': [
@@ -49,6 +49,7 @@
         'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
         'views/assign_cities_wizard_views.xml',
+        'views/portal_my_tickets.xml',
     ],
     'assets': {
         'web.assets_frontend': [
@@ -60,6 +61,7 @@
             '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',
             '/odoo_website_helpdesk/static/src/js/card.js',
             '/odoo_website_helpdesk/static/src/js/chart_renderer.js',
+            '/odoo_website_helpdesk/static/src/js/kanban_issue_fixed.js',
             '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
             '/odoo_website_helpdesk/static/src/xml/card.xml',
             '/odoo_website_helpdesk/static/src/xml/chart_renderer.xml',

@@ -1,13 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
-        <!--        Record for a helpdesk ticket category representing internal tickets.-->
-        <record id="ticket_categories_1" model="helpdesk.category">
-            <field name="name">Internal</field>
-        </record>
-        <!--        Record for a helpdesk ticket category representing technical tickets.-->
-        <record id="ticket_categories_2" model="helpdesk.category">
+        <!-- Technical -->
+        <record id="helpdesk_category_technical" model="helpdesk.category">
             <field name="name">Technical</field>
+            <field name="code">TECH</field>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <!-- Admin -->
+        <record id="helpdesk_category_admin" model="helpdesk.category">
+            <field name="name">Admin</field>
+            <field name="code">ADMIN</field>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <!-- Finance (NEW) -->
+        <record id="helpdesk_category_finance" model="helpdesk.category">
+            <field name="name">Finance</field>
+            <field name="code">FINANCE</field>   
+            <field name="website_published" eval="True"/>
         </record>
     </data>
 </odoo>

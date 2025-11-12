@@ -27,7 +27,7 @@ class Alias(models.Model):
 
        This is meant to be used in combination with a catch-all email configuration
        on the company's mail server, so that as soon as a new mail.alias is
-       created, it becomes immediately usable and Odoo will accept email for it.
+       created, it becomes immediately usable and the system will accept email for it.
      """
     _name = 'mail.alias'
     _description = "Email Aliases"

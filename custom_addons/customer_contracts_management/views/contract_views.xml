@@ -111,9 +111,7 @@
                                 <field name="end_date" readonly="state != 'draft'"/>
                             </div>
                             <field name="total_contract_value" readonly="state != 'draft'"/>
-                            <field name="tax_id" readonly="state != 'draft'"/>
-                            <field name="total_after_tax" readonly="1"/>
-                            <field name="payment_term" readonly="state != 'draft'"/>
+                            <field name="payment_term_id" readonly="state != 'draft'"/>
                             <field name="paid_amount"/>
                             <field name="remaining_amount"/>
                             <field name="currency_id" invisible="1"/>
@@ -128,7 +126,7 @@
                             <field name="description" readonly="state != 'draft'"/>
                         </page>
                         <page string="Deliverables">
-                            <field name="deliverable_ids" nolabel="1" readonly="state != 'draft'">
+                            <field name="deliverable_ids" nolabel="1">
                                 <list editable="bottom">
                                     <field name="description"/>
                                     <field name="planned_completion_date"/>
@@ -140,7 +138,7 @@
                                 </list>
                             </field>
                         </page>
-                        <!-- <page string="Milestones">
+                        <page string="Milestones">
                             <field name="milestone_ids" nolabel="1">
                                 <list editable="bottom">
                                     <field name="description"/>
@@ -149,22 +147,6 @@
                                     <field name="invoice_id"/>
                                     <field name="paid_amount"/>
                                     <field name="remaining_amount" readonly="1"/>
-                                </list>
-                            </field>
-                        </page> -->
-                        <page string="Payments">
-                            <field name="payment_ids" nolabel="1" readonly="state != 'draft'">
-                                <list editable="bottom">
-                                    <field name="description"/>
-                                    <field name="percentage"/>
-                                    <field name="amount" sum="Total Amount"/>
-                                    <field name="amount_after_tax" sum="Total After Tax"/>
-                                    <field name="due_date"/>
-                                    <!-- <field name="invoice_id"/> -->
-                                    <button name="action_create_invoice_or_bill" type="object" string="Create Invoice" icon="fa-plus" invisible="has_invoice == True"  context="{'from_list': True}"/>
-                                    <button name="action_view_invoice" type="object" string="View" icon="fa-eye"  invisible="has_invoice == False"  context="{'from_list': True}"/>
-                                    <field name="amount_paid"/>
-                                    <field name="payment_state"/>
                                 </list>
                             </field>
                         </page>

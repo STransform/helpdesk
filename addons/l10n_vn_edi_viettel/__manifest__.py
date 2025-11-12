@@ -5,7 +5,7 @@
     "version": "1.0",
     'countries': ['vn'],
     "category": "Accounting/Localizations/EDI",
-    'website': 'https://www.odoo.com/documentation/master/applications/finance/fiscal_localizations/vietnam.html',
+    'website': '',
     "depends": [
         "l10n_vn",
     ],

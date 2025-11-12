@@ -364,7 +364,7 @@
             <div class="card">
                 <img t-attf-src="data:image/png;base64,{{odoo_icon}}" alt="Odoo logo"/>
                 <h1>You are offline</h1>
-                <p>Check your network connection and come back here. Odoo will load as soon as you're back online.</p>
+                <p>Check your network connection and come back here. the system will load as soon as you're back online.</p>
                 <button onclick="location.reload()">Check again</button>
             </div>
         </t>

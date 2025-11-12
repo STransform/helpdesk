@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <record id="perf_type_expert" model="performance.type">
+    <field name="name">Expert</field>
+    <field name="code">expert</field>
+    <field name="active">True</field>
+  </record>
+
+  <record id="perf_type_management" model="performance.type">
+    <field name="name">Management</field>
+    <field name="code">management</field>
+    <field name="active">True</field>
+  </record>
+</odoo>

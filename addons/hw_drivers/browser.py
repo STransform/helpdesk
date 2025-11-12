@@ -94,7 +94,7 @@ class Browser:
     def close_browser(self):
         """close the browser"""
         # Kill browser instance (can't `instance.pkill()` as we can't keep the instance after Odoo service restarts)
-        # We need to terminate it because Odoo will create a new instance each time it is restarted.
+        # We need to terminate it because the system will create a new instance each time it is restarted.
         subprocess.run(['pkill', self.browser_process_name], check=False)
 
     def xdotool_keystroke(self, keystroke):

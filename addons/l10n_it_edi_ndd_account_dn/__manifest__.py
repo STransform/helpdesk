@@ -11,7 +11,7 @@
 Bridge module to support the debit notes (nota di debito - NDD) by adding debit note fields.
     """,
     'category': 'Accounting/Localizations/EDI',
-    'website': 'https://www.odoo.com/documentation/master/applications/finance/fiscal_localizations/italy.html',
+    'website': '',
     'data': [
         'data/invoice_it_template.xml',
     ],

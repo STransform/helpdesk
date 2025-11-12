@@ -63,13 +63,9 @@ class PerformanceEvaluationSchedule(models.Model):
         help='Employees to be evaluated in this schedule'
     )
     
-    performance_type = fields.Selection(
-        [
-            ('expert', 'Expert'),
-            ('management', 'Management'),
-        ],
+    performance_type_id = fields.Many2one(
+        'performance.type',
         string='Performance Type',
-        default='expert',
         required=True,
         tracking=True,
         help='Type of performance evaluation'
@@ -94,16 +90,19 @@ class PerformanceEvaluationSchedule(models.Model):
     # ------------------------------------------------------------
     # ONCHANGE: Auto-load employees based on performance type
     # ------------------------------------------------------------
-    @api.onchange('performance_type', 'department_id')
+    @api.onchange('performance_type_id', 'department_id')
     def _onchange_performance_type(self):
-        """Auto-load employees from configuration when type (and optionally department) changes."""
+        """Auto-load employees from configuration when type (and optionally department) changes.
+
+        Uses the new data-driven `performance.type` records instead of a hard-coded selection.
+        """
         for record in self:
-            if not record.performance_type:
+            if not record.performance_type_id:
                 record.employee_ids = [(5, 0, 0)]  # Clear
                 continue
 
             domain = [
-                ('performance_type', '=', record.performance_type),
+                ('performance_type_id', '=', record.performance_type_id.id),
                 ('active', '=', True)
             ]
             # Only apply this if your config model includes department_id
@@ -129,9 +128,9 @@ class PerformanceEvaluationSchedule(models.Model):
     @api.model
     def create(self, vals):
         # Populate employee_ids from performance.type.config when not provided
-        if vals.get('performance_type') and not vals.get('employee_ids'):
+        if vals.get('performance_type_id') and not vals.get('employee_ids'):
             domain = [
-                ('performance_type', '=', vals['performance_type']),
+                ('performance_type_id', '=', vals['performance_type_id']),
                 ('active', '=', True)
             ]
             if vals.get('department_id') and 'department_id' in self.env['performance.type.config']._fields:
@@ -161,16 +160,16 @@ class PerformanceEvaluationSchedule(models.Model):
             return result
 
         # If performance_type or department_id changed (or included in vals), recompute employees
-        if any(k in vals for k in ('performance_type', 'department_id')):
+        if any(k in vals for k in ('performance_type_id', 'department_id')):
             for rec in self:
                 # If no type, clear employees
-                if not rec.performance_type:
+                if not rec.performance_type_id:
                     # use super to write explicit employee_ids so this method won't loop
                     super(PerformanceEvaluationSchedule, rec).write({'employee_ids': [(5, 0, 0)]})
                     continue
 
                 domain = [
-                    ('performance_type', '=', rec.performance_type),
+                    ('performance_type_id', '=', rec.performance_type_id.id),
                     ('active', '=', True),
                 ]
                 if rec.department_id and 'department_id' in self.env['performance.type.config']._fields:
@@ -187,7 +186,7 @@ class PerformanceEvaluationSchedule(models.Model):
     # ------------------------------------------------------------
     # COMPUTE: Auto name generation
     # ------------------------------------------------------------
-    @api.depends('start_date', 'end_date', 'performance_type')
+    @api.depends('start_date', 'end_date', 'performance_type_id')
     def _compute_name(self):
         for record in self:
             if record.start_date and record.end_date:
@@ -195,7 +194,7 @@ class PerformanceEvaluationSchedule(models.Model):
                 record.name = (
                     f"Performance Evaluation from {record.start_date.month}/{record.start_date.year} "
                     f"to {record.end_date.month}/{record.end_date.year} ({months} months) "
-                    f"for Performance Type {record.performance_type}"
+                    f"for Performance Type {record.performance_type_id.name if record.performance_type_id else ''}"
                 )
             else:
                 record.name = "Performance Evaluation"
@@ -204,19 +203,18 @@ class PerformanceEvaluationSchedule(models.Model):
         return (date2.year - date1.year) * 12 + date2.month - date1.month
 
 
-    @api.constrains('year', 'performance_type')
+    @api.constrains('year', 'performance_type_id')
     def _check_max_two_schedules_per_performance_type_per_year(self):
         for record in self:
             # count other schedules with same year and performance_type
             existing = self.search_count([
                 ('year', '=', record.year),
-                ('performance_type', '=', record.performance_type),
+                ('performance_type_id', '=', record.performance_type_id.id if record.performance_type_id else False),
                 ('id', '!=', record.id),
             ])
             if existing >= 2:
-                # get human readable label for performance_type
-                selection = dict(self._fields['performance_type'].selection)
-                perf_label = selection.get(record.performance_type, record.performance_type or _('(No type)'))
+                # get human readable label for performance_type (from related record)
+                perf_label = record.performance_type_id.name if record.performance_type_id else _('(No type)')
                 raise ValidationError(
                     _("Only two evaluation schedules are allowed for performance type '%s' in the year %s.")
                     % (perf_label, record.year)
@@ -265,7 +263,7 @@ class PerformanceEvaluationSchedule(models.Model):
                 'employee_id': employee.id,
                 'start_date': self.start_date,
                 'end_date': self.end_date,
-                'performance_type': self.performance_type,
+                'performance_type_id': self.performance_type_id.id,
             })
             # notify manager   
             if employee.parent_id.user_id:
@@ -362,13 +360,10 @@ class PerformanceEvaluation(models.Model):
         help='End of the evaluation period',
         tracking=True
     )
-    performance_type = fields.Selection(
-        [
-            ('expert', 'Expert'),
-            ('management', 'Management'),
-        ],
+    performance_type_id = fields.Many2one(
+        'performance.type',
         string='Performance Type',
-        default='expert',
+        required=True,
         tracking=True,
         help='Type of performance evaluation'
     )
@@ -581,7 +576,7 @@ class PerformanceEvaluation(models.Model):
         department_id = evualation.department_id.id if evualation.department_id else False
         characteristics = self.env['performance.evaluation.config'].search([
             ('type', '=', 'characteristic'),
-            ('performance_type', '=', evualation.performance_type),
+            ('performance_type_id', '=', evualation.performance_type_id.id if evualation.performance_type_id else False),
         ])
         if not characteristics:
             raise ValidationError("No characteristics defined for the evaluation.")
@@ -951,13 +946,10 @@ class PerformanceEvaluationConfig(models.Model):
         string='Department',
         help='Leave empty for company-wide configuration'
     )
-    performance_type = fields.Selection(
-        [
-            ('expert', 'Expert'),
-            ('management', 'Management'),
-        ],
+    performance_type_id = fields.Many2one(
+        'performance.type',
         string='Performance Type',
-        default='expert',
+        required=True,
         tracking=True,
         help='Type of performance evaluation'
     )

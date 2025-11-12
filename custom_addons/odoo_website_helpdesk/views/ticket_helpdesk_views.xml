@@ -7,9 +7,9 @@
         <field name="arch" type="xml">
             <form>
                 <group>
-                    <field name="subject" string="Subject"/>
-                    <field name="customer_id" string="Customer"/>
-                    <field name="description" string="Description"/>
+                    <field name="subject" string="Subject" />
+                    <field name="customer_id" string="Customer" />
+                    <field name="description" string="Description" />
                 </group>
             </form>
         </field>
@@ -17,97 +17,127 @@
 
     <!-- Form View -->
    <record id="ticket_helpdesk_view_form" model="ir.ui.view">
-    <field name="name">ticket.helpdesk.view.form</field>
-    <field name="model">ticket.helpdesk</field>
-    <field name="priority">1</field>
+        <field name="name">ticket.helpdesk.view.form</field>
+        <field name="model">ticket.helpdesk</field>
+        <field name="priority">1</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_send_reply" string="Reply" type="object"
+                        class="btn-primary" />
+                    <button name="action_create_tasks" string="Create Task" type="object"
+                        class="btn-primary" invisible="create_task == False" />
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                        class="btn-primary" invisible="billable == False" />
+                    <field name="stage_id" widget="statusbar" options="{'clickable': True}" />
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" name="action_open_tasks" string="Tasks"
+                            type="object" icon="fa-tasks" invisible="create_task == False" />
+                        <button class="oe_stat_button" name="action_open_merged_tickets"
+                            string="Merged Tickets" type="object" icon="fa-list"
+                            invisible="merge_ticket_invisible == False">
+                            <div class="o_stat_info">
+                                <field name="merge_count" readonly="True" />
+                                <span class="o_stat_text">Merged Tickets</span>
+                            </div>
+                        </button>
+                        <button class="oe_stat_button" name="action_open_invoices" string="Invoices"
+                            type="object" icon="fa-tasks" invisible="billable == False" />
+                    </div>
+                    <field name="kanban_state" widget="state_selection" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only" />
+                        <h1><field name="name" /></h1>
+                        <label for="subject" class="oe_edit_only" />
+                        <h1 class="mt0"><field name="subject" /></h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="customer_id" />
+                            <field name="ticket_type_id" />
+                            <field name="email" />
+                            <field name="phone" />
+                            <field name="location_id" />
+                            <field name="kit_type_id" />
+                            <field name="any_desk_address" />
+                            <field name="kit_number" />
+                            <field name="tags_ids" widget="many2many_tags" />
+                            <field name="category_id" />
+                            <field name="issue_fixed" widget="selection" options="{'horizontal': true}"/>
+                            <field name="severity" widget="selection"/>
+                        </group>
+                        <group>
+                            <field name="show_category" invisible="1" />
+                            <field name="create_date" />
+                            <field name="start_date" />
+                            <field name="end_date" />
+                            <field name="product_ids" widget="many2many_tags" />
+                            <field name="assigned_user_id" />
+                            <field name="reason" string="Assignment Reason"
+                                readonly="assigned_user_id != False"
+                                placeholder="Reason for ticket assignment" />
+                            <field name="merge_count" invisible="1" />
+                            <field name="merge_ticket_invisible" invisible="1" />
+                            <field name="show_category" invisible="1" />
+                            <field name="is_manager" invisible="1" />
+                        </group>
+                    </group>
+
+                    <!-- ESCALATION STATUS – ODOO 17+ SAFE (NO t-if inside <group>) -->
+                   <div class="o_row" invisible="category_id.code not in ('ADMIN', 'FINANCE')">
+                        <group string="Escalation Status" col="4">
+                            <field name="forwarded_to_manager" readonly="1" invisible="category_id.code != 'ADMIN'"/>
+                            <field name="submitted_to_finance" readonly="1" invisible="category_id.code != 'FINANCE'"/>
+                            <field name="escalated_to_ceo" readonly="1"/>
+                        </group>
+                    </div>
+
+                    <notebook>
+                        <page string="Issue Description">
+                            <field name="description" placeholder="Provide the reason in detail" />
+                        </page>
+                        <page string="Attachments">
+                            <field name="attachment_ids" widget="attachment" options="{'no_create': False}" />
+                        </page>
+                        <page string="Other Information">
+                            <group>
+                                <group>
+                                    <field name="team_id" />
+                                    <field name="team_head_id" />
+                                    <field name="resolved_by" />
+                                </group>
+                                <group>
+                                    <field name="project_id" />
+                                    <field name="service_product_id" invisible="create_task == False" required="create_task == True" />
+                                    <field name="show_create_task" invisible="1" />
+                                    <field name="create_task" invisible="show_create_task == False" />
+                                    <field name="billable" invisible="create_task == False" />
+                                    <field name="last_update_date" />
+                                    <field name="replied_date" />
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="o_attachment_preview" />
+                <chatter />
+            </form>
+        </field>
+    </record>
+    <record id="helpdesk_tag_view_form" model="ir.ui.view">
+    <field name="name">helpdesk.tag.form</field>
+    <field name="model">helpdesk.tag</field>
     <field name="arch" type="xml">
         <form>
-            <header>
-                <button name="action_send_reply" string="Reply" type="object" class="btn-primary"/>
-                <button name="action_create_tasks" string="Create Task" type="object" class="btn-primary" invisible="create_task==False"/>
-                <button name="action_create_invoice" string="Create Invoice" type="object" class="btn-primary" invisible="billable==False"/>
-                <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
-            </header>
             <sheet>
-                <div class="oe_button_box" name="button_box">
-                    <button class="oe_stat_button" name="action_open_tasks" string="Tasks" type="object" icon="fa-tasks" invisible="create_task==False"/>
-                    <button class="oe_stat_button" name="action_open_merged_tickets" string="Merged Tickets" type="object" icon="fa-list" invisible="merge_ticket_invisible==False">
-                        <div class="o_stat_info">
-                            <field name="merge_count" readonly="True"/>
-                            <span class="o_stat_text">Merged Tickets</span>
-                        </div>
-                    </button>
-                    <button class="oe_stat_button" name="action_open_invoices" string="Invoices" type="object" icon="fa-tasks" invisible="billable==False"/>
-                </div>
-                <field name="kanban_state" widget="state_selection"/>
-                <div class="oe_title">
-                    <label for="name" class="oe_edit_only"/>
-                    <h1><field name="name"/></h1>
-                    <label for="subject" class="oe_edit_only"/>
-                    <h1 class="mt0"><field name="subject"/></h1>
-                </div>
                 <group>
-                    <group>
-                        <field name="customer_id"/>
-                        <field name="ticket_type_id"/>
-                        <field name="email"/>
-                        <field name="phone"/>
-                        <field name="location_id"/>
-                        <field name="kit_type_id"/>
-                        <field name="any_desk_address"/>
-                        <field name="kit_number"/>
-                        <field name="tags_ids" widget="many2many_tags"/>
-                    </group>
-                    <group>
-                        <field name="show_category" invisible="1"/>
-                        <field name="priority" widget="priority"/>
-                        <field name="create_date"/>
-                        <field name="start_date"/>
-                        <field name="end_date"/>
-                        <field name="product_ids" widget="many2many_tags"/>
-                        <field name="assigned_user_id"/>
-                        <field name="reason" string="Assignment Reason" readonly="assigned_user_id != False" placeholder="Reason for ticket assignment"/>
-                        <field name="show_category" invisible="1"/>
-                        <field name="merge_count" invisible="1"/>
-                        <field name="merge_ticket_invisible" invisible="1"/>
-                    </group>
+                    <field name="name"/>
+                    <field name="color" widget="integer"/>
                 </group>
-                <notebook>
-                    <page string="Issue Description">
-                        <field name="description" placeholder="Provide the reason in detail"/>
-                    </page>
-                    <page string="Attachments">
-                        <field name="attachment_ids" widget="attachment" options="{'no_create': False}"/>
-                    </page>
-                    <page string="Customer Rating">
-                        <group>
-                            <field name="customer_rating" widget="priority"/>
-                            <field name="review"/>
-                        </group>
-                    </page>
-                    <page string="Other Information">
-                        <group>
-                            <group>
-                                <field name="team_id"/>
-                                <field name="team_head_id"/>
-                                <field name="category_id" groups="odoo_website_helpdesk.group_show_category"/>
-                                <field name="resolved_by"/>
-                            </group>
-                            <group>
-                                <field name="project_id"/>
-                                <field name="service_product_id" invisible="create_task==False" required="create_task==True"/>
-                                <field name="show_create_task" invisible="1"/>
-                                <field name="create_task" invisible="show_create_task==False"/>
-                                <field name="billable" invisible="create_task==False"/>
-                                <field name="last_update_date"/>
-                                <field name="replied_date"/>
-                            </group>
-                        </group>
-                    </page>
-                </notebook>
             </sheet>
-            <div class="o_attachment_preview"/>
-            <chatter/>
         </form>
     </field>
 </record>
@@ -117,81 +147,174 @@
         <field name="name">ticket.helpdesk.view.list</field>
         <field name="model">ticket.helpdesk</field>
         <field name="arch" type="xml">
-            <list>
-                <field name="name"/>
-                <field name="customer_id"/>
-                <field name="customer_name"/>
-                <field name="subject"/>
-                <field name="stage_id"/>
+            <list default_order="create_date desc">
+                <field name="name" />
+                <field name="customer_id" />
+                <field name="customer_name" />
+                <field name="subject" />
+                <field name="stage_id" />
             </list>
         </field>
     </record>
 
-    <!-- Kanban View -->
     <record id="ticket_helpdesk_view_kanban" model="ir.ui.view">
         <field name="name">ticket.helpdesk.view.kanban</field>
         <field name="model">ticket.helpdesk</field>
         <field name="arch" type="xml">
-            <kanban default_group_by="stage_id" class="o_kanban_small_column"
-                    on_create="quick_create"
-                    quick_create_view="odoo_website_helpdesk.helpdesk_ticket_view_quick_create_form">
-                <field name="color"/>
+            <kanban default_group_by="stage_id"
+                    quick_create_view="odoo_website_helpdesk.helpdesk_ticket_view_quick_create_form"
+                    class="o_kanban_small_column"
+                    default_order="create_date desc">
+                <field name="id"/>
                 <field name="name"/>
                 <field name="stage_id"/>
-                <field name="kanban_state"/>
                 <field name="customer_id"/>
-                <field name="customer_name"/>
-                <field name="tags_ids"/>
-                <field name="team_id"/>
-                <field name="priority"/>
-                <field name="activity_ids"/>
-                <field name="user_id"/>
                 <field name="location_id"/>
+                <field name="tags_ids"/>
+                <field name="priority"/>
                 <field name="assigned_user_id"/>
-                <progressbar field="kanban_state" colors="{&quot;done&quot;: &quot;success&quot;, &quot;blocked&quot;: &quot;danger&quot;, &quot;normal&quot;: &quot;200&quot;}"/>
+                <field name="issue_fixed"/>
+                <field name="issue_fixed_visible"/>
+                <field name="severity"/>
+                <field name="escalated"/>
+                <field name="is_assignee"/>
+                <field name="forwarded_to_manager"/>
+                <field name="submitted_to_finance"/>
+                <field name="escalated_to_ceo"/>
+                <field name="category_id"/>
+                <field name="can_escalate_to_ceo"/>
+                <field name="can_assign"/>
+                <field name="can_forward"/>
+                <field name="can_submit_to_finance"/>
+                <field name="is_manager"/>
+                <field name="can_escalate"/>
+                <field name="is_tech_category"/>
+                <field name="is_admin_category"/>
+                <field name="is_finance_category"/>
+
+                <progressbar field="kanban_state" colors='{"done":"success","blocked":"danger","normal":"muted"}'/>
+
                 <templates>
-                    <t t-name="kanban-menu">
-                        <t t-if="widget.editable"><a role="menuitem" type="edit" class="dropdown-item">Edit</a></t>
-                        <t t-if="widget.deletable"><a role="menuitem" type="delete" class="dropdown-item">Delete</a></t>
-                        <ul class="oe_kanban_colorpicker" data-field="color"/>
+   <t t-name="card">
+    <div class="oe_kanban_card oe_kanban_global_click shadow-sm"
+         style="border-radius:10px; min-height:130px; position:relative; overflow:hidden;">
+        <div class="position-absolute top-0 end-0 p-2">
+            <t t-if="record.severity.raw_value == 'high'">
+                <i class="fa fa-exclamation-triangle text-danger fa-lg" title="High Severity"/>
+            </t>
+            <t t-elif="record.severity.raw_value == 'medium'">
+                <i class="fa fa-exclamation-circle text-warning fa-lg" title="Medium Severity"/>
+            </t>
+            <t t-else="">
+                <i class="fa fa-check-circle text-secondary fa-lg" title="Low Severity"/>
+            </t>
+        </div>
+
+        <div class="oe_kanban_content p-3">
+            <div class="o_kanban_record_title mb-1">
+                <strong class="text-primary"><field name="name"/></strong>
+            </div>
+            <div class="text-muted small mb-1">
+                <field name="customer_id" widget="many2one"/>
+                <t t-if="record.location_id.value">
+                    <span class="text-muted"> - </span>
+                    <field name="location_id"/>
+                </t>
+            </div>
+            <div class="mb-2">
+                <field name="tags_ids" widget="many2many_tags"/>
+            </div>
+
+            <!-- ISSUE FIXED? – ALWAYS VISIBLE (NO t-if) -->
+            <div class="d-flex align-items-center mb-2">
+                <div class="form-check form-switch position-relative">
+                    <button type="object" name="toggle_issue_fixed"
+                            class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
+                            style="cursor:pointer;z-index:10;"
+                            t-att-id="'issue_fixed_btn_' + record.id"/>
+                    <input type="checkbox" class="form-check-input"
+                           t-att-checked="record.issue_fixed.raw_value === 'yes'"
+                           disabled="disabled" style="pointer-events:none;"/>
+                    <span class="form-check-label fw-medium text-primary ms-2"
+                          style="cursor:pointer;user-select:none;z-index:11;position:relative;">
+                        Issue Fixed?
+                    </span>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 mt-2 flex-wrap">
+
+                <!-- SUBMIT TO FINANCE BUTTON -->
+                <t t-if="record.can_submit_to_finance.raw_value">
+                    <button name="action_open_submit_to_finance_wizard"
+                            type="object"
+                            class="btn btn-sm btn-outline-success"
+                            string="Submit"/>
+                </t>
+
+                <!-- ASSIGN BUTTON -->
+                <button name="action_open_assign_wizard" type="object"
+                        class="btn btn-sm btn-outline-primary" string="Assign"
+                        invisible="can_assign == False"/>
+
+                <!-- FORWARD BUTTON -->
+                <button name="action_open_forward_wizard" type="object"
+                        class="btn btn-sm btn-outline-primary" string="Forward"
+                        invisible="can_forward == False"/>
+
+                <!-- ESCALATE (TECH) -->
+                <t t-if="record.can_escalate.raw_value">
+                    <button name="action_open_escalate_wizard"
+                            type="object"
+                            class="btn btn-sm btn-outline-danger"
+                            string="Escalate"/>
+                </t>
+
+                <!-- ESCALATE TO CEO (ADMIN) -->
+                <t t-if="record.is_manager.raw_value and record.can_escalate_to_ceo.raw_value">
+                    <button name="action_open_escalate_ceo_wizard"
+                            string="Escalate to CEO"
+                            type="object"
+                            class="btn btn-danger"/>
+                </t>
+
+                <!-- BADGES -->
+                <t t-if="record.assigned_user_id.raw_value">
+                    <t t-if="record.submitted_to_finance.raw_value">
+                        <span class="btn btn-sm btn-info" style="pointer-events:none;">Submitted</span>
                     </t>
-                    <t t-name="kanban-box">
-                        <div t-attf-class="#{!selection_mode ? kanban_color(record.color.raw_value) : ''} #{lost_ribbon ? 'oe_kanban_card_ribbon' : ''} oe_kanban_global_click oe_kanban_card d-flex flex-column">
-                            <div t-attf-class="o_kanban_card_header">
-                                <div class="oe_kanban_content">
-                                    <div class="row">
-                                        <div class="col"><strong><field name="name"/></strong></div>
-                                    </div>
-                                    <div class="row">
-                                        <div class="col">
-                                            <span class="text-muted">
-                                                <field name="customer_id" widget="many2one"/>
-                                                <t t-if="record.location_id.value"><span> - </span><field name="location_id" widget="many2one"/></t>
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <div><field name="tags_ids" widget="many2many_tags"/></div>
-                                    <div class="text-muted" invisible="team_id==False"><field name="team_id"/></div>
-                                    <div class="o_kanban_record_bottom flex-wrap">
-                                        <div class="oe_kanban_bottom_left">
-                                            <field name="priority" widget="priority"/>
-                                            <field name="activity_ids" widget="kanban_activity"/>
-                                        </div>
-                                        <div class="oe_kanban_bottom_right">
-                                            <field name="kanban_state" widget="state_selection"/>
-                                            <field name="user_id" widget="many2one_avatar_user"/>
-                                            <button name="action_open_assign_wizard" string="Forward / Assign" type="object" class="btn btn-primary btn-sm"/>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="clearfix"/>
-                            </div>
-                        </div>
+                    <t t-elif="record.forwarded_to_manager.raw_value">
+                        <span class="btn btn-sm btn-info" style="pointer-events:none;">Forwarded</span>
                     </t>
-                </templates>
+                    <t t-else="">
+                        <span class="btn btn-sm btn-secondary" style="pointer-events:none;">Assigned</span>
+                    </t>
+                </t>
+
+                <t t-if="record.escalated.raw_value and record.is_tech_category.raw_value">
+                    <span class="btn btn-sm btn-warning text-dark fw-bold" style="pointer-events:none;">
+                        Escalated
+                    </span>
+                </t>
+
+                <t t-if="record.escalated_to_ceo.raw_value and record.is_admin_category.raw_value">
+                    <span class="btn btn-sm btn-warning text-dark fw-bold" style="pointer-events:none;">
+                        Escalated to CEO
+                    </span>
+                </t>
+
+                <t t-if="record.issue_fixed.raw_value == 'yes'">
+                    <span class="btn btn-sm btn-success" style="pointer-events:none;">Issue Fixed</span>
+                </t>
+            </div>
+        </div>
+    </div>
+</t>
+</templates>
             </kanban>
         </field>
     </record>
+
 
     <!-- Activity View -->
     <record id="helpdesk_ticket_view_activity" model="ir.ui.view">
@@ -202,8 +325,8 @@
                 <templates>
                     <div t-name="activity-box">
                         <div>
-                            <field name="name" display="full"/>
-                            <field name="customer_id" muted="1" display="full"/>
+                            <field name="name" display="full" />
+                            <field name="customer_id" muted="1" display="full" />
                         </div>
                     </div>
                 </templates>
@@ -216,10 +339,11 @@
         <field name="name">ticket.helpdesk.view.calendar</field>
         <field name="model">ticket.helpdesk</field>
         <field name="arch" type="xml">
-            <calendar string="Helpdesk Ticket" date_start="create_date" date_stop="end_date" event_open_popup="true" mode="month" color="customer_id" quick_create="0">
-                <field name="customer_id"/>
-                <field name="subject"/>
-                <field name="team_id"/>
+            <calendar string="Helpdesk Ticket" date_start="create_date" date_stop="end_date"
+                event_open_popup="true" mode="month" color="customer_id" quick_create="0">
+                <field name="customer_id" />
+                <field name="subject" />
+                <field name="team_id" />
             </calendar>
         </field>
     </record>
@@ -230,14 +354,14 @@
         <field name="model">ticket.helpdesk</field>
         <field name="arch" type="xml">
             <pivot>
-                <field name="customer_id" type="col"/>
-                <field name="subject" type="row"/>
-                <field name="team_id" type="col"/>
-                <field name="customer_name" type="col"/>
-                <field name="email"/>
-                <field name="phone"/>
-                <field name="start_date"/>
-                <field name="project_id"/>
+                <field name="customer_id" type="col" />
+                <field name="subject" type="row" />
+                <field name="team_id" type="col" />
+                <field name="customer_name" type="col" />
+                <field name="email" />
+                <field name="phone" />
+                <field name="start_date" />
+                <field name="project_id" />
             </pivot>
         </field>
     </record>
@@ -248,61 +372,115 @@
         <field name="model">ticket.helpdesk</field>
         <field name="arch" type="xml">
             <graph>
-                <field name="customer_id"/>
-                <field name="subject"/>
-                <field name="team_id"/>
-                <field name="customer_name"/>
-                <field name="email"/>
-                <field name="phone"/>
-                <field name="start_date"/>
-                <field name="project_id"/>
+                <field name="customer_id" />
+                <field name="subject" />
+                <field name="team_id" />
+                <field name="customer_name" />
+                <field name="email" />
+                <field name="phone" />
+                <field name="start_date" />
+                <field name="project_id" />
             </graph>
         </field>
     </record>
+    <record id="help_ticket_search" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.search</field>
+        <field name="model">ticket.helpdesk</field>
+        <field name="arch" type="xml">
+            <search string="Ticket Search">
+                <field name="name" string="Ticket" />
+                <field name="subject" />
+                <field name="customer_id" />
+                <field name="location_id" />
+                <field name="assigned_user_id" />
 
-  
-
-    <!-- Actions -->
-  <record id="ticket_helpdesk_action_assigned_cities" model="ir.actions.act_window">
-    <field name="name">Assigned Cities Tickets</field>
-    <field name="res_model">ticket.helpdesk</field>
-    <field name="domain">[(1, '=', 1)]</field>
-    <field name="context" eval="{
-        'search_default_assigned_cities': 1,
-        'view_mode_filter': 'assigned_cities'
-    }"/>
-    <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
-</record>
-
-<record id="help_ticket_search" model="ir.ui.view">
-    <field name="name">ticket.helpdesk.search</field>
-    <field name="model">ticket.helpdesk</field>
-    <field name="arch" type="xml">
-        <search string="Ticket Search">
-            <field name="name" string="Ticket"/>
-            <field name="subject"/>
-            <field name="customer_id"/>
-            <field name="location_id"/>
-            <field name="assigned_user_id"/>
-
-            <!-- My Tickets Filter -->
-            <filter string="My Tickets"
+                <!-- My Tickets Filter -->
+                <filter string="My Tickets"
                     name="my_tickets"
                     domain="['|', ('assigned_user_id', '=', uid), ('team_head_id', '=', uid)]"
-                    context="{'view_mode_filter': 'my_tickets'}"/>
+                    context="{'view_mode_filter': 'my_tickets'}" />
 
-           
-            <filter string="Assigned Cities"
+
+                <filter string="Assigned Cities"
                     name="assigned_cities"
                     domain="[('assigned_user_id', '!=', uid)]"
-                    context="{'view_mode_filter': 'assigned_cities'}"/>
+                    context="{'view_mode_filter': 'assigned_cities'}" />
 
-            <group expand="0" string="Group By">
-                <filter name="assign" string="Assigned To" context="{'group_by': 'assigned_user_id'}"/>
-                <filter name="location" string="Location" context="{'group_by': 'location_id'}"/>
-            </group>
-        </search>
+                <group expand="0" string="Group By">
+                    <filter name="assign" string="Assigned To"
+                        context="{'group_by': 'assigned_user_id'}" />
+                    <filter name="location" string="Location" context="{'group_by': 'location_id'}" />
+                </group>
+            </search>
+        </field>
+    </record>
+ 
+<!-- Add Forward and Escalate Button in Form Header (next to Reply/Create Task) -->
+<record id="ticket_helpdesk_view_form_inherit_forward" model="ir.ui.view">
+    <field name="name">ticket.helpdesk.view.form.inherit.forward</field>
+    <field name="model">ticket.helpdesk</field>
+    <field name="inherit_id" ref="odoo_website_helpdesk.ticket_helpdesk_view_form"/>
+    <field name="arch" type="xml">
+        <xpath expr="//header/button[@name='action_send_reply']" position="after">
+            <!-- Forward to Manager Group (only in Draft + ADMIN) -->
+            <button name="action_open_forward_wizard"
+                    string="Forward to Manager Group"
+                    type="object"
+                    class="btn btn-sm btn-outline-primary me-2"
+                    invisible="stage_id.name != 'Draft' or (category_id and category_id.code != 'ADMIN')"/>
+
+            <!-- Escalate to CEO (visible to Manager when forwarded) -->
+            <button name="action_open_escalate_ceo_wizard"
+                    string="Escalate to CEO"
+                    type="object"
+                    class="btn-danger"
+                    invisible="not is_manager or not can_escalate_to_ceo"/>
+        </xpath>
     </field>
+</record>
+ <record id="odoo_website_helpdesk.ticket_helpdesk_view_kanban_inherit_escalate" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.view.kanban.inherit.escalate</field>
+        <field name="model">ticket.helpdesk</field>
+        <field name="inherit_id" ref="odoo_website_helpdesk.ticket_helpdesk_view_kanban"/>
+        <field name="arch" type="xml">
+            <!-- Replace the old button that does nothing -->
+            <xpath expr="//t[@t-if='record.can_escalate.raw_value']/button" position="replace">
+                <t t-if="record.can_escalate.raw_value">
+                    <button name="action_open_escalate_wizard"
+                            type="object"
+                            class="btn btn-sm btn-outline-danger"
+                            string="Escalate"/>
+                </t>
+            </xpath>
+        </field>
+    </record>
+
+<record id="view_forward_ticket_wizard_form" model="ir.ui.view">
+    <field name="name">forward.ticket.wizard.form</field>
+    <field name="model">forward.ticket.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Forward Ticket">
+            <group>
+                <field name="ticket_id" readonly="1"/>
+                <field name="assigned_user_id"
+                       options="{'no_open': True, 'no_create': True}"/>
+                <field name="reason"
+                       placeholder="Why are you forwarding this ticket?"/>
+            </group>
+            <footer>
+                <button name="action_forward" string="Forward" type="object"
+                        class="btn-primary"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+<record id="action_forward_ticket_wizard" model="ir.actions.act_window">
+    <field name="name">Forward Ticket</field>
+    <field name="res_model">forward.ticket.wizard</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+    <field name="context">{'default_ticket_id': active_id}</field>
 </record>
 
     <record id="ticket_helpdesk_action_report" model="ir.actions.act_window">
@@ -312,21 +490,44 @@
     </record>
 
     <!-- General Helpdesk Action -->
-    <record id="ticket_helpdesk_action" model="ir.actions.act_window">
-        <field name="name">Helpdesk</field>
+  <record id="ticket_helpdesk_action" model="ir.actions.act_window">
+    <field name="name">All Tickets</field>
+    <field name="res_model">ticket.helpdesk</field>
+    <field name="domain">[(1, '=', 1)]</field>
+    <field name="context">{'view_mode_filter': 'all_tickets'}</field>
+    <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
+</record>
+    <!-- Actions -->
+    <record id="ticket_helpdesk_action_assigned_cities" model="ir.actions.act_window">
+        <field name="name">Assigned Cities Tickets</field>
         <field name="res_model">ticket.helpdesk</field>
+        <field name="domain">[(1, '=', 1)]</field>
+        <field name="context"
+            eval="{
+        'search_default_assigned_cities': 1,
+        'view_mode_filter': 'assigned_cities'
+    }" />
         <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
     </record>
 
+
     <!-- My Helpdesk Action -->
-  <record id="ticket_helpdesk_action_my" model="ir.actions.act_window">
-    <field name="name">My Helpdesk</field>
-    <field name="res_model">ticket.helpdesk</field>
-    <field name="domain">[(1, '=', 1)]</field>
-    <field name="context" eval="{
+    <record id="ticket_helpdesk_action_my" model="ir.actions.act_window">
+        <field name="name">My Helpdesk</field>
+        <field name="res_model">ticket.helpdesk</field>
+        <field name="domain">[(1, '=', 1)]</field>
+        <field name="context"
+            eval="{
         'search_default_my_tickets': 1,
         'view_mode_filter': 'my_tickets'
-    }"/>
+    }" />
+        <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
+    </record>
+  <record id="ticket_helpdesk_action_all" model="ir.actions.act_window">
+    <field name="name">All Tickets</field>
+    <field name="res_model">ticket.helpdesk</field>
+    <field name="domain">[(1, '=', 1)]</field>
+    <field name="context">{'view_mode_filter': 'all_tickets'}</field>
     <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
 </record>
 
@@ -337,13 +538,15 @@
         <field name="arch" type="xml">
             <form string="Forward / Assign Ticket">
                 <group>
-                    <field name="ticket_id" readonly="1"/>
-                    <field name="assigned_user_id" options="{'no_open': True, 'no_create': True}"/>
-                    <field name="reason" placeholder="Provide the reason for reassignment"/>
+                    <field name="ticket_id" readonly="1" />
+                    <field name="assigned_user_id"
+                        options="{'no_open': True, 'no_create': True}" />
+                    <field name="reason" placeholder="Provide the reason for reassignment" />
                 </group>
                 <footer>
-                    <button name="action_assign_ticket" string="Assign" type="object" class="btn-primary"/>
-                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    <button name="action_assign_ticket" string="Assign" type="object"
+                        class="btn-primary" />
+                    <button string="Cancel" special="cancel" class="btn-secondary" />
                 </footer>
             </form>
         </field>
@@ -357,4 +560,142 @@
         <field name="target">new</field>
         <field name="context">{'default_ticket_id': active_id}</field>
     </record>
+
+   <record id="view_escalate_ticket_wizard_form" model="ir.ui.view">
+        <field name="name">escalate.ticket.wizard.form</field>
+        <field name="model">escalate.ticket.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Escalate Ticket">
+                <group>
+                    <field name="ticket_id" readonly="1" invisible="1"/>
+                    <field name="reason" placeholder="Why are you escalating this ticket?" required="1"/>
+                </group>
+                <group string="Supporting Files">
+                    <field name="attachment_ids" widget="many2many_binary"/>
+                </group>
+                <footer>
+                    <!-- THIS IS THE CRITICAL LINE -->
+                    <button name="action_escalate"
+                            string="Escalate"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <!-- ============================================= -->
+    <!-- INHERIT BASE FORM TO ADD ESCALATION REASON -->
+    <!-- ============================================= -->
+   <record id="ticket_helpdesk_view_form_inherit_escalation" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.view.form.inherit.escalation</field>
+        <field name="model">ticket.helpdesk</field>
+        <field name="inherit_id" ref="odoo_website_helpdesk.ticket_helpdesk_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='reason']" position="after">
+                <field name="escalation_reason" readonly="1"
+                       placeholder="Escalation reason will appear here after escalation"
+                       invisible="escalated == False"/>
+            </xpath>
+            <xpath expr="//field[@name='escalation_reason']" position="after">
+                <field name="attachment_ids" widget="many2many_binary"
+                       options="{'color': 2, 'no_create': True}"
+                       />
+            </xpath>
+        </field>
+    </record>
+    
+  <record id="view_forward_to_manager_wizard_form" model="ir.ui.view">
+    <field name="name">forward.to.manager.wizard.form</field>
+    <field name="model">forward.to.manager.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Forward to Manager Group">
+            <group>
+                <field name="ticket_id" readonly="1"/>
+                <field name="manager_id" readonly="1" invisible="1"/>
+                <field name="reason" placeholder="Why forward this ticket?" required="1"/>
+            </group>
+            <footer>
+                <button name="action_forward_to_manager" string="Forward" type="object" class="btn-primary"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+<record id="action_forward_to_manager_wizard" model="ir.actions.act_window">
+    <field name="name">Forward to Manager Group</field>
+    <field name="res_model">forward.to.manager.wizard</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+    <field name="context">{'default_ticket_id': active_id}</field>
+</record>
+<record id="view_submit_to_finance_wizard_form" model="ir.ui.view">
+    <field name="name">submit.to.finance.wizard.form</field>
+    <field name="model">submit.to.finance.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Submit to Finance Officer Group">
+            <group>
+                <field name="ticket_id" readonly="1"/>
+                <field name="finance_id" readonly="1" invisible="1"/>
+                <field name="reason" placeholder="Why submit this ticket?" required="1"/>
+            </group>
+            <footer>
+                <button name="action_submit_to_finance" string="Submit" type="object" class="btn-primary"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+<record id="action_submit_to_finance_wizard" model="ir.actions.act_window">
+    <field name="name">Submit to Finance Officer Group</field>
+    <field name="res_model">submit.to.finance.wizard</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+    <field name="context">{'default_ticket_id': active_id}</field>
+</record>
+<record id="view_escalate_to_ceo_wizard_form" model="ir.ui.view">
+    <field name="name">escalate.to.ceo.wizard.form</field>
+    <field name="model">escalate.to.ceo.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Escalate to CEO">
+            <group>
+                <field name="ticket_id" readonly="1" invisible="1"/>
+                <field name="reason" 
+                       string="Escalation Reason" 
+                       placeholder="Why is this ticket being escalated to CEO?" 
+                       required="1"/>
+            </group>
+            <footer>
+                <button name="action_escalate_to_ceo" 
+                        string="Escalate to CEO" 
+                        type="object" 
+                        class="btn-danger"/>
+                <button string="Cancel" 
+                        class="btn-secondary" 
+                        special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+
+
+<record id="action_escalate_to_ceo_wizard" model="ir.actions.act_window">
+    <field name="name">Escalate to CEO</field>
+    <field name="res_model">escalate.to.ceo.wizard</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+    <field name="binding_model_id" ref="model_ticket_helpdesk"/>
+    <field name="binding_view_types">form</field>
+</record>
+
+<record id="action_escalate_ticket_wizard" model="ir.actions.act_window">
+    <field name="name">Escalate Ticket</field>
+    <field name="res_model">escalate.ticket.wizard</field>
+    <field name="view_mode">form</field>
+    <field name="target">new</field>
+    <field name="binding_model_id" ref="model_ticket_helpdesk"/>
+    <field name="binding_view_types">form</field>
+</record>
 </odoo>

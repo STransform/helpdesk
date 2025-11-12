@@ -16,9 +16,9 @@
         <template id="report_ticket_helpdesk_template">
             <t t-call="web.html_container">
                 <t t-foreach="docs" t-as="doc">
-                    <t t-set="tickets" t-value="env['ticket.helpdesk'].browse(data['tickets'])"/>
-                    <t t-set="date_from" t-value="data['date_from']"/>
-                    <t t-set="date_to" t-value="data['date_to']"/>
+                    <t t-set="tickets" t-value="env['ticket.helpdesk'].browse(context.get('report_data', {}).get('tickets', []))"/>
+                    <t t-set="date_from" t-value="context.get('report_data', {}).get('date_from', '')"/>
+                    <t t-set="date_to" t-value="context.get('report_data', {}).get('date_to', '')"/>
 
                     <div class="page">
                         <div class="header">
@@ -48,9 +48,15 @@
                                         <td><t t-esc="t.subject"/></td>
                                         <td><t t-esc="t.location_id.name or ''"/></td>
                                         <td><t t-esc="t.stage_id.name"/></td>
-                                        <td><t t-esc="t.create_date.strftime('%Y-%m-%d')"/></td>
+                                        <td>
+                                            <t t-if="t.create_date"><t t-esc="t.create_date.strftime('%Y-%m-%d')"/></t>
+                                            <t t-else="">-</t>
+                                        </td>
                                         <td><t t-esc="t.resolved_by.name or ''"/></td>
-                                        <td><t t-esc="t.end_date and t.end_date.strftime('%Y-%m-%d') or ''"/></td>
+                                        <td>
+                                            <t t-if="t.end_date"><t t-esc="t.end_date.strftime('%Y-%m-%d')"/></t>
+                                            <t t-else="">-</t>
+                                        </td>
                                     </tr>
                                 </t>
                                 <t t-if="not tickets">

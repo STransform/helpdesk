@@ -43,7 +43,7 @@ class MailGatewayAllowed(models.Model):
                 To protect you from spam and reply loops, Odoo automatically blocks emails
                 coming to your gateway past a threshold of <b>%(threshold)i</b> emails every <b>%(minutes)i</b>
                 minutes. If there are some addresses from which you need to receive very frequent
-                updates, you can however add them below and Odoo will let them go through.
+                updates, you can however add them below and the system will let them go through.
             </p>''')) % {
             'threshold': LOOP_THRESHOLD,
             'minutes': LOOP_MINUTES,

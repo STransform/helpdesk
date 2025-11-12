@@ -123,7 +123,7 @@ class TestDeleteEvents(TestCommon):
 
     def test_delete_simple_event_from_outlook_attendee_calendar(self):
         """
-        If an attendee deletes an event from its Outlook calendar, during the sync, Odoo will be notified that
+        If an attendee deletes an event from its Outlook calendar, during the sync, the system will be notified that
         this event has been deleted BUT only with the attendees's calendar event id and not with the global one
         (called iCalUId). That means, it's not possible to match this deleted event with an Odoo event.
 

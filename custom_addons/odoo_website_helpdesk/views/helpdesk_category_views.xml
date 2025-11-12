@@ -6,7 +6,7 @@
         <field name="model">helpdesk.category</field>
         <field name="arch" type="xml">
             <list string="Categories" editable="bottom">
-                <field name="sequence" widget="handle"/>
+                <!-- <field name="sequence" widget="handle"/> -->
                 <field name="name"/>
             </list>
         </field>
