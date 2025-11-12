@@ -156,10 +156,28 @@ class Contract(models.Model):
             else:
                 record.contract_document = False
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('customer.contract') or '/'
+    @api.model_create_multi
+    def create(self, val_list):
+        for vals in val_list:
+            customer_name = ''
+            title = vals.get('title', False)
+
+            # Get customer name if customer_id is provided
+            if vals.get('customer_id'):
+                customer = self.env['res.partner'].browse(vals['customer_id'])
+                customer_name = customer.name or ''
+
+            # Build the contract name
+            if customer_name and title:
+                vals['name'] = f"{customer_name} - Contract - {title}"
+            elif customer_name:
+                vals['name'] = f"{customer_name} - Contract"
+            elif title:
+                vals['name'] = f"Contract - {title}"
+            else:
+                vals['name'] = _('Contract - No Title')
+
+        records = super().create(val_list)
         self.update_contract_states()
         return super().create(vals)
     

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>odoo_apache_superset — Odoo ↔ Apache Superset Integration</title>
+  <style>
+    body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; color:#222; margin:24px; line-height:1.5; }
+    header { border-bottom:1px solid #e6e6e6; padding-bottom:12px; margin-bottom:18px; }
+    h1 { font-size:20px; margin:0 0 6px 0; }
+    p.lead { margin:0; color:#555; }
+    section { margin-bottom:14px; }
+    h2 { font-size:14px; margin:12px 0 6px; }
+    ul { margin:6px 0 6px 20px; }
+    code { background:#f5f5f5; padding:2px 6px; border-radius:4px; font-family:monospace; }
+    .note { background:#fff8e1; padding:8px; border-left:4px solid #ffd54f; }
+    footer { font-size:12px; color:#666; margin-top:18px; border-top:1px solid #f0f0f0; padding-top:10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>odoo_apache_superset</h1>
+    <p class="lead">Lightweight integration module to connect Odoo with Apache Superset for analytics and dashboarding.</p>
+  </header>
+
+  <section>
+    <h2>Overview</h2>
+    <p>This module enables secure, configurable synchronization of Odoo data to Apache Superset datasources. It helps teams build visualizations and dashboards in Superset using Odoo business data while keeping data transfer and access controlled.</p>
+  </section>
+
+  <section>
+    <h2>Key features</h2>
+    <ul>
+      <li>Push selected Odoo models and fields to Superset-compatible datasources.</li>
+      <li>Support for scheduled syncs and on-demand exports.</li>
+      <li>Configuration of Superset endpoint, database, and datasource names from Odoo settings.</li>
+      <li>Option to expose Odoo read-only endpoints for Superset to query directly (when allowed).</li>
+      <li>Simple mapping UI for selecting models and fields to export.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Prerequisites</h2>
+    <ul>
+      <li>Odoo (version compatible with this module)</li>
+      <li>Apache Superset instance reachable from the Odoo server</li>
+      <li>Superset credentials or API key with privileges to create datasources/dashboards</li>
+      <li>Network access and appropriate firewall rules (HTTPS recommended)</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Installation</h2>
+    <ol>
+      <li>Place this addon inside your Odoo <code>addons</code> path.</li>
+      <li>Update apps list and install <code>odoo_apache_superset</code> from Odoo Apps.</li>
+      <li>Restart Odoo server if required.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>Configuration</h2>
+    <p>Open the Superset integration settings in Odoo and provide:</p>
+    <ul>
+      <li><strong>Superset URL</strong> (e.g. <code>https://superset.example.com</code>)</li>
+      <li><strong>API key / username & password</strong> with permission to manage datasources</li>
+      <li><strong>Default database/datasource</strong> to use for pushed data</li>
+      <li>Choose models and fields to export and define sync schedule (cron-like)</li>
+    </ul>
+    <p class="note">Use HTTPS and minimal required privileges. Avoid exposing sensitive fields unless explicitly needed for reporting.</p>
+  </section>
+
+  <section>
+    <h2>Usage</h2>
+    <ul>
+      <li>Configure mappings and run an initial sync from the module UI.</li>
+      <li>Confirm the datasource appears in Superset and build charts/dashboards.</li>
+      <li>Use scheduled syncs to keep Superset data up-to-date.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Security & best practices</h2>
+    <ul>
+      <li>Prefer read-only connections or API keys with scoped permissions.</li>
+      <li>Transferring only required fields reduces risk and storage usage.</li>
+      <li>Monitor sync logs and set alerts on failures.</li>
+    </ul>
+  </section>
+
+  <footer>
+    <div>Author: odoo_apache_superset module</div>
+    <div>License: MIT (or specify your module license)</div>
+  </footer>
+</body>
+</html>

@@ -156,10 +156,28 @@ class SubContract(models.Model):
             else:
                 record.contract_document = False
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('sub.contract') or '/'
+    @api.model_create_multi
+    def create(self, val_list):
+        for vals in val_list:
+            subcontractor_name = ''
+            title = vals.get('title', False)
+
+            # Get subcontractor name if provided
+            if vals.get('subcontractor_id'):
+                subcontractor = self.env['res.partner'].browse(vals['subcontractor_id'])
+                subcontractor_name = subcontractor.name or ''
+
+            # Build Subcontract name dynamically
+            if subcontractor_name and title:
+                vals['name'] = f"{subcontractor_name} - Subcontract - {title}"
+            elif subcontractor_name:
+                vals['name'] = f"{subcontractor_name} - Subcontract"
+            elif title:
+                vals['name'] = f"Subcontract - {title}"
+            else:
+                vals['name'] = _('Subcontract - No Title')
+
+        records = super().create(val_list)
         self.update_contract_states()
         return super().create(vals)
 
