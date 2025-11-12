@@ -5,12 +5,21 @@
         <record id="helpdesk_category_technical" model="helpdesk.category">
             <field name="name">Technical</field>
             <field name="code">TECH</field>
+            <field name="website_published" eval="True"/>
         </record>
 
         <!-- Admin -->
         <record id="helpdesk_category_admin" model="helpdesk.category">
             <field name="name">Admin</field>
             <field name="code">ADMIN</field>
+            <field name="website_published" eval="True"/>
+        </record>
+
+        <!-- Finance (NEW) -->
+        <record id="helpdesk_category_finance" model="helpdesk.category">
+            <field name="name">Finance</field>
+            <field name="code">FINANCE</field>   
+            <field name="website_published" eval="True"/>
         </record>
     </data>
 </odoo>

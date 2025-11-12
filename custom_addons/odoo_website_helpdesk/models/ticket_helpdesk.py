@@ -24,7 +24,7 @@ class TicketHelpDesk(models.Model):
     _name = 'ticket.helpdesk'
     _description = 'Helpdesk Ticket'
     _inherit = ['mail.thread', 'mail.activity.mixin']
-
+    _order = 'create_date DESC, id DESC'
     def _default_show_create_task(self):
         """Get default value for show_create_task"""
         return self.env['ir.config_parameter'].sudo().get_param(
@@ -288,6 +288,170 @@ class TicketHelpDesk(models.Model):
         compute='_compute_is_assignee',
         search='_search_is_assignee',
     )
+    resolved_date = fields.Datetime(
+            string='Resolved On',
+            compute='_compute_resolved_date',
+            store=True
+        )
+    escalation_reason = fields.Text(
+            string='Escalation Reason',
+            readonly=True,
+            help='Reason provided by the assignee when the ticket was escalated.'
+        )
+    forwarded_to_manager = fields.Boolean(
+                string="Forwarded to Manager",
+                default=False,
+                help="True if ticket was forwarded to manager group from Draft stage."
+            )
+    submitted_to_finance = fields.Boolean(
+                string="Submitted to Finance",
+                default=False,
+                help="True if ticket was submitted to Finance Officer from In Progress stage."
+            )
+    is_tech_category = fields.Boolean(
+        string="Is Technical Category",
+        compute='_compute_category_flags',
+        store=False
+    )
+    is_admin_category = fields.Boolean(
+        string="Is Admin Category",
+        compute='_compute_category_flags',
+        store=False
+    )
+    is_finance_category = fields.Boolean(
+        string="Is Finance Category",
+        compute='_compute_category_flags',
+        store=False
+    )
+    is_in_progress = fields.Boolean(
+        string="Is In Progress Stage",
+        compute='_compute_stage_flags',
+        store=False
+    )
+    can_assign = fields.Boolean(
+        string="Can Assign",
+        compute='_compute_action_visibility',
+        store=False
+    )
+    can_forward = fields.Boolean(
+        string="Can Forward",
+        compute='_compute_action_visibility',
+        store=False
+    )
+    can_submit_to_finance = fields.Boolean(
+        string="Can Submit to Finance",
+        compute='_compute_action_visibility',
+        store=False
+    )
+    escalated_to_ceo = fields.Boolean(
+                string="Escalated to CEO",
+                default=False,
+                help="True if ADMIN ticket was escalated to CEO group."
+            )
+    
+    can_escalate_to_ceo = fields.Boolean(
+            string="Can Escalate to CEO",
+            compute='_compute_can_escalate_to_ceo',
+            store=False,
+        )
+    can_escalate = fields.Boolean(
+                string="Can Escalate",
+                compute='_compute_action_visibility',
+                store=False
+            )
+    is_manager = fields.Boolean(
+                compute='_compute_is_manager',
+                store=False,
+                help="True if the current user belongs to the Helpdesk Manager group."
+            )
+    is_finance_officer = fields.Boolean(
+                compute='_compute_is_finance_officer',
+                store=False,
+                help="True if the current user belongs to the Helpdesk Finance Officer group."
+            )
+    @api.depends_context('uid')
+    def _compute_is_manager(self):
+        manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
+        for rec in self:
+            rec.is_manager = manager_group and self.env.user in manager_group.users
+
+    @api.depends_context('uid')
+    def _compute_is_finance_officer(self):
+        finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_finance_officer')
+        for rec in self:
+            rec.is_finance_officer = finance_group and self.env.user in finance_group.users
+            
+    @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
+    def _compute_can_escalate_to_ceo(self):
+        manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
+        is_manager = self.env.user in manager_group.users if manager_group else False
+
+        for ticket in self:
+            is_in_progress = ticket.stage_id.name == 'In Progress'
+            is_admin = ticket.category_id.code == 'ADMIN'
+            forwarded = ticket.forwarded_to_manager
+            not_resolved = ticket.issue_fixed != 'yes'
+            not_already_escalated = not ticket.escalated_to_ceo
+
+            # Condition 1: Regular assignee (current logic)
+            regular_assignee_can = (
+                ticket.is_assignee and 
+                is_admin and 
+                forwarded and 
+                not_resolved and 
+                not_already_escalated
+            )
+            manager_can = (
+                is_manager and
+                is_in_progress and
+                is_admin and
+                forwarded and
+                not_resolved and
+                not_already_escalated
+            )
+
+            ticket.can_escalate_to_ceo = regular_assignee_can or manager_can
+    @api.depends('category_id', 'category_id.code')
+    def _compute_category_flags(self):
+        for rec in self:
+            rec.is_tech_category = rec.category_id.code == 'TECH'
+            rec.is_admin_category = rec.category_id.code == 'ADMIN'
+            rec.is_finance_category = rec.category_id.code == 'FINANCE'
+
+    @api.depends('stage_id', 'stage_id.name')
+    def _compute_stage_flags(self):
+        for rec in self:
+            rec.is_in_progress = rec.stage_id.name == 'In Progress'
+
+    @api.depends('category_id.code', 'assigned_user_id', 'issue_fixed', 'issue_fixed_visible', 'stage_id.name')
+    def _compute_action_visibility(self):
+        for rec in self:
+            tech = rec.category_id.code == 'TECH'
+            admin = rec.category_id.code == 'ADMIN'
+            finance = rec.category_id.code == 'FINANCE'
+            in_progress = rec.stage_id.name == 'In Progress'
+            assigned = bool(rec.assigned_user_id)
+            fixed = rec.issue_fixed_visible and rec.issue_fixed == 'yes'
+            is_assignee = rec.assigned_user_id.id == self.env.uid
+            already_submitted = rec.submitted_to_finance
+            # Assign: TECH, In Progress, not assigned, not fixed
+            rec.can_assign = tech and in_progress and not assigned and not fixed
+
+            # Forward: ADMIN, In Progress, not assigned, not fixed
+            rec.can_forward = admin and in_progress and not assigned and not fixed
+
+            # Submit to Finance: FINANCE, In Progress, assignee, not fixed
+            rec.can_submit_to_finance = (
+                        finance and 
+                        in_progress and 
+                        # is_assignee and 
+                        not fixed and 
+                        not already_submitted  # PREVENT RE-SUBMISSION
+                    )
+
+            # NEW: Escalate (regular) → ONLY for TECH, assigned to me, In Progress, not fixed
+            rec.can_escalate = tech and in_progress and is_assignee and not fixed
+            
     @api.depends('assigned_user_id', 'stage_id', 'issue_fixed')
     def _compute_is_assignee(self):
         """Set the flag for the Kanban view."""
@@ -330,30 +494,99 @@ class TicketHelpDesk(models.Model):
                 ticket.resolved_by = tracking.mail_message_id.author_id.id
             else:
                 ticket.resolved_by = False
-
-
-    @api.depends('stage_id', 'category_id')
+    @api.model
+    def send_notification(self, message, user, title, model, res_id):
+        """NOW WORKS 100% LIKE RECRUITMENT – CORRECT TIME IN BELL"""
+        self.env['custom.notification'].sudo().create({
+            'title': title,
+            'message': message,
+            'user_id': user.id,
+            'action_model': model,
+            'action_res_id': res_id,
+        })
+    @api.depends('message_ids.tracking_value_ids')
+    def _compute_resolved_date(self):
+        Tracking = self.env['mail.tracking.value']
+        for ticket in self:
+            tracking = Tracking.search([
+                ('mail_message_id.model', '=', 'ticket.helpdesk'),
+                ('mail_message_id.res_id', '=', ticket.id),
+                ('field_id.name', '=', 'issue_fixed'),
+                ('new_value_char', '=', 'Yes')
+            ], order='id desc', limit=1)
+            ticket.resolved_date = tracking.create_date if tracking else False
+    @api.depends('stage_id', 'category_id', 'forwarded_to_manager', 'assigned_user_id', 'team_head_id', 'submitted_to_finance', 'issue_fixed')
     def _compute_issue_fixed_visible(self):
-        done_stage_names = {'Done', 'Closed'}          # <-- add the closing stages
+        done_stage_names = {'Done', 'Closed', 'Cancelled'}
+        
+        # Get user groups
+        manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
+        team_leader_group = self.env.ref('odoo_website_helpdesk.helpdesk_team_leader')
+        supervisor_group = self.env.ref('odoo_website_helpdesk.helpdesk_user')
+        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo')
+        finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_finance_officer')
+
+        is_manager = manager_group and (self.env.user in manager_group.users)
+        is_team_leader = team_leader_group and (self.env.user in team_leader_group.users)
+        is_supervisor = supervisor_group and (self.env.user in supervisor_group.users)
+        is_ceo = ceo_group and (self.env.user in ceo_group.users)
+        is_finance_officer = finance_group and (self.env.user in finance_group.users)
+
         for rec in self:
             is_tech = rec.category_id.code == 'TECH'
+            is_admin = rec.category_id.code == 'ADMIN'
+            is_finance = rec.category_id.code == 'FINANCE'
             in_progress = rec.stage_id.name == 'In Progress'
-            is_done_or_closed = rec.stage_id.name in done_stage_names
-            rec.issue_fixed_visible = is_tech and (in_progress or is_done_or_closed)
+            is_done = rec.stage_id.name in done_stage_names
+            is_forwarded = rec.forwarded_to_manager
+            is_submitted = rec.submitted_to_finance
+            is_assignee = rec.assigned_user_id.id == self.env.uid
+            is_team_leader_assigned = rec.team_head_id.id == self.env.uid
+
+            # === CASE 1: Ticket is already resolved (issue_fixed == 'yes') ===
+            # → Show to: Assignee, Team Leader, Manager, CEO, Supervisor
+            if rec.issue_fixed == 'yes':
+                rec.issue_fixed_visible = (
+                    is_assignee or
+                    is_team_leader_assigned or
+                    is_manager or
+                    is_ceo or
+                    is_supervisor or
+                    is_finance_officer
+                )
+                continue  # Skip rest of logic
+
+            # === CASE 2: Ticket NOT yet resolved ===
+            # Original logic: Only show during active handling
+            tech_visible = is_tech and (in_progress or is_done)
+            admin_visible = is_admin and in_progress and is_manager
+            forwarded_visible = is_forwarded and is_manager
+            finance_visible = is_finance and in_progress and is_finance_officer
+            submitted_visible = is_submitted and is_finance_officer
+            leader_visible = is_tech and in_progress and is_assignee and is_team_leader_assigned
+
+            rec.issue_fixed_visible = (
+                tech_visible or
+                admin_visible or
+                forwarded_visible or
+                finance_visible or
+                submitted_visible or
+                leader_visible
+            )
             
     @api.onchange('issue_fixed')
     def _onchange_issue_fixed(self):
-        """Auto-move to Done stage in form view when Issue Fixed = Yes"""
-        if self.category_id.code != 'TECH' or self.issue_fixed != 'yes':
+        """Auto-move to Done stage when Issue Fixed = Yes"""
+        if self.category_id.code not in ('TECH', 'FINANCE') or self.issue_fixed != 'yes':
             return
 
-        done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+        done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
         if not done_stage:
-            done_stage = self.env['ticket.stage'].search([('name', 'in', ('Done', 'Closed', 'Resolved'))], limit=1)
+            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
 
         if done_stage:
             self.stage_id = done_stage
-            # DO NOT post message or escalate here
+           
     def _escalate_to_team_leader(self):
         """Escalate ticket to team leader. Fallback to any Technical Support user."""
         self.ensure_one()
@@ -377,11 +610,30 @@ class TicketHelpDesk(models.Model):
         # Reassign + mark as escalated
         self.assigned_user_id = leader
         self.escalated = True
+
+    def _submit_to_finance_officer(self):
+        """Submit ticket to finance officer. Fallback to any Finance Officer user."""
+        self.ensure_one()
+
+        officer = self.env['res.users'].sudo().search([
+            ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_finance_officer').id)
+        ], limit=1)
+
+        if not officer:
+            raise ValidationError(
+                _("Cannot submit: No user in 'Finance Officer' group.")
+            )
+
+        # Reassign + mark as submitted
+        self.assigned_user_id = officer
+        self.submitted_to_finance = True
+
     @api.model
     def ensure_core_categories_exist(self):
         categories = [
             {'name': 'Technical', 'code': 'TECH'},
             {'name': 'Admin',     'code': 'ADMIN'},
+            {'name': 'Finance',   'code': 'FINANCE'},
         ]
 
         for vals in categories:
@@ -419,59 +671,81 @@ class TicketHelpDesk(models.Model):
             mail_template = self.stage_id.template_id
             mail_template.send_mail(self._origin.id, force_send=True)
     
+    def _default_stage_id(self):
+        """Return the Draft stage as the default for every new ticket."""
+        return self.env['ticket.stage'].search([('name', '=', 'Draft')], limit=1)
+    
     def toggle_issue_fixed(self):
-        """Smart Toggle v3:
-        - Default: OFF (neutral)
-        - Click → Yes → Done
-        - Click → No → ESCALATE (only if assignee actively chooses No)"""
+        """Smart Toggle v4:
+        - Click → Yes → Done (for BOTH TECH & ADMIN)
+        - Click → No → ESCALATE (only for TECH, by assignee)"""
         
-        done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+        done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
         if not done_stage:
-            done_stage = self.env['ticket.stage'].search([('name', 'in', ('Done', 'Closed', 'Resolved'))], limit=1)
+            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
 
         for ticket in self:
-            old_value = ticket.issue_fixed  # False or 'yes' or 'no'
-            # Toggle: False/'no' → 'yes', 'yes' → 'no'
+            old_value = ticket.issue_fixed
             new_value = 'yes' if old_value in (False, 'no') else 'no'
             vals = {'issue_fixed': new_value}
 
-            # AUTO DONE WHEN YES
-            if new_value == 'yes' and ticket.category_id.code == 'TECH' and done_stage:
+            # AUTO-MOVE TO DONE FOR BOTH TECH & ADMIN
+            if new_value == 'yes' and done_stage:
                 vals['stage_id'] = done_stage.id
 
-            # ESCALATE ONLY WHEN ASSIGNEE ACTIVELY SETS TO 'no'
-            if new_value == 'no' and ticket.category_id.code == 'TECH' and self.env.user == ticket.assigned_user_id:
-                if old_value != 'no':  # ← GENIUS LINE: only escalate on real "No", not default
-                    ticket._escalate_to_team_leader()
+            # ESCALATE only for TECH when assignee picks "No"
+            if (new_value == 'no'
+                    and ticket.category_id.code == 'TECH'
+                    and self.env.user == ticket.assigned_user_id
+                    and old_value != 'no'):
+                ticket._escalate_to_team_leader()
 
-            # Silent & safe write
             ticket.with_context(
                 tracking_disable=False,
                 mail_create_nolog=True,
                 mail_create_nosubscribe=True,
                 skip_resolved_by_compute=True
             ).write(vals)
+            
     def escalate_ticket(self):
-        """Escalate ticket to team leader – visible only to the current assignee."""
+        """Open escalate wizard – ONLY for assigned TECH user"""
         self.ensure_one()
+        if self.env.user != self.assigned_user_id:
+            raise ValidationError(_("Only the assigned user can escalate the ticket."))
+        if self.category_id.code != 'TECH':
+            raise ValidationError(_("Only TECH tickets can be escalated."))
 
-        # Find team leader (same logic as before)
-        leader = self.team_id.team_lead_id if self.team_id and self.team_id.team_lead_id else False
-        if not leader:
-            leader = self.env['res.users'].sudo().search([
-                ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_team_leader').id)
-            ], limit=1)
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Escalate Ticket – Reason'),
+            'res_model': 'escalate.ticket.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+            },
+            'views': [(False, 'form')],
+        }
 
-        if not leader:
-            raise ValidationError(
-                _("Cannot escalate: No team leader defined and no user in 'Technical Support' group.")
-            )
+    def submit_to_finance(self):
+        """Open submit to finance wizard – ONLY for assigned FINANCE user"""
+        self.ensure_one()
+        if self.env.user != self.assigned_user_id:
+            raise ValidationError(_("Only the assigned user can submit the ticket to finance."))
+        if self.category_id.code != 'FINANCE':
+            raise ValidationError(_("Only FINANCE tickets can be submitted to finance."))
 
-        # Reassign + mark as escalated (NO message_post)
-        self.write({
-            'assigned_user_id': leader.id,
-            'escalated': True,
-        })    
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Submit to Finance – Reason'),
+            'res_model': 'submit.to.finance.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+            },
+            'views': [(False, 'form')],
+        }
     def assign_to_teamleader(self):
         """Assign ticket to team leader"""
         if self.team_id:
@@ -484,7 +758,38 @@ class TicketHelpDesk(models.Model):
             mail_template.sudo().send_mail(self.id, force_send=True)
         else:
             raise ValidationError("Please choose a Helpdesk Team")
+    def forward_to_manager(self):
+        """Forward ticket to team leader (manager) when in 'Submitted' stage"""
+        self.ensure_one()
 
+        if self.stage_id.name != 'Submitted':
+            raise ValidationError(_("This ticket is not in the 'Submitted' stage."))
+
+        if not self.team_id or not self.team_id.team_lead_id:
+            raise ValidationError(_("No team or team leader assigned. Cannot forward."))
+
+        # Forward to team leader
+        self.assigned_user_id = self.team_id.team_lead_id
+        self.reason = "Forwarded from Submitted stage by %s" % self.env.user.name
+
+        # Notify new assignee
+        title = _("Ticket Forwarded to You")
+        message = (
+            f"Ticket <strong>{self.name}</strong> has been forwarded to you from 'Submitted' stage.\n"
+            f"Forwarded by: <strong>{self.env.user.name}</strong>"
+        )
+        self.send_notification(message, self.team_id.team_lead_id, title, 'ticket.helpdesk', self.id)
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Success'),
+                'message': _('Ticket forwarded to %s') % self.team_id.team_lead_id.name,
+                'type': 'success',
+                'sticky': False,
+            }
+        }
     def _compute_show_category(self):
         """Compute show_category field"""
         show_category = self._default_show_category()
@@ -533,7 +838,7 @@ class TicketHelpDesk(models.Model):
                 old_stage = rec.stage_id
                 new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
                 if old_stage.name == 'In Progress' and new_stage.name in ('Done', 'Closed'):
-                    if rec.category_id.code == 'TECH':
+                    if rec.category_id.code in ('TECH', 'FINANCE'):
                         if rec.issue_fixed != 'yes' and vals.get('issue_fixed') != 'yes':
                             raise ValidationError(_("Tickets can only be moved to Done after they are resolved."))
                         # if not self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader'):
@@ -714,6 +1019,116 @@ class TicketHelpDesk(models.Model):
                 'default_assigned_user_id': self.assigned_user_id.id,
             },
         }
+    def action_open_forward_wizard(self):
+        """Open Forward to Manager wizard only from In progress stage."""
+        self.ensure_one()
+
+        if self.stage_id.name != 'In Progress':
+            raise ValidationError(_("Forwarding to manager is only allowed from the In progress stage."))
+
+        manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
+        if not manager_group or not manager_group.users:
+            raise ValidationError(_("No users found in the Helpdesk Manager group. Cannot forward."))
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Forward to Manager Group'),
+            'res_model': 'forward.to.manager.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+            },
+        }
+
+    def action_open_submit_to_finance_wizard(self):
+        """Open Submit to Finance wizard only from In progress stage."""
+        self.ensure_one()
+
+        if self.stage_id.name != 'In Progress':
+            raise ValidationError(_("Submitting to finance is only allowed from the In progress stage."))
+
+        finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_finance_officer')
+        if not finance_group or not finance_group.users:
+            raise ValidationError(_("No users found in the Helpdesk Finance Officer group. Cannot submit."))
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Submit to Finance Officer Group'),
+            'res_model': 'submit.to.finance.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+            },
+        }
+    def escalate_ticket(self):
+        """Escalate ticket to team leader – visible only to the current assignee."""
+        self.ensure_one()
+
+        # Find team leader (same logic as before)
+        leader = self.team_id.team_lead_id if self.team_id and self.team_id.team_lead_id else False
+        if not leader:
+            leader = self.env['res.users'].sudo().search([
+                ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_team_leader').id)
+            ], limit=1)
+
+        if not leader:
+            raise ValidationError(
+                _("Cannot escalate: No team leader defined and no user in 'Technical Support' group.")
+            )
+
+        # Reassign + mark as escalated (NO message_post)
+        self.write({
+            'assigned_user_id': leader.id,
+            'escalated': True,
+        }) 
+
+    def action_open_escalate_ceo_wizard(self):
+        self.ensure_one()
+
+        if self.env.user != self.assigned_user_id:
+            raise ValidationError(_("Only the assigned user can escalate to CEO."))
+        if self.category_id.code != 'ADMIN':
+            raise ValidationError(_("Only ADMIN category tickets can be escalated to CEO."))
+        if not self.forwarded_to_manager:
+            raise ValidationError(_("This ticket must be forwarded to manager first."))
+        if self.issue_fixed == 'yes':
+            raise ValidationError(_("Cannot escalate a resolved ticket."))
+        if self.escalated_to_ceo:
+            raise ValidationError(_("This ticket has already been escalated to CEO."))
+
+        # OPEN WIZARD
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Escalate to CEO'),
+            'res_model': 'escalate.to.ceo.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_id': self.id,
+            },
+        }
+    def action_open_escalate_wizard(self):
+        """Open the Escalate wizard – same pattern as CEO."""
+        self.ensure_one()
+
+        # Security (same as CEO)
+        if self.env.user != self.assigned_user_id:
+            raise ValidationError(_("Only the assigned user can escalate the ticket."))
+        if self.category_id.code != 'TECH':
+            raise ValidationError(_("Only TECH tickets can be escalated."))
+        if self.escalated:
+            raise ValidationError(_("This ticket has already been escalated."))
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Escalate Ticket'),
+            'res_model': 'escalate.ticket.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id},
+        }
     def _build_chart_config(self, labels, values, chart_type, title):
         """Return a Chart.js config ready for the JS renderer."""
         base = {
@@ -795,7 +1210,7 @@ class TicketHelpDesk(models.Model):
             return base
 
         # ------------------------------------------------------------------
-        # 2. Issues by Location
+        # Issues by Location
         # ------------------------------------------------------------------
         loc_data = []
         for loc in self.env['ticket.location'].sudo().search([]):
@@ -811,7 +1226,7 @@ class TicketHelpDesk(models.Model):
         issue_locations_line = _build_chart(loc_labels, loc_values, 'line', 'Issues by Location')
 
         # ------------------------------------------------------------------
-        # 3. Issues Resolved by Officer – FINAL LOGIC
+        # Issues Resolved by Officer 
         #    • Prefer stored `resolved_by` (user who clicked Yes)
         #    • Fallback to `assigned_user_id` if resolved_by is empty
         # ------------------------------------------------------------------
@@ -862,66 +1277,55 @@ class TicketHelpDesk(models.Model):
             'issue_resolved_by_officer_bar': issue_resolved_by_officer_bar,
             'issue_resolved_by_officer_line': issue_resolved_by_officer_line,
         }
+   
     @api.model
     def action_print_dashboard_report(self, period=None, date_from=None, date_to=None, stage_id=None):
-        """
-        Called from the dashboard → returns a PDF report action.
-        NEW argument: stage_id (int or False)
-        """
         period = period or '30'
-        today  = fields.Date.today()
+        today = fields.Date.today()
 
-        # ---------- 1. Build the date range ----------
+        # ---------- 1. Build Date Range ----------
         if str(period) == 'custom':
             if not date_from or not date_to:
                 raise UserError(_("Please select both From and To dates for Custom Range."))
-            try:
-                date_from = fields.Date.from_string(date_from)
-                date_to   = fields.Date.from_string(date_to)
-            except Exception:
-                raise UserError(_("Invalid date format. Use YYYY-MM-DD."))
+            date_from = fields.Date.from_string(date_from)
+            date_to   = fields.Date.from_string(date_to)
         else:
-            try:
-                days = int(period)
-            except Exception:
-                days = 30
-            date_to   = today
+            days = int(period) if period.isdigit() else 30
+            date_to = today
             date_from = today - timedelta(days=days)
 
         if date_from > date_to:
             raise UserError(_("'From Date' cannot be after 'To Date'."))
 
-        # ---------- 2. UTC-aware domain ----------
+        # ---------- 2. UTC-aware Domain ----------
         tz_name = self.env.context.get('tz') or self.env.user.tz or 'UTC'
-        local   = pytz.timezone(tz_name)
+        local = pytz.timezone(tz_name)
 
-        start_dt = local.localize(datetime.combine(date_from, datetime.min.time()))
-        end_dt   = local.localize(datetime.combine(date_to,   datetime.max.time()))
+        start_local = datetime.combine(date_from, datetime.min.time())
+        end_local = datetime.combine(date_to, datetime.max.time())
+
+        start_utc = local.localize(start_local, is_dst=None).astimezone(pytz.UTC).replace(tzinfo=None)
+        end_utc = local.localize(end_local, is_dst=None).astimezone(pytz.UTC).replace(tzinfo=None)
 
         domain = [
-            ('create_date', '>=', start_dt.astimezone(pytz.UTC).replace(tzinfo=None)),
-            ('create_date', '<=', end_dt.astimezone(pytz.UTC).replace(tzinfo=None)),
+            ('create_date', '>=', start_utc),
+            ('create_date', '<=', end_utc),
         ]
-
-        # ---------- 3. Stage filter ----------
         if stage_id:
             domain.append(('stage_id', '=', int(stage_id)))
 
-        tickets = self.sudo().search(domain)
-        if not tickets:
-            raise UserError(_("No tickets found for the selected period and stage."))
+        # ---------- 3. SEARCH ----------
+        tickets = self.sudo().search(domain, order='create_date desc')
 
-        # ---------- 4. Call the report ----------
-        try:
-            report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
-        except Exception:
-            report = self.env['ir.actions.report'].sudo().search([('name', '=', 'Helpdesk Ticket Report')], limit=1)
+        # ---------- 4. PREFETCH ----------
+        tickets.mapped('resolved_by.name')
+        tickets.mapped('assigned_user_id.name')
+        tickets.mapped('location_id.name')
+        tickets.mapped('stage_id.name')
 
-        if not report:
-            raise UserError(_('Report template not found. Please update the module or contact your administrator.'))
-
+        # ---------- 5. REPORT DATA ----------
         report_data = {
-            'tickets': tickets.ids,
+            'ticket_ids': tickets.ids,
             'date_from': date_from.strftime('%Y-%m-%d'),
             'date_to': date_to.strftime('%Y-%m-%d'),
             'period_label': dict(self._fields['period'].selection).get(period, 'Custom Range'),
@@ -937,6 +1341,13 @@ class TicketHelpDesk(models.Model):
         period = '30'
         date_from_str = None
         date_to_str = None
+
+        # ---------- 6. CALL REPORT ----------
+        report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
+        if not report:
+            report = self.env['ir.actions.report'].search([('report_name', '=', 'odoo_website_helpdesk.report_ticket_helpdesk_template')], limit=1)
+            if not report:
+                raise UserError(_('Report template not found.'))
 
         return report.with_context(report_data=report_data).report_action(tickets, data=report_data)
 class ResUsers(models.Model):
@@ -1018,17 +1429,6 @@ class AssignTicketWizard(models.TransientModel):
                     return [('id', 'in', member_ids)]
         return [('active', '=', True)]
 
-    @api.model
-    def send_notification(self, message, user, title, model, res_id):
-        """Send a notification to the assigned user."""
-        self.env['custom.notification'].create({
-            'title': title,
-            'message': message,
-            'user_id': user.id,
-            'action_model': model,
-            'action_res_id': res_id
-        })
-
     def action_assign_ticket(self):
         """Assign ticket with validation for fixed issues."""
         self.ensure_one()
@@ -1060,9 +1460,8 @@ class AssignTicketWizard(models.TransientModel):
             message = (
                 f"A ticket '{ticket.name}' has been assigned to you.\n"
                 f"Assigned by: {self.env.user.name}\n"
-                f"Reason: {self.reason or 'No reason provided'}"
             )
-            self.send_notification(message, new_user, title, model=ticket._name, res_id=ticket.id)
+            ticket.send_notification(message, new_user, title, model='ticket.helpdesk', res_id=ticket.id)
 
         return {'type': 'ir.actions.act_window_close'}
     def action_print_dashboard_report(self):
@@ -1072,3 +1471,299 @@ class AssignTicketWizard(models.TransientModel):
         period = self.env.context.get('period')
         date_from_str = self.env.context.get('date_from')
         date_to_str = self.env.context.get('date_to')
+
+class EscalateTicketWizard(models.TransientModel):
+    _name = 'escalate.ticket.wizard'
+    _description = 'Escalate Ticket – Reason + Attachments'
+
+    ticket_id = fields.Many2one(
+        'ticket.helpdesk',
+        string='Ticket',
+        required=True,
+        ondelete='cascade',
+    )
+    reason = fields.Text(
+        string='Escalation Reason',
+        required=True,
+    )
+    attachment_ids = fields.Many2many(
+        'ir.attachment',
+        string='Attachments',
+        help='Attach logs, screenshots, etc.',
+    )
+
+    def action_escalate(self):
+        """Escalate the ticket, re-assign to team leader and copy attachments."""
+        self.ensure_one()
+        ticket = self.ticket_id
+
+        # ----- 1. Find leader ------------------------------------------------
+        leader = ticket.team_id.team_lead_id or self.env['res.users'].sudo().search([
+            ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_team_leader').id)
+        ], limit=1)
+
+        if not leader:
+            raise ValidationError(_("No team leader found in 'Technical Support' group."))
+
+        # ----- 2. Update ticket ---------------------------------------------
+        ticket.write({
+            'assigned_user_id': leader.id,
+            'escalated': True,
+            'escalation_reason': self.reason,
+        })
+
+        # ----- 3. Copy attachments (so they are linked to the ticket) -------
+        if self.attachment_ids:
+            for att in self.attachment_ids:
+                self.env['ir.attachment'].create({
+                    'name': att.name,
+                    'datas': att.datas,
+                    'res_model': 'ticket.helpdesk',
+                    'res_id': ticket.id,
+                    'public': False,
+                    'type': 'binary',
+                })
+            self.attachment_ids.unlink()          # clean wizard
+
+        # ----- 4. Notify ALL Technical Support Leaders ----------------------
+        leader_group = self.env.ref('odoo_website_helpdesk.helpdesk_team_leader')
+        for user in leader_group.users:
+            ticket.send_notification(
+                message=_(
+                    "Ticket <strong>%s</strong> has been escalated.\n"
+                    "Escalated by: <strong>%s</strong>\n"
+                    "Reason: %s"
+                ) % (ticket.name, self.env.user.name, self.reason),
+                user=user,
+                title=_("Ticket Escalated: %s") % ticket.name,
+                model='ticket.helpdesk',
+                res_id=ticket.id,
+            )
+
+        # ----- 5. Close wizard + success toast -------------------------------
+        return {
+            'type': 'ir.actions.act_window_close',
+            'infos': {
+                'type': 'success',
+                'title': _('Success'),
+                'message': _('Ticket %s escalated to %s') % (ticket.name, leader.name),
+                'sticky': True,
+            },
+        }
+
+class ForwardTicketWizard(models.TransientModel):
+    _name = 'forward.ticket.wizard'
+    _description = 'Forward Ticket Wizard'
+
+    ticket_id = fields.Many2one(
+        'ticket.helpdesk', required=True, readonly=True,
+        default=lambda self: self._context.get('active_id')
+    )
+    assigned_user_id = fields.Many2one(
+        'res.users', string="Forward To", required=True,
+        domain=lambda self: self._domain_assigned_user()
+    )
+    reason = fields.Text(string="Reason")
+
+    def _domain_assigned_user(self):
+        ticket = self.env['ticket.helpdesk'].browse(self._context.get('active_id'))
+        if ticket.team_id:
+            return [('id', 'in', ticket.team_id.member_ids.ids)]
+        return [('active', '=', True)]
+
+    def action_forward(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+
+        if ticket.issue_fixed == 'yes':
+            raise ValidationError(_("Cannot forward a ticket that is already resolved."))
+
+        vals = {
+            'assigned_user_id': self.assigned_user_id.id,
+            'reason': self.reason or False,
+        }
+        ticket.with_context(mail_track_log_only=True).write(vals)
+
+        if self.reason:
+            ticket.message_post(
+                body=_("Ticket forwarded to %s by %s. Reason: %s") %
+                     (self.assigned_user_id.name, self.env.user.name, self.reason),
+                message_type='notification'
+            )
+
+        title = _("Ticket Forwarded")
+        message = (
+            f"Ticket '{ticket.name}' has been forwarded to you.\n"
+            f"Forwarded by: {self.env.user.name}\n"
+        )
+        ticket.send_notification(message, self.assigned_user_id, title,
+                                 model='ticket.helpdesk', res_id=ticket.id)
+
+        return {'type': 'ir.actions.act_window_close'}
+class ForwardToManagerWizard(models.TransientModel):
+    _name = 'forward.to.manager.wizard'
+    _description = 'Forward to Manager Group (Silent)'
+
+    ticket_id = fields.Many2one('ticket.helpdesk', required=True, readonly=True, ondelete='cascade')
+    manager_id = fields.Many2one('res.users', string='Manager', compute='_compute_manager_id', readonly=True)
+    reason = fields.Text(string='Reason', required=True)
+
+    @api.depends('ticket_id')
+    def _compute_manager_id(self):
+        group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
+        rep = group.users[:1]
+        for wiz in self:
+            wiz.manager_id = rep
+
+    def action_forward_to_manager(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+
+        if ticket.stage_id.name != 'In Progress':
+            raise ValidationError(_("Cannot forward: ticket is no longer in In Progress."))
+
+        group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
+        if not group.users:
+            raise ValidationError(_("No users in Helpdesk Manager group."))
+
+        rep_manager = group.users[0]
+
+        ticket.with_context(mail_create_nolog=True).write({
+            'assigned_user_id': rep_manager.id,
+            'reason': self.reason,
+            'forwarded_to_manager': True,  # Mark as forwarded
+        })
+
+        # Notify all managers
+        for manager in group.users:
+            ticket.send_notification(
+                message=_(f"Ticket <strong>{ticket.name}</strong> forwarded to <strong>Manager Group</strong>\n"
+                        f"Assigned to: <strong>{rep_manager.name}</strong>\n"
+                        f"Forwarded by: <strong>{self.env.user.name}</strong>\n"
+                        f"Reason: {self.reason}"),
+                user=manager,
+                title=_("Forwarded to Manager Group"),
+                model='ticket.helpdesk',
+                res_id=ticket.id,
+            )
+
+        return {
+            'type': 'ir.actions.act_window_close',
+            'infos': {
+                'type': 'success',
+                'message': _('Forwarded to Manager Group (%d notified)') % len(group.users),
+            }
+        }
+
+class SubmitToFinanceWizard(models.TransientModel):
+    _name = 'submit.to.finance.wizard'
+    _description = 'Submit to Finance Officer Group (Silent)'
+
+    ticket_id = fields.Many2one('ticket.helpdesk', required=True, readonly=True, ondelete='cascade')
+    finance_id = fields.Many2one('res.users', string='Finance Officer', compute='_compute_finance_id', readonly=True)
+    reason = fields.Text(string='Reason', required=True)
+
+    @api.depends('ticket_id')
+    def _compute_finance_id(self):
+        group = self.env.ref('odoo_website_helpdesk.helpdesk_finance_officer')
+        rep = group.users[:1] if group else False
+        for wiz in self:
+            wiz.finance_id = rep
+
+    def action_submit_to_finance(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+
+        if ticket.stage_id.name != 'In Progress':
+            raise ValidationError(_("Cannot submit: ticket is no longer in In Progress."))
+
+        group = self.env.ref('odoo_website_helpdesk.helpdesk_finance_officer')
+        if not group or not group.users:
+            raise ValidationError(_("No users in Finance Officer group."))
+
+        rep_finance = group.users[0]
+
+        ticket.with_context(mail_create_nolog=True).write({
+            'assigned_user_id': rep_finance.id,
+            'reason': self.reason,
+            'submitted_to_finance': True,
+        })
+
+        # Notify all finance officers
+        for finance in group.users:
+            ticket.send_notification(
+                message=_(f"Ticket <strong>{ticket.name}</strong> submitted to <strong>Finance Officer Group</strong>\n"
+                          f"Assigned to: <strong>{rep_finance.name}</strong>\n"
+                          f"Submitted by: <strong>{self.env.user.name}</strong>\n"
+                          f"Reason: {self.reason}"),
+                user=finance,
+                title=_("Submitted to Finance Group"),
+                model='ticket.helpdesk',
+                res_id=ticket.id,
+            )
+
+        return {
+            'type': 'ir.actions.act_window_close',
+            'infos': {
+                'type': 'success',
+                'message': _('Submitted to Finance Group (%d notified)') % len(group.users),
+            }
+        }
+
+class EscalateToCeoWizard(models.TransientModel):
+    _name = 'escalate.to.ceo.wizard'
+    _description = 'Escalate to CEO Wizard'
+
+    ticket_id = fields.Many2one('ticket.helpdesk', required=True, readonly=True, ondelete='cascade')
+    reason = fields.Text(string='Escalation Reason', required=True)
+
+    def action_escalate_to_ceo(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+
+        # === 1. Get CEO group ===
+        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo')
+        if not ceo_group or not ceo_group.users:
+            raise ValidationError(_("No users found in Helpdesk CEO group."))
+
+        rep_ceo = ceo_group.users[0]
+
+        # === 2. Update ticket ===
+        ticket.with_context(mail_create_nolog=True).write({
+            'assigned_user_id': rep_ceo.id,
+            'escalated': True,
+            'escalated_to_ceo': True,
+            'escalation_reason': self.reason,
+            'reason': f"Escalated to CEO by {self.env.user.name}: {self.reason}",
+            'forwarded_to_manager': True,
+        })
+
+        # === 3. Notify ALL CEOs ===
+        title = f"URGENT: Ticket Escalated to CEO - {ticket.name}"
+        message = _(
+            "<strong>ADMIN Ticket Escalated to CEO!</strong><br/>"
+            "Ticket: <strong>%s</strong><br/>"
+            "Customer: <strong>%s</strong><br/>"
+            "Escalated by: <strong>%s</strong><br/>"
+            "Reason: <em>%s</em>"
+        ) % (ticket.name, ticket.customer_id.name or '', self.env.user.name, self.reason)
+
+        for ceo in ceo_group.users:
+            ticket.send_notification(
+                message=message,
+                user=ceo,
+                title=title,
+                model='ticket.helpdesk',
+                res_id=ticket.id
+            )
+
+        # === 4. SUCCESS TOAST + CLOSE WIZARD + RELOAD FORM ===
+        return {
+            'type': 'ir.actions.act_window_close',
+            'infos': {
+                'type': 'success',
+                'title': _('Success'),
+                'message': _('Ticket %s has been escalated to CEO (%s)') % (ticket.name, rep_ceo.name),
+                'sticky': True,
+            }
+        }

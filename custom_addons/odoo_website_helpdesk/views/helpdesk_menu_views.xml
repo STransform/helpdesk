@@ -12,11 +12,13 @@
               name="Assigned To Me"
               action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"/>
     <!-- Assigned Cities -->
-    <menuitem id="helpdesk_tickets_assigned_cities" parent="helpdesk_management"
+    <menuitem id="helpdesk_tickets_assigned_cities" 
+              parent="helpdesk_management"
               name="Assigned Cities"
               action="odoo_website_helpdesk.ticket_helpdesk_action_assigned_cities" sequence="2"/>
     <!-- All Tickets -->
-    <menuitem id="helpdesk_tickets" parent="helpdesk_management"
+    <menuitem id="helpdesk_tickets" 
+              parent="helpdesk_management"
               name="All Tickets"
               action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="3"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
@@ -40,10 +42,7 @@
     <menuitem id="menu_helpdesk_settings" name="Settings"
               action="odoo_website_helpdesk.action_helpdesk_general_settings"
               parent="menu_helpdesk_configuration" sequence="1"/>
-    <!-- Teams Configuration -->
-    <menuitem id="menu_helpdesk_team_config_duplicate" name="Teams"
-              action="odoo_website_helpdesk.action_helpdesk_team"
-              parent="menu_helpdesk_configuration" sequence="3"/>
+
     <!-- Tags Configuration -->
     <menuitem id="menu_helpdesk_tag" name="Tags"
               action="odoo_website_helpdesk.action_helpdesk_tag"
@@ -76,4 +75,47 @@
               action="odoo_website_helpdesk.helpdesk_dashboard_action"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"
               sequence="1"/>
+    
+
+<record id="ticket_helpdesk_action_finance" model="ir.actions.act_window">
+    <field name="name">Finance Tickets</field>
+    <field name="res_model">ticket.helpdesk</field>
+    <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
+    <field name="domain">[('category_id.code', '=', 'FINANCE'), ('submitted_to_finance', '=', True)]</field>
+
+    <!-- FIXED: Use eval + ref() -->
+    <field name="context" eval="{
+        'search_default_finance_submitted': 1,
+        'default_category_id': ref('odoo_website_helpdesk.helpdesk_category_finance')
+    }"/>
+
+    <field name="help" type="html">
+        <p class="o_view_nocontent_smiling_face">
+            No finance tickets submitted yet.
+        </p>
+    </field>
+</record>
+
+  
+ <record id="ticket_helpdesk_search_finance" model="ir.ui.view">
+    <field name="name">ticket.helpdesk.search.finance</field>
+    <field name="model">ticket.helpdesk</field>
+    <field name="inherit_id" ref="odoo_website_helpdesk.help_ticket_search"/>
+    <field name="arch" type="xml">
+        <search position="inside">
+            <!--  Pre-selected filter – no group_by needed  -->
+            <filter name="finance_submitted"
+                    string="Submitted Finance Tickets"
+                    domain="[('category_id.code','=','FINANCE'),('submitted_to_finance','=',True)]"/>
+        </search>
+    </field>
+</record>
+
+ 
+    <menuitem id="menu_helpdesk_finance_tickets"
+              name="Finance Tickets"
+              parent="odoo_website_helpdesk.helpdesk_management"
+              action="odoo_website_helpdesk.ticket_helpdesk_action_finance"
+              groups="odoo_website_helpdesk.helpdesk_finance_officer"
+              sequence="4"/>
 </odoo>

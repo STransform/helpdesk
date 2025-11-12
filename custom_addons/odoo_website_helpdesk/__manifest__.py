@@ -49,6 +49,7 @@
         'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
         'views/assign_cities_wizard_views.xml',
+        'views/portal_my_tickets.xml',
     ],
     'assets': {
         'web.assets_frontend': [
