@@ -1,5 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
+    <record id="menu_helpdesk_create_ticket" model="website.menu">
+        <field name="name">Create Ticket</field>
+        <field name="url">/helpdesk_ticket</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">55</field>
+        <!-- NO 'groups' field needed – website.menu shows to public by default -->
+    </record>
+
+    <record id="portal_menu_my_tickets" model="website.menu">
+        <field name="name">My Tickets</field>
+        <field name="url">/my/tickets</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" eval="56"/>
+    </record>
+
+    <record id="website_menu_helpdesk" model="website.menu">
+        <field name="name">Helpdesk</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence">50</field>
+    </record>
+
     <!-- Helpdesk Menu -->
     <menuitem id="menu_helpdesk" name="Helpdesk"
               web_icon="odoo_website_helpdesk,static/description/icon.png"
@@ -12,20 +33,19 @@
               name="Assigned To Me"
               action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"/>
     <!-- Assigned Cities -->
-    <menuitem id="helpdesk_tickets_assigned_cities" 
-              parent="helpdesk_management"
-              name="Assigned Cities"
-              action="odoo_website_helpdesk.ticket_helpdesk_action_assigned_cities" sequence="2"/>
+    <menuitem id="helpdesk_tickets_assigned_cities"
+          name="Assigned Cities"
+          parent="helpdesk_management"
+          action="odoo_website_helpdesk.action_assigned_cities"
+          sequence="2"
+          groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager"/>
     <!-- All Tickets -->
     <menuitem id="helpdesk_tickets" 
               parent="helpdesk_management"
               name="All Tickets"
               action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="3"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
-    <!-- Helpdesk Team Menu -->
-    <menuitem id="menu_helpdesk_team" name="Helpdesk Team"
-              action="odoo_website_helpdesk.action_helpdesk_team"
-              parent="helpdesk_management" sequence="10"/>
+
     <!-- Configuration Menu -->
     <menuitem id="menu_helpdesk_configuration" name="Configuration"
               sequence="50" parent="menu_helpdesk"/>
@@ -33,11 +53,6 @@
     <menuitem id="menu_helpdesk_team_config" name="Helpdesk Team"
               action="odoo_website_helpdesk.action_helpdesk_team"
               parent="menu_helpdesk_configuration" sequence="10"/>
-    <!-- Categories Configuration -->
-    <menuitem id="menu_helpdesk_categories" name="Categories"
-              action="odoo_website_helpdesk.action_helpdesk_category"
-              groups="odoo_website_helpdesk.group_show_category"
-              parent="menu_helpdesk_configuration" sequence="11"/>
     <!-- Settings Configuration -->
     <menuitem id="menu_helpdesk_settings" name="Settings"
               action="odoo_website_helpdesk.action_helpdesk_general_settings"
@@ -55,28 +70,46 @@
     <menuitem id="menu_helpdesk_types" name="Types"
               action="odoo_website_helpdesk.action_helpdesk_type"
               parent="menu_helpdesk_configuration" sequence="6"/>
-    <!-- Helpdesk Report -->
-    <menuitem id="report_helpdesk" name="Report" parent="menu_helpdesk"
-              sequence="3"
-              action="odoo_website_helpdesk.ticket_helpdesk_action_report"/>
     <!-- Location Configuration -->
     <menuitem id="report_helpdesk_location" name="Location"
               parent="menu_helpdesk_configuration"
               sequence="7"
               action="odoo_website_helpdesk.action_ticket_location"/>
+    
+              <!-- My Tickets Portal Menu -->
+    <record id="portal_menu_my_tickets" model="website.menu">
+        <field name="name">My Tickets</field>
+        <field name="url">/my/tickets</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" eval="56"/>  
+    </record>
     <!-- Kit Type Configuration -->
     <menuitem id="report_helpdesk_kit_type" name="Kit Type"
               parent="menu_helpdesk_configuration"
               sequence="8"
               action="odoo_website_helpdesk.action_ticket_kit_type"/>
-    <!-- Dashboard Menu -->
-    <menuitem id="menu_helpdesk_dashboard" name="Dashboard" 
-              parent="menu_helpdesk" 
-              action="odoo_website_helpdesk.helpdesk_dashboard_action"
-              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"
-              sequence="1"/>
+ 
     
+   <!-- MENU: Dashboard (parent) -->
+    <menuitem id="menu_helpdesk_dashboard"
+              name="Dashboard"
+              parent="menu_helpdesk"
+              sequence="1"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
 
+    <!-- SUB‑MENU: Dashboard (charts) -->
+    <menuitem id="menu_helpdesk_dashboard_charts"
+              name="Dashboard"
+              parent="menu_helpdesk_dashboard"
+              action="helpdesk_dashboard_action"
+              sequence="10"/>
+
+    <!-- SUB‑MENU: Report (table only) -->
+    <menuitem id="menu_helpdesk_report"
+              name="Report"
+              parent="menu_helpdesk_dashboard"
+              action="helpdesk_report_action"
+              sequence="20"/>
 <record id="ticket_helpdesk_action_finance" model="ir.actions.act_window">
     <field name="name">Finance Tickets</field>
     <field name="res_model">ticket.helpdesk</field>
@@ -118,4 +151,6 @@
               action="odoo_website_helpdesk.ticket_helpdesk_action_finance"
               groups="odoo_website_helpdesk.helpdesk_finance_officer"
               sequence="4"/>
+
+              
 </odoo>

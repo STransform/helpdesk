@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+
+        <!-- Website Menu -->
+        <record id="website_menu_faq" model="website.menu">
+            <field name="name">FAQ</field>
+            <field name="url">/faq</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence" eval="57"/>
+        </record>
+
+        <!-- FAQ Template (no category selector) -->
+        <template id="faq_template" name="FAQ">
+            <t t-call="website.layout">
+                <t t-set="head">
+                    <title>FAQ - Helpdesk</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+                    <style>
+                        body { font-family: 'Inter', sans-serif; }
+                        .faq-card { transition: all 0.3s ease; }
+                        .faq-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important; }
+                        .accordion-button { font-weight: 500; }
+                        .search-box { max-width: 400px; }
+                    </style>
+                </t>
+
+                <div id="wrap" class="oe_structure">
+                    <section class="py-5 text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <div class="container text-center">
+                            <i class="fa fa-question-circle fa-3x mb-3"></i>
+                            <h1 class="fw-bold display-5 mb-2">Frequently Asked Questions</h1>
+                            <p class="lead mb-0 opacity-90">Find quick answers to common support queries</p>
+                        </div>
+                    </section>
+
+                    <section class="py-5">
+                        <div class="container">
+                            <!-- Search only -->
+                            <div class="row mb-4">
+                                <div class="col-md-6 offset-md-3">
+                                    <form method="get">
+                                        <div class="input-group search-box">
+                                            <span class="input-group-text">Search</span>
+                                            <input type="text" name="search" class="form-control"
+                                                   placeholder="Search FAQs..." t-att-value="search"/>
+                                            <button class="btn btn-outline-secondary" type="submit">Search</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <t t-if="faqs">
+                                <div class="accordion" id="faqAccordion">
+                                    <t t-foreach="faqs" t-as="faq">
+                                        <div class="accordion-item faq-card mb-3 border-0 shadow-sm">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button collapsed"
+                                                        type="button"
+                                                        data-bs-toggle="collapse"
+                                                        t-att-data-bs-target="'#collapse' + str(faq.id)">
+                                                    <t t-esc="faq.name"/>
+                                                </button>
+                                            </h2>
+                                            <div t-att-id="'collapse' + str(faq.id)"
+                                                 class="accordion-collapse collapse"
+                                                 data-bs-parent="#faqAccordion">
+                                                <div class="accordion-body">
+                                                    <t t-raw="faq.answer"/>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="text-center py-5">
+                                    <i class="fa fa-search fa-3x text-muted mb-3"></i>
+                                    <h4 class="text-muted">No FAQs found</h4>
+                                    <p class="text-muted">Try adjusting your search.</p>
+                                </div>
+                            </t>
+
+                            <div class="text-center mt-5">
+                                <a href="/helpdesk_ticket" class="btn btn-outline-primary rounded-pill px-4">
+                                    Submit a Ticket
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </t>
+        </template>
+
+    </data>
+</odoo>

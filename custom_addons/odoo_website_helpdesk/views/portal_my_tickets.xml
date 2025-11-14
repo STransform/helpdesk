@@ -2,71 +2,162 @@
 <odoo>
     <data>
 
-        <!-- PORTAL: My Tickets List -->
-        <template id="portal_my_tickets" name="My Tickets">
-            <t t-call="website.layout">
-                <t t-set="head">
-                    <title>My Support Tickets</title>
-                </t>
+  <template id="portal_my_tickets" name="My Tickets">
+    <t t-call="website.layout">
+        <t t-set="head">
+            <title>My Support Tickets</title>
+            <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700 display=swap" rel="stylesheet"/>
+            <style>
+                body { font-family: 'Inter', sans-serif; }
+                .ticket-table tr { transition: all 0.2s ease; }
+                .ticket-table tbody tr:hover {
+                    background-color: #f8f9ff !important;
+                    transform: scale(1.005);
+                    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+                }
+                .priority-bar {
+                    width: 4px;
+                    height: 100%;
+                    position: absolute;
+                    left: 0;
+                    top: 0;
+                }
+                .status-icon { font-size: 0.8rem; margin-right: 4px; }
+                .avatar-initials {
+                    width: 32px; height: 32px;
+                    border-radius: 50%;
+                    background: #667eea;
+                    color: white;
+                    font-weight: 600;
+                    font-size: 0.75rem;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                }
+                .badge-sm { font-size: 0.7rem; padding: 0.25em 0.6em; }
+            </style>
+        </t>
 
-                <div id="wrap" class="oe_structure oe_empty">
-                    <section class="s_title pt32 pb32" style="background-color: #f8f9fa;">
-                        <div class="container">
-                            <h1 class="text-center">My Support Tickets</h1>
-                            <p class="text-center text-muted">View and track all your submitted tickets</p>
+        <div id="wrap" class="oe_structure">
+            <!-- Header -->
+            <section class="py-5 text-white" style="background: #07020d;">
+                <div class="container">
+                    <div class="text-center">
+                        <i class="fa fa-headset fa-3x mb-3"></i>
+                        <h1 class="fw-bold display-5 mb-2">Support Tickets</h1>
+                        <p class="lead mb-0 opacity-90">All your requests in one place</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tickets List -->
+            <section class="py-5 bg-light">
+                <div class="container">
+
+                    <!-- No Tickets -->
+                    <t t-if="not tickets">
+                        <div class="text-center py-5">
+                            <div class="mb-4">
+                                <i class="fa fa-ticket-alt fa-5x text-muted opacity-40"></i>
+                            </div>
+                            <h3 class="text-muted mb-3">No tickets found</h3>
+                            <p class="text-muted mb-4">Get started by submitting your first support request.</p>
+                            <a href="/helpdesk_ticket" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow">
+                                <i class="fa fa-plus me-2"></i> New Ticket
+                            </a>
                         </div>
-                    </section>
+                    </t>
 
-                    <section class="pt-5 pb-5">
-                        <div class="container">
-                            <t t-if="not tickets">
-                                <div class="alert alert-info text-center">
-                                    <strong>No tickets found.</strong><br/>
-                                    <a href="/helpdesk_ticket" class="btn btn-primary mt-3">Create New Ticket</a>
-                                </div>
-                            </t>
-                            <t t-else="">
+                    <!-- Tickets Table -->
+                    <t t-else="">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body p-0">
                                 <div class="table-responsive">
-                                    <table class="table table-hover o_portal_my_doc_table">
-                                        <thead class="thead-light">
-                                            <tr>
-                                                <th>Ticket ID</th>
+                                    <table class="table table-hover align-middle mb-0 ticket-table">
+                                        <thead class="bg-white border-bottom">
+                                            <tr class="text-muted small fw-semibold text-uppercase">
+                                                <th class="ps-4">Ticket</th>
                                                 <th>Subject</th>
-                                                <th>Created On</th>
+                                                <th>Created</th>
                                                 <th>Status</th>
-                                                <!-- <th>Priority</th> -->
                                                 <th>Severity</th>
+                                                <th>Assigned</th>
                                                 <th class="text-center">Action</th>
                                             </tr>
                                         </thead>
-                                        <tbody>
+                                        <tbody class="border-0">
                                             <t t-foreach="tickets" t-as="ticket">
-                                                <tr>
-                                                    <td>
-                                                        <strong>
-                                                            <a t-att-href="'/my/tickets/' + str(ticket.id)">
-                                                                <t t-esc="ticket.name"/>
-                                                            </a>
-                                                        </strong>
+                                                <tr class="position-relative">
+                                                    <!-- Priority Bar -->
+                                                    <div t-att-class="'priority-bar ' +
+                                                        ('bg-danger' if ticket.severity == 'high'
+                                                         else 'bg-warning' if ticket.severity == 'medium'
+                                                         else 'bg-secondary')"></div>
+
+                                                    <td class="ps-4 py-3">
+                                                        <a t-att-href="'/my/tickets/' + str(ticket.id)"
+                                                           class="text-decoration-none text-primary fw-semibold">
+                                                            <t t-esc="ticket.name"/>
+                                                        </a>
                                                     </td>
-                                                    <td><t t-esc="ticket.subject or 'No Subject'"/></td>
+
                                                     <td>
-                                                        <t t-esc="ticket.create_date" t-options="{'widget': 'date'}"/>
+                                                        <div class="text-dark">
+                                                            <t t-esc="ticket.subject or '—'"/>
+                                                        </div>
                                                     </td>
+
                                                     <td>
-                                                        <span t-att-class="'badge badge-' + ('success' if ticket.stage_id.name in ('Done', 'Closed') else 'warning' if ticket.stage_id.name == 'In Progress' else 'info')">
+                                                        <small class="text-muted">
+                                                            <i class="fa fa-calendar-alt me-1"></i>
+                                                            <t t-esc="ticket.create_date" t-options="{'widget': 'date'}"/>
+                                                        </small>
+                                                    </td>
+
+                                                    <td>
+                                                        <span t-att-class="'badge rounded-pill badge-sm ' +
+                                                            ('bg-success' if ticket.stage_id.name in ('Done','Closed')
+                                                             else 'bg-warning text-dark' if ticket.stage_id.name == 'In Progress'
+                                                             else 'bg-info text-white')">
+                                                            <i t-att-class="'status-icon fa ' +
+                                                                ('fa-check' if ticket.stage_id.name in ('Done','Closed')
+                                                                 else 'fa-spinner' if ticket.stage_id.name == 'In Progress'
+                                                                 else 'fa-clock')"/>
                                                             <t t-esc="ticket.stage_id.name or 'Draft'"/>
                                                         </span>
                                                     </td>
-                                                  
+
                                                     <td>
-                                                        <span t-att-class="'badge badge-' + ('danger' if ticket.severity == 'high' else 'warning' if ticket.severity == 'medium' else 'secondary')">
+                                                        <span t-att-class="'badge rounded-pill badge-sm ' +
+                                                            ('bg-danger' if ticket.severity == 'high'
+                                                             else 'bg-warning text-dark' if ticket.severity == 'medium'
+                                                             else 'bg-secondary text-white')">
+                                                            <i t-att-class="'fa ' +
+                                                                ('fa-exclamation-triangle' if ticket.severity == 'high'
+                                                                 else 'fa-exclamation' if ticket.severity == 'medium'
+                                                                 else 'fa-info')"/>
                                                             <t t-esc="(ticket.severity or 'medium').title()"/>
                                                         </span>
                                                     </td>
+
+                                                    <td>
+                                                        <t t-if="ticket.assigned_user_id">
+                                                            <div class="d-flex align-items-center">
+                                                                <div class="avatar-initials me-2">
+                                                                    <t t-esc="''.join([n[0].upper() for n in (ticket.assigned_user_id.name or '').split()[:2]])"/>
+                                                                </div>
+                                                                <small><t t-esc="ticket.assigned_user_id.name"/></small>
+                                                            </div>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <span class="text-muted small">—</span>
+                                                        </t>
+                                                    </td>
+
                                                     <td class="text-center">
-                                                        <a t-att-href="'/my/tickets/' + str(ticket.id)" class="btn btn-sm btn-primary">
-                                                            View
+                                                        <a t-att-href="'/my/tickets/' + str(ticket.id)"
+                                                           class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                            <i class="fa fa-arrow-right"></i>
                                                         </a>
                                                     </td>
                                                 </tr>
@@ -74,50 +165,68 @@
                                         </tbody>
                                     </table>
                                 </div>
-                                <div class="mt-4 text-center">
-                                    <a href="/helpdesk_ticket" class="btn btn-success btn-lg">
-                                        Create New Ticket
-                                    </a>
-                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Pagination -->
+                        <div class="mt-4">
+                            <t t-if="pager and pager.get('page_count', 0) > 1">
+                                <t t-call="website.pager"/>
                             </t>
                         </div>
-                    </section>
+
+                        <!-- Create Button -->
+                        <div class="text-center mt-4">
+                            <a href="/helpdesk_ticket"
+                               class="btn btn-success rounded-pill px-5 py-3 shadow-sm">
+                                <i class="fa fa-plus-circle me-2"></i> Create New Ticket
+                            </a>
+                        </div>
+                    </t>
                 </div>
-            </t>
-        </template>
+            </section>
+        </div>
+    </t>
+</template>
 
         <!-- PORTAL: Ticket Details -->
         <template id="portal_ticket_details" name="Ticket Details">
             <t t-call="website.layout">
-                <div id="wrap" class="oe_structure oe_empty">
-                    <section class="s_title pt32 pb32" style="background-color: #875A7B; color: white;">
+                <div id="wrap" class="oe_structure">
+                    <!-- Header -->
+                    <section class="py-4 text-white" style="background-color: #6c63ff;">
                         <div class="container">
-                            <h1>Ticket: <t t-esc="details.name"/></h1>
-                            <p>Subject: <strong><t t-esc="details.subject"/></strong></p>
+                            <h2 class="fw-bold mb-1">Ticket: <t t-esc="details.name"/></h2>
+                            <p class="mb-0 text-light">Subject: <strong><t t-esc="details.subject"/></strong></p>
                         </div>
                     </section>
 
-                    <section class="pt-5 pb-5">
+                    <!-- Content -->
+                    <section class="py-5">
                         <div class="container">
-                            <div class="row">
+                            <div class="row g-4">
+
+                                <!-- Left Column -->
                                 <div class="col-lg-8">
-                                    <div class="card mb-4">
-                                        <div class="card-header">
-                                            <strong>Ticket Information</strong>
-                                        </div>
+                                    <div class="card border-0 shadow-sm mb-4">
+                                        <div class="card-header bg-light fw-semibold">Ticket Information</div>
                                         <div class="card-body">
-                                            <p><strong>Created:</strong> <t t-esc="details.create_date" t-options="{'widget': 'datetime'}"/></p>
+                                            <p><strong>Created:</strong> 
+                                                <t t-esc="details.create_date" t-options="{'widget': 'datetime'}"/>
+                                            </p>
                                             <p><strong>Status:</strong> 
-                                                <span t-att-class="'badge badge-' + ('success' if details.stage_id.name in ('Done','Closed') else 'warning' if details.stage_id.name == 'In Progress' else 'info')">
+                                                <span t-att-class="'badge rounded-pill bg-' + 
+                                                    ('success' if details.stage_id.name in ('Done','Closed') 
+                                                    else 'warning' if details.stage_id.name == 'In Progress' 
+                                                    else 'info')">
                                                     <t t-esc="details.stage_id.name or 'Draft'"/>
                                                 </span>
                                             </p>
-                                            <!-- <p><strong>Priority:</strong> 
-                                                <t t-set="priority_map" t-value="{'0': 'Very Low', '1': 'Low', '2': 'Normal', '3': 'High', '4': 'Very High'}"/>
-                                                <t t-esc="priority_map.get(details.priority or '1', 'Low')"/>
-                                            </p> -->
-                                            <p><strong>Severity:</strong> 
-                                                <span t-att-class="'badge badge-' + ('danger' if details.severity == 'high' else 'warning' if details.severity == 'medium' else 'secondary')">
+                                            <p><strong>Severity:</strong>
+                                                <span t-att-class="'badge rounded-pill bg-' + 
+                                                    ('danger' if details.severity == 'high' 
+                                                    else 'warning' if details.severity == 'medium' 
+                                                    else 'secondary')">
                                                     <t t-esc="(details.severity or 'medium').title()"/>
                                                 </span>
                                             </p>
@@ -126,22 +235,22 @@
                                         </div>
                                     </div>
 
-                                    <div class="card">
-                                        <div class="card-header">
-                                            <strong>Description</strong>
+                                    <div class="card border-0 shadow-sm mb-4">
+                                        <div class="card-header bg-light fw-semibold">Description</div>
+                                        <div class="card-body">
+                                            <t t-esc="details.description or 'No description provided.'"/>
                                         </div>
-                                       
                                     </div>
 
                                     <t t-if="details.attachment_ids">
-                                        <div class="card mt-4">
-                                            <div class="card-header">
-                                                <strong>Attachments</strong>
-                                            </div>
+                                        <div class="card border-0 shadow-sm">
+                                            <div class="card-header bg-light fw-semibold">Attachments</div>
                                             <div class="card-body">
                                                 <t t-foreach="details.attachment_ids" t-as="att">
-                                                    <a t-att-href="'/web/content/' + str(att.id) + '?download=true'" class="btn btn-sm btn-outline-primary mb-2 d-block">
-                                                        Download <t t-esc="att.name"/>
+                                                    <a t-att-href="'/web/content/' + str(att.id) + '?download=true'"
+                                                       class="btn btn-sm btn-outline-secondary mb-2 d-block rounded-pill">
+                                                        <i class="fa fa-download me-1"></i>
+                                                        <t t-esc="att.name"/>
                                                     </a>
                                                 </t>
                                             </div>
@@ -149,29 +258,38 @@
                                     </t>
                                 </div>
 
+                                <!-- Right Column -->
                                 <div class="col-lg-4">
-                                    <div class="card">
-                                        <div class="card-header bg-primary text-white">
-                                            <strong>Customer Rating</strong>
-                                        </div>
+                                    <div class="card border-0 shadow-sm mb-4">
+                                        <div class="card-header bg-primary text-white fw-semibold">Customer Rating</div>
                                         <div class="card-body">
                                             <t t-if="details.customer_rating and details.customer_rating != '0'">
                                                 <p>Rating: 
-                                                    <span t-esc="'Very Low' if details.customer_rating == '0' else 'Low' if details.customer_rating == '1' else 'Normal' if details.customer_rating == '2' else 'High' if details.customer_rating == '3' else 'Very High' if details.customer_rating == '4' else 'Extreme High'"/>
+                                                    <span class="text-warning">
+                                                        <t t-foreach="range(int(details.customer_rating))" t-as="i">
+                                                            <i class="fa fa-star"></i>
+                                                        </t>
+                                                    </span>
                                                 </p>
                                                 <p><em><t t-esc="details.review"/></em></p>
                                             </t>
                                             <t t-else="">
                                                 <p><em>No rating yet.</em></p>
-                                                <a t-att-href="'/rating/' + str(details.id)" class="btn btn-success btn-sm">Rate This Ticket</a>
+                                                <a t-att-href="'/rating/' + str(details.id)"
+                                                   class="btn btn-success btn-sm rounded-pill">
+                                                    Rate This Ticket
+                                                </a>
                                             </t>
                                         </div>
                                     </div>
 
-                                    <div class="mt-4 text-center">
-                                        <a href="/my/tickets" class="btn btn-secondary">Back to My Tickets</a>
+                                    <div class="text-center">
+                                        <a href="/my/tickets" class="btn btn-outline-secondary rounded-pill px-4">
+                                            <i class="fa fa-arrow-left me-2"></i> Back to My Tickets
+                                        </a>
                                     </div>
                                 </div>
+
                             </div>
                         </div>
                     </section>

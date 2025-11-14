@@ -34,3 +34,4 @@ from . import ticket_stage
 from . import website_menu
 from . import location
 from . import kit_type
+from . import faq
