@@ -85,11 +85,7 @@
                     <div class="container">
                         <div class="row align-items-start">
                             <div class="col-lg-8 mt-4 mt-lg-0">
-                                <h5 style="line-height: 1.6;">
-                                    Contact us about anything related to our company or services.<br />
-                                    We'll do our best to get back to you as soon as possible.
-                                </h5>
-                                <br />
+                               
 
                                 <section class="s_website_form" data-vcss="001" data-snippet="s_website_form">
                                     <div class="container">
@@ -114,6 +110,7 @@
                                                         <div class="row s_col_no_resize s_col_no_bgcolor">
                                                             <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="name_input">
                                                                 <span class="s_website_form_label_content">Name</span>
+                                       
                                                                 <span class="s_website_form_mark">*</span>
                                                             </label>
                                                             <div class="col-sm">
@@ -236,6 +233,7 @@
                                                         <div class="row s_col_no_resize s_col_no_bgcolor">
                                                             <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="anydesk_input">
                                                                 <span class="s_website_form_label_content">Any Desk Address</span>
+                                                                <span class="s_website_form_mark">*</span>
                                                             </label>
                                                             <div class="col-sm">
                                                                 <input id="anydesk_input" type="text" class="form-control s_website_form_input"
