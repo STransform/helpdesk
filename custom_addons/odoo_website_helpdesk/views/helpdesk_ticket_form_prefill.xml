@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+
+        <template id="ticket_form_prefill_fixed"
+                  inherit_id="odoo_website_helpdesk.ticket_form"
+                  name="Helpdesk Ticket – Prefill (FIXED)">
+
+            <!-- PASS PREFILL TO JS -->
+            <xpath expr="//form[@id='Ticket_form']" position="attributes">
+                <attribute name="data-prefill-values">prefill</attribute>
+            </xpath>
+
+            <!-- CUSTOMER NAME -->
+            <xpath expr="//input[@name='customer_name']" position="attributes">
+                <attribute name="t-att-value">prefill.get('customer_name', '')</attribute>
+            </xpath>
+
+            <!-- EMAIL -->
+            <xpath expr="//input[@name='email_from']" position="attributes">
+                <attribute name="t-att-value">prefill.get('email_from', '')</attribute>
+            </xpath>
+
+            <!-- PHONE (use t-att-value, not data-fill-with) -->
+            <xpath expr="//input[@name='phone']" position="attributes">
+                <attribute name="t-att-value">prefill.get('phone', '')</attribute>
+            </xpath>
+
+            <!-- ANY DESK ADDRESS -->
+            <xpath expr="//input[@name='any_desk_address']" position="attributes">
+                <attribute name="t-att-value">prefill.get('any_desk_address', '')</attribute>
+            </xpath>
+
+            <!-- KIT NUMBER -->
+            <xpath expr="//input[@name='kit_number']" position="attributes">
+                <attribute name="t-att-value">prefill.get('kit_number', '')</attribute>
+            </xpath>
+
+            <!-- LOCATION SELECT -->
+            <xpath expr="//select[@name='location_id']" position="inside">
+                <t t-set="selected_loc" t-value="prefill.get('location_id')" />
+                <option value="">-- Select Location --</option>
+                <t t-foreach="locations or []" t-as="loc">
+                    <option t-att-value="loc.id"
+                            t-att-selected="str(loc.id) == selected_loc">
+                        <t t-esc="loc.name"/>
+                    </option>
+                </t>
+            </xpath>
+
+            <!-- KIT TYPE SELECT (optional) -->
+            <xpath expr="//select[@name='kit_type_id']" position="inside">
+                <t t-set="selected_kit" t-value="prefill.get('kit_type_id')" />
+                <option value="">-- Select Kit Type --</option>
+                <t t-foreach="kit_types or []" t-as="kit">
+                    <option t-att-value="kit.id"
+                            t-att-selected="str(kit.id) == selected_kit">
+                        <t t-esc="kit.name"/>
+                    </option>
+                </t>
+            </xpath>
+
+        </template>
+
+    </data>
+</odoo>

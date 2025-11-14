@@ -1,54 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<odoo>
+<odoo>  
 
-
+    <!-- Module category (already correct) -->
     <record id="module_category_helpdesk" model="ir.module.category">
         <field name="name">Helpdesk</field>
         <field name="description">Helpdesk Access Groups</field>
         <field name="sequence">20</field>
     </record>
 
-    <record id="helpdesk_user" model="res.groups">
+    <!-- === GROUPS (full external id) === -->
+    <record id="odoo_website_helpdesk.helpdesk_user" model="res.groups">
         <field name="name">Supervisor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
 
-    <record id="helpdesk_team_leader" model="res.groups">
+    <record id="odoo_website_helpdesk.helpdesk_team_leader" model="res.groups">
         <field name="name">Technical Support</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
     </record>
 
-    <!-- Manager group – already exists, will be used for ADMIN Manager -->
-    <record id="helpdesk_manager" model="res.groups">
+    <record id="odoo_website_helpdesk.helpdesk_manager" model="res.groups">
         <field name="name">Manager</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_team_leader'))]"/>
     </record>
 
-    <record id="helpdesk_ceo" model="res.groups">
+    <record id="odoo_website_helpdesk.helpdesk_ceo" model="res.groups">
         <field name="name">CEO</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_manager'))]"/>
     </record>
-    <record id="helpdesk_finance_officer" model="res.groups">
+
+    <record id="odoo_website_helpdesk.helpdesk_finance_officer" model="res.groups">
         <field name="name">Finance Officer</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
-        <!-- Inherits Supervisor rights -->
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
     </record>
+     <record id="odoo_website_helpdesk.helpdesk_logistics_personnel" model="res.groups">
+        <field name="name">Logistics Personnel</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
+    </record>
+
   
-
-    <!-- (the rest of your groups – unchanged) -->
-    <record id="group_show_category" model="res.groups">
-        <field name="name">group_show_category</field>
-    </record>
-    <record id="group_show_subcategory" model="res.groups">
-        <field name="name">group_show_subcategory</field>
-    </record>
-
-    <record id="base.default_user" model="res.users">
-        <field name="groups_id" eval="[(4,ref('odoo_website_helpdesk.helpdesk_manager'))]"/>
-    </record>
 
 </odoo>
