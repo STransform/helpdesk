@@ -1518,7 +1518,7 @@ class EscalateTicketWizard(models.TransientModel):
             'escalation_reason': self.reason,
         })
 
-        # ----- 3. Copy attachments (so they are linked to the ticket) -------
+        # ----- 3. attachments ,so they are linked to the ticket -------
         if self.attachment_ids:
             for att in self.attachment_ids:
                 self.env['ir.attachment'].create({
@@ -1661,11 +1661,22 @@ class ForwardToManagerWizard(models.TransientModel):
 
 class SubmitToFinanceWizard(models.TransientModel):
     _name = 'submit.to.finance.wizard'
-    _description = 'Submit to Finance Officer Group (Silent)'
+    _description = 'Submit to Finance Officer Group (with Attachments)'
 
-    ticket_id = fields.Many2one('ticket.helpdesk', required=True, readonly=True, ondelete='cascade')
-    finance_id = fields.Many2one('res.users', string='Finance Officer', compute='_compute_finance_id', readonly=True)
+    ticket_id = fields.Many2one(
+        'ticket.helpdesk', required=True, readonly=True, ondelete='cascade'
+    )
+    finance_id = fields.Many2one(
+        'res.users', string='Finance Officer', compute='_compute_finance_id', readonly=True
+    )
     reason = fields.Text(string='Reason', required=True)
+    
+    # === NEW: Attachments ===
+    attachment_ids = fields.Many2many(
+        'ir.attachment',
+        string='Attachments',
+        help='Attach supporting documents, receipts, logs, etc.'
+    )
 
     @api.depends('ticket_id')
     def _compute_finance_id(self):
@@ -1678,6 +1689,7 @@ class SubmitToFinanceWizard(models.TransientModel):
         self.ensure_one()
         ticket = self.ticket_id
 
+        # --- Validation ---
         if ticket.stage_id.name != 'In Progress':
             raise ValidationError(_("Cannot submit: ticket is no longer in In Progress."))
 
@@ -1687,29 +1699,58 @@ class SubmitToFinanceWizard(models.TransientModel):
 
         rep_finance = group.users[0]
 
+        # --- Update Ticket ---
         ticket.with_context(mail_create_nolog=True).write({
             'assigned_user_id': rep_finance.id,
             'reason': self.reason,
             'submitted_to_finance': True,
         })
 
-        # Notify all finance officers
+        # --- Copy Attachments to Ticket ---
+        if self.attachment_ids:
+            for att in self.attachment_ids:
+                self.env['ir.attachment'].create({
+                    'name': att.name,
+                    'datas': att.datas,
+                    'res_model': 'ticket.helpdesk',
+                    'res_id': ticket.id,
+                    'public': False,
+                    'type': 'binary',
+                })
+            # Optional: Clean wizard attachments
+            self.attachment_ids.unlink()
+
+        # --- Notify All Finance Officers ---
+        title = _("Submitted to Finance: %s") % ticket.name
+        message = _(
+            "Ticket {ticket_name} has been submitted to Finance.\n"
+            "Assigned to: {assigned_name}\n"
+            "Reason: {reason}\n"
+            "{attachments}"
+        ).format(
+            ticket_name=ticket.name,
+            assigned_name=rep_finance.name,
+            reason=self.reason or "No reason provided",
+            attachments=_("\nAttachments: ") + ", ".join(
+                att.name for att in self.attachment_ids
+            ) if self.attachment_ids else ""
+        )
+
         for finance in group.users:
             ticket.send_notification(
-                message=_(f"Ticket {ticket.name}submitted to Finance Officer\n"
-                          f"Assigned to:{rep_finance.name}\n"
-                          ),
+                message=message,
                 user=finance,
-                title=_("Submitted to Finance Group"),
+                title=title,
                 model='ticket.helpdesk',
                 res_id=ticket.id,
             )
 
+        # --- Success + Close ---
         return {
             'type': 'ir.actions.act_window_close',
             'infos': {
                 'type': 'success',
-                'message': _('Submitted to Finance Group (%d notified)') % len(group.users),
+                'message': _('Submitted to Finance Officer (%d notified)') % len(group.users),
             }
         }
 

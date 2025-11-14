@@ -10,85 +10,160 @@
             <field name="sequence" eval="57"/>
         </record>
 
-        <!-- FAQ Template (no category selector) -->
+        <!-- FAQ Page -->
         <template id="faq_template" name="FAQ">
             <t t-call="website.layout">
                 <t t-set="head">
-                    <title>FAQ - Helpdesk</title>
-                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+                    <title>FAQ - Frequently Asked Questions</title>
+
+                    <!-- Google Fonts – & → &amp; -->
+                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Poppins:wght@600;700&amp;display=swap" rel="stylesheet"/>
+                    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+                    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+
                     <style>
-                        body { font-family: 'Inter', sans-serif; }
-                        .faq-card { transition: all 0.3s ease; }
-                        .faq-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important; }
-                        .accordion-button { font-weight: 500; }
-                        .search-box { max-width: 400px; }
+                        :root {
+                            --primary: #6366f1; --primary-light: #818cf8; --primary-dark: #4f46e5;
+                            --gray-100: #f8fafc; --gray-200: #e2e8f0; --gray-600: #475569; --gray-800: #1e293b;
+                        }
+                        body {font-family:'Inter',sans-serif;background:#f8fafc;color:var(--gray-800);}
+                        .faq-hero{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%);color:#fff;padding:4rem 0;position:relative;overflow:hidden;}
+                        .faq-hero::before{content:'';position:absolute;top:0;left:0;right:0;bottom:0;
+                            background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 300"><path d="M0,100 C200,300 800,0 1000,150 L1000,300 L0,300 Z" fill="rgba(255,255,255,0.1)"/></svg>') no-repeat bottom;background-size:cover;}
+                        .faq-hero h1{font-family:'Poppins',sans-serif;font-weight:700;font-size:2.8rem;margin-bottom:.5rem;z-index:2;}
+                        .faq-hero p{font-size:1.1rem;opacity:.9;max-width:600px;margin:0 auto;}
+                        .search-container{max-width:600px;margin:0 auto;position:relative;}
+                        .search-box{border-radius:50px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.1);transition:all .3s;}
+                        .search-box:focus-within{transform:translateY(-2px);box-shadow:0 20px 40px rgba(0,0,0,.15);}
+                        .search-box .form-control{border:none;padding-left:3.5rem;height:56px;}
+                        .search-box .input-group-text{background:transparent;border:none;color:var(--primary);font-size:1.2rem;}
+                        .search-box .btn{border-radius:0 50px 50px 0;padding:0 1.8rem;background:var(--primary);border:none;color:#fff;transition:all .3s;}
+                        .search-box .btn:hover{background:var(--primary-dark);}
+                        .category-pills{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin:2rem 0;}
+                        .category-pill{padding:.5rem 1.2rem;border-radius:50px;font-size:.9rem;font-weight:500;background:var(--gray-100);color:var(--gray-600);border:1px solid var(--gray-200);transition:all .3s;cursor:pointer;}
+                        .category-pill.active,.category-pill:hover{background:var(--primary);color:#fff;border-color:var(--primary);transform:translateY(-1px);}
+                        .faq-card{border:none;border-radius:16px;overflow:hidden;margin-bottom:1.5rem;background:#fff;box-shadow:0 4px 15px rgba(0,0,0,.05);transition:all .3s;}
+                        .faq-card:hover{transform:translateY(-4px);box-shadow:0 15px 35px rgba(0,0,0,.1);}
+                        .accordion-button{font-weight:600;font-size:1.05rem;color:var(--gray-800);padding:1.25rem 1.5rem;background:#fff;border:none;border-radius:16px 16px 0 0 !important;}
+                        .accordion-button::after{background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%236366f1'%3e%3cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");width:1.25rem;height:1.25rem;}
+                        .accordion-button:not(.collapsed)::after{background-image:url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%236366f1'%3e%3cpath fill-rule='evenodd' d='M1.646 8.646a.5.5 0 0 1 .708 0L8 14.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708z'/%3e%3c/svg%3e");}
+                        .accordion-button:focus{box-shadow:none;border-color:transparent;}
+                        .accordion-body{padding:1.5rem;background:#fafafa;color:var(--gray-600);line-height:1.7;border-top:1px solid var(--gray-200);}
+                        .no-results{text-align:center;padding:4rem 2rem;color:var(--gray-600);}
+                        .no-results i{font-size:4rem;color:var(--gray-300);margin-bottom:1rem;}
+                        .cta-button{padding:.75rem 2rem;font-weight:600;border-radius:50px;background:var(--primary);color:#fff;text-decoration:none;display:inline-block;transition:all .3s;box-shadow:0 4px 15px rgba(99,102,241,.3);}
+                        .cta-button:hover{background:var(--primary-dark);transform:translateY(-2px);box-shadow:0 8px 25px rgba(99,102,241,.4);color:#fff;}
+                        @media (max-width:768px){.faq-hero h1{font-size:2.2rem;}.search-container{padding:0 1rem;}.category-pills{justify-content:flex-start;overflow-x:auto;padding-bottom:.5rem;}}
                     </style>
                 </t>
 
                 <div id="wrap" class="oe_structure">
-                    <section class="py-5 text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                        <div class="container text-center">
-                            <i class="fa fa-question-circle fa-3x mb-3"></i>
-                            <h1 class="fw-bold display-5 mb-2">Frequently Asked Questions</h1>
-                            <p class="lead mb-0 opacity-90">Find quick answers to common support queries</p>
-                        </div>
-                    </section>
 
+                    <!-- Hero -->
+                    <section class="faq-hero" style="padding: 3rem 0;">
+                    <div class="container position-relative text-center">
+                        <!-- <i class="fa fa-circle-question fa-3x mb-3 text-white opacity-75"></i> -->
+                        <h1 style="font-size: 2.2rem; margin-bottom: 0.5rem;">Frequently Asked Questions</h1>
+                        <p style="font-size: 1rem; opacity: 0.9; max-width: 600px; margin: 0 auto;">
+                            Find instant answers to common questions
+                        </p>
+                    </div>
+                </section>
+
+                    <!-- Main -->
                     <section class="py-5">
                         <div class="container">
-                            <!-- Search only -->
-                            <div class="row mb-4">
-                                <div class="col-md-6 offset-md-3">
-                                    <form method="get">
-                                        <div class="input-group search-box">
-                                            <span class="input-group-text">Search</span>
-                                            <input type="text" name="search" class="form-control"
-                                                   placeholder="Search FAQs..." t-att-value="search"/>
-                                            <button class="btn btn-outline-secondary" type="submit">Search</button>
-                                        </div>
-                                    </form>
-                                </div>
+
+                            <!-- Search -->
+                            <div class="search-container mb-5">
+                                <form method="get" class="search-box">
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fa fa-search"></i></span>
+                                        <input type="text" name="search" class="form-control"
+                                               placeholder="Search in FAQs..." t-att-value="search"/>
+                                        <button class="btn" type="submit"><i class="fa fa-arrow-right"></i></button>
+                                    </div>
+                                </form>
                             </div>
 
-                            <t t-if="faqs">
-                                <div class="accordion" id="faqAccordion">
-                                    <t t-foreach="faqs" t-as="faq">
-                                        <div class="accordion-item faq-card mb-3 border-0 shadow-sm">
-                                            <h2 class="accordion-header">
-                                                <button class="accordion-button collapsed"
-                                                        type="button"
-                                                        data-bs-toggle="collapse"
-                                                        t-att-data-bs-target="'#collapse' + str(faq.id)">
-                                                    <t t-esc="faq.name"/>
-                                                </button>
-                                            </h2>
-                                            <div t-att-id="'collapse' + str(faq.id)"
-                                                 class="accordion-collapse collapse"
-                                                 data-bs-parent="#faqAccordion">
-                                                <div class="accordion-body">
-                                                    <t t-raw="faq.answer"/>
-                                                </div>
-                                            </div>
-                                        </div>
+                            <!-- OPTIONAL: Category pills (kept but harmless) -->
+                            <t t-if="categories">
+                                <div class="category-pills">
+                                    <span class="category-pill active" data-category="">All Topics</span>
+                                    <t t-foreach="categories" t-as="cat">
+                                        <span class="category-pill" t-att-data-category="cat.id"><t t-esc="cat.name"/></span>
                                     </t>
                                 </div>
                             </t>
+
+                            <!-- FAQ Accordion - FIXED -->
+                                <t t-if="faqs">
+                                    <div class="accordion mt-4" id="faqAccordion">
+                                        <t t-foreach="faqs" t-as="faq">
+                                            <div class="accordion-item faq-card">
+                                                <h2 class="accordion-header">
+                                                    <!-- QWeb-safe: use t-if instead of ternary -->
+                                                    <button type="button"
+                                                            data-bs-toggle="collapse"
+                                                            t-att-data-bs-target="'#collapse' + str(faq.id)"
+                                                            t-att-class="faq_index == 0 and 'accordion-button' or 'accordion-button collapsed'">
+                                                        <t t-esc="faq.name"/>
+                                                    </button>
+                                                </h2>
+
+                                                <!-- Collapse panel - show first one by default -->
+                                                <div t-att-id="'collapse' + str(faq.id)"
+                                                    t-att-class="faq_index == 0 and 'accordion-collapse collapse show' or 'accordion-collapse collapse'"
+                                                    data-bs-parent="#faqAccordion">
+                                                    <div class="accordion-body">
+                                                        <t t-raw="faq.answer"/>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </div>
+                                </t>
+
+                            <!-- No results -->
                             <t t-else="">
-                                <div class="text-center py-5">
-                                    <i class="fa fa-search fa-3x text-muted mb-3"></i>
-                                    <h4 class="text-muted">No FAQs found</h4>
-                                    <p class="text-muted">Try adjusting your search.</p>
+                                <div class="no-results">
+                                    <i class="fa fa-search"></i>
+                                    <h4>No FAQs Found</h4>
+                                    <p>We couldn't find any questions matching your search.</p>
+                                    <a href="/helpdesk_ticket" class="cta-button mt-3">
+                                        <i class="fa fa-ticket me-2"></i>Submit a Support Ticket
+                                    </a>
                                 </div>
                             </t>
 
-                            <div class="text-center mt-5">
-                                <a href="/helpdesk_ticket" class="btn btn-outline-primary rounded-pill px-4">
-                                    Submit a Ticket
-                                </a>
-                            </div>
+                            <!-- CTA (when FAQs exist) -->
+                            <t t-if="faqs">
+                                <div class="text-center mt-5">
+                                    <a href="/helpdesk_ticket" class="cta-button">
+                                        <i class="fa fa-headset me-2"></i>Still Need Help? Submit a Ticket
+                                    </a>
+                                </div>
+                            </t>
+
                         </div>
                     </section>
                 </div>
+
+                <!-- JS -->
+                <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+                <script>
+                    document.addEventListener('DOMContentLoaded', function () {
+                        const pills = document.querySelectorAll('.category-pill');
+                        const items = document.querySelectorAll('.accordion-item');
+
+                        pills.forEach(p => p.addEventListener('click', function () {
+                            pills.forEach(x => x.classList.remove('active'));
+                            this.classList.add('active');
+                            const cat = this.dataset.category;
+                            items.forEach(i => i.style.display = (!cat || i.dataset.category === cat) ? '' : 'none');
+                        }));
+                    });
+                </script>
             </t>
         </template>
 
