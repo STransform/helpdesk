@@ -13,7 +13,7 @@ class Contract(models.Model):
 
     name = fields.Char('Contract Reference', required=True, default='New', tracking=True, readonly=True)
     title = fields.Char('Title', required=True, tracking=True)
-    customer_id = fields.Many2one('res.partner', string='Client', required=True, tracking=True)
+    customer_id = fields.Many2one('res.partner', string='Client', required=True, domain=[('is_company', '=', True)], tracking=True)
     contract_type_id = fields.Many2one('contract.type', string='Contract Type', tracking=True)
     tag_ids = fields.Many2many('contract.tag', string='Tags', tracking=True)
     stage_id = fields.Many2one('contract.stage', string='Stage', default=lambda self: self.env['contract.stage'].search([('name', '=', 'Draft')], limit=1).id, group_expand='_read_group_stage_ids', tracking=True)
@@ -22,7 +22,7 @@ class Contract(models.Model):
     end_date = fields.Date('End Date', required=True, tracking=True)
     created_date = fields.Date('Created Date', default=fields.Date.today())
     responsible_uid = fields.Many2one('res.users', string='Responsible', tracking=True, default=lambda self: self.env.user)
-    consultant_ids = fields.Many2one('res.partner', string='Consultants', tracking=True)
+    consultant_ids = fields.Many2many('res.partner', string='Consultants', domain=[('is_company', '=', True)], tracking=True)
     parent_contract_id = fields.Many2one('customer.contract', string='Parent Contract', tracking=True)
     child_contract_ids = fields.One2many('customer.contract', 'parent_contract_id', string='Child Contracts')
     description = fields.Html('Description')
