@@ -1503,7 +1503,7 @@ class EscalateTicketWizard(models.TransientModel):
         self.ensure_one()
         ticket = self.ticket_id
 
-        # ----- 1. Find leader ------------------------------------------------
+        # ----- Find leader ------------------------------------------------
         leader = ticket.team_id.team_lead_id or self.env['res.users'].sudo().search([
             ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_team_leader').id)
         ], limit=1)
@@ -1511,7 +1511,7 @@ class EscalateTicketWizard(models.TransientModel):
         if not leader:
             raise ValidationError(_("No team leader found in 'Technical Support' group."))
 
-        # ----- 2. Update ticket ---------------------------------------------
+        # ----- Update ticket ---------------------------------------------
         ticket.write({
             'assigned_user_id': leader.id,
             'escalated': True,
@@ -1531,21 +1531,26 @@ class EscalateTicketWizard(models.TransientModel):
                 })
             self.attachment_ids.unlink()          # clean wizard
 
-        # ----- 4. Notify ALL Technical Support Leaders ----------------------
+        # -----  Notify ALL Technical Support Leaders ----------------------
         leader_group = self.env.ref('odoo_website_helpdesk.helpdesk_team_leader')
         for user in leader_group.users:
             ticket.send_notification(
                 message=_(
-                    "Ticket %shas been escalated.\n"
-                    
-                ) % (ticket.name, self.env.user.name, self.reason),
+                    "Ticket {ticket_name} has been escalated.\n"
+                    "Escalated by: {escalated_by}\n"
+                    "Reason: {reason}"
+                ).format(
+                    ticket_name=ticket.name,
+                    escalated_by=self.env.user.name,
+                    reason=self.reason or "No reason provided"
+                ),
                 user=user,
-                title=_("Ticket Escalated: %s") % ticket.name,
+                title=_("Ticket Escalated: {ticket_name}").format(ticket_name=ticket.name),
                 model='ticket.helpdesk',
                 res_id=ticket.id,
             )
 
-        # ----- 5. Close wizard + success toast -------------------------------
+        # -----  Close wizard + success toast -------------------------------
         return {
             'type': 'ir.actions.act_window_close',
             'infos': {
