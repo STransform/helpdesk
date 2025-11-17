@@ -3,7 +3,7 @@
     <record id="menu_helpdesk_create_ticket" model="website.menu">
         <field name="name">Create Ticket</field>
         <field name="url">/helpdesk_ticket</field>
-        <field name="parent_id" ref="website.main_menu"/>
+        <!-- <field name="parent_id" ref="website.main_menu"/> -->
         <field name="sequence">55</field>
     </record>
 

@@ -750,12 +750,6 @@ class TicketHelpDesk(models.Model):
         """Assign ticket to team leader"""
         if self.team_id:
             self.team_head_id = self.team_id.team_lead_id.id
-            mail_template = self.env.ref('odoo_website_helpdesk.odoo_website_helpdesk_assign')
-            mail_template.sudo().write({
-                'email_to': self.team_head_id.email,
-                'subject': self.name
-            })
-            mail_template.sudo().send_mail(self.id, force_send=True)
         else:
             raise ValidationError("Please choose a Helpdesk Team")
     def forward_to_manager(self):
@@ -1503,7 +1497,7 @@ class EscalateTicketWizard(models.TransientModel):
         self.ensure_one()
         ticket = self.ticket_id
 
-        # ----- Find leader ------------------------------------------------
+        # ----- 1. Find leader ------------------------------------------------
         leader = ticket.team_id.team_lead_id or self.env['res.users'].sudo().search([
             ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_team_leader').id)
         ], limit=1)
@@ -1511,7 +1505,7 @@ class EscalateTicketWizard(models.TransientModel):
         if not leader:
             raise ValidationError(_("No team leader found in 'Technical Support' group."))
 
-        # ----- Update ticket ---------------------------------------------
+        # ----- 2. Update ticket ---------------------------------------------
         ticket.write({
             'assigned_user_id': leader.id,
             'escalated': True,
