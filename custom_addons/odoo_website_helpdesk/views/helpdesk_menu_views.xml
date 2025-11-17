@@ -5,7 +5,6 @@
         <field name="url">/helpdesk_ticket</field>
         <field name="parent_id" ref="website.main_menu"/>
         <field name="sequence">55</field>
-        <!-- NO 'groups' field needed – website.menu shows to public by default -->
     </record>
 
     <record id="portal_menu_my_tickets" model="website.menu">
