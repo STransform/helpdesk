@@ -750,12 +750,6 @@ class TicketHelpDesk(models.Model):
         """Assign ticket to team leader"""
         if self.team_id:
             self.team_head_id = self.team_id.team_lead_id.id
-            mail_template = self.env.ref('odoo_website_helpdesk.odoo_website_helpdesk_assign')
-            mail_template.sudo().write({
-                'email_to': self.team_head_id.email,
-                'subject': self.name
-            })
-            mail_template.sudo().send_mail(self.id, force_send=True)
         else:
             raise ValidationError("Please choose a Helpdesk Team")
     def forward_to_manager(self):
@@ -1531,21 +1525,26 @@ class EscalateTicketWizard(models.TransientModel):
                 })
             self.attachment_ids.unlink()          # clean wizard
 
-        # ----- 4. Notify ALL Technical Support Leaders ----------------------
+        # -----  Notify ALL Technical Support Leaders ----------------------
         leader_group = self.env.ref('odoo_website_helpdesk.helpdesk_team_leader')
         for user in leader_group.users:
             ticket.send_notification(
                 message=_(
-                    "Ticket %shas been escalated.\n"
-                    
-                ) % (ticket.name, self.env.user.name, self.reason),
+                    "Ticket {ticket_name} has been escalated.\n"
+                    "Escalated by: {escalated_by}\n"
+                    "Reason: {reason}"
+                ).format(
+                    ticket_name=ticket.name,
+                    escalated_by=self.env.user.name,
+                    reason=self.reason or "No reason provided"
+                ),
                 user=user,
-                title=_("Ticket Escalated: %s") % ticket.name,
+                title=_("Ticket Escalated: {ticket_name}").format(ticket_name=ticket.name),
                 model='ticket.helpdesk',
                 res_id=ticket.id,
             )
 
-        # ----- 5. Close wizard + success toast -------------------------------
+        # -----  Close wizard + success toast -------------------------------
         return {
             'type': 'ir.actions.act_window_close',
             'infos': {

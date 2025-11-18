@@ -236,8 +236,12 @@
                                         <field name="location_id" />
                                     </t>
                                 </div>
-                                <div class="mb-2">
-                                    <field name="tags_ids" widget="many2many_tags" />
+                                 <div class="mb-2">
+                                    <field name="tags_ids" widget="many2many_tags"/>
+                                    <t t-if="record.category_id.value">
+                                        <span class="text-muted"> Category: </span>
+                                        <field name="category_id" options="{'no_open': True}"/>
+                                    </t>
                                 </div>
 
                                 <!-- ISSUE FIXED? – ALWAYS VISIBLE (NO t-if) -->
