@@ -1,178 +1,114 @@
 # -*- coding: utf-8 -*-
-################################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2024-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Bhagyadev KP (<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
-#    (LGPL v3) along with this program.
-#    If not, see <http://www.gnu.org/licenses/>.
-#
-################################################################################
-import base64
 import json
-from psycopg2 import IntegrityError
-from odoo import http, _
+import base64
+from odoo import http
 from odoo.http import request
-from odoo.exceptions import ValidationError
 from odoo.addons.website.controllers.form import WebsiteForm
 
 
-class HelpdeskProduct(http.Controller):
-    """    Controller for handling helpdesk products.
-    """
+class HelpdeskWebsiteForm(WebsiteForm):
 
-    @http.route('/product', auth='public', type='json')
-    def product(self):
-        prols = []
-        acc = request.env['product.template'].sudo().search([])
-        for i in acc:
-            dic = {'name': i['name'],
-                   'id': i['id']}
-            prols.append(dic)
-        return prols
+    def _get_prefill_values(self):
+        prefill = {}
+        for field in ('phone', 'any_desk_address', 'kit_number',
+                      'location_id', 'customer_name', 'email_from'):
+            val = request.httprequest.args.get(field)
+            if val:
+                prefill[field] = val
+
+        ticket_id = request.session.get('last_ticket_id')
+        if ticket_id:
+            ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
+            if ticket.exists():
+                prefill.update({
+                    'phone'           : ticket.phone or '',
+                    'any_desk_address': ticket.any_desk_address or '',
+                    'kit_number'      : ticket.kit_number or '',
+                    'location_id'     : str(ticket.location_id.id) if ticket.location_id else '',
+                    'customer_name'   : ticket.customer_name or '',
+                    'email_from'      : ticket.email or '',
+                })
+        return prefill
+
+    @http.route('/helpdesk_ticket', type='http', auth='public', website=True, sitemap=True)
+    def helpdesk_ticket_page(self, **kw):
+        prefill = self._get_prefill_values()  # Call once
+
+        values = {
+            'prefill': prefill,
+            'locations': request.env['helpdesk.location'].sudo().search([]),
+            'types': request.env['ticket.type'].sudo().search([]),
+            'kit_types': request.env['kit.type'].sudo().search([]),
+            'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
+        }
+
+        return request.render('odoo_website_helpdesk.ticket_form', values)
 
 
 class WebsiteFormInherit(WebsiteForm):
-
     def _handle_website_form(self, model_name, **kwargs):
-        """
-        Handle the submission of website forms.
-        :param model_name: The name of the model associated with the form.
-        :type model_name: str
-        :param kwargs: Keyword arguments containing form data.
-        :type kwargs: dict
-        :return: JSON response indicating the success or failure of form submission.
-        :rtype: str
-        """
-        lowest_stage_id = None
         if model_name == 'ticket.helpdesk':
-            tickets = request.env['ticket.stage'].sudo().search([])
-            if tickets:
-                sequence = tickets.mapped('sequence')
-                lowest_sequence = tickets.filtered(
-                    lambda x: x.sequence == min(sequence))
-                if lowest_sequence:
-                    lowest_stage_id = lowest_sequence[0]
-            if lowest_stage_id is None:
-                return json.dumps(
-                    {'error': "No stage found with the lowest sequence."})
-            products = kwargs.get('product')
-            if request.env.user and request.env.user.id != request.env.ref(
-                    'base.public_user').id:
-                partner_create = request.env.user.partner_id
-            else:
-                email = kwargs.get('email_from')
-                existing_partner = request.env['res.partner'].sudo().search([
-                    ('email', '=', email)
-                ], limit=1)
-                if existing_partner:
-                    partner_create = existing_partner
-                else:
-                    partner_create = request.env['res.partner'].sudo().create({
-                        'name': kwargs.get('customer_name'),
-                        'company_name': kwargs.get('company'),
-                        'phone': kwargs.get('phone'),
-                        'email': kwargs.get('email_from')
-                    })
-            if products:
-                split_product = products.split(',')
-                product_list = [int(i) for i in split_product]
-                rec_val = {
-                    'customer_name': kwargs.get('customer_name'),
-                    'subject': kwargs.get('subject'),
-                    'description': kwargs.get('description'),
-                    'email': kwargs.get('email_from'),
-                    'phone': kwargs.get('phone'),
-                    'priority': kwargs.get('priority'),
-                    'product_ids': product_list,
-                    'stage_id': lowest_stage_id.id,
-                    'customer_id': partner_create.id,
-                    'ticket_type_id': kwargs.get('ticket_type_id'),
-                    'category_id': kwargs.get('category_id'),
-                    'location_id': kwargs.get('location_id'),
-                    'kit_type_id': kwargs.get('kit_type_id'),
-                    'any_desk_address': kwargs.get('any_desk_address'),
-                    'kit_number': kwargs.get('kit_number'),
-                    'severity': kwargs.get('severity', 'medium'),
-                }
-            else:
-                rec_val = {
-                    'customer_name': kwargs.get('customer_name'),
-                    'subject': kwargs.get('subject'),
-                    'description': kwargs.get('description'),
-                    'email': kwargs.get('email_from'),
-                    'phone': kwargs.get('phone'),
-                    'priority': kwargs.get('priority'),
-                    'stage_id': lowest_stage_id.id,
-                    'customer_id': partner_create.id,
-                    'ticket_type_id': kwargs.get('ticket_type_id'),
-                    'category_id': kwargs.get('category_id'),
-                    'location_id': kwargs.get('location_id'),
-                    'kit_type_id': kwargs.get('kit_type_id'),
-                    'any_desk_address': kwargs.get('any_desk_address'),
-                    'kit_number': kwargs.get('kit_number'),
-                    'severity': kwargs.get('severity', 'medium'),
-                }
+            lowest_stage = request.env['ticket.stage'].sudo().search([], order='sequence asc', limit=1)
+            if not lowest_stage:
+                return json.dumps({'error': "No stage found."})
 
-            ticket_id = request.env['ticket.helpdesk'].sudo().create(rec_val)
-            request.session['ticket_number'] = ticket_id.name
-            request.session['ticket_id'] = ticket_id.id
-            model_record = request.env['ir.model'].sudo().search(
-                [('model', '=', model_name)])
-            attachments = []
+            if request.env.user.id != request.env.ref('base.public_user').id:
+                partner = request.env.user.partner_id
+            else:
+                email = kwargs.get('email_from') or kwargs.get('email')
+                partner = request.env['res.partner'].sudo().search([('email', '=', email)], limit=1)
+                if not partner:
+                    partner = request.env['res.partner'].sudo().create({
+                        'name': kwargs.get('customer_name') or email,
+                        'email': email,
+                        'phone': kwargs.get('phone'),
+                    })
+
+            product_ids = []
+            if kwargs.get('product'):
+                try:
+                    product_ids = [int(x) for x in kwargs.get('product').split(',') if x]
+                except:
+                    pass
+
+            rec_val = {
+                'customer_id': partner.id,
+                'customer_name': kwargs.get('customer_name'),
+                'subject': kwargs.get('subject'),
+                'description': kwargs.get('description'),
+                'email': kwargs.get('email_from') or kwargs.get('email'),
+                'phone': kwargs.get('phone'),
+                'priority': kwargs.get('priority'),
+                'product_ids': [(6, 0, product_ids)],
+                'stage_id': lowest_stage.id,
+                'ticket_type_id': kwargs.get('ticket_type_id'),
+                'category_id': kwargs.get('category_id'),
+                'location_id': kwargs.get('location_id'),
+                'kit_type_id': kwargs.get('kit_type_id'),
+                'any_desk_address': kwargs.get('any_desk_address'),
+                'kit_number': kwargs.get('kit_number'),
+                'severity': kwargs.get('severity', 'medium'),
+            }
+
+            ticket = request.env['ticket.helpdesk'].sudo().create(rec_val)
+
+            request.session['last_ticket_id'] = ticket.id
+            request.session['ticket_id'] = ticket.id
+            request.session['ticket_number'] = ticket.name
+
             attachment_index = 0
             while f"ticket_attachment[0][{attachment_index}]" in kwargs:
-                attachment_key = f"ticket_attachment[0][{attachment_index}]"
-                if attachment_key in kwargs:
-                    attachment = kwargs[attachment_key]
-                    attachments.append(attachment)
-                attachment_index += 1
-            for attachment in attachments:
-                attached_file = attachment.read()
+                key = f"ticket_attachment[0][{attachment_index}]"
+                attachment = kwargs[key]
                 request.env['ir.attachment'].sudo().create({
                     'name': attachment.filename,
+                    'datas': base64.encodebytes(attachment.read()),
                     'res_model': 'ticket.helpdesk',
-                    'res_id': ticket_id.id,
+                    'res_id': ticket.id,
                     'type': 'binary',
-                    'datas': base64.encodebytes(attached_file),
                 })
-            request.session['form_builder_model_model'] = model_record.model
-            request.session['form_builder_model'] = model_record.name
-            request.session['form_builder_id'] = ticket_id.id
-            return json.dumps({'id': ticket_id.id})
-        else:
-            model_record = request.env['ir.model'].sudo().search(
-                [('model', '=', model_name)])
-            if not model_record:
-                return json.dumps(
-                    {'error': _("The form's specified model does not exist")})
-            try:
-                data = self.extract_data(model_record, request.params)
-            except ValidationError as e:
-                return json.dumps({'error_fields': e.args[0]})
-            try:
-                id_record = self.insert_record(request, model_record,
-                                               data['record'], data['custom'],
-                                               data.get('meta'))
-                if id_record:
-                    self.insert_attachment(model_record, id_record,
-                                           data['attachments'])
-                    if model_name == 'mail.mail':
-                        request.env[model_name].sudo().browse(id_record).send()
-            except IntegrityError:
-                return json.dumps(False)
-            request.session['form_builder_model_model'] = model_record.model
-            request.session['form_builder_model'] = model_record.name
-            request.session['form_builder_id'] = id_record
-            return json.dumps({'id': id_record})
+                attachment_index += 1
+
+            return json.dumps({'id': ticket.id})
+
+        return super()._handle_website_form(model_name, **kwargs)

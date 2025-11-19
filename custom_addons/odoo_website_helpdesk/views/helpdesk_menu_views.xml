@@ -1,121 +1,143 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Helpdesk Menu -->
+    <record id="menu_helpdesk_create_ticket" model="website.menu">
+        <field name="name">Create Ticket</field>
+        <field name="url">/helpdesk_ticket</field>
+        <!-- <field name="parent_id" ref="website.main_menu"/> -->
+        <field name="sequence">55</field>
+    </record>
+
+    <record id="portal_menu_my_tickets" model="website.menu">
+        <field name="name">My Tickets</field>
+        <field name="url">/my/tickets</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" eval="56"/>
+    </record>
+
+
+    <!-- ==== BACKEND HELP DESK MENU==== -->
     <menuitem id="menu_helpdesk" name="Helpdesk"
               web_icon="odoo_website_helpdesk,static/description/icon.png"
               sequence="1"/>
+
     <!-- Tickets Submenu -->
     <menuitem id="helpdesk_management" parent="menu_helpdesk" name="Tickets"
               action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="2"/>
+
     <!-- My Tickets -->
     <menuitem id="helpdesk_tickets_my" parent="helpdesk_management"
               name="Assigned To Me"
               action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"/>
+
     <!-- Assigned Cities -->
-    <menuitem id="helpdesk_tickets_assigned_cities" 
-              parent="helpdesk_management"
+    <menuitem id="helpdesk_tickets_assigned_cities"
               name="Assigned Cities"
-              action="odoo_website_helpdesk.ticket_helpdesk_action_assigned_cities" sequence="2"/>
+              parent="helpdesk_management"
+              action="odoo_website_helpdesk.action_assigned_cities"
+              sequence="2"
+              groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager"/>
+
     <!-- All Tickets -->
     <menuitem id="helpdesk_tickets" 
               parent="helpdesk_management"
               name="All Tickets"
               action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="3"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
-    <!-- Helpdesk Team Menu -->
-    <menuitem id="menu_helpdesk_team" name="Helpdesk Team"
-              action="odoo_website_helpdesk.action_helpdesk_team"
-              parent="helpdesk_management" sequence="10"/>
-    <!-- Configuration Menu -->
+
+
+    <!-- ==== CONFIGURATION ==== -->
     <menuitem id="menu_helpdesk_configuration" name="Configuration"
-              sequence="50" parent="menu_helpdesk"/>
-    <!-- Helpdesk Team Configuration -->
+              sequence="50" parent="menu_helpdesk"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
+
     <menuitem id="menu_helpdesk_team_config" name="Helpdesk Team"
               action="odoo_website_helpdesk.action_helpdesk_team"
               parent="menu_helpdesk_configuration" sequence="10"/>
-    <!-- Categories Configuration -->
-    <menuitem id="menu_helpdesk_categories" name="Categories"
-              action="odoo_website_helpdesk.action_helpdesk_category"
-              groups="odoo_website_helpdesk.group_show_category"
-              parent="menu_helpdesk_configuration" sequence="11"/>
-    <!-- Settings Configuration -->
+
     <menuitem id="menu_helpdesk_settings" name="Settings"
               action="odoo_website_helpdesk.action_helpdesk_general_settings"
               parent="menu_helpdesk_configuration" sequence="1"/>
 
-    <!-- Tags Configuration -->
     <menuitem id="menu_helpdesk_tag" name="Tags"
               action="odoo_website_helpdesk.action_helpdesk_tag"
               parent="menu_helpdesk_configuration" sequence="4"/>
-    <!-- Stages Configuration -->
+
     <menuitem id="menu_helpdesk_stage" name="Stages"
               action="odoo_website_helpdesk.action_helpdesk_stage"
               parent="menu_helpdesk_configuration" sequence="5"/>
-    <!-- Types Configuration -->
+
     <menuitem id="menu_helpdesk_types" name="Types"
               action="odoo_website_helpdesk.action_helpdesk_type"
               parent="menu_helpdesk_configuration" sequence="6"/>
-    <!-- Helpdesk Report -->
-    <menuitem id="report_helpdesk" name="Report" parent="menu_helpdesk"
-              sequence="3"
-              action="odoo_website_helpdesk.ticket_helpdesk_action_report"/>
-    <!-- Location Configuration -->
+
     <menuitem id="report_helpdesk_location" name="Location"
               parent="menu_helpdesk_configuration"
               sequence="7"
               action="odoo_website_helpdesk.action_ticket_location"/>
-    <!-- Kit Type Configuration -->
+
     <menuitem id="report_helpdesk_kit_type" name="Kit Type"
               parent="menu_helpdesk_configuration"
               sequence="8"
               action="odoo_website_helpdesk.action_ticket_kit_type"/>
-    <!-- Dashboard Menu -->
-    <menuitem id="menu_helpdesk_dashboard" name="Dashboard" 
-              parent="menu_helpdesk" 
-              action="odoo_website_helpdesk.helpdesk_dashboard_action"
+
+
+    <!-- ==== DASHBOARD ==== -->
+    <menuitem id="menu_helpdesk_dashboard"
+              name="Dashboard"
+              parent="menu_helpdesk"
+              sequence="1"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
+
+    <menuitem id="menu_helpdesk_dashboard_charts"
+              name="Dashboard"
+              parent="menu_helpdesk_dashboard"
+              action="helpdesk_dashboard_action"
+              sequence="10"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
+
+    <menuitem id="menu_helpdesk_report"
+              name="Report"
+              parent="menu_helpdesk_dashboard"
+              action="helpdesk_report_action"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"
-              sequence="1"/>
-    
+              sequence="20"/>
 
-<record id="ticket_helpdesk_action_finance" model="ir.actions.act_window">
-    <field name="name">Finance Tickets</field>
-    <field name="res_model">ticket.helpdesk</field>
-    <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
-    <field name="domain">[('category_id.code', '=', 'FINANCE'), ('submitted_to_finance', '=', True)]</field>
 
-    <!-- FIXED: Use eval + ref() -->
-    <field name="context" eval="{
-        'search_default_finance_submitted': 1,
-        'default_category_id': ref('odoo_website_helpdesk.helpdesk_category_finance')
-    }"/>
+    <!-- ==== FINANCE TICKETS ACTION & MENU ==== -->
+    <record id="ticket_helpdesk_action_finance" model="ir.actions.act_window">
+        <field name="name">Finance Tickets</field>
+        <field name="res_model">ticket.helpdesk</field>
+        <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
+        <field name="domain">[('category_id.code', '=', 'FINANCE'), ('submitted_to_finance', '=', True)]</field>
+        <field name="context" eval="{
+            'search_default_finance_submitted': 1,
+            'default_category_id': ref('odoo_website_helpdesk.helpdesk_category_finance')
+        }"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No finance tickets submitted yet.
+            </p>
+        </field>
+    </record>
 
-    <field name="help" type="html">
-        <p class="o_view_nocontent_smiling_face">
-            No finance tickets submitted yet.
-        </p>
-    </field>
-</record>
+    <record id="ticket_helpdesk_search_finance" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.search.finance</field>
+        <field name="model">ticket.helpdesk</field>
+        <field name="inherit_id" ref="odoo_website_helpdesk.help_ticket_search"/>
+        <field name="arch" type="xml">
+            <search position="inside">
+                <filter name="finance_submitted"
+                        string="Submitted Finance Tickets"
+                        domain="[('category_id.code','=','FINANCE'),('submitted_to_finance','=',True)]"/>
+            </search>
+        </field>
+    </record>
 
-  
- <record id="ticket_helpdesk_search_finance" model="ir.ui.view">
-    <field name="name">ticket.helpdesk.search.finance</field>
-    <field name="model">ticket.helpdesk</field>
-    <field name="inherit_id" ref="odoo_website_helpdesk.help_ticket_search"/>
-    <field name="arch" type="xml">
-        <search position="inside">
-            <!--  Pre-selected filter – no group_by needed  -->
-            <filter name="finance_submitted"
-                    string="Submitted Finance Tickets"
-                    domain="[('category_id.code','=','FINANCE'),('submitted_to_finance','=',True)]"/>
-        </search>
-    </field>
-</record>
-
- 
     <menuitem id="menu_helpdesk_finance_tickets"
               name="Finance Tickets"
               parent="odoo_website_helpdesk.helpdesk_management"
               action="odoo_website_helpdesk.ticket_helpdesk_action_finance"
               groups="odoo_website_helpdesk.helpdesk_finance_officer"
               sequence="4"/>
+
 </odoo>

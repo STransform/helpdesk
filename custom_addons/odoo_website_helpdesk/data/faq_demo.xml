@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <record id="demo_faq_1" model="helpdesk.faq">
+        <field name="name">How do I create a ticket?</field>
+        <field name="answer"><![CDATA[
+            <p>To create a ticket, visit our <a href="/helpdesk_ticket">Helpdesk page</a>,
+            fill in your details and submit. We'll respond within 24 hours!</p>
+        ]]></field>
+        <field name="public">True</field>
+    </record>
+
+    <record id="demo_faq_2" model="helpdesk.faq">
+        <field name="name">What is the response time?</field>
+        <field name="answer"><![CDATA[
+            <p>Standard tickets: 24-48 hours. High priority: Within 4 hours.</p>
+        ]]></field>
+        <field name="public">True</field>
+    </record>
+</odoo>

@@ -1,86 +1,129 @@
-# -*- coding: utf-8 -*-
-################################################################################
-#
-#    Cybrosys Technologies Pvt. Ltd.
-#
-#    Copyright (C) 2024-TODAY Cybrosys Technologies(<https://www.cybrosys.com>)
-#    Author: Bhagyadev KP (<https://www.cybrosys.com>)
-#
-#    You can modify it under the terms of the GNU LESSER
-#    GENERAL PUBLIC LICENSE (LGPL v3), Version 3.
-#
-#    This program is distributed in the hope that it will be useful,
-#    but WITHOUT ANY WARRANTY; without even the implied warranty of
-#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-#    GNU LESSER GENERAL PUBLIC LICENSE (LGPL v3) for more details.
-#
-#    You should have received a copy of the GNU LESSER GENERAL PUBLIC LICENSE
-#    (LGPL v3) along with this program.
-#    If not, see <http://www.gnu.org/licenses/>.
-#
-################################################################################
+
 from odoo import http
 from odoo.http import request
 
 
 class WebsiteDesk(http.Controller):
-    @http.route(['/helpdesk_ticket'], type='http', auth="public", website=True,
-                sitemap=True)
+    @http.route(['/helpdesk_ticket'], type='http', auth="public", website=True, sitemap=True)
     def helpdesk_ticket(self, **kwargs):
-        """
-        Route to display the helpdesk ticket creation form.
-        Returns:
-            http.Response: The HTTP response rendering the helpdesk ticket form.
-        """
-        types = request.env['helpdesk.type'].sudo().search([])
-        # Ensure core categories exist on older DBs where data file might not have been loaded
+        types      = request.env['helpdesk.type'].sudo().search([])
+        categories = request.env['helpdesk.category'].sudo().search([])
+        products   = request.env['product.template'].sudo().search([])
+        locations  = request.env['ticket.location'].sudo().search([])
+        kit_types  = request.env['ticket.kit.type'].sudo().search([])
+
+        # --------------------------------------------------------------
+        #  PRE-FILL FROM LAST TICKET (logged-in OR public via cookie)
+        # --------------------------------------------------------------
+        prefill = {}
+        partner = request.env.user.partner_id
+
+        # 1. Logged-in user
+        if partner and partner.id != request.env.ref('base.public_partner').id:
+            domain = [('customer_id', '=', partner.id)]
+        else:
+            # 2. Public user – try to get from session (cookie)
+            ticket_id = request.session.get('last_ticket_id')
+            if ticket_id:
+                domain = [('id', '=', ticket_id)]
+            else:
+                domain = []
+
+        if domain:
+            last_ticket = request.env['ticket.helpdesk'].sudo().search(domain, order='create_date DESC', limit=1)
+            if last_ticket:
+                prefill = {
+                    'phone'            : last_ticket.phone or '',
+                    'location_id'      : str(last_ticket.location_id.id) if last_ticket.location_id else '',
+                    'any_desk_address' : last_ticket.any_desk_address or '',
+                    'kit_number'       : last_ticket.kit_number or '',
+                }
+
+        # --------------------------------------------------------------
+        #  Ensure core categories
+        # --------------------------------------------------------------
         try:
             request.env['ticket.helpdesk'].sudo().ensure_core_categories_exist()
         except Exception:
-            # don't fail rendering if something goes wrong; silently continue
             pass
-        categories = request.env['helpdesk.category'].sudo().search([])
-        product = request.env['product.template'].sudo().search([])
-        locations = request.env['ticket.location'].sudo().search([])
-        kit_types = request.env['ticket.kit.type'].sudo().search([])
 
-        # No runtime logging: we intentionally avoid emitting debug logs here.
-        values = {}
-        values.update({
-            'types': types,
-            'categories': categories,
-            'product_website': product,
-            'locations': locations,
-            'kit_types': kit_types
-        })
+        values = {
+            'types'          : types,
+            'categories'     : categories,
+            'product_website': products,
+            'locations'      : locations,
+            'kit_types'      : kit_types,
+            'prefill'        : prefill,
+        }
         return request.render('odoo_website_helpdesk.ticket_form', values)
 
     @http.route(['/rating/<int:ticket_id>'], type='http', auth="public",
-                website=True,
-                sitemap=True)
+                website=True, sitemap=True)
     def rating(self, ticket_id):
-        """
-        Route to display the rating form for a specific ticket. Args:
-        ticket_id (int): The ID of the ticket for which the rating form is
-        displayed. Returns: http.Response: The HTTP response rendering the
-        rating form.
-        """
+        """Show rating form for a ticket."""
         ticket = request.env['ticket.helpdesk'].browse(ticket_id)
-        data = {
-            'ticket': ticket.id,
-        }
-        return request.render('odoo_website_helpdesk.rating_form', data)
+        return request.render('odoo_website_helpdesk.rating_form', {'ticket': ticket.id})
 
     @http.route(['/rating/<int:ticket_id>/submit'], type='http', auth="user",
-                website=True, csrf=False,
-                sitemap=True)
+                website=True, csrf=False, sitemap=True)
     def rating_backend(self, ticket_id, **post):
-        """
-        Customer Rating
-        """
+        """Save customer rating."""
         ticket = request.env['ticket.helpdesk'].browse(ticket_id)
         ticket.write({
             'customer_rating': post['rating'],
             'review': post['message'],
         })
         return request.render('odoo_website_helpdesk.rating_thanks')
+
+    @http.route(['/my/tickets', '/my/tickets/page/<int:page>'],
+                type='http', auth='user', website=True)
+    def portal_my_tickets(self, page=1, **kw):
+        """Portal: list of customer's tickets with pagination."""
+        partner = request.env.user.partner_id
+        ticket_obj = request.env['ticket.helpdesk'].sudo()
+
+        domain = [('customer_id', '=', partner.id)]
+        total = ticket_obj.search_count(domain)
+
+        page_size = 5
+        pager = request.website.pager(
+            url='/my/tickets',
+            total=total,
+            page=page,
+            step=page_size,
+            scope=7,
+            url_args=kw,
+        )
+
+        tickets = ticket_obj.search(
+            domain,
+            offset=(page - 1) * page_size,
+            limit=page_size,
+            order='create_date DESC',
+        )
+
+        return request.render('odoo_website_helpdesk.portal_my_tickets', {
+            'tickets': tickets,
+            'pager': pager,
+        })
+
+    @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
+    def faq_page(self, search='', category_id=False, **kw):
+        """Public FAQ page – search only, no categories, no sequence."""
+        faq_obj = request.env['helpdesk.faq'].sudo()
+
+        # Only public FAQs
+        domain = [('public', '=', True)]
+
+        # Search filter
+        if search:
+            domain += [('name', 'ilike', search)]
+        faqs = faq_obj.search(domain, order='id DESC') 
+
+        values = {
+            'faqs': faqs,
+            'categories': [],
+            'search': search,
+            'selected_category': None,
+        }
+        return request.render('odoo_website_helpdesk.faq_template', values)

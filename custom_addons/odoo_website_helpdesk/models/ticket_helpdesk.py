@@ -496,7 +496,7 @@ class TicketHelpDesk(models.Model):
                 ticket.resolved_by = False
     @api.model
     def send_notification(self, message, user, title, model, res_id):
-        """NOW WORKS 100% LIKE RECRUITMENT – CORRECT TIME IN BELL"""
+    
         self.env['custom.notification'].sudo().create({
             'title': title,
             'message': message,
@@ -750,12 +750,6 @@ class TicketHelpDesk(models.Model):
         """Assign ticket to team leader"""
         if self.team_id:
             self.team_head_id = self.team_id.team_lead_id.id
-            mail_template = self.env.ref('odoo_website_helpdesk.odoo_website_helpdesk_assign')
-            mail_template.sudo().write({
-                'email_to': self.team_head_id.email,
-                'subject': self.name
-            })
-            mail_template.sudo().send_mail(self.id, force_send=True)
         else:
             raise ValidationError("Please choose a Helpdesk Team")
     def forward_to_manager(self):
@@ -775,8 +769,8 @@ class TicketHelpDesk(models.Model):
         # Notify new assignee
         title = _("Ticket Forwarded to You")
         message = (
-            f"Ticket <strong>{self.name}</strong> has been forwarded to you from 'Submitted' stage.\n"
-            f"Forwarded by: <strong>{self.env.user.name}</strong>"
+            f"Ticket {self.name} has been forwarded to you.\n"
+          
         )
         self.send_notification(message, self.team_id.team_lead_id, title, 'ticket.helpdesk', self.id)
 
@@ -832,6 +826,25 @@ class TicketHelpDesk(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        # ==============================================================
+        # 1. SUPERVISOR RESTRICTION: Cannot move from Draft/In Progress to Close
+        # ==============================================================
+        if 'stage_id' in vals:
+            new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
+            is_closing = new_stage.closing_stage or new_stage.cancel_stage
+            supervisor_group = self.env.ref('odoo_website_helpdesk.helpdesk_user')  # Supervisor group
+
+            for rec in self:
+                current_stage_name = rec.stage_id.name
+                if current_stage_name in ('Draft', 'In Progress') and is_closing:
+                    if supervisor_group and self.env.user in supervisor_group.users:
+                        raise ValidationError(
+                            _("Supervisors are not allowed to move tickets from Draft or In Progress to a closing stage.")
+                        )
+
+        # ==============================================================
+        # ORIGINAL LOGIC (unchanged, only moved below)
+        # ==============================================================
         for rec in self:
             # 1. Stage change protection
             if 'stage_id' in vals:
@@ -841,10 +854,6 @@ class TicketHelpDesk(models.Model):
                     if rec.category_id.code in ('TECH', 'FINANCE'):
                         if rec.issue_fixed != 'yes' and vals.get('issue_fixed') != 'yes':
                             raise ValidationError(_("Tickets can only be moved to Done after they are resolved."))
-                        # if not self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader'):
-                        #     raise ValidationError(
-                        #         _("Only Technical Support can move tickets from In Progress to Done or Closed.")
-                        #     )
 
             # 2. ESCALATION: when issue_fixed = 'no' by assignee
             if 'issue_fixed' in vals and vals['issue_fixed'] == 'no':
@@ -858,6 +867,8 @@ class TicketHelpDesk(models.Model):
                         body=_("Issue marked as fixed by Technical Support."),
                         subtype_xmlid='mail.mt_comment'
                     )
+
+            # 4. Prevent moving resolved ticket out of closing stage
             if 'stage_id' in vals and rec.issue_fixed == 'yes':
                 new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
                 if rec.stage_id.closing_stage and not new_stage.closing_stage:
@@ -865,9 +876,16 @@ class TicketHelpDesk(models.Model):
                         "Cannot move a resolved ticket out of Done/Closed stage. "
                         "Set 'Issue Fixed' to 'No' first."
                     ))
+
+        # ==============================================================
+        # SUPER CALL
+        # ==============================================================
         res = super().write(vals)
+
+        # Flush assigned_user_id to avoid cache issues in domain
         if 'assigned_user_id' in vals:
             self.flush_recordset(['assigned_user_id'])
+
         return res
     
     def action_create_invoice(self):
@@ -982,26 +1000,21 @@ class TicketHelpDesk(models.Model):
     
 
     @api.model
-    def search(self, args, offset=0, limit=None, order=None, count=False):
-        """Add view-specific domains, then let record rules filter the rest."""
+    def search(self, args, offset=0, limit=None, order=None):
+        """Apply view-specific filters BEFORE record rules."""
         args = args or []
-
         view_filter = self.env.context.get('view_mode_filter')
 
-        if view_filter == 'my_tickets':
-            args = ['&', ('assigned_user_id', '=', self.env.uid)] + args
+        if view_filter == 'assigned_cities':
+            city_ids = self.env.user.assigned_city_ids.ids
+            if city_ids:
+                args = ['&', ('location_id', 'in', city_ids), ('assigned_user_id', '!=', self.env.uid)] + args
+            else:
+                args = [('id', '=', False)] + args
 
-        elif view_filter == 'assigned_cities':
-            args = ['&',
-                    ('location_id', 'in', self.env.user.assigned_city_ids.ids),
-                    ('assigned_user_id', '!=', self.env.uid)
-                ] + args
+        elif view_filter == 'my_tickets':
+            args = ['|', ('assigned_user_id', '=', self.env.uid), ('team_head_id', '=', self.env.uid)] + args
 
-        # 'all_tickets' → **do nothing** – record rule already limits to my tickets + my cities
-        # (no extra domain)
-
-        if count:
-            return super().search_count(args)
         return super().search(args, offset=offset, limit=limit, order=order)
 
     def action_open_assign_wizard(self):
@@ -1166,29 +1179,34 @@ class TicketHelpDesk(models.Model):
     @api.model
     def get_dashboard_data(self, date_start=None):
         """Dashboard – Officer charts now use the user who set issue_fixed='yes' (fallback to assignee)."""
+        Ticket = self.sudo()
+
+        # === 1. Build UTC-aware domain ===
         domain = []
         if date_start:
             try:
-                date_start = datetime.strptime(date_start, '%Y-%m-%d')
-                domain.append(('create_date', '>=', date_start))
-            except ValueError:
-                pass
+                # Parse local date from JS
+                local_date = fields.Date.from_string(date_start)
+                # Start of day in user's timezone
+                user_tz = self.env.user.tz or 'UTC'
+                local = pytz.timezone(user_tz)
+                start_local = local.localize(
+                    datetime.combine(local_date, datetime.min.time()), is_dst=None
+                )
+                start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
+                domain.append(('create_date', '>=', start_utc))
+            except Exception as e:
+                _logger.warning("Invalid date_start: %s", e)
 
-        Ticket = self.sudo()
-
-        # ------------------------------------------------------------------
-        # 1. Basic counters
-        # ------------------------------------------------------------------
+        # === 2. Basic counters ===
         total_issues = Ticket.search_count(domain)
         resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
         resolved_issues = Ticket.search_count(resolved_domain)
         in_progress_issues = Ticket.search_count(domain + [('stage_id.name', '=', 'In Progress')])
 
-        # ------------------------------------------------------------------
-        # Helper: Chart.js config
-        # ------------------------------------------------------------------
+        # === 3. Helper: Build Chart.js config ===
         def _build_chart(labels, values, chart_type, title):
-            if not labels:
+            if not labels or not values:
                 labels = ["No data"]
                 values = [0]
             base = {
@@ -1196,7 +1214,7 @@ class TicketHelpDesk(models.Model):
                 "datasets": [{"label": title, "data": values}]
             }
             colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
-                      '#FF9F40', '#C9CBCF', '#8AC249', '#F6C85F', '#6F98E2']
+                    '#FF9F40', '#C9CBCF', '#8AC249', '#F6C85F', '#6F98E2']
             bg = colors[:len(values)]
             base["datasets"][0]["backgroundColor"] = bg
             if chart_type != 'pie':
@@ -1209,15 +1227,12 @@ class TicketHelpDesk(models.Model):
                 base["datasets"][0]["backgroundColor"] = '#36A2EB'
             return base
 
-        # ------------------------------------------------------------------
-        # Issues by Location
-        # ------------------------------------------------------------------
+        # === 4. Issues by Location ===
         loc_data = []
         for loc in self.env['ticket.location'].sudo().search([]):
             cnt = Ticket.search_count(domain + [('location_id', '=', loc.id)])
             if cnt:
                 loc_data.append({'label': loc.name, 'value': cnt})
-
         loc_labels = [d['label'] for d in loc_data] or ["None"]
         loc_values = [d['value'] for d in loc_data] or [0]
 
@@ -1225,19 +1240,11 @@ class TicketHelpDesk(models.Model):
         issue_locations_bar  = _build_chart(loc_labels, loc_values, 'bar',  'Issues by Location')
         issue_locations_line = _build_chart(loc_labels, loc_values, 'line', 'Issues by Location')
 
-        # ------------------------------------------------------------------
-        # Issues Resolved by Officer 
-        #    • Prefer stored `resolved_by` (user who clicked Yes)
-        #    • Fallback to `assigned_user_id` if resolved_by is empty
-        # ------------------------------------------------------------------
+        # === 5. Issues Resolved by Officer ===
         officer_resolved_issues = []
-
-        # Get all closed tickets
         closed_tickets = Ticket.search(resolved_domain)
 
-        # Build map: user_id → {name, count}
         resolver_map = {}
-
         for t in closed_tickets:
             resolver = t.resolved_by or t.assigned_user_id
             if not resolver:
@@ -1246,7 +1253,6 @@ class TicketHelpDesk(models.Model):
             resolver_map[uid] = resolver_map.get(uid, {'name': resolver.name, 'count': 0})
             resolver_map[uid]['count'] += 1
 
-        # Convert to list for cards + charts
         for uid, data in resolver_map.items():
             officer_resolved_issues.append({
                 'user_id': uid,
@@ -1254,7 +1260,6 @@ class TicketHelpDesk(models.Model):
                 'count': data['count'],
             })
 
-        # Chart data
         off_labels = [o['name'] for o in officer_resolved_issues] or ["None"]
         off_values = [o['count'] for o in officer_resolved_issues] or [0]
 
@@ -1262,9 +1267,7 @@ class TicketHelpDesk(models.Model):
         issue_resolved_by_officer_bar  = _build_chart(off_labels, off_values, 'bar',  'Issues Resolved by Officer')
         issue_resolved_by_officer_line = _build_chart(off_labels, off_values, 'line', 'Issues Resolved by Officer')
 
-        # ------------------------------------------------------------------
-        # Return
-        # ------------------------------------------------------------------
+        # === 6. Return ===
         return {
             'total_issues': total_issues,
             'resolved_issues': resolved_issues,
@@ -1331,16 +1334,13 @@ class TicketHelpDesk(models.Model):
             'period_label': dict(self._fields['period'].selection).get(period, 'Custom Range'),
             'stage_name': self.env['ticket.stage'].browse(stage_id).name if stage_id else 'All Statuses',
         }
-    @api.model
-    def action_print_dashboard_report(self, *args, **kwargs):
-        """
-        Generate PDF report from dashboard filters.
-        Called via JS orm.call().
-        """
-        # === Extract from args OR kwargs OR context ===
-        period = '30'
-        date_from_str = None
-        date_to_str = None
+
+        # ---------- 6. CALL REPORT ----------
+        report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
+        if not report:
+            report = self.env['ir.actions.report'].search([('report_name', '=', 'odoo_website_helpdesk.report_ticket_helpdesk_template')], limit=1)
+            if not report:
+                raise UserError(_('Report template not found.'))
 
         # ---------- 6. CALL REPORT ----------
         report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
@@ -1512,7 +1512,7 @@ class EscalateTicketWizard(models.TransientModel):
             'escalation_reason': self.reason,
         })
 
-        # ----- 3. Copy attachments (so they are linked to the ticket) -------
+        # ----- 3. attachments ,so they are linked to the ticket -------
         if self.attachment_ids:
             for att in self.attachment_ids:
                 self.env['ir.attachment'].create({
@@ -1525,22 +1525,26 @@ class EscalateTicketWizard(models.TransientModel):
                 })
             self.attachment_ids.unlink()          # clean wizard
 
-        # ----- 4. Notify ALL Technical Support Leaders ----------------------
+        # -----  Notify ALL Technical Support Leaders ----------------------
         leader_group = self.env.ref('odoo_website_helpdesk.helpdesk_team_leader')
         for user in leader_group.users:
             ticket.send_notification(
                 message=_(
-                    "Ticket <strong>%s</strong> has been escalated.\n"
-                    "Escalated by: <strong>%s</strong>\n"
-                    "Reason: %s"
-                ) % (ticket.name, self.env.user.name, self.reason),
+                    "Ticket {ticket_name} has been escalated.\n"
+                    "Escalated by: {escalated_by}\n"
+                    "Reason: {reason}"
+                ).format(
+                    ticket_name=ticket.name,
+                    escalated_by=self.env.user.name,
+                    reason=self.reason or "No reason provided"
+                ),
                 user=user,
-                title=_("Ticket Escalated: %s") % ticket.name,
+                title=_("Ticket Escalated: {ticket_name}").format(ticket_name=ticket.name),
                 model='ticket.helpdesk',
                 res_id=ticket.id,
             )
 
-        # ----- 5. Close wizard + success toast -------------------------------
+        # -----  Close wizard + success toast -------------------------------
         return {
             'type': 'ir.actions.act_window_close',
             'infos': {
@@ -1637,10 +1641,9 @@ class ForwardToManagerWizard(models.TransientModel):
         # Notify all managers
         for manager in group.users:
             ticket.send_notification(
-                message=_(f"Ticket <strong>{ticket.name}</strong> forwarded to <strong>Manager Group</strong>\n"
-                        f"Assigned to: <strong>{rep_manager.name}</strong>\n"
-                        f"Forwarded by: <strong>{self.env.user.name}</strong>\n"
-                        f"Reason: {self.reason}"),
+                message=_(f"Ticket {ticket.name}forwarded to Manager .\n"
+                        f"Assigned to: {rep_manager.name}\n"
+                        ),
                 user=manager,
                 title=_("Forwarded to Manager Group"),
                 model='ticket.helpdesk',
@@ -1657,11 +1660,22 @@ class ForwardToManagerWizard(models.TransientModel):
 
 class SubmitToFinanceWizard(models.TransientModel):
     _name = 'submit.to.finance.wizard'
-    _description = 'Submit to Finance Officer Group (Silent)'
+    _description = 'Submit to Finance Officer Group (with Attachments)'
 
-    ticket_id = fields.Many2one('ticket.helpdesk', required=True, readonly=True, ondelete='cascade')
-    finance_id = fields.Many2one('res.users', string='Finance Officer', compute='_compute_finance_id', readonly=True)
+    ticket_id = fields.Many2one(
+        'ticket.helpdesk', required=True, readonly=True, ondelete='cascade'
+    )
+    finance_id = fields.Many2one(
+        'res.users', string='Finance Officer', compute='_compute_finance_id', readonly=True
+    )
     reason = fields.Text(string='Reason', required=True)
+    
+    # === NEW: Attachments ===
+    attachment_ids = fields.Many2many(
+        'ir.attachment',
+        string='Attachments',
+        help='Attach supporting documents, receipts, logs, etc.'
+    )
 
     @api.depends('ticket_id')
     def _compute_finance_id(self):
@@ -1674,6 +1688,7 @@ class SubmitToFinanceWizard(models.TransientModel):
         self.ensure_one()
         ticket = self.ticket_id
 
+        # --- Validation ---
         if ticket.stage_id.name != 'In Progress':
             raise ValidationError(_("Cannot submit: ticket is no longer in In Progress."))
 
@@ -1683,30 +1698,58 @@ class SubmitToFinanceWizard(models.TransientModel):
 
         rep_finance = group.users[0]
 
+        # --- Update Ticket ---
         ticket.with_context(mail_create_nolog=True).write({
             'assigned_user_id': rep_finance.id,
             'reason': self.reason,
             'submitted_to_finance': True,
         })
 
-        # Notify all finance officers
+        # --- Copy Attachments to Ticket ---
+        if self.attachment_ids:
+            for att in self.attachment_ids:
+                self.env['ir.attachment'].create({
+                    'name': att.name,
+                    'datas': att.datas,
+                    'res_model': 'ticket.helpdesk',
+                    'res_id': ticket.id,
+                    'public': False,
+                    'type': 'binary',
+                })
+            # Optional: Clean wizard attachments
+            self.attachment_ids.unlink()
+
+        # --- Notify All Finance Officers ---
+        title = _("Submitted to Finance: %s") % ticket.name
+        message = _(
+            "Ticket {ticket_name} has been submitted to Finance.\n"
+            "Assigned to: {assigned_name}\n"
+            "Reason: {reason}\n"
+            "{attachments}"
+        ).format(
+            ticket_name=ticket.name,
+            assigned_name=rep_finance.name,
+            reason=self.reason or "No reason provided",
+            attachments=_("\nAttachments: ") + ", ".join(
+                att.name for att in self.attachment_ids
+            ) if self.attachment_ids else ""
+        )
+
         for finance in group.users:
             ticket.send_notification(
-                message=_(f"Ticket <strong>{ticket.name}</strong> submitted to <strong>Finance Officer Group</strong>\n"
-                          f"Assigned to: <strong>{rep_finance.name}</strong>\n"
-                          f"Submitted by: <strong>{self.env.user.name}</strong>\n"
-                          f"Reason: {self.reason}"),
+                message=message,
                 user=finance,
-                title=_("Submitted to Finance Group"),
+                title=title,
                 model='ticket.helpdesk',
                 res_id=ticket.id,
             )
 
+        # --- Success + Close ---
         return {
             'type': 'ir.actions.act_window_close',
             'infos': {
                 'type': 'success',
-                'message': _('Submitted to Finance Group (%d notified)') % len(group.users),
+                'message': _('Submitted to Finance Officer (%d notified)') % len(group.users),
             }
         }
 
@@ -1741,12 +1784,14 @@ class EscalateToCeoWizard(models.TransientModel):
         # === 3. Notify ALL CEOs ===
         title = f"URGENT: Ticket Escalated to CEO - {ticket.name}"
         message = _(
-            "<strong>ADMIN Ticket Escalated to CEO!</strong><br/>"
-            "Ticket: <strong>%s</strong><br/>"
-            "Customer: <strong>%s</strong><br/>"
-            "Escalated by: <strong>%s</strong><br/>"
-            "Reason: <em>%s</em>"
-        ) % (ticket.name, ticket.customer_id.name or '', self.env.user.name, self.reason)
+            "Ticket {ticket_name} has been escalated to CEO.\n"
+           
+        ).format(
+            ticket_name=ticket.name,
+            customer=ticket.customer_id.name or _('Unknown'),
+            escalated_by=self.env.user.name,
+            reason=self.reason
+        )
 
         for ceo in ceo_group.users:
             ticket.send_notification(
@@ -1757,7 +1802,7 @@ class EscalateToCeoWizard(models.TransientModel):
                 res_id=ticket.id
             )
 
-        # === 4. SUCCESS TOAST + CLOSE WIZARD + RELOAD FORM ===
+        # === 4. SUCCESS TOAST + CLOSE WIZARD ===
         return {
             'type': 'ir.actions.act_window_close',
             'infos': {
