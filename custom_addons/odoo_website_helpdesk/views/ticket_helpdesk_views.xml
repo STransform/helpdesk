@@ -536,7 +536,7 @@
     </record>
 
     <!-- ============================================================= -->
-    <!-- SERVER ACTION: Assigned Cities Tickets (FIXED INDENTATION)   -->
+    <!-- SERVER ACTION:to filter  Assigned Cities tickets only,this is very critical ,even if you tab to right side,it may not work!thus why comment like this ,  -->
     <!-- ============================================================= -->
     <record id="action_assigned_cities" model="ir.actions.server">
         <field name="name">Assigned Cities Tickets</field>
