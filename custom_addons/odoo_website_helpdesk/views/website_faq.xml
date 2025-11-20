@@ -78,7 +78,7 @@
                             <div class="search-container mb-5">
                                 <form method="get" class="search-box">
                                     <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-search"></i></span>
+                                        <span class="input-group-text"></span>
                                         <input type="text" name="search" class="form-control"
                                                placeholder="Search in FAQs..." t-att-value="search"/>
                                         <button class="btn" type="submit"><i class="fa fa-arrow-right"></i></button>

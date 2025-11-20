@@ -57,294 +57,175 @@
     </record>
 
     <!-- Helpdesk Ticket Form -->
-    <template id="ticket_form" name="Helpdesk Ticket">
+   <template id="ticket_form" name="Helpdesk Ticket">
         <t t-call="website.layout">
-            <t t-set="logged_partner" t-value="request.env['website.visitor']._get_visitor_from_request().partner_id" />
             <t t-set="contactus_form_values" t-value="{
                 'email_to': res_company.email,
                 'name': request.params.get('name', ''),
                 'phone': request.params.get('phone', ''),
                 'email_from': request.params.get('email_from', ''),
                 'subject': request.params.get('subject', ''),
-            }" />
-            <t t-set="categories" t-value="request.env['helpdesk.category'].sudo().search([])" />
-            <span class="hidden" data-for="contactus_form" t-att-data-values="contactus_form_values" />
+            }"/>
+            <span class="d-none" data-for="contactus_form" t-att-data-values="contactus_form_values"/>
 
-            <div id="wrap" class="oe_structure oe_empty">
-                <section class="s_title parallax s_parallax_is_fixed bg-black-50 pt24 pb24"
-                         data-vcss="001" data-snippet="s_title" data-scroll-background-ratio="1">
-                    <span class="s_parallax_bg oe_img_bg"
-                          style="background-image: url('/web/image/website.s_banner_default_image'); background-position: 50% 0;" />
-                    <div class="o_we_bg_filter bg-black-50" />
-                    <div class="container">
-                        <h1>Support Tickets</h1>
+            <div id="wrap" class="bg-light">
+                <!-- Header -->
+                <section class="py-2 bg-primary text-white text-center">
+                    <div class="container-fluid px-4 px-md-5">
+                        <h1 class="display-5 fw-bold mb-3">Support Tickets</h1>
+                        <!-- <p class="lead mb-0 opacity-90">We're here to help you</p> -->
                     </div>
                 </section>
 
-                <section class="s_text_block pt40 pb40 o_colored_level" data-snippet="s_text_block">
-                    <div class="container">
-                        <div class="row align-items-start">
-                            <div class="col-lg-8 mt-4 mt-lg-0">
-                               
+                <section class="py-2">
+                    <div class="container-fluid px-4 px-md-5">
+                        <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
 
-                                <section class="s_website_form" data-vcss="001" data-snippet="s_website_form">
-                                    <div class="container">
-                                        <form id="Ticket_form"
-                                              action="/website/form/"
-                                              method="post"
-                                              enctype="multipart/form-data"
-                                              class="o_mark_required"
-                                              data-mark="*"
-                                              data-model_name="ticket.helpdesk"
-                                              data-success-mode="redirect"
-                                              data-success-page="/helpdesk-thank-you"
-                                              data-pre-fill="true"
-                                              data-prefill-values="prefill">
+                            <form id="Ticket_form"
+                                  action="/website/form/"
+                                  method="post"
+                                  enctype="multipart/form-data"
+                                  class="o_mark_required s_website_form"
+                                  data-mark="*"
+                                  data-model_name="ticket.helpdesk"
+                                  data-success-mode="redirect"
+                                  data-success-page="/helpdesk-thank-you"
+                                  data-pre-fill="true">
 
-                                            <div class="s_website_form_rows row s_col_no_bgcolor">
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
 
-                                                <!-- LEFT COLUMN -->
-                                                <div class="col-lg-6">
-                                                    <!-- Name -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom s_website_form_required" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="name_input">
-                                                                <span class="s_website_form_label_content">Name</span>
-                                       
-                                                                <span class="s_website_form_mark">*</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <input id="name_input" type="text" class="form-control s_website_form_input"
-                                                                       name="customer_name" required="" data-fill-with="name" />
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
+                                <!-- THIS IS THE ONLY REQUIRED STRUCTURE -->
+                                <div class="s_website_form_rows row g-4">
 
-                                                    <!-- Phone -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="phone_input">
-                                                                <span class="s_website_form_label_content">Phone</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <input id="phone_input" type="tel" class="form-control s_website_form_input"
-                                                                       name="phone" />
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Email -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_required" data-type="email">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="email_input">
-                                                                <span class="s_website_form_label_content">Email</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <input id="email_input" type="email" class="form-control s_website_form_input"
-                                                                       name="email_from" data-fill-with="email" />
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Location -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="location_select">
-                                                                <span class="s_website_form_label_content">Location</span>
-                                                                <span class="s_website_form_mark">*</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <select name="location_id" id="location_select" class="form-control s_website_form_input" required="1">
-                                                                    <option value="">-- Select Location --</option>
-                                                                    <t t-foreach="locations or []" t-as="p">
-                                                                        <option t-att-value="p.id"><t t-esc="p.name" /></option>
-                                                                    </t>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Problem Type -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="problem_type_select">
-                                                                <span class="s_website_form_label_content">Problem type</span>
-                                                                <span class="s_website_form_mark">*</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <select name="ticket_type_id" id="problem_type_select" class="form-control s_website_form_input" required="1">
-                                                                    <option value="">-- Select Problem Type --</option>
-                                                                    <t t-foreach="types or []" t-as="p">
-                                                                        <option t-att-value="p.id"><t t-esc="p.name" /></option>
-                                                                    </t>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-                                                </div>
-
-                                                <!-- RIGHT COLUMN -->
-                                                <div class="col-lg-6">
-                                                    <!-- Category -->
-                                                    <div class="col-12">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px;" for="category_select">
-                                                                <span class="s_website_form_label_content">Category</span>
-                                                                <span class="s_website_form_mark">*</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <select name="category_id" id="category_select" class="form-control s_website_form_input" required="required">
-                                                                    <option value="">-- Select Category --</option>
-                                                                    <t t-foreach="request.env['helpdesk.category'].sudo().search([('website_published', '=', True)], order='name')" t-as="cat">
-                                                                        <option t-att-value="cat.id"><t t-esc="cat.name" /></option>
-                                                                    </t>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Severity -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_required">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px;" for="severity_select">
-                                                                <span class="s_website_form_label_content">Severity</span>
-                                                                <span class="s_website_form_mark">*</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <select name="severity" id="severity_select" class="form-control s_website_form_input" required="required">
-                                                                    <option value="">-- Select Severity --</option>
-                                                                    <option value="low">Low</option>
-                                                                    <option value="medium" selected="selected">Medium</option>
-                                                                    <option value="high">High</option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <br/>
-                                                    </div>
-
-                                                    <!-- Any Desk Address -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="anydesk_input">
-                                                                <span class="s_website_form_label_content">Any Desk Address</span>
-                                                                <span class="s_website_form_mark">*</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <input id="anydesk_input" type="text" class="form-control s_website_form_input"
-                                                                       name="any_desk_address"/>
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Kit Number -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="kit_number_input">
-                                                                <span class="s_website_form_label_content">Kit Number</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <input id="kit_number_input" type="text" class="form-control s_website_form_input"
-                                                                       name="kit_number" />
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Kit Type -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="kit_type_select">
-                                                                <span class="s_website_form_label_content">Kit Type</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <select name="kit_type_id" id="kit_type_select" class="form-control s_website_form_input">
-                                                                    <option value="">-- Select Kit Type --</option>
-                                                                    <t t-foreach="kit_types or []" t-as="p">
-                                                                        <option t-att-value="p.id"><t t-esc="p.name" /></option>
-                                                                    </t>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-                                                </div>
-
-                                                <!-- FULL WIDTH FIELDS -->
-                                                <div class="col-12">
-                                                    <!-- Subject -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_required" data-type="char">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="subject_input">
-                                                                <span class="s_website_form_label_content">Subject</span>
-                                                                <span class="s_website_form_mark">*</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <input id="subject_input" type="text" placeholder="Mention your Issue here"
-                                                                       class="form-control s_website_form_input" name="subject" required="" />
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Description -->
-                                                    <div id="ticket_disc" class="form-group col-12 s_website_form_field s_website_form_custom s_website_form_required" data-type="text">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="description_input">
-                                                                <span class="s_website_form_label_content">Description</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <textarea id="description_input" class="form-control s_website_form_input"
-                                                                          name="description" placeholder="Issue description in detail"
-                                                                          required="" style="min-height: 200px;"></textarea>
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Attachment -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_custom s_website_form_required" data-type="binary">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="attachment_input">
-                                                                <span class="s_website_form_label_content">Attachment</span>
-                                                            </label>
-                                                            <div class="col-sm form-control">
-                                                                <input type="file" name="ticket_attachment" id="attachment_input" multiple="true" />
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </div>
-
-                                                    <!-- Hidden Email To -->
-                                                    <div class="form-group col-12 s_website_form_field s_website_form_dnone">
-                                                        <div class="row s_col_no_resize s_col_no_bgcolor">
-                                                            <label class="col-form-label col-sm-auto s_website_form_label" style="width: 200px" for="email_to_input">
-                                                                <span class="s_website_form_label_content">Email To</span>
-                                                            </label>
-                                                            <div class="col-sm">
-                                                                <input id="email_to_input" type="hidden" class="form-control s_website_form_input" name="email_to" />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Submit Button -->
-                                                    <div class="form-group col-12 s_website_form_submit" data-name="Submit Button">
-                                                        <div style="width: 200px;" class="s_website_form_label" />
-                                                        <a href="#" role="button" class="btn btn-primary btn-lg s_website_form_send">Submit</a>
-                                                        <span id="s_website_form_result" />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </form>
+                                    <!-- ROW 1: Name | Email | Phone -->
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Full Name <span class="s_website_form_mark">*</span></label>
+                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" placeholder="Your name"/>
+                                        </div>
                                     </div>
-                                </section>
-                            </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Email <span class="s_website_form_mark">*</span></label>
+                                            <input type="email" name="email_from" class="form-control s_website_form_input" data-fill-with="email" placeholder="you@example.com"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field">
+                                            <label class="form-label fw-semibold">Phone<span class="s_website_form_mark">*</span></label>
+                                            <input type="tel" name="phone" class="form-control s_website_form_input" placeholder="+251 ..."/>
+                                        </div>
+                                    </div>
+
+                                    <!-- ROW 2 -->
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Location <span class="s_website_form_mark">*</span></label>
+                                            <select name="location_id" class="form-select s_website_form_input" required="">
+                                                <option value="">-- Select Location --</option>
+                                                <t t-foreach="locations or []" t-as="p">
+                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Problem Type <span class="s_website_form_mark">*</span></label>
+                                            <select name="ticket_type_id" class="form-select s_website_form_input" required="">
+                                                <option value="">-- Select Problem Type --</option>
+                                                <t t-foreach="types or []" t-as="p">
+                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Category <span class="s_website_form_mark">*</span></label>
+                                            <select name="category_id" class="form-select s_website_form_input" required="">
+                                                <option value="">-- Select Category --</option>
+                                                <t t-foreach="request.env['helpdesk.category'].sudo().search([('website_published', '=', True)], order='name')" t-as="cat">
+                                                    <option t-att-value="cat.id"><t t-esc="cat.name"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- ROW 3 -->
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Severity <span class="s_website_form_mark">*</span></label>
+                                            <select name="severity" class="form-select s_website_form_input" required="">
+                                                <option value="">-- Select Severity --</option>
+                                                <option value="low">Low</option>
+                                                <option value="medium" selected="selected">Medium</option>
+                                                <option value="high">High</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">AnyDesk Address <span class="s_website_form_mark">*</span></label>
+                                            <input type="text" name="any_desk_address" class="form-control s_website_form_input" placeholder="123 456 789" required=""/>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field">
+                                            <label class="form-label fw-semibold">Kit Number <span class="s_website_form_mark">*</span></label>
+                                            <input type="text" name="kit_number" class="form-control s_website_form_input"/>
+                                        </div>
+                                    </div>
+
+                                    <!-- ROW 4 -->
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field">
+                                            <label class="form-label fw-semibold">Kit Type<span class="s_website_form_mark">*</span></label>
+                                            <select name="kit_type_id" class="form-select s_website_form_input">
+                                                <option value="">-- Select Kit Type --</option>
+                                                <t t-foreach="kit_types or []" t-as="p">
+                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field">
+                                            <label class="form-label fw-semibold">Attachments</label>
+                                            <input type="file" name="ticket_attachment" class="form-control" multiple=""/>
+                                            <!-- <small class="text-muted">Optional</small> -->
+                                        </div>
+                                    </div>
+                                        
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Subject <span class="s_website_form_mark">*</span></label>
+                                            <input type="text" name="subject" class="form-control s_website_form_input" required="" placeholder="Brief summary"/>
+                                        </div>
+                                    </div>
+                                   
+
+                                   
+                                    <div class="col-12">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Description <span class="s_website_form_mark">*</span></label>
+                                            <textarea name="description" class="form-control s_website_form_input" rows="2" required="" placeholder="Describe your issue in detail..."></textarea>
+                                        </div>
+                                    </div>
+                                   
+
+                                  
+                                    <div class="col-12 text-center mt-2">
+                                        <div class="s_website_form_submit">
+                                            <a href="#" role="button" class="btn btn-primary btn-lg px-5 py-3 fw-bold s_website_form_send">
+                                                Submit
+                                            </a>
+                                            <span id="s_website_form_result"/>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </form>
                         </div>
                     </div>
                 </section>
