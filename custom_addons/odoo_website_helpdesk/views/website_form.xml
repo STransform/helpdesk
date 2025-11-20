@@ -212,8 +212,6 @@
                                             <textarea name="description" class="form-control s_website_form_input" rows="2" required="" placeholder="Describe your issue in detail..."></textarea>
                                         </div>
                                     </div>
-                                   
-
                                   
                                     <div class="col-12 text-center mt-2">
                                         <div class="s_website_form_submit">
