@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>  
 
-    <!-- Module category (already correct) -->
+    <!-- Module category  -->
     <record id="module_category_helpdesk" model="ir.module.category">
         <field name="name">Helpdesk</field>
         <field name="description">Helpdesk Access Groups</field>
         <field name="sequence">20</field>
     </record>
 
-    <!-- === GROUPS (full external id) === -->
+    <!-- === GROUPS with full external id === -->
     <record id="odoo_website_helpdesk.helpdesk_user" model="res.groups">
         <field name="name">Supervisor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
