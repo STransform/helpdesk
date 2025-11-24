@@ -90,6 +90,19 @@ class WebsiteFormInherit(WebsiteForm):
                 'severity': kwargs.get('severity', 'medium'),
             }
 
+            # Supervisor Logic: Assign to Logistic Personnel
+            if request.env.user.has_group('odoo_website_helpdesk.helpdesk_user'):
+                logistics_group = request.env.ref('odoo_website_helpdesk.helpdesk_logistics_personnel', raise_if_not_found=False)
+                # Use sudo to ensure we can read the group's users
+                if logistics_group and logistics_group.sudo().users:
+                    rec_val['assigned_user_id'] = logistics_group.sudo().users[0].id
+                
+                # Ensure email/phone are set from the supervisor if not in kwargs (though form doesn't have them)
+                if not rec_val.get('email'):
+                    rec_val['email'] = request.env.user.partner_id.email
+                if not rec_val.get('phone'):
+                    rec_val['phone'] = request.env.user.partner_id.phone
+
             ticket = request.env['ticket.helpdesk'].sudo().create(rec_val)
 
             request.session['last_ticket_id'] = ticket.id

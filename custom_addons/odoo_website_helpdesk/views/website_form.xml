@@ -230,4 +230,115 @@
             </div>
         </t>
     </template>
+
+    <!-- Supervisor Ticket Form -->
+    <template id="supervisor_ticket_form" name="Supervisor Ticket">
+        <t t-call="website.layout">
+            <t t-set="contactus_form_values" t-value="{
+                'email_to': res_company.email,
+                'name': request.params.get('name', ''),
+                'phone': request.params.get('phone', ''),
+                'email_from': request.params.get('email_from', ''),
+                'subject': request.params.get('subject', ''),
+            }"/>
+            <span class="d-none" data-for="contactus_form" t-att-data-values="contactus_form_values"/>
+
+            <div id="wrap" class="bg-light">
+                <!-- Header -->
+                <section class="py-2 bg-primary text-white text-center">
+                    <div class="container-fluid px-4 px-md-5">
+                        <h1 class="display-5 fw-bold mb-3">Logistic Support Ticket</h1>
+                    </div>
+                </section>
+
+                <section class="py-2">
+                    <div class="container-fluid px-4 px-md-5">
+                        <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
+
+                            <form id="Supervisor_Ticket_form"
+                                  action="/website/form/"
+                                  method="post"
+                                  enctype="multipart/form-data"
+                                  class="o_mark_required s_website_form"
+                                  data-mark="*"
+                                  data-model_name="ticket.helpdesk"
+                                  data-success-mode="redirect"
+                                  data-success-page="/helpdesk-thank-you"
+                                  data-pre-fill="true">
+
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                <div class="s_website_form_rows row g-4">
+
+                                    <!-- ROW 1: Name | Location | Severity -->
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Name <span class="s_website_form_mark">*</span></label>
+                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" placeholder="Your name"/>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Location <span class="s_website_form_mark">*</span></label>
+                                            <select name="location_id" class="form-select s_website_form_input" required="">
+                                                <option value="">-- Select Location --</option>
+                                                <t t-foreach="locations or []" t-as="p">
+                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Severity <span class="s_website_form_mark">*</span></label>
+                                            <select name="severity" class="form-select s_website_form_input" required="">
+                                                <option value="">-- Select Severity --</option>
+                                                <option value="low">Low</option>
+                                                <option value="medium" selected="selected">Medium</option>
+                                                <option value="high">High</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <!-- ROW 2: Subject -->
+                                    <div class="col-12">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Subject <span class="s_website_form_mark">*</span></label>
+                                            <input type="text" name="subject" class="form-control s_website_form_input" required="" placeholder="Brief summary"/>
+                                        </div>
+                                    </div>
+
+                                    <!-- ROW 3: Description -->
+                                    <div class="col-12">
+                                        <div class="s_website_form_field s_website_form_required">
+                                            <label class="form-label fw-semibold">Description <span class="s_website_form_mark">*</span></label>
+                                            <textarea name="description" class="form-control s_website_form_input" rows="4" required="" placeholder="Describe the logistic issue in detail..."></textarea>
+                                        </div>
+                                    </div>
+
+                                    <!-- ROW 4: Attachment -->
+                                    <div class="col-12">
+                                        <div class="s_website_form_field">
+                                            <label class="form-label fw-semibold">Attachment</label>
+                                            <input type="file" name="ticket_attachment" class="form-control" multiple=""/>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12 text-center mt-2">
+                                        <div class="s_website_form_submit">
+                                            <a href="#" role="button" class="btn btn-primary btn-lg px-5 py-3 fw-bold s_website_form_send">
+                                                Submit Ticket
+                                            </a>
+                                            <span id="s_website_form_result"/>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
 </odoo>
