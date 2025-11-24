@@ -98,6 +98,9 @@ class TicketHelpDesk(models.Model):
     cost = fields.Float(
         string='Cost per hour',
         help='Cost Per Unit')
+    
+    bank_account = fields.Char(string='Bank Account', help='Bank Account Number for Finance Tickets')
+    registration_number = fields.Char(string='Registration Number', help='Registration Number for Finance Tickets')
     service_product_id = fields.Many2one(
         comodel_name='product.product',
         string='Service Product',
@@ -491,7 +494,9 @@ class TicketHelpDesk(models.Model):
             ], order='id desc', limit=1)
 
             if tracking and tracking.mail_message_id.author_id:
-                ticket.resolved_by = tracking.mail_message_id.author_id.id
+                # author_id is a res.partner, but resolved_by expects a res.users
+                user = self.env['res.users'].search([('partner_id', '=', tracking.mail_message_id.author_id.id)], limit=1)
+                ticket.resolved_by = user.id if user else False
             else:
                 ticket.resolved_by = False
     @api.model

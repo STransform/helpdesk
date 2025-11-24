@@ -63,6 +63,7 @@
             '/odoo_website_helpdesk/static/src/js/ticket_details.js',
             '/odoo_website_helpdesk/static/src/js/portal_search.js',
             '/odoo_website_helpdesk/static/src/js/multiple_product_choose.js',
+            '/odoo_website_helpdesk/static/src/js/website_form_finance.js',
         ],
         'web.assets_backend': [
             '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',

@@ -69,7 +69,8 @@
                             <field name="any_desk_address" />
                             <field name="kit_number" />
                             <field name="tags_ids" widget="many2many_tags" />
-
+                            <field name="bank_account" invisible="category_id.code != 'FINANCE'"/>
+                            <field name="registration_number" invisible="category_id.code != 'FINANCE'"/>
                         </group>
                         <group>
                             <field name="show_category" invisible="1" />
