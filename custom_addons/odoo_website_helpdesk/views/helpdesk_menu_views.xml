@@ -24,6 +24,21 @@
     <menuitem id="helpdesk_management" parent="menu_helpdesk" name="Tickets"
               action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="2"/>
 
+    <!-- Create Ticket URL Action -->
+    <record id="action_create_ticket_url" model="ir.actions.act_url">
+        <field name="name">Create Ticket</field>
+        <field name="url">/helpdesk_ticket</field>
+        <field name="target">self</field>
+    </record>
+
+    <!-- Create Ticket Menu -->
+    <menuitem id="menu_helpdesk_create_ticket_backend"
+              name="Create Ticket"
+              parent="menu_helpdesk"
+              action="action_create_ticket_url"
+              sequence="3"
+              groups="odoo_website_helpdesk.helpdesk_user"/>
+
     <!-- ==== LOGISTICS TICKETS ACTION & MENU ==== -->
     <record id="action_helpdesk_logistics_tickets" model="ir.actions.act_window">
         <field name="name">Logis Ticket</field>
