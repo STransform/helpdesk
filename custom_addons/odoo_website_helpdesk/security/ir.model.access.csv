@@ -41,3 +41,12 @@ access_helpdesk_type_logistics,access.helpdesk.type.logistics,model_helpdesk_typ
 access_helpdesk_category_logistics,access.helpdesk.category.logistics,model_helpdesk_category,odoo_website_helpdesk.helpdesk_logistics_personnel,1,0,0,0
 access_assign_ticket_wizard_logistics,access.assign.ticket.wizard.logistics,model_assign_ticket_wizard,odoo_website_helpdesk.helpdesk_logistics_personnel,1,1,1,1
 access_forward_to_manager_wizard_logistics,access.forward.to.manager.wizard.logistics,model_forward_to_manager_wizard,odoo_website_helpdesk.helpdesk_logistics_personnel,1,1,1,0
+access_consent_form_type,consent.form.type,model_consent_form_type,base.group_user,1,1,1,1
+access_consent_form_type_public,consent.form.type public,model_consent_form_type,base.group_public,1,0,0,0
+access_ticket_stage_admin,access.ticket.stage.admin,model_ticket_stage,base.group_system,1,1,1,1
+access_helpdesk_tag_admin,access.helpdesk.tag.admin,model_helpdesk_tag,base.group_system,1,1,1,1
+access_helpdesk_type_admin,access.helpdesk.type.admin,model_helpdesk_type,base.group_system,1,1,1,1
+access_helpdesk_category_admin,access.helpdesk.category.admin,model_helpdesk_category,base.group_system,1,1,1,1
+access_ticket_location_admin,access.ticket.location.admin,model_ticket_location,base.group_system,1,1,1,1
+access_ticket_kit_type_admin,access.ticket.kit.type.admin,model_ticket_kit_type,base.group_system,1,1,1,1
+

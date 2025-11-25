@@ -230,6 +230,24 @@ class TicketHelpDesk(models.Model):
     kit_number = fields.Char(
         string='Kit Number',
         help='Kit Number')
+    
+    # Logistic Support Fields
+    quantity = fields.Integer(string='Quantity')
+    logistic_phone = fields.Char(string='Phone Number')
+    logistics_category = fields.Selection([
+        ('consent_form_type', 'Consent Form Type'),
+        ('role_paper', 'Role Paper'),
+        ('fota', 'FOTA'),
+        ('sanitizer', 'Sanitizer'),
+        ('divider', 'Divider'),
+        ('failed_device', 'Failed Device'),
+        ('kit_transportation', 'Kit Transportation')
+    ], string='Logistics Category')
+    consent_form_type_id = fields.Many2one('consent.form.type', string='Consent Form Type')
+    device_name = fields.Char(string='Device Name')
+    officer_name = fields.Char(string='Officer Name')
+    location_to = fields.Many2one('ticket.location', string='Location (To)')
+
     reason = fields.Text(
         string='Assignment Reason',
         help='Reason for ticket assignment',
