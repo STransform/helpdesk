@@ -22,7 +22,8 @@
                             </div>
                         </div>
                     </div>
-                    <div groups="odoo_website_helpdesk.helpdesk_manager">
+                    <div groups="odoo_website_helpdesk.helpdesk_manager,base.group_system">
+
                         <h2>Ticket Settings</h2>
                         <div class="row mt16 o_settings_container">
                             <div class="col-lg-6 o_setting_box">

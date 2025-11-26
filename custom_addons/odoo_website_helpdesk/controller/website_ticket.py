@@ -40,7 +40,7 @@ class WebsiteDesk(http.Controller):
                 }
 
         # --------------------------------------------------------------
-        #  Ensure core categories
+        #  core categories
         # --------------------------------------------------------------
         try:
             request.env['ticket.helpdesk'].sudo().ensure_core_categories_exist()
@@ -55,6 +55,13 @@ class WebsiteDesk(http.Controller):
             'kit_types'      : kit_types,
             'prefill'        : prefill,
         }
+        
+        # Check if user is a Supervisor
+        is_supervisor = request.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
+
+        if is_supervisor:
+            return request.render('odoo_website_helpdesk.supervisor_ticket_form', values)
+            
         return request.render('odoo_website_helpdesk.ticket_form', values)
 
     @http.route(['/rating/<int:ticket_id>'], type='http', auth="public",
