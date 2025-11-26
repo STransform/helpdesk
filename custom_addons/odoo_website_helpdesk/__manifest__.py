@@ -3,12 +3,10 @@
     'name': "Website Helpdesk Management",
     'version': '18.0.1.0.3',
     'category': 'Website',
-    'summary': """The website allows creation of tickets controlled from the backend.""",
+    'summary': """The website allows creation of tickets and submitted to supervisors and finally technical support team ,logistic,finance ,and manager will handle it.""",
     'description': """Website Helpdesk Management for Odoo 18""",
     'author': "Simon Temesgen",
-    'company': 'OTech',
-    'maintainer': 'OTech',
-    'website': "https://www.otech.et",
+    'website': "https://www.malkaa.com",
     'depends': [
         'website', 'base', 'project', 'sale_project', 'hr_timesheet',
         'custom_notification', 'mail', 'contacts'
