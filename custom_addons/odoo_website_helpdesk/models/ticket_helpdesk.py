@@ -422,7 +422,22 @@ class TicketHelpDesk(models.Model):
                 if not ticket.phone.startswith('0'):
                     raise ValidationError(_("Phone Number must start with '0'."))
 
-            
+    @api.constrains('bank_account')
+    def _check_bank_account(self):
+        for ticket in self:
+            if ticket.bank_account:
+                if not ticket.bank_account.isdigit():
+                    raise ValidationError(_("Bank Account must contain only digits."))
+                if len(ticket.bank_account) != 13:
+                    raise ValidationError(_("Bank Account must be exactly 13 digits long."))
+
+    @api.constrains('quantity')
+    def _check_quantity(self):
+        for ticket in self:
+            if ticket.quantity and ticket.quantity <= 0:
+                raise ValidationError(_("Quantity must be greater than zero."))
+
+
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
     def _compute_can_escalate_to_ceo(self):
         manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
@@ -435,7 +450,7 @@ class TicketHelpDesk(models.Model):
             not_resolved = ticket.issue_fixed != 'yes'
             not_already_escalated = not ticket.escalated_to_ceo
 
-            # Condition 1: Regular assignee (current logic)
+            
             regular_assignee_can = (
                 ticket.is_assignee and 
                 is_admin and 
