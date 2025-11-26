@@ -401,6 +401,27 @@ class TicketHelpDesk(models.Model):
         finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_finance_officer')
         for rec in self:
             rec.is_finance_officer = finance_group and self.env.user in finance_group.users
+
+    @api.constrains('registration_number', 'category_id')
+    def _check_registration_number(self):
+        for ticket in self:
+            if ticket.category_id.code == 'FINANCE' and ticket.registration_number:
+                if not ticket.registration_number.isdigit():
+                    raise ValidationError(_("Registration Number must contain only digits."))
+                if len(ticket.registration_number) != 29:
+                    raise ValidationError(_("Registration Number must be exactly 29 digits long."))
+
+    @api.constrains('phone')
+    def _check_phone(self):
+        for ticket in self:
+            if ticket.phone:
+                if not ticket.phone.isdigit():
+                    raise ValidationError(_("Phone Number must contain only digits."))
+                if len(ticket.phone) != 10:
+                    raise ValidationError(_("Phone Number must be exactly 10 digits long."))
+                if not ticket.phone.startswith('0'):
+                    raise ValidationError(_("Phone Number must start with '0'."))
+
             
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
     def _compute_can_escalate_to_ceo(self):
