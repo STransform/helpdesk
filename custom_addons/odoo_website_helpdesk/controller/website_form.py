@@ -27,6 +27,14 @@ class HelpdeskWebsiteForm(WebsiteForm):
                     'location_id'     : str(ticket.location_id.id) if ticket.location_id else '',
                     'customer_name'   : ticket.customer_name or '',
                     'email_from'      : ticket.email or '',
+                    'quantity'        : ticket.quantity or '',
+                    'officer_name'    : ticket.officer_name or '',
+                    'device_name'     : ticket.device_name or '',
+                    'logistic_phone'  : ticket.logistic_phone or '',
+                    'logistics_category' : ticket.logistics_category or '',
+                    'consent_form_type_id' : ticket.consent_form_type_id or '',
+                    'bank_account'    : ticket.bank_account or '',
+                    'registration_number' : ticket.registration_number or '',
                 })
         return prefill
 
@@ -36,11 +44,17 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
         values = {
             'prefill': prefill,
-            'locations': request.env['helpdesk.location'].sudo().search([]),
-            'types': request.env['ticket.type'].sudo().search([]),
-            'kit_types': request.env['kit.type'].sudo().search([]),
+            'locations': request.env['ticket.location'].sudo().search([]),
+            'types': request.env['helpdesk.type'].sudo().search([]),
+            'kit_types': request.env['ticket.kit.type'].sudo().search([]),
             'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
         }
+
+        # Check if user is a Supervisor
+        is_supervisor = request.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
+
+        if is_supervisor:
+            return request.render('odoo_website_helpdesk.supervisor_ticket_form', values)
 
         return request.render('odoo_website_helpdesk.ticket_form', values)
 
