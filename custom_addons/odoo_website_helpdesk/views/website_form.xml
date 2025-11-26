@@ -167,17 +167,7 @@
                                     </div>
 
                                     <!-- ROW 3 -->
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Severity <span class="s_website_form_mark">*</span></label>
-                                            <select name="severity" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Severity --</option>
-                                                <option value="low">Low</option>
-                                                <option value="medium" selected="selected">Medium</option>
-                                                <option value="high">High</option>
-                                            </select>
-                                        </div>
-                                    </div>
+                                   
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">AnyDesk Address <span class="s_website_form_mark">*</span></label>
