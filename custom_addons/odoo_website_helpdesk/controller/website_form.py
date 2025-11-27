@@ -32,7 +32,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
                     'device_name'     : ticket.device_name or '',
                     'logistic_phone'  : ticket.logistic_phone or '',
                     'logistics_category' : ticket.logistics_category or '',
-                    'consent_form_type_id' : ticket.consent_form_type_id or '',
+                    'consent_form_type_id' : ticket.consent_form_type_id.ids if ticket.consent_form_type_id else [],
                     'bank_account'    : ticket.bank_account or '',
                     'registration_number' : ticket.registration_number or '',
                 })
@@ -100,7 +100,7 @@ class WebsiteFormInherit(WebsiteForm):
                 'quantity': kwargs.get('quantity'),
                 'logistic_phone': kwargs.get('logistic_phone'),
                 'logistics_category': kwargs.get('logistics_category'),
-                'consent_form_type_id': kwargs.get('consent_form_type_id'),
+                'consent_form_type_id': [(6, 0, [int(y) for x in request.httprequest.form.getlist('consent_form_type_id') for y in x.split(',') if y.strip()])] if request.httprequest.form.getlist('consent_form_type_id') else False,
                 'device_name': kwargs.get('device_name'),
                 'officer_name': kwargs.get('officer_name'),
                 'location_to': kwargs.get('location_to'),

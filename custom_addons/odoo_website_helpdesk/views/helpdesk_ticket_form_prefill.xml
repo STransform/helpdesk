@@ -113,10 +113,9 @@
             </xpath>
 
              <xpath expr="//select[@name='consent_form_type_id']" position="replace">
-                <select name="consent_form_type_id" class="form-select s_website_form_input">
-                    <option value="">-- Select Type --</option>
+                <select name="consent_form_type_id" class="form-select s_website_form_input" multiple="multiple">
                     <t t-foreach="request.env['consent.form.type'].sudo().search([])" t-as="cft">
-                        <option t-att-value="cft.id" t-att-selected="prefill.get('consent_form_type_id') and str(cft.id) == str(prefill.get('consent_form_type_id'))"><t t-esc="cft.name"/></option>
+                        <option t-att-value="cft.id" t-att-selected="prefill.get('consent_form_type_id') and cft.id in prefill.get('consent_form_type_id')"><t t-esc="cft.name"/></option>
                     </t>
                 </select>
             </xpath>

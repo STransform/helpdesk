@@ -144,7 +144,6 @@
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Category <span class="s_website_form_mark">*</span></label>
                                             <select name="category_id" id="ticket_category_select" class="form-select s_website_form_input" required="">
-                                            <select name="category_id" id="ticket_category_select" class="form-select s_website_form_input" required="">
                                                 <option value="">-- Select Category --</option>
                                                 <t t-foreach="request.env['helpdesk.category'].sudo().search([('website_published', '=', True)], order='name')" t-as="cat">
                                                     <option t-att-value="cat.id"><t t-esc="cat.name"/></option>
@@ -167,7 +166,6 @@
                                         </div>
                                     </div>
 
-                                    <!-- ROW 3 -->
                                    
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
@@ -313,8 +311,7 @@
                                     <div class="col-lg-4 d-none" id="field_consent_form_type">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Consent Form Type</label>
-                                            <select name="consent_form_type_id" class="form-select s_website_form_input">
-                                                <option value="">-- Select Type --</option>
+                                            <select name="consent_form_type_id" class="form-select s_website_form_input" multiple="multiple">
                                                 <t t-foreach="request.env['consent.form.type'].sudo().search([])" t-as="cft">
                                                     <option t-att-value="cft.id"><t t-esc="cft.name"/></option>
                                                 </t>
@@ -501,8 +498,7 @@
                                     <div class="col-lg-4 d-none" id="field_consent_form_type">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Consent Form Type</label>
-                                            <select name="consent_form_type_id" class="form-select s_website_form_input">
-                                                <option value="">-- Select Type --</option>
+                                            <select name="consent_form_type_id" class="form-select s_website_form_input" multiple="multiple">
                                                 <t t-foreach="request.env['consent.form.type'].sudo().search([])" t-as="cft">
                                                     <option t-att-value="cft.id"><t t-esc="cft.name"/></option>
                                                 </t>
