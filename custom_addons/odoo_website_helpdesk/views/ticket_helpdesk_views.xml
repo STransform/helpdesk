@@ -65,9 +65,9 @@
                             <field name="email" />
                             <field name="phone" />
                             <field name="location_id" />
-                            <field name="kit_type_id" />
-                            <field name="any_desk_address" />
-                            <field name="kit_number" />
+                            <field name="kit_type_id" invisible="logistics_category != False"/>
+                            <field name="any_desk_address" invisible="logistics_category != False"/>
+                            <field name="kit_number" invisible="logistics_category != False"/>
                             <!-- <field name="tags_ids" widget="many2many_tags" /> -->
                             <field name="is_finance_category" invisible="1"/>
                             <field name="bank_account" invisible="not is_finance_category"/>
@@ -79,7 +79,7 @@
                             <field name="logistics_category"/>
                             <field name="quantity" invisible="logistics_category == False"/>
                             <!-- <field name="logistic_phone" invisible="logistics_category == False"/> -->
-                            <field name="consent_form_type_id" invisible="logistics_category != 'consent_form_type'"/>
+                            <field name="consent_form_type_id" widget="many2many_tags" invisible="logistics_category != 'consent_form_type'"/>
                             <field name="device_name" invisible="logistics_category != 'failed_device'"/>
                             <field name="officer_name" invisible="logistics_category != 'failed_device'"/>
                             <field name="location_to" invisible="logistics_category != 'kit_transportation'"/>

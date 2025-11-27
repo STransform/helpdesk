@@ -232,7 +232,7 @@ class TicketHelpDesk(models.Model):
         help='Kit Number')
     
     # Logistic Support Fields
-    quantity = fields.Integer(string='Quantity')
+    quantity = fields.Integer(string='Quantity',required=True)
     logistic_phone = fields.Char(string='Phone Number')
     logistics_category = fields.Selection([
         ('consent_form_type', 'Consent Form Type'),
@@ -243,7 +243,7 @@ class TicketHelpDesk(models.Model):
         ('failed_device', 'Failed Device'),
         ('kit_transportation', 'Kit Transportation')
     ], string='Logistics Category')
-    consent_form_type_id = fields.Many2one('consent.form.type', string='Consent Form Type')
+    consent_form_type_id = fields.Many2many('consent.form.type', string='Consent Form Type')
     device_name = fields.Char(string='Device Name')
     officer_name = fields.Char(string='Officer Name')
     location_to = fields.Many2one('ticket.location', string='Location (To)')
@@ -437,6 +437,15 @@ class TicketHelpDesk(models.Model):
             if ticket.quantity and ticket.quantity <= 0:
                 raise ValidationError(_("Quantity must be greater than zero."))
 
+    @api.constrains('any_desk_address')
+    def _check_any_desk_address(self):
+        for ticket in self:
+            if ticket.any_desk_address:
+                if not ticket.any_desk_address.isdigit():
+                    raise ValidationError(_("AnyDesk Address must contain only digits."))
+                if len(ticket.any_desk_address) != 10:
+                    raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
+
 
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
     def _compute_can_escalate_to_ceo(self):
@@ -563,6 +572,28 @@ class TicketHelpDesk(models.Model):
             'action_model': model,
             'action_res_id': res_id,
         })
+
+    def send_logistics_notification(self):
+        """Send notification to logistics personnel when a logistics ticket is created."""
+        logistics_group = self.env.ref('odoo_website_helpdesk.helpdesk_logistics_personnel', raise_if_not_found=False)
+        if not logistics_group:
+            return
+
+        for user in logistics_group.users:
+            self.send_notification(
+                message=f"New Logistics Support Ticket Created: {self.name}",
+                user=user,
+                title="New Logistics Ticket",
+                model='ticket.helpdesk',
+                res_id=self.id
+            )
+
+    @api.model
+    def create(self, vals):
+        ticket = super(TicketHelpDesk, self).create(vals)
+        if ticket.logistics_category:
+            ticket.send_logistics_notification()
+        return ticket
     @api.depends('message_ids.tracking_value_ids')
     def _compute_resolved_date(self):
         Tracking = self.env['mail.tracking.value']
