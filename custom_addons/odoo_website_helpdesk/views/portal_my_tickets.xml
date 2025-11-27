@@ -230,7 +230,7 @@
                                                 </span>
                                             </p>
                                             <p><strong>Assigned To:</strong> <t t-esc="details.assigned_user_id.name or 'Not Assigned'"/></p>
-                                            <p><strong>Category:</strong> <t t-esc="details.category_id.name or 'N/A'"/></p>
+                                            <!-- <p><strong>Category:</strong> <t t-esc="details.category_id.name or 'N/A'"/></p> -->
                                         </div>
                                     </div>
 
