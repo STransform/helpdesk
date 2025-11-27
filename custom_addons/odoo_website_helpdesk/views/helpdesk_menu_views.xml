@@ -64,6 +64,8 @@
               name="Assigned To Me"
               action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"
               groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager"/>
+              action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"
+              groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager"/>
 
     <!-- Assigned Cities -->
     <menuitem id="helpdesk_tickets_assigned_cities"
@@ -83,6 +85,8 @@
     <!-- ==== CONFIGURATION ==== -->
     <menuitem id="menu_helpdesk_configuration" name="Configuration"
               sequence="50" parent="menu_helpdesk"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,base.group_system"/>
+
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,base.group_system"/>
 
 
