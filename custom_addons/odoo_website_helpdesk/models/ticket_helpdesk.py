@@ -581,9 +581,17 @@ class TicketHelpDesk(models.Model):
 
         for user in logistics_group.users:
             self.send_notification(
-                message=f"New Logistics Support Ticket Created: {self.name}",
+                message=_(
+                    "New Logistics Support Ticket Created: {ticket_name}\n"
+                    "Created by: {created_by}\n"
+                    "Category: {category}"
+                ).format(
+                    ticket_name=self.name,
+                    created_by=self.create_uid.name,
+                    category=dict(self._fields['logistics_category'].selection).get(self.logistics_category) or self.logistics_category
+                ),
                 user=user,
-                title="New Logistics Ticket",
+                title=_("New Logistics Ticket: {ticket_name}").format(ticket_name=self.name),
                 model='ticket.helpdesk',
                 res_id=self.id
             )
