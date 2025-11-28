@@ -437,14 +437,14 @@ class TicketHelpDesk(models.Model):
             if ticket.quantity and ticket.quantity <= 0:
                 raise ValidationError(_("Quantity must be greater than zero."))
 
-    @api.constrains('any_desk_address')
-    def _check_any_desk_address(self):
-        for ticket in self:
-            if ticket.any_desk_address:
-                if not ticket.any_desk_address.isdigit():
-                    raise ValidationError(_("AnyDesk Address must contain only digits."))
-                if len(ticket.any_desk_address) != 10:
-                    raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
+    # @api.constrains('any_desk_address')
+    # def _check_any_desk_address(self):
+    #     for ticket in self:
+    #         if ticket.any_desk_address:
+    #             if not ticket.any_desk_address.isdigit():
+    #                 raise ValidationError(_("AnyDesk Address must contain only digits."))
+    #             if len(ticket.any_desk_address) != 10:
+    #                 raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
 
 
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
@@ -581,9 +581,17 @@ class TicketHelpDesk(models.Model):
 
         for user in logistics_group.users:
             self.send_notification(
-                message=f"New Logistics Support Ticket Created: {self.name}",
+                message=_(
+                    "New Logistics Support Ticket Created: {ticket_name}\n"
+                    "Created by: {created_by}\n"
+                    "Category: {category}"
+                ).format(
+                    ticket_name=self.name,
+                    created_by=self.create_uid.name,
+                    category=dict(self._fields['logistics_category'].selection).get(self.logistics_category) or self.logistics_category
+                ),
                 user=user,
-                title="New Logistics Ticket",
+                title=_("New Logistics Ticket: {ticket_name}").format(ticket_name=self.name),
                 model='ticket.helpdesk',
                 res_id=self.id
             )
@@ -1190,8 +1198,8 @@ class TicketHelpDesk(models.Model):
     def action_open_escalate_ceo_wizard(self):
         self.ensure_one()
 
-        if self.env.user != self.assigned_user_id:
-            raise ValidationError(_("Only the assigned user can escalate to CEO."))
+        # if self.env.user != self.assigned_user_id:
+        #     raise ValidationError(_("Only the assigned user can escalate to CEO."))
         if self.category_id.code != 'ADMIN':
             raise ValidationError(_("Only ADMIN category tickets can be escalated to CEO."))
         if not self.forwarded_to_manager:
@@ -1731,11 +1739,10 @@ class ForwardToManagerWizard(models.TransientModel):
         # Notify all managers
         for manager in group.users:
             ticket.send_notification(
-                message=_(f"Ticket {ticket.name}forwarded to Manager .\n"
-                        f"Assigned to: {rep_manager.name}\n"
+                message=_(f"Ticket {ticket.name}escalated to Manager .\n"
                         ),
                 user=manager,
-                title=_("Forwarded to Manager Group"),
+                title=_("Escalated to Manager Group"),
                 model='ticket.helpdesk',
                 res_id=ticket.id,
             )
@@ -1744,7 +1751,7 @@ class ForwardToManagerWizard(models.TransientModel):
             'type': 'ir.actions.act_window_close',
             'infos': {
                 'type': 'success',
-                'message': _('Forwarded to Manager Group (%d notified)') % len(group.users),
+                'message': _('Escalated to Manager Group (%d notified)') % len(group.users),
             }
         }
 

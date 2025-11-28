@@ -11,7 +11,8 @@ class HelpdeskWebsiteForm(WebsiteForm):
     def _get_prefill_values(self):
         prefill = {}
         for field in ('phone', 'any_desk_address', 'kit_number',
-                      'location_id', 'customer_name', 'email_from'):
+                      'location_id', 'customer_name', 'email_from',
+                      'quantity', 'logistic_phone'):
             val = request.httprequest.args.get(field)
             if val:
                 prefill[field] = val
