@@ -44,7 +44,7 @@
         <field name="name">Logistic Ticket</field>
         <field name="res_model">ticket.helpdesk</field>
         <field name="view_mode">kanban,list,form,calendar,activity,pivot,graph</field>
-        <field name="domain">['|', ('assigned_user_id', '=', uid), ('create_uid', '=', uid)]</field>
+        <field name="domain">['|', '|', ('assigned_user_id', '=', uid), ('create_uid', '=', uid), ('logistics_category', '!=', False)]</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 No logistic tickets found.
@@ -53,7 +53,7 @@
     </record>
 
     <menuitem id="menu_helpdesk_logistics_tickets"
-              name="Logis Ticket"
+              name="Logistics Ticket"
               parent="odoo_website_helpdesk.helpdesk_management"
               action="action_helpdesk_logistics_tickets"
               groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_logistics_personnel"
@@ -64,8 +64,7 @@
               name="Assigned To Me"
               action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"
               groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager"/>
-              action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"
-              groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager"/>
+              
 
     <!-- Assigned Cities -->
     <menuitem id="helpdesk_tickets_assigned_cities"
@@ -87,7 +86,7 @@
               sequence="50" parent="menu_helpdesk"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,base.group_system"/>
 
-              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,base.group_system"/>
+              
 
 
     <menuitem id="menu_helpdesk_team_config" name="Helpdesk Team"
