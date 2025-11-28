@@ -1,37 +1,141 @@
-# Odoo
+# NID Helpdesk Support Module
 
-[![Build Status](https://runbot.odoo.com/runbot/badge/flat/1/master.svg)](https://runbot.odoo.com/runbot)
-[![Tech Doc](https://img.shields.io/badge/master-docs-875A7B.svg?style=flat&colorA=8F8F8F)](https://www.odoo.com/documentation/master)
-[![Help](https://img.shields.io/badge/master-help-875A7B.svg?style=flat&colorA=8F8F8F)](https://www.odoo.com/forum/help-1)
-[![Nightly Builds](https://img.shields.io/badge/master-nightly-875A7B.svg?style=flat&colorA=8F8F8F)](https://nightly.odoo.com/)
+**NID Helpdesk Support Module** is a custom module that provides an efficient, transparent, and structured ticketing system for managing operational issues during National ID registration activities.
 
-Odoo is a suite of web based open source business apps.
+It supports a clear hierarchical workflow:  
+**Registration Officer → Supervisor → Technical Support → Manager → CEO**,  
+with automatic assignment, escalation rules, one-time forwarding, full audit trail, and comprehensive reporting.
 
-The main Odoo Apps include an [Open Source CRM](https://www.odoo.com/page/crm),
-[Website Builder](https://www.odoo.com/app/website),
-[eCommerce](https://www.odoo.com/app/ecommerce),
-[Warehouse Management](https://www.odoo.com/app/inventory),
-[Project Management](https://www.odoo.com/app/project),
-[Billing &amp; Accounting](https://www.odoo.com/app/accounting),
-[Point of Sale](https://www.odoo.com/app/point-of-sale-shop),
-[Human Resources](https://www.odoo.com/app/employees),
-[Marketing](https://www.odoo.com/app/social-marketing),
-[Manufacturing](https://www.odoo.com/app/manufacturing),
-[...](https://www.odoo.com/)
+---
 
-Odoo Apps can be used as stand-alone applications, but they also integrate seamlessly so you get
-a full-featured [Open Source ERP](https://www.odoo.com) when you install several Apps.
+## 🚀 Key Features
 
-## Getting started with Odoo
+- Ticket creation with required fields (Issue Type, Category, Location, Description, Attachments)
+- Automatic Supervisor assignment based on location
+- Escalation to Technical Support, Manager, and CEO after 2 unsuccessful Supervisor attempts
+- Role-based access control & status management
+- Full audit trail (comments, history, attachments, timestamps)
+- Dashboard with “My Tickets” & performance metrics
+- Advanced reporting+ Dashboard + archived ticket search
+- in-app notifications
 
-For a standard installation please follow the [Setup instructions](https://www.odoo.com/documentation/master/administration/install/install.html)
-from the documentation.
+---
 
-To learn the software, we recommend the [Odoo eLearning](https://www.odoo.com/slides),
-or [Scale-up, the business game](https://www.odoo.com/page/scale-up-business-game).
-Developers can start with [the developer tutorials](https://www.odoo.com/documentation/master/developer/howtos.html).
+## Workflow Summary
 
-## Security
+| Stage        | Actor                           | Action                                                   |
+|--------------|----------------------------------|-----------------------------------------------------    |
+| Creation     | Registration Officer             | Submit ticket → Auto-assigned to Supervisor             |
+| Handling     | Supervisor                       | Set In Progress → Resolve or Forward (once only)        |
+| Forwarding   | Supervisor                       | Forward with comment & attachment                       |
+| Escalation   | System                           | Auto-escalate after second Supervisor failure           |
+| Resolution   | Tech Support / Manager / CEO     | Review → Switch to Resolved then automatic move to done |
+| Closure      | Technical Support                | Final review → Close & archive                          |
 
-If you believe you have found a security issue, check our [Responsible Disclosure page](https://www.odoo.com/security-report)
-for details and get in touch with us via email.
+---
+
+## Technology Stack
+
+- **Framework:** Odoo 
+- **Backend:** Python 3.8+
+- **Frontend:** JavaScript, OWL, QWeb, Bootstrap
+- **Database:** PostgreSQL
+- **Reporting:** wkhtmltopdf
+- **Server:** Werkzeug
+---
+
+## ⚙️ Installation (Production Server)
+
+### 1. Create a system user
+
+```bash
+sudo useradd -m -d /home/nid-helpdesk -s /bin/bash nidhelpdesk
+sudo passwd nidhelpdesk
+
+2. Install system dependencies
+sudo apt update
+sudo apt install -y python3-pip python3-dev python3-venv git postgresql wkhtmltopdf
+
+3. Create PostgreSQL user
+sudo -u postgres createuser --createdb --username postgres --no-createrole --pwprompt nidhelpdesk
+# OR (superuser)
+# sudo -u postgres createuser -s nidhelpdesk
+
+4. Clone repository
+sudo mkdir -p /home/nid-helpdesk
+sudo chown nidhelpdesk:nidhelpdesk /home/nid-helpdesk
+
+git clone http://172.10.10.73/nid_helpdesk_system/nid_helpdesk_system/custom_addons/odoo_website_helpdesk.git
+
+5. Setup Python virtual environment
+sudo -u nidhelpdesk python3 -m venv /home/nid-helpdesk/venv
+sudo -u nidhelpdesk /home/nid-helpdesk/venv/bin/pip install --upgrade pip wheel
+sudo -u nidhelpdesk /home/nid-helpdesk/venv/bin/pip install -r /home/nid-helpdesk/helpdesk/requirements.txt
+
+6. Create Configuration File
+
+Create the file:
+
+/etc/nid-helpdesk.conf
+
+[options]
+admin_passwd = password
+db_host = False
+db_port = False
+db_user = nidhelpdesk
+db_password = password
+addons_path = /home/nid-helpdesk/helpdesk,/home/nid-helpdesk/custom_addons
+logfile = /var/log/nid-helpdesk/odoo.log
+xmlrpc_port = 8383
+
+7. Create systemd Service File
+
+Create the file:
+
+/etc/systemd/system/nid-helpdesk.service
+
+[Unit]
+Description=NID Helpdesk Support
+Requires=postgresql.service
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=nidhelpdesk
+Group=nidhelpdesk
+ExecStart=/home/nid-helpdesk/venv/bin/python3 /home/nid-helpdesk/helpdesk/odoo-bin -c /etc/nid-helpdesk.conf
+Restart=on-failure
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target
+
+8. Start the service
+sudo systemctl daemon-reload
+sudo systemctl enable nid-helpdesk
+sudo systemctl start nid-helpdesk
+
+9. Check service status and logs
+sudo systemctl status nid-helpdesk
+journalctl -u nid-helpdesk -f
+
+🔗 Access it via
+
+http://localhost:8383
+
+
+Then:
+
+Activate Developer Mode
+
+Go to Apps
+
+Click Update Apps List
+
+Search for Helpdesk
+
+Install
+
+👤 Author
+
+Simon Temesgen

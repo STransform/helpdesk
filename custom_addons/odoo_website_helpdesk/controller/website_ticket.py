@@ -4,58 +4,6 @@ from odoo.http import request
 
 
 class WebsiteDesk(http.Controller):
-    @http.route(['/helpdesk_ticket'], type='http', auth="public", website=True, sitemap=True)
-    def helpdesk_ticket(self, **kwargs):
-        types      = request.env['helpdesk.type'].sudo().search([])
-        categories = request.env['helpdesk.category'].sudo().search([])
-        products   = request.env['product.template'].sudo().search([])
-        locations  = request.env['ticket.location'].sudo().search([])
-        kit_types  = request.env['ticket.kit.type'].sudo().search([])
-
-        # --------------------------------------------------------------
-        #  PRE-FILL FROM LAST TICKET (logged-in OR public via cookie)
-        # --------------------------------------------------------------
-        prefill = {}
-        partner = request.env.user.partner_id
-
-        # 1. Logged-in user
-        if partner and partner.id != request.env.ref('base.public_partner').id:
-            domain = [('customer_id', '=', partner.id)]
-        else:
-            # 2. Public user – try to get from session (cookie)
-            ticket_id = request.session.get('last_ticket_id')
-            if ticket_id:
-                domain = [('id', '=', ticket_id)]
-            else:
-                domain = []
-
-        if domain:
-            last_ticket = request.env['ticket.helpdesk'].sudo().search(domain, order='create_date DESC', limit=1)
-            if last_ticket:
-                prefill = {
-                    'phone'            : last_ticket.phone or '',
-                    'location_id'      : str(last_ticket.location_id.id) if last_ticket.location_id else '',
-                    'any_desk_address' : last_ticket.any_desk_address or '',
-                    'kit_number'       : last_ticket.kit_number or '',
-                }
-
-        # --------------------------------------------------------------
-        #  Ensure core categories
-        # --------------------------------------------------------------
-        try:
-            request.env['ticket.helpdesk'].sudo().ensure_core_categories_exist()
-        except Exception:
-            pass
-
-        values = {
-            'types'          : types,
-            'categories'     : categories,
-            'product_website': products,
-            'locations'      : locations,
-            'kit_types'      : kit_types,
-            'prefill'        : prefill,
-        }
-        return request.render('odoo_website_helpdesk.ticket_form', values)
 
     @http.route(['/rating/<int:ticket_id>'], type='http', auth="public",
                 website=True, sitemap=True)

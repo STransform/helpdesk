@@ -1,14 +1,12 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Website Helpdesk Management",
-    'version': '18.0.1.0.2',
+    'version': '18.0.1.0.3',
     'category': 'Website',
-    'summary': """The website allows creation of tickets controlled from the backend.""",
+    'summary': """The website allows creation of tickets and submitted to supervisors and finally technical support team ,logistic,finance ,and manager will handle it.""",
     'description': """Website Helpdesk Management for Odoo 18""",
     'author': "Simon Temesgen",
-    'company': 'OTech',
-    'maintainer': 'OTech',
-    'website': "https://www.otech.et",
+    'website': "https://www.malkaa.com",
     'depends': [
         'website', 'base', 'project', 'sale_project', 'hr_timesheet',
         'custom_notification', 'mail', 'contacts'
@@ -32,6 +30,8 @@
         'data/mail_template_data.xml',
         'data/faq_demo.xml',
         'data/ticket_stage_data.xml',
+        'data/website_form_whitelist.xml',
+
 
      
         'views/helpdesk_dashboard_action.xml',
@@ -50,6 +50,8 @@
         'views/helpdesk_location_view.xml',
         'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
+        'views/consent_form_type_views.xml',
+
         'views/assign_cities_wizard_views.xml',
         'views/portal_my_tickets.xml',
         'views/faq_views.xml',
@@ -63,7 +65,11 @@
             '/odoo_website_helpdesk/static/src/js/ticket_details.js',
             '/odoo_website_helpdesk/static/src/js/portal_search.js',
             '/odoo_website_helpdesk/static/src/js/multiple_product_choose.js',
+            '/odoo_website_helpdesk/static/src/js/website_form_finance.js',
+            'odoo_website_helpdesk/static/src/js/website_helpdesk.js',
+            'odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
         ],
+
         'web.assets_backend': [
             '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',
             '/odoo_website_helpdesk/static/src/js/card.js',
