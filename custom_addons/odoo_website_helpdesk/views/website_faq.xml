@@ -78,7 +78,7 @@
                             <div class="search-container mb-5">
                                 <form method="get" class="search-box">
                                     <div class="input-group">
-                                        <span class="input-group-text"><i class="fa fa-search"></i></span>
+                                        <span class="input-group-text"></span>
                                         <input type="text" name="search" class="form-control"
                                                placeholder="Search in FAQs..." t-att-value="search"/>
                                         <button class="btn" type="submit"><i class="fa fa-arrow-right"></i></button>
@@ -86,7 +86,7 @@
                                 </form>
                             </div>
 
-                            <!-- OPTIONAL: Category pills (kept but harmless) -->
+                           
                             <t t-if="categories">
                                 <div class="category-pills">
                                     <span class="category-pill active" data-category="">All Topics</span>
@@ -96,13 +96,13 @@
                                 </div>
                             </t>
 
-                            <!-- FAQ Accordion - FIXED -->
+                         
                                 <t t-if="faqs">
                                     <div class="accordion mt-4" id="faqAccordion">
                                         <t t-foreach="faqs" t-as="faq">
                                             <div class="accordion-item faq-card">
                                                 <h2 class="accordion-header">
-                                                    <!-- QWeb-safe: use t-if instead of ternary -->
+                                                   
                                                     <button type="button"
                                                             data-bs-toggle="collapse"
                                                             t-att-data-bs-target="'#collapse' + str(faq.id)"
@@ -111,7 +111,7 @@
                                                     </button>
                                                 </h2>
 
-                                                <!-- Collapse panel - show first one by default -->
+                                               
                                                 <div t-att-id="'collapse' + str(faq.id)"
                                                     t-att-class="faq_index == 0 and 'accordion-collapse collapse show' or 'accordion-collapse collapse'"
                                                     data-bs-parent="#faqAccordion">
@@ -124,7 +124,7 @@
                                     </div>
                                 </t>
 
-                            <!-- No results -->
+                       
                             <t t-else="">
                                 <div class="no-results">
                                     <i class="fa fa-search"></i>
@@ -136,7 +136,7 @@
                                 </div>
                             </t>
 
-                            <!-- CTA (when FAQs exist) -->
+                           
                             <t t-if="faqs">
                                 <div class="text-center mt-5">
                                     <a href="/helpdesk_ticket" class="cta-button">

@@ -32,6 +32,8 @@ from . import team_helpdesk
 from . import ticket_helpdesk
 from . import ticket_stage
 from . import website_menu
+from . import consent_form_type
+
 from . import location
 from . import kit_type
 from . import faq

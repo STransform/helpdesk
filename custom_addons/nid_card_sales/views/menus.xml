@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="menu_card_print" model="website.menu">
+            <field name="name">Card Print</field>
+            <field name="url">/card_print</field>
+            <field name="parent_id" ref="website.main_menu"/>
+            <field name="sequence" type="int">20</field>
+        </record>
+        
+        <!-- Hide Shop Menu -->
+        <delete id="website_sale.menu_shop" model="website.menu"/>
+    </data>
+</odoo>

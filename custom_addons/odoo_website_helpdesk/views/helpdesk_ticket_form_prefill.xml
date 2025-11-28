@@ -6,12 +6,12 @@
                   inherit_id="odoo_website_helpdesk.ticket_form"
                   name="Helpdesk Ticket Prefill">
 
-            <!-- 1. PASS prefill -->
+            <!-- PASS prefill -->
             <xpath expr="//form[@id='Ticket_form']" position="attributes">
                 <attribute name="data-prefill-values">prefill</attribute>
             </xpath>
 
-            <!-- 2. SIMPLE INPUTS – set the value -->
+          
             <xpath expr="//input[@name='customer_name']" position="attributes">
                 <attribute name="t-att-value">prefill.get('customer_name', '')</attribute>
             </xpath>
@@ -57,5 +57,87 @@
 
         </template>
 
+        <template id="ticket_form_prefill_finance" inherit_id="odoo_website_helpdesk.ticket_form_prefill_fixed">
+            <xpath expr="//input[@name='bank_account']" position="attributes">
+                <attribute name="t-att-value">prefill.get('bank_account', '')</attribute>
+            </xpath>
+            <xpath expr="//input[@name='registration_number']" position="attributes">
+                <attribute name="t-att-value">prefill.get('registration_number', '')</attribute>
+            </xpath>
+        </template>
+
+        <template id="supervisor_ticket_form_prefill" inherit_id="odoo_website_helpdesk.supervisor_ticket_form" name="Supervisor Ticket Prefill">
+            <xpath expr="//form[@id='Supervisor_Ticket_form']" position="attributes">
+                <attribute name="data-prefill-values">prefill</attribute>
+            </xpath>
+            
+            <xpath expr="//input[@name='customer_name']" position="attributes">
+                <attribute name="t-att-value">prefill.get('customer_name', '')</attribute>
+            </xpath>
+            <xpath expr="//input[@name='logistic_phone']" position="attributes">
+                <attribute name="t-att-value">prefill.get('logistic_phone', '')</attribute>
+            </xpath>
+            <xpath expr="//input[@name='quantity']" position="attributes">
+                <attribute name="t-att-value">prefill.get('quantity', '')</attribute>
+            </xpath>
+             <xpath expr="//input[@name='device_name']" position="attributes">
+                <attribute name="t-att-value">prefill.get('device_name', '')</attribute>
+            </xpath>
+             <xpath expr="//input[@name='officer_name']" position="attributes">
+                <attribute name="t-att-value">prefill.get('officer_name', '')</attribute>
+            </xpath>
+             <xpath expr="//input[@name='kit_number']" position="attributes">
+                <attribute name="t-att-value">prefill.get('kit_number', '')</attribute>
+            </xpath>
+
+            <xpath expr="//select[@name='location_id']" position="replace">
+                <select name="location_id" class="form-select s_website_form_input" required="">
+                    <option value="">-- Select Location --</option>
+                    <t t-foreach="locations or []" t-as="p">
+                        <option t-att-value="p.id" t-att-selected="prefill.get('location_id') and str(p.id) == str(prefill.get('location_id'))"><t t-esc="p.name"/></option>
+                    </t>
+                </select>
+            </xpath>
+
+            <xpath expr="//select[@name='logistics_category']" position="replace">
+                <select name="logistics_category" id="logistics_category_select" class="form-select s_website_form_input" required="">
+                    <option value="">-- Select Category --</option>
+                    <option value="consent_form_type" t-att-selected="prefill.get('logistics_category') == 'consent_form_type'">Consent Form</option>
+                    <option value="role_paper" t-att-selected="prefill.get('logistics_category') == 'role_paper'">Role Paper</option>
+                    <option value="fota" t-att-selected="prefill.get('logistics_category') == 'fota'">FOTA</option>
+                    <option value="sanitizer" t-att-selected="prefill.get('logistics_category') == 'sanitizer'">Sanitizer</option>
+                    <option value="divider" t-att-selected="prefill.get('logistics_category') == 'divider'">Divider</option>
+                    <option value="failed_device" t-att-selected="prefill.get('logistics_category') == 'failed_device'">Failed Device</option>
+                    <option value="kit_transportation" t-att-selected="prefill.get('logistics_category') == 'kit_transportation'">Kit Transportation</option>
+                </select>
+            </xpath>
+
+             <xpath expr="//select[@name='consent_form_type_id']" position="replace">
+                <select name="consent_form_type_id" class="form-select s_website_form_input" multiple="multiple">
+                    <t t-foreach="request.env['consent.form.type'].sudo().search([])" t-as="cft">
+                        <option t-att-value="cft.id" t-att-selected="prefill.get('consent_form_type_id') and cft.id in prefill.get('consent_form_type_id')"><t t-esc="cft.name"/></option>
+                    </t>
+                </select>
+            </xpath>
+
+            <xpath expr="//select[@name='location_to']" position="replace">
+                <select name="location_to" class="form-select s_website_form_input">
+                    <option value="">-- Select Location --</option>
+                    <t t-foreach="request.env['ticket.location'].sudo().search([])" t-as="loc">
+                        <option t-att-value="loc.id" t-att-selected="prefill.get('location_to') and str(loc.id) == str(prefill.get('location_to'))"><t t-esc="loc.name"/></option>
+                    </t>
+                </select>
+            </xpath>
+
+             <xpath expr="//select[@name='kit_type_id']" position="replace">
+                <select name="kit_type_id" class="form-select s_website_form_input">
+                    <option value="">-- Select Kit Type --</option>
+                    <t t-foreach="request.env['ticket.kit.type'].sudo().search([])" t-as="kt">
+                        <option t-att-value="kt.id" t-att-selected="prefill.get('kit_type_id') and str(kt.id) == str(prefill.get('kit_type_id'))"><t t-esc="kt.name"/></option>
+                    </t>
+                </select>
+            </xpath>
+
+        </template>
     </data>
 </odoo>
