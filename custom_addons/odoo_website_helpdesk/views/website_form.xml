@@ -113,7 +113,7 @@
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Phone<span class="s_website_form_mark">*</span></label>
-                                            <input type="tel" name="phone" class="form-control s_website_form_input" placeholder="+251 ..."/>
+                                            <input type="tel" name="phone" class="form-control s_website_form_input" placeholder="09..." t-att-value="prefill.get('phone') or ''"/>
                                         </div>
                                     </div>
 
@@ -124,7 +124,7 @@
                                             <select name="location_id" class="form-select s_website_form_input" required="">
                                                 <option value="">-- Select Location --</option>
                                                 <t t-foreach="locations or []" t-as="p">
-                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                    <option t-att-value="p.id" t-att-selected="str(p.id) == prefill.get('location_id')"><t t-esc="p.name"/></option>
                                                 </t>
                                             </select>
                                         </div>
