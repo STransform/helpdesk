@@ -1731,11 +1731,10 @@ class ForwardToManagerWizard(models.TransientModel):
         # Notify all managers
         for manager in group.users:
             ticket.send_notification(
-                message=_(f"Ticket {ticket.name}forwarded to Manager .\n"
-                        f"Assigned to: {rep_manager.name}\n"
+                message=_(f"Ticket {ticket.name}escalated to Manager .\n"
                         ),
                 user=manager,
-                title=_("Forwarded to Manager Group"),
+                title=_("Escalated to Manager Group"),
                 model='ticket.helpdesk',
                 res_id=ticket.id,
             )
@@ -1744,7 +1743,7 @@ class ForwardToManagerWizard(models.TransientModel):
             'type': 'ir.actions.act_window_close',
             'infos': {
                 'type': 'success',
-                'message': _('Forwarded to Manager Group (%d notified)') % len(group.users),
+                'message': _('Escalated to Manager Group (%d notified)') % len(group.users),
             }
         }
 
