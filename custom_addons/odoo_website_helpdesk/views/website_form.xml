@@ -235,191 +235,7 @@
     </template>
 
     <!-- Supervisor Ticket Form -->
-    <template id="supervisor_ticket_form" name="Supervisor Ticket">
-        <t t-call="website.layout">
-            <t t-set="contactus_form_values" t-value="{
-                'email_to': res_company.email,
-                'name': request.params.get('name', ''),
-                'phone': request.params.get('phone', ''),
-                'email_from': request.params.get('email_from', ''),
-                'subject': request.params.get('subject', ''),
-            }"/>
-            <span class="d-none" data-for="contactus_form" t-att-data-values="contactus_form_values"/>
 
-            <div id="wrap" class="bg-light">
-                <!-- Header -->
-                <section class="py-2 bg-primary text-white text-center">
-                    <div class="container-fluid px-4 px-md-5">
-                        <h1 class="display-5 fw-bold mb-3">Logistic Support Ticket</h1>
-                    </div>
-                </section>
-
-                <section class="py-2">
-                    <div class="container-fluid px-4 px-md-5">
-                        <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
-
-                            <form id="Supervisor_Ticket_form"
-                                  action="/website/form/"
-                                  method="post"
-                                  enctype="multipart/form-data"
-                                  class="o_mark_required s_website_form"
-                                  data-mark="*"
-                                  data-model_name="ticket.helpdesk"
-                                  data-success-mode="redirect"
-                                  data-success-page="/helpdesk-thank-you"
-                                  data-pre-fill="true">
-
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-
-                                <div class="s_website_form_rows row g-4">
-
-                                    <!-- ROW 1: Name | Location | Severity -->
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Name <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" placeholder="Your name"/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Location <span class="s_website_form_mark">*</span></label>
-                                            <select name="location_id" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Location --</option>
-                                                <t t-foreach="locations or []" t-as="p">
-                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-                                     <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Logistics Category <span class="s_website_form_mark">*</span></label>
-                                            <select name="logistics_category" id="logistics_category_select" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Category --</option>
-                                                <option value="consent_form_type">Consent Form</option>
-                                                <option value="role_paper">Role Paper</option>
-                                                <option value="fota">FOTA</option>
-                                                <option value="sanitizer">Sanitizer</option>
-                                                <option value="divider">Divider</option>
-                                                <option value="failed_device">Failed Device</option>
-                                                <option value="kit_transportation">Kit Transportation</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <!-- CONDITIONAL FIELDS -->
-                                    <!-- Consent Form Type -->
-                                    <div class="col-lg-4 d-none" id="field_consent_form_type">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Consent Form Type</label>
-                                            <select name="consent_form_type_id" class="form-select s_website_form_input" multiple="multiple">
-                                                <t t-foreach="request.env['consent.form.type'].sudo().search([])" t-as="cft">
-                                                    <option t-att-value="cft.id"><t t-esc="cft.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <!-- ROW 2: Quantity | Phone | Logistics Category -->
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Quantity</label>
-                                            <input type="number" name="quantity" class="form-control s_website_form_input" placeholder="Quantity"/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Phone Number</label>
-                                            <input type="text" name="logistic_phone" class="form-control s_website_form_input" placeholder="Phone Number"/>
-                                        </div>
-                                    </div>
-                                    <!-- Failed Device Fields -->
-                                    <div class="col-lg-4 d-none" id="field_device_name">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Device Name</label>
-                                            <input type="text" name="device_name" class="form-control s_website_form_input"/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4 d-none" id="field_officer_name">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Officer Name</label>
-                                            <input type="text" name="officer_name" class="form-control s_website_form_input"/>
-                                        </div>
-                                    </div>
-
-                                    <!-- Kit Transportation Fields -->
-                                    <div class="col-lg-4 d-none" id="field_location_to">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Location (To)</label>
-                                            <select name="location_to" class="form-select s_website_form_input">
-                                                <option value="">-- Select Location --</option>
-                                                <t t-foreach="request.env['ticket.location'].sudo().search([])" t-as="loc">
-                                                    <option t-att-value="loc.id"><t t-esc="loc.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <!-- Shared Conditional Fields (Kit Type, Kit Number) -->
-                                    <div class="col-lg-4 d-none" id="field_kit_type">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Kit Type</label>
-                                            <select name="kit_type_id" class="form-select s_website_form_input">
-                                                <option value="">-- Select Kit Type --</option>
-                                                <t t-foreach="request.env['ticket.kit.type'].sudo().search([])" t-as="kt">
-                                                    <option t-att-value="kt.id"><t t-esc="kt.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4 d-none" id="field_kit_number">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Kit Number</label>
-                                            <input type="text" name="kit_number" class="form-control s_website_form_input"/>
-                                        </div>
-                                    </div>
-
-
-                                    <!-- ROW 2: Subject -->
-                                    <div class="col-12">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Subject <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="subject" class="form-control s_website_form_input" required="" placeholder="Brief summary"/>
-                                        </div>
-                                    </div>
-
-                                    <!-- ROW 3: Description -->
-                                    <div class="col-12">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Description <span class="s_website_form_mark">*</span></label>
-                                            <textarea name="description" class="form-control s_website_form_input" rows="4" required="" placeholder="Describe the logistic issue in detail..."></textarea>
-                                        </div>
-                                    </div>
-
-                                    <!-- ROW 4: Attachment -->
-                                    <div class="col-12">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Attachment</label>
-                                            <input type="file" name="ticket_attachment" class="form-control" multiple=""/>
-                                        </div>
-                                    </div>
-
-                                    <div class="col-12 text-center mt-2">
-                                        <div class="s_website_form_submit">
-                                            <a href="#" role="button" class="btn btn-primary btn-lg px-5 py-3 fw-bold s_website_form_send">
-                                                Submit Ticket
-                                            </a>
-                                            <span id="s_website_form_result"/>
-                                        </div>
-                                    </div>
-
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </t>
-    </template>
 
     <!-- Supervisor Ticket Form -->
     <template id="supervisor_ticket_form" name="Supervisor Ticket">
@@ -473,7 +289,7 @@
                                             <select name="location_id" class="form-select s_website_form_input" required="">
                                                 <option value="">-- Select Location --</option>
                                                 <t t-foreach="locations or []" t-as="p">
-                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                    <option t-att-value="p.id" t-att-selected="str(p.id) == prefill.get('location_id')"><t t-esc="p.name"/></option>
                                                 </t>
                                             </select>
                                         </div>
@@ -510,13 +326,13 @@
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Quantity</label>
-                                            <input type="number" name="quantity" class="form-control s_website_form_input" placeholder="Quantity"/>
+                                            <input type="number" name="quantity" class="form-control s_website_form_input" placeholder="Quantity" t-att-value="prefill.get('quantity') or ''"/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Phone Number</label>
-                                            <input type="text" name="logistic_phone" class="form-control s_website_form_input" placeholder="Phone Number"/>
+                                            <input type="text" name="logistic_phone" class="form-control s_website_form_input" placeholder="Phone Number" t-att-value="prefill.get('logistic_phone') or ''"/>
                                         </div>
                                     </div>
                                     <!-- Failed Device Fields -->
