@@ -1190,8 +1190,8 @@ class TicketHelpDesk(models.Model):
     def action_open_escalate_ceo_wizard(self):
         self.ensure_one()
 
-        if self.env.user != self.assigned_user_id:
-            raise ValidationError(_("Only the assigned user can escalate to CEO."))
+        # if self.env.user != self.assigned_user_id:
+        #     raise ValidationError(_("Only the assigned user can escalate to CEO."))
         if self.category_id.code != 'ADMIN':
             raise ValidationError(_("Only ADMIN category tickets can be escalated to CEO."))
         if not self.forwarded_to_manager:
