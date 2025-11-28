@@ -437,14 +437,14 @@ class TicketHelpDesk(models.Model):
             if ticket.quantity and ticket.quantity <= 0:
                 raise ValidationError(_("Quantity must be greater than zero."))
 
-    @api.constrains('any_desk_address')
-    def _check_any_desk_address(self):
-        for ticket in self:
-            if ticket.any_desk_address:
-                if not ticket.any_desk_address.isdigit():
-                    raise ValidationError(_("AnyDesk Address must contain only digits."))
-                if len(ticket.any_desk_address) != 10:
-                    raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
+    # @api.constrains('any_desk_address')
+    # def _check_any_desk_address(self):
+    #     for ticket in self:
+    #         if ticket.any_desk_address:
+    #             if not ticket.any_desk_address.isdigit():
+    #                 raise ValidationError(_("AnyDesk Address must contain only digits."))
+    #             if len(ticket.any_desk_address) != 10:
+    #                 raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
 
 
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')

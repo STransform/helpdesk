@@ -20,8 +20,8 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         'change input[name="phone"]': '_validatePhone',
 
         // AnyDesk Address
-        'input input[name="any_desk_address"]': '_onAnyDeskAddressInput',
-        'change input[name="any_desk_address"]': '_validateAnyDeskAddress',
+        // 'input input[name="any_desk_address"]': '_onAnyDeskAddressInput',
+        // 'change input[name="any_desk_address"]': '_validateAnyDeskAddress',
 
         // Submit
         'click .s_website_form_send': '_onSubmitClick',
@@ -139,36 +139,36 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
     },
 
     // === AnyDesk Address ===
-    _onAnyDeskAddressInput: function (ev) {
-        $(ev.target).removeClass('is-invalid');
-        $(ev.target).next('.custom-error-message').remove();
-    },
+    // _onAnyDeskAddressInput: function (ev) {
+    //     $(ev.target).removeClass('is-invalid');
+    //     $(ev.target).next('.custom-error-message').remove();
+    // },
 
-    _validateAnyDeskAddress: function () {
-        var $input = this.$('input[name="any_desk_address"]');
-        var value = $input.val().trim();
+    // _validateAnyDeskAddress: function () {
+    //     var $input = this.$('input[name="any_desk_address"]');
+    //     var value = $input.val().trim();
 
-        $input.next('.custom-error-message').remove();
-        $input.removeClass('is-invalid');
+    //     $input.next('.custom-error-message').remove();
+    //     $input.removeClass('is-invalid');
 
-        if (value && !/^\d{10}$/.test(value)) {
-            $input.addClass('is-invalid');
-            $input.after(
-                '<div class="custom-error-message text-danger small mt-1">AnyDesk Address must be exactly 10 digits.</div>'
-            );
-            return false;
-        }
-        return true;
-    },
+    //     if (value && !/^\d{10}$/.test(value)) {
+    //         $input.addClass('is-invalid');
+    //         $input.after(
+    //             '<div class="custom-error-message text-danger small mt-1">AnyDesk Address must be exactly 10 digits.</div>'
+    //         );
+    //         return false;
+    //     }
+    //     return true;
+    // },
 
     // === Final Submit Validation ===
     _onSubmitClick: function (ev) {
         var validRegistration = this._validateRegistrationNumber();
         var validBankAccount = this._validateBankAccount();
         var validPhone = this._validatePhone();
-        var validAnyDesk = this._validateAnyDeskAddress();
+        // var validAnyDesk = this._validateAnyDeskAddress();
 
-        if (!validRegistration || !validBankAccount || !validPhone || !validAnyDesk) {
+        if (!validRegistration || !validBankAccount || !validPhone /*|| !validAnyDesk*/) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
             return false;
