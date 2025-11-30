@@ -39,6 +39,7 @@ export class HelpdeskDashboard extends Component {
 
             // NEW: Role-based Data
             dashboard_type: 'default',
+            filter_category: 'all', // NEW: Filter for Manager/CEO
 
             // Supervisor
             supervisor_total_tickets: 0,
@@ -56,6 +57,22 @@ export class HelpdeskDashboard extends Component {
             logistics_total_tickets: 0,
             logistics_fixed_tickets: 0,
             logistics_chart: { labels: [], datasets: [] },
+
+            // Technical Support
+            technical_total_tickets: 0,
+            technical_in_progress_tickets: 0,
+            technical_resolved_tickets: 0,
+            technical_chart_pie: { labels: [], datasets: [] },
+            technical_chart_bar: { labels: [], datasets: [] },
+            technical_chart_line: { labels: [], datasets: [] },
+
+            // Manager / CEO
+            manager_total_tickets: 0,
+            manager_in_progress_tickets: 0,
+            manager_resolved_tickets: 0,
+            manager_chart_pie: { labels: [], datasets: [] },
+            manager_chart_bar: { labels: [], datasets: [] },
+            manager_chart_line: { labels: [], datasets: [] },
 
             error: null,
 
@@ -88,6 +105,24 @@ export class HelpdeskDashboard extends Component {
             return map[type] || { labels: [], datasets: [] };
         };
 
+        this.getTechnicalChart = (type) => {
+            const map = {
+                pie: this.state.technical_chart_pie,
+                bar: this.state.technical_chart_bar,
+                line: this.state.technical_chart_line,
+            };
+            return map[type] || { labels: [], datasets: [] };
+        };
+
+        this.getManagerChart = (type) => {
+            const map = {
+                pie: this.state.manager_chart_pie,
+                bar: this.state.manager_chart_bar,
+                line: this.state.manager_chart_line,
+            };
+            return map[type] || { labels: [], datasets: [] };
+        };
+
         this.safeChart = (config) => {
             if (!config || !Array.isArray(config.labels) || !config.labels.length) {
                 return { labels: ["No data"], datasets: [{ data: [0] }] };
@@ -115,7 +150,7 @@ export class HelpdeskDashboard extends Component {
 
     async getDashboardData() {
         try {
-            const result = await this.orm.call("ticket.helpdesk", "get_dashboard_data", [this.state.date]);
+            const result = await this.orm.call("ticket.helpdesk", "get_dashboard_data", [this.state.date, this.state.filter_category]);
             if (!result) return;
 
             const safeChart = (data) => {
@@ -147,6 +182,22 @@ export class HelpdeskDashboard extends Component {
                 this.state.logistics_fixed_tickets = result.logistics_fixed_tickets || 0;
                 this.state.logistics_chart = safeChart(result.logistics_chart);
             }
+            else if (this.state.dashboard_type === 'technical') {
+                this.state.technical_total_tickets = result.technical_total_tickets || 0;
+                this.state.technical_in_progress_tickets = result.technical_in_progress_tickets || 0;
+                this.state.technical_resolved_tickets = result.technical_resolved_tickets || 0;
+                this.state.technical_chart_pie = safeChart(result.technical_chart_pie);
+                this.state.technical_chart_bar = safeChart(result.technical_chart_bar);
+                this.state.technical_chart_line = safeChart(result.technical_chart_line);
+            }
+            else if (this.state.dashboard_type === 'manager') {
+                this.state.manager_total_tickets = result.manager_total_tickets || 0;
+                this.state.manager_in_progress_tickets = result.manager_in_progress_tickets || 0;
+                this.state.manager_resolved_tickets = result.manager_resolved_tickets || 0;
+                this.state.manager_chart_pie = safeChart(result.manager_chart_pie);
+                this.state.manager_chart_bar = safeChart(result.manager_chart_bar);
+                this.state.manager_chart_line = safeChart(result.manager_chart_line);
+            }
             else {
                 // Default Dashboard
                 this.state.issue_locations_pie = safeChart(result.issue_locations_pie);
@@ -170,6 +221,11 @@ export class HelpdeskDashboard extends Component {
     async onChangePeriod(ev) {
         this.state.period = ev.target.value;
         await this.getDates();
+        await this.getDashboardData();
+    }
+
+    async onFilterChange(ev) {
+        this.state.filter_category = ev.target.value;
         await this.getDashboardData();
     }
 

@@ -261,6 +261,151 @@
             </t>
 
             <!-- ======================================================= -->
+            <!-- TECHNICAL SUPPORT DASHBOARD -->
+            <!-- ======================================================= -->
+            <t t-elif="state.dashboard_type === 'technical'">
+                <div class="row g-3 py-4 px-3">
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Total Technical Issues Reported'"
+                              value="state.technical_total_tickets"
+                              iconClass="'fas fa-tools'"
+                              color="'text-primary'"/>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Technical Issues In Progress'"
+                              value="state.technical_in_progress_tickets"
+                              iconClass="'fas fa-spinner'"
+                              color="'text-warning'"/>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Technical Issues Resolved'"
+                              value="state.technical_resolved_tickets"
+                              iconClass="'fas fa-check-circle'"
+                              color="'text-success'"/>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="row g-3 py-4 px-3">
+                    <t t-if="state.show_pie">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Technical Issues (Pie)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'pie'" config="state.technical_chart_pie"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_bar">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Technical Issues (Bar)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'bar'" config="state.technical_chart_bar"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_line">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Technical Issues (Line)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'line'" config="state.technical_chart_line"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- ======================================================= -->
+            <!-- MANAGER / CEO DASHBOARD -->
+            <!-- ======================================================= -->
+            <t t-elif="state.dashboard_type === 'manager'">
+                <!-- Filter Dropdown -->
+                <div class="row px-3 pt-3">
+                    <div class="col-12 col-md-4">
+                        <select class="form-select shadow-sm" t-model="state.filter_category" t-on-change="onFilterChange">
+                            <option value="all">All Issues</option>
+                            <option value="tech">Technical Issues</option>
+                            <option value="finance">Finance Issues</option>
+                            <option value="logistics">Logistics Issues</option>
+                            <option value="admin">Admin Issues</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 py-4 px-3">
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Total Issues Reported'"
+                              value="state.manager_total_tickets"
+                              iconClass="'fas fa-clipboard-list'"
+                              color="'text-primary'"/>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Issues In Progress'"
+                              value="state.manager_in_progress_tickets"
+                              iconClass="'fas fa-spinner'"
+                              color="'text-warning'"/>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Issues Resolved'"
+                              value="state.manager_resolved_tickets"
+                              iconClass="'fas fa-check-circle'"
+                              color="'text-success'"/>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="row g-3 py-4 px-3">
+                    <t t-if="state.show_pie">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Issues Overview (Pie)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'pie'" config="state.manager_chart_pie"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_bar">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Issues Overview (Bar)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'bar'" config="state.manager_chart_bar"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_line">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Issues Overview (Line)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'line'" config="state.manager_chart_line"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- ======================================================= -->
             <!-- DEFAULT DASHBOARD (Manager, CEO, Tech Support) -->
             <!-- ======================================================= -->
             <t t-else="">

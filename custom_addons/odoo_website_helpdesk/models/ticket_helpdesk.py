@@ -1289,7 +1289,7 @@ class TicketHelpDesk(models.Model):
 
         return base
     @api.model
-    def get_dashboard_data(self, date_start=None):
+    def get_dashboard_data(self, date_start=None, filter_category='all'):
         """Dashboard – Role-based data retrieval."""
         Ticket = self.sudo()
         uid = self.env.uid
@@ -1299,13 +1299,20 @@ class TicketHelpDesk(models.Model):
         is_supervisor = user.has_group('odoo_website_helpdesk.helpdesk_user')
         is_finance = user.has_group('odoo_website_helpdesk.helpdesk_finance_officer')
         is_logistics = user.has_group('odoo_website_helpdesk.helpdesk_logistics_personnel')
+        is_tech = user.has_group('odoo_website_helpdesk.helpdesk_team_leader')
+        is_manager = user.has_group('odoo_website_helpdesk.helpdesk_manager')
+        is_ceo = user.has_group('odoo_website_helpdesk.helpdesk_ceo')
         
-        # Priority: Finance > Logistics > Supervisor > Default (Manager/CEO/Tech)
+        # Priority: Finance > Logistics > Manager/CEO > Technical > Supervisor > Default
         dashboard_type = 'default'
         if is_finance:
             dashboard_type = 'finance'
         elif is_logistics:
             dashboard_type = 'logistics'
+        elif is_manager or is_ceo:
+            dashboard_type = 'manager'
+        elif is_tech:
+            dashboard_type = 'technical'
         elif is_supervisor:
             dashboard_type = 'supervisor'
 
@@ -1326,6 +1333,40 @@ class TicketHelpDesk(models.Model):
 
         # === 3. Fetch Data Based on Dashboard Type ===
         result = {'dashboard_type': dashboard_type}
+
+        def get_chart_data(groupby_field, domain, label_map=None):
+            data = Ticket.read_group(domain, [groupby_field], [groupby_field])
+            labels = []
+            counts = []
+            for d in data:
+                key = d[groupby_field]
+                if not key: continue
+                
+                # Handle Many2one tuple (id, name)
+                lbl = key[1] if isinstance(key, tuple) else key
+                if label_map and key in label_map:
+                    lbl = label_map[key]
+                    
+                labels.append(lbl)
+                counts.append(d[groupby_field + '_count'])
+            
+            # Beautiful Color Palette
+            colors = [
+                '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                '#858796', '#5a5c69', '#f8f9fc', '#4e73df', '#1cc88a'
+            ]
+            # Ensure we have enough colors by repeating if necessary
+            bg_colors = (colors * ((len(counts) // len(colors)) + 1))[:len(counts)]
+
+            return {
+                'labels': labels,
+                'datasets': [{
+                    'data': counts,
+                    'backgroundColor': bg_colors,
+                    'borderColor': bg_colors, # Optional: match border to background
+                    'borderWidth': 1
+                }]
+            }
 
         if dashboard_type == 'supervisor':
             # Supervisor: Personal performance dashboard
@@ -1399,7 +1440,48 @@ class TicketHelpDesk(models.Model):
                 }]
             }
 
-        else: # Default (Manager, CEO, Tech Support)
+        elif dashboard_type == 'technical':
+            # Technical Support: Technical tickets
+            tech_domain = date_domain + [('category_id.code', '=', 'TECH')]
+
+            result['technical_total_tickets'] = Ticket.search_count(tech_domain)
+            result['technical_in_progress_tickets'] = Ticket.search_count(tech_domain + [('stage_id.name', '=', 'In Progress')])
+            result['technical_resolved_tickets'] = Ticket.search_count(tech_domain + [('issue_fixed', '=', 'yes')])
+
+            # Charts: Pie, Bar, Line (using tech_domain)
+            # We can chart by Stage or Location or something relevant. 
+            # User asked for "Pie, bar, and line charts for technical issues". 
+            # Let's use Stage as a default breakdown as Location is deprecated.
+            stage_chart = get_chart_data('stage_id', tech_domain)
+            result['technical_chart_pie'] = stage_chart
+            result['technical_chart_bar'] = stage_chart
+            result['technical_chart_line'] = stage_chart
+
+        elif dashboard_type == 'manager':
+            # Manager/CEO: Common dashboard with filters
+            manager_domain = list(date_domain) # Copy
+            
+            if filter_category == 'tech':
+                manager_domain.append(('category_id.code', '=', 'TECH'))
+            elif filter_category == 'finance':
+                manager_domain.append(('category_id.code', '=', 'FINANCE'))
+            elif filter_category == 'logistics':
+                manager_domain.append(('logistics_category', '!=', False))
+            elif filter_category == 'admin':
+                manager_domain.append(('category_id.code', '=', 'ADMIN'))
+            # 'all' or default -> no extra filter
+
+            result['manager_total_tickets'] = Ticket.search_count(manager_domain)
+            result['manager_in_progress_tickets'] = Ticket.search_count(manager_domain + [('stage_id.name', '=', 'In Progress')])
+            result['manager_resolved_tickets'] = Ticket.search_count(manager_domain + [('issue_fixed', '=', 'yes')])
+
+            # Charts
+            stage_chart = get_chart_data('stage_id', manager_domain)
+            result['manager_chart_pie'] = stage_chart
+            result['manager_chart_bar'] = stage_chart
+            result['manager_chart_line'] = stage_chart
+
+        else: # Default (Fallback)
             # 1. Total Issues
             result['total_issues'] = Ticket.search_count(date_domain)
 
@@ -1426,27 +1508,6 @@ class TicketHelpDesk(models.Model):
             result['officer_resolved_issues'] = officer_data
 
             # 5. Charts
-            # Helper for charts
-            def get_chart_data(groupby_field, domain, label_map=None):
-                data = Ticket.read_group(domain, [groupby_field], [groupby_field])
-                labels = []
-                counts = []
-                for d in data:
-                    key = d[groupby_field]
-                    if not key: continue
-                    
-                    # Handle Many2one tuple (id, name)
-                    lbl = key[1] if isinstance(key, tuple) else key
-                    if label_map and key in label_map:
-                        lbl = label_map[key]
-                        
-                    labels.append(lbl)
-                    counts.append(d[groupby_field + '_count'])
-                return {
-                    'labels': labels,
-                    'datasets': [{'data': counts}]
-                }
-
             # Issue Locations (Pie/Bar/Line)
             loc_chart = get_chart_data('location_id', date_domain)
             result['issue_locations_pie'] = loc_chart
@@ -1456,9 +1517,22 @@ class TicketHelpDesk(models.Model):
             # Issues Resolved by Officer (Pie/Bar/Line)
             off_labels = [o['name'] for o in officer_data]
             off_counts = [o['count'] for o in officer_data]
+            
+            # Reuse palette
+            colors = [
+                '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                '#858796', '#5a5c69', '#f8f9fc', '#4e73df', '#1cc88a'
+            ]
+            off_bg_colors = (colors * ((len(off_counts) // len(colors)) + 1))[:len(off_counts)]
+
             off_chart = {
                 'labels': off_labels,
-                'datasets': [{'data': off_counts}]
+                'datasets': [{
+                    'data': off_counts,
+                    'backgroundColor': off_bg_colors,
+                    'borderColor': off_bg_colors,
+                    'borderWidth': 1
+                }]
             }
             
             result['issue_resolved_by_officer_pie'] = off_chart
@@ -1503,16 +1577,16 @@ class TicketHelpDesk(models.Model):
         if stage_id:
             domain.append(('stage_id', '=', int(stage_id)))
 
-        # ---------- 3. SEARCH ----------
+        # ----------  SEARCH ----------
         tickets = self.sudo().search(domain, order='create_date desc')
 
-        # ---------- 4. PREFETCH ----------
+        # ----------  PREFETCH ----------
         tickets.mapped('resolved_by.name')
         tickets.mapped('assigned_user_id.name')
         tickets.mapped('location_id.name')
         tickets.mapped('stage_id.name')
 
-        # ---------- 5. REPORT DATA ----------
+        # ----------  REPORT DATA ----------
         report_data = {
             'ticket_ids': tickets.ids,
             'date_from': date_from.strftime('%Y-%m-%d'),
@@ -1521,14 +1595,14 @@ class TicketHelpDesk(models.Model):
             'stage_name': self.env['ticket.stage'].browse(stage_id).name if stage_id else 'All Statuses',
         }
 
-        # ---------- 6. CALL REPORT ----------
+        # ----------  CALL REPORT ----------
         report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
         if not report:
             report = self.env['ir.actions.report'].search([('report_name', '=', 'odoo_website_helpdesk.report_ticket_helpdesk_template')], limit=1)
             if not report:
                 raise UserError(_('Report template not found.'))
 
-        # ---------- 6. CALL REPORT ----------
+        # ----------  CALL REPORT ----------
         report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
         if not report:
             report = self.env['ir.actions.report'].search([('report_name', '=', 'odoo_website_helpdesk.report_ticket_helpdesk_template')], limit=1)
