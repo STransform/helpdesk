@@ -3,10 +3,7 @@
     <t t-name="helpdesk.Dashboard" owl="1">
         <div class="container-fluid vh-100 overflow-auto bg-light">
 
-
-           
-         <!-- Header + Filters on Left -->
-            <!-- Header + Filters (Dashboard left – Check-boxes right) -->
+            <!-- Header + Filters on Left -->
             <div class="row py-4 px-3 bg-white shadow-sm rounded-3">
                 <div class="col-12">
                     <div class="d-flex flex-wrap align-items-center justify-content-between">
@@ -17,7 +14,7 @@
                             Helpdesk Dashboard
                         </h1>
 
-                        <!-- RIGHT – Chart type toggles -->
+                        <!-- RIGHT – Chart type toggles (Visible for ALL views) -->
                         <div class="d-flex gap-4 align-items-center flex-wrap">
 
                             <!-- Pie -->
@@ -42,7 +39,9 @@
                                 </label>
                             </div>
 
-                            <!-- Line -->
+                            <!-- Line (Only relevant for Default view currently, but keep visible for consistency or hide?) -->
+                            <!-- Let's keep it visible but maybe it won't do anything for others yet unless we add line charts for them too. -->
+                            <!-- For now, Supervisor/Finance/Logistics only have Pie/Bar data prepared fully. -->
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" role="switch"
                                     id="show-line" t-model="state.show_line"
@@ -53,114 +52,265 @@
                                 </label>
                             </div>
 
-                            <!-- Officer -->
-                            <div class="form-check form-switch">
-                                <input class="form-check-input" type="checkbox" role="switch"
-                                    id="show-officer" t-model="state.show_officer_section"/>
-                                <label class="form-check-label fw-medium text-info"
-                                    for="show-officer">
-                                    <i class="fas fa-user-check me-1"></i>Officer
-                                </label>
-                            </div>
-
+                            <!-- Officer (Only for Default view really, but let's keep logic simple or hide for others) -->
+                            <t t-if="state.dashboard_type === 'default'">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" role="switch"
+                                        id="show-officer" t-model="state.show_officer_section"/>
+                                    <label class="form-check-label fw-medium text-info"
+                                        for="show-officer">
+                                        <i class="fas fa-user-check me-1"></i>Officer
+                                    </label>
+                                </div>
+                            </t>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Key Metrics -->
-            <div class="row g-3 py-4 px-3">
-                <div class="col-12 col-sm-6 col-md-4">
-                    <Card name="'Total Issues Reported'"
-                          value="state.total_issues.value"
-                          iconClass="'fas fa-ticket-alt'"
-                          onClick="() => viewAllTickets()"
-                          color="'text-success'"/>
-                </div>
-                <div class="col-12 col-sm-6 col-md-4">
-                    <Card name="'Resolved Issues'"
-                          value="state.resolved_issues.value"
-                          iconClass="'fas fa-check-circle'"
-                          onClick="() => viewResolvedTickets()"
-                          color="'text-primary'"/>
-                </div>
-                <div class="col-12 col-sm-6 col-md-4">
-                    <Card name="'Issues in Progress'"
-                          value="state.in_progress_issues.value"
-                          iconClass="'fas fa-spinner'"
-                          onClick="() => viewInProgressTickets()"
-                          color="'text-warning'"/>
-                </div>
-
-                <!-- OFFICER CARDS: Only show if show_officer_section is true -->
-                <t t-if="state.show_officer_section">
-                    <t t-foreach="state.officer_resolved_issues" t-as="officer" t-key="officer.user_id">
-                        <div class="col-12 col-sm-6 col-md-4">
-                            <Card name="`Issues Resolved by ${officer.name}`"
-                                  value="officer.count"
-                                  iconClass="'fas fa-user-check'"
-                                  onClick="() => viewIssuesResolvedByOfficer(officer.user_id)"
-                                  color="'text-info'"/>
-                        </div>
-                    </t>
-                </t>
-            </div>
-
-           
-            
-
-            <!-- Charts: Issues by Location -->
-            <div class="row g-3 py-4 px-3">
-                <t t-if="state.show_pie">
-                    <div class="col-12">
-                        <div class="card shadow-lg border-0">
-                            <div class="card-body">
-                                <h5 class="card-title">Issues by Location (Pie)</h5>
-                                <div class="mt-3 chart-container" style="height: 300px;">
-                                    <ChartRenderer type="'pie'" config="state.issue_locations_pie"/>
-                                </div>
-                            </div>
-                        </div>
+            <!-- ======================================================= -->
+            <!-- SUPERVISOR DASHBOARD -->
+            <!-- ======================================================= -->
+            <t t-if="state.dashboard_type === 'supervisor'">
+                <div class="row g-3 py-4 px-3">
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <Card name="'Tickets from My Location'"
+                              value="state.supervisor_total_tickets"
+                              iconClass="'fas fa-map-marker-alt'"
+                              color="'text-primary'"/>
                     </div>
-                </t>
-
-                <t t-if="state.show_bar">
-                    <div class="col-12">
-                        <div class="card shadow-lg border-0">
-                            <div class="card-body">
-                                <h5 class="card-title">Issues by Location (Bar)</h5>
-                                <div class="mt-3 chart-container" style="height: 300px;">
-                                    <ChartRenderer type="'bar'" config="state.issue_locations_bar"/>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <Card name="'Fixed Issues'"
+                              value="state.supervisor_fixed_issues"
+                              iconClass="'fas fa-check-circle'"
+                              color="'text-success'"/>
                     </div>
-                </t>
-
-                <t t-if="state.show_line">
-                    <div class="col-12">
-                        <div class="card shadow-lg border-0">
-                            <div class="card-body">
-                                <h5 class="card-title">Issues by Location (Line)</h5>
-                                <div class="mt-3 chart-container" style="height: 300px;">
-                                    <ChartRenderer type="'line'" config="state.issue_locations_line"/>
-                                </div>
-                            </div>
-                        </div>
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <Card name="'Forwarded/Assigned'"
+                              value="state.supervisor_assigned_tickets"
+                              iconClass="'fas fa-share'"
+                              color="'text-info'"/>
                     </div>
-                </t>
-            </div>
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <Card name="'Escalations'"
+                              value="state.supervisor_escalated_tickets"
+                              iconClass="'fas fa-level-up-alt'"
+                              color="'text-danger'"/>
+                    </div>
+                </div>
 
-            <!-- OFFICER CHARTS: Only show if show_officer_section is true -->
-            <t t-if="state.show_officer_section">
+                <!-- Charts -->
                 <div class="row g-3 py-4 px-3">
                     <t t-if="state.show_pie">
                         <div class="col-12">
                             <div class="card shadow-lg border-0">
                                 <div class="card-body">
-                                    <h5 class="card-title">Issues Resolved by Officer (Pie)</h5>
+                                    <h5 class="card-title">Tickets by Stage (Pie)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'pie'" config="state.issue_resolved_by_officer_pie"/>
+                                        <ChartRenderer type="'pie'" config="state.supervisor_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_bar">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Tickets by Stage (Bar)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'bar'" config="state.supervisor_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_line">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Tickets by Stage (Line)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'line'" config="state.supervisor_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- ======================================================= -->
+            <!-- FINANCE DASHBOARD -->
+            <!-- ======================================================= -->
+            <t t-elif="state.dashboard_type === 'finance'">
+                <div class="row g-3 py-4 px-3">
+                    <div class="col-12 col-sm-6">
+                        <Card name="'Finance Tickets Created'"
+                              value="state.finance_total_tickets"
+                              iconClass="'fas fa-file-invoice-dollar'"
+                              color="'text-primary'"/>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <Card name="'Fixed Finance Issues'"
+                              value="state.finance_fixed_tickets"
+                              iconClass="'fas fa-check-double'"
+                              color="'text-success'"/>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="row g-3 py-4 px-3">
+                    <t t-if="state.show_pie">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Created vs Fixed (Pie)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'pie'" config="state.finance_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_bar">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Created vs Fixed (Bar)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'bar'" config="state.finance_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_line">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Created vs Fixed (Line)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'line'" config="state.finance_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- ======================================================= -->
+            <!-- LOGISTICS DASHBOARD -->
+            <!-- ======================================================= -->
+            <t t-elif="state.dashboard_type === 'logistics'">
+                <div class="row g-3 py-4 px-3">
+                    <div class="col-12 col-sm-6">
+                        <Card name="'Logistics Tickets Created'"
+                              value="state.logistics_total_tickets"
+                              iconClass="'fas fa-truck'"
+                              color="'text-warning'"/>
+                    </div>
+                    <div class="col-12 col-sm-6">
+                        <Card name="'Fixed Logistics Issues'"
+                              value="state.logistics_fixed_tickets"
+                              iconClass="'fas fa-check-square'"
+                              color="'text-success'"/>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="row g-3 py-4 px-3">
+                    <t t-if="state.show_pie">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Created vs Fixed (Pie)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'pie'" config="state.logistics_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_bar">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Created vs Fixed (Bar)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'bar'" config="state.logistics_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-if="state.show_line">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Created vs Fixed (Line)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'line'" config="state.logistics_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- ======================================================= -->
+            <!-- DEFAULT DASHBOARD (Manager, CEO, Tech Support) -->
+            <!-- ======================================================= -->
+            <t t-else="">
+                <!-- Key Metrics -->
+                <div class="row g-3 py-4 px-3">
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Total Issues Reported'"
+                              value="state.total_issues.value"
+                              iconClass="'fas fa-ticket-alt'"
+                              onClick="() => viewAllTickets()"
+                              color="'text-success'"/>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Resolved Issues'"
+                              value="state.resolved_issues.value"
+                              iconClass="'fas fa-check-circle'"
+                              onClick="() => viewResolvedTickets()"
+                              color="'text-primary'"/>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-4">
+                        <Card name="'Issues in Progress'"
+                              value="state.in_progress_issues.value"
+                              iconClass="'fas fa-spinner'"
+                              onClick="() => viewInProgressTickets()"
+                              color="'text-warning'"/>
+                    </div>
+
+                    <!-- OFFICER CARDS: Only show if show_officer_section is true -->
+                    <t t-if="state.show_officer_section">
+                        <t t-foreach="state.officer_resolved_issues" t-as="officer" t-key="officer.user_id">
+                            <div class="col-12 col-sm-6 col-md-4">
+                                <Card name="`Issues Resolved by ${officer.name}`"
+                                      value="officer.count"
+                                      iconClass="'fas fa-user-check'"
+                                      onClick="() => viewIssuesResolvedByOfficer(officer.user_id)"
+                                      color="'text-info'"/>
+                            </div>
+                        </t>
+                    </t>
+                </div>
+
+                <!-- Charts: Issues by Location -->
+                <div class="row g-3 py-4 px-3">
+                    <t t-if="state.show_pie">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0">
+                                <div class="card-body">
+                                    <h5 class="card-title">Issues by Location (Pie)</h5>
+                                    <div class="mt-3 chart-container" style="height: 300px;">
+                                        <ChartRenderer type="'pie'" config="state.issue_locations_pie"/>
                                     </div>
                                 </div>
                             </div>
@@ -171,9 +321,9 @@
                         <div class="col-12">
                             <div class="card shadow-lg border-0">
                                 <div class="card-body">
-                                    <h5 class="card-title">Issues Resolved by Officer (Bar)</h5>
+                                    <h5 class="card-title">Issues by Location (Bar)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'bar'" config="state.issue_resolved_by_officer_bar"/>
+                                        <ChartRenderer type="'bar'" config="state.issue_locations_bar"/>
                                     </div>
                                 </div>
                             </div>
@@ -184,15 +334,59 @@
                         <div class="col-12">
                             <div class="card shadow-lg border-0">
                                 <div class="card-body">
-                                    <h5 class="card-title">Issues Resolved by Officer (Line)</h5>
+                                    <h5 class="card-title">Issues by Location (Line)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'line'" config="state.issue_resolved_by_officer_line"/>
+                                        <ChartRenderer type="'line'" config="state.issue_locations_line"/>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </t>
                 </div>
+
+                <!-- OFFICER CHARTS: Only show if show_officer_section is true -->
+                <t t-if="state.show_officer_section">
+                    <div class="row g-3 py-4 px-3">
+                        <t t-if="state.show_pie">
+                            <div class="col-12">
+                                <div class="card shadow-lg border-0">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Issues Resolved by Officer (Pie)</h5>
+                                        <div class="mt-3 chart-container" style="height: 300px;">
+                                            <ChartRenderer type="'pie'" config="state.issue_resolved_by_officer_pie"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-if="state.show_bar">
+                            <div class="col-12">
+                                <div class="card shadow-lg border-0">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Issues Resolved by Officer (Bar)</h5>
+                                        <div class="mt-3 chart-container" style="height: 300px;">
+                                            <ChartRenderer type="'bar'" config="state.issue_resolved_by_officer_bar"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+
+                        <t t-if="state.show_line">
+                            <div class="col-12">
+                                <div class="card shadow-lg border-0">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Issues Resolved by Officer (Line)</h5>
+                                        <div class="mt-3 chart-container" style="height: 300px;">
+                                            <ChartRenderer type="'line'" config="state.issue_resolved_by_officer_line"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+                    </div>
+                </t>
             </t>
         </div>
     </t>

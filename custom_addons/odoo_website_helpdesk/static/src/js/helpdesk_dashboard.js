@@ -15,6 +15,7 @@ export class HelpdeskDashboard extends Component {
 
     setup() {
         this.state = useState({
+            // Common / Default
             total_issues: { value: 0 },
             resolved_issues: { value: 0 },
             in_progress_issues: { value: 0 },
@@ -26,16 +27,35 @@ export class HelpdeskDashboard extends Component {
             show_pie: true,
             show_bar: false,
             show_line: false,
-
-            // NEW: Controls both Officer cards AND charts
             show_officer_section: true,
 
+            // Default Charts
             issue_locations_pie: { labels: [], datasets: [] },
             issue_locations_bar: { labels: [], datasets: [] },
             issue_locations_line: { labels: [], datasets: [] },
             issue_resolved_by_officer_pie: { labels: [], datasets: [] },
             issue_resolved_by_officer_bar: { labels: [], datasets: [] },
             issue_resolved_by_officer_line: { labels: [], datasets: [] },
+
+            // NEW: Role-based Data
+            dashboard_type: 'default',
+
+            // Supervisor
+            supervisor_total_tickets: 0,
+            supervisor_fixed_issues: 0,
+            supervisor_assigned_tickets: 0,
+            supervisor_escalated_tickets: 0,
+            supervisor_chart: { labels: [], datasets: [] },
+
+            // Finance
+            finance_total_tickets: 0,
+            finance_fixed_tickets: 0,
+            finance_chart: { labels: [], datasets: [] },
+
+            // Logistics
+            logistics_total_tickets: 0,
+            logistics_fixed_tickets: 0,
+            logistics_chart: { labels: [], datasets: [] },
 
             error: null,
 
@@ -52,8 +72,8 @@ export class HelpdeskDashboard extends Component {
 
         this.getLocationChart = (type) => {
             const map = {
-                pie:  this.state.issue_locations_pie,
-                bar:  this.state.issue_locations_bar,
+                pie: this.state.issue_locations_pie,
+                bar: this.state.issue_locations_bar,
                 line: this.state.issue_locations_line,
             };
             return map[type] || { labels: [], datasets: [] };
@@ -61,8 +81,8 @@ export class HelpdeskDashboard extends Component {
 
         this.getOfficerChart = (type) => {
             const map = {
-                pie:  this.state.issue_resolved_by_officer_pie,
-                bar:  this.state.issue_resolved_by_officer_bar,
+                pie: this.state.issue_resolved_by_officer_pie,
+                bar: this.state.issue_resolved_by_officer_bar,
                 line: this.state.issue_resolved_by_officer_line,
             };
             return map[type] || { labels: [], datasets: [] };
@@ -108,17 +128,39 @@ export class HelpdeskDashboard extends Component {
                 return data;
             };
 
-            this.state.issue_locations_pie = safeChart(result.issue_locations_pie);
-            this.state.issue_locations_bar = safeChart(result.issue_locations_bar);
-            this.state.issue_locations_line = safeChart(result.issue_locations_line);
-            this.state.issue_resolved_by_officer_pie = safeChart(result.issue_resolved_by_officer_pie);
-            this.state.issue_resolved_by_officer_bar = safeChart(result.issue_resolved_by_officer_bar);
-            this.state.issue_resolved_by_officer_line = safeChart(result.issue_resolved_by_officer_line);
+            this.state.dashboard_type = result.dashboard_type || 'default';
 
-            this.state.total_issues.value = result.total_issues || 0;
-            this.state.resolved_issues.value = result.resolved_issues || 0;
-            this.state.in_progress_issues.value = result.in_progress_issues || 0;
-            this.state.officer_resolved_issues = result.officer_resolved_issues || [];
+            if (this.state.dashboard_type === 'supervisor') {
+                this.state.supervisor_total_tickets = result.supervisor_total_tickets || 0;
+                this.state.supervisor_fixed_issues = result.supervisor_fixed_issues || 0;
+                this.state.supervisor_assigned_tickets = result.supervisor_assigned_tickets || 0;
+                this.state.supervisor_escalated_tickets = result.supervisor_escalated_tickets || 0;
+                this.state.supervisor_chart = safeChart(result.supervisor_chart);
+            }
+            else if (this.state.dashboard_type === 'finance') {
+                this.state.finance_total_tickets = result.finance_total_tickets || 0;
+                this.state.finance_fixed_tickets = result.finance_fixed_tickets || 0;
+                this.state.finance_chart = safeChart(result.finance_chart);
+            }
+            else if (this.state.dashboard_type === 'logistics') {
+                this.state.logistics_total_tickets = result.logistics_total_tickets || 0;
+                this.state.logistics_fixed_tickets = result.logistics_fixed_tickets || 0;
+                this.state.logistics_chart = safeChart(result.logistics_chart);
+            }
+            else {
+                // Default Dashboard
+                this.state.issue_locations_pie = safeChart(result.issue_locations_pie);
+                this.state.issue_locations_bar = safeChart(result.issue_locations_bar);
+                this.state.issue_locations_line = safeChart(result.issue_locations_line);
+                this.state.issue_resolved_by_officer_pie = safeChart(result.issue_resolved_by_officer_pie);
+                this.state.issue_resolved_by_officer_bar = safeChart(result.issue_resolved_by_officer_bar);
+                this.state.issue_resolved_by_officer_line = safeChart(result.issue_resolved_by_officer_line);
+
+                this.state.total_issues.value = result.total_issues || 0;
+                this.state.resolved_issues.value = result.resolved_issues || 0;
+                this.state.in_progress_issues.value = result.in_progress_issues || 0;
+                this.state.officer_resolved_issues = result.officer_resolved_issues || [];
+            }
         } catch (e) {
             console.error("Dashboard data error:", e);
             this.state.error = "Failed to load dashboard data";
@@ -153,111 +195,111 @@ export class HelpdeskDashboard extends Component {
         }
     }
 
-   async loadReportData() {
-    if (this.state.report_period === "none") {
-        this.state.report_tickets = [];
-        return;
-    }
+    async loadReportData() {
+        if (this.state.report_period === "none") {
+            this.state.report_tickets = [];
+            return;
+        }
 
-    // --- 1. Build domain ---
-    let domain = [];
-    if (this.state.report_period === "custom") {
-        if (!this.state.date_from || !this.state.date_to) return;
-        domain = [
-            ["create_date", ">=", this.state.date_from],
-            ["create_date", "<=", this.state.date_to + " 23:59:59"],
-        ];
-    } else {
-        const days = parseInt(this.state.report_period, 10);
-        const d = new Date();
-        d.setDate(d.getDate() - days);
-        domain = [["create_date", ">=", d.toISOString().split("T")[0]]];
-    }
-    if (this.state.report_stage_id) {
-        domain.push(["stage_id", "=", this.state.report_stage_id]);
-    }
+        // --- 1. Build domain ---
+        let domain = [];
+        if (this.state.report_period === "custom") {
+            if (!this.state.date_from || !this.state.date_to) return;
+            domain = [
+                ["create_date", ">=", this.state.date_from],
+                ["create_date", "<=", this.state.date_to + " 23:59:59"],
+            ];
+        } else {
+            const days = parseInt(this.state.report_period, 10);
+            const d = new Date();
+            d.setDate(d.getDate() - days);
+            domain = [["create_date", ">=", d.toISOString().split("T")[0]]];
+        }
+        if (this.state.report_stage_id) {
+            domain.push(["stage_id", "=", this.state.report_stage_id]);
+        }
 
-    // --- 2. Fetch tickets ---
-    const tickets = await this.orm.searchRead(
-        "ticket.helpdesk",
-        domain,
-        [
-            "id",
-            "name",
-            "subject",
-            "location_id",
-            "stage_id",
-            "create_date",
-            "end_date",
-            "assigned_user_id",
-        ],
-        { limit: 500 }
-    );
-
-    if (!tickets.length) {
-        this.state.report_tickets = [];
-        return;
-    }
-
-    const ticketIds = tickets.map(t => t.id);
-
-    // --- 3. Fetch tracking with CORRECT domain & fields ---
-    const tracking = await this.orm.searchRead(
-        "mail.tracking.value",
-        [
-            ["mail_message_id.model", "=", "ticket.helpdesk"],
-            ["mail_message_id.res_id", "in", ticketIds],   // CORRECT
-            ["field_id.name", "=", "issue_fixed"],
-            ["new_value_char", "=", "Yes"],
-        ],
-        ["mail_message_id"],   // Only need message ID
-        { order: "id desc" }
-    );
-
-    // --- 4. Extract message IDs ---
-    const messageIds = [...new Set(tracking.map(t => t.mail_message_id[0]))];
-
-    let authorMap = {};
-    if (messageIds.length) {
-        const messages = await this.orm.searchRead(
-            "mail.message",
-            [["id", "in", messageIds]],
-            ["id", "author_id"]
+        // --- 2. Fetch tickets ---
+        const tickets = await this.orm.searchRead(
+            "ticket.helpdesk",
+            domain,
+            [
+                "id",
+                "name",
+                "subject",
+                "location_id",
+                "stage_id",
+                "create_date",
+                "end_date",
+                "assigned_user_id",
+            ],
+            { limit: 500 }
         );
-        messages.forEach(m => {
-            authorMap[m.id] = m.author_id?.[0] || false;
+
+        if (!tickets.length) {
+            this.state.report_tickets = [];
+            return;
+        }
+
+        const ticketIds = tickets.map(t => t.id);
+
+        // --- 3. Fetch tracking with CORRECT domain & fields ---
+        const tracking = await this.orm.searchRead(
+            "mail.tracking.value",
+            [
+                ["mail_message_id.model", "=", "ticket.helpdesk"],
+                ["mail_message_id.res_id", "in", ticketIds],   // CORRECT
+                ["field_id.name", "=", "issue_fixed"],
+                ["new_value_char", "=", "Yes"],
+            ],
+            ["mail_message_id"],   // Only need message ID
+            { order: "id desc" }
+        );
+
+        // --- 4. Extract message IDs ---
+        const messageIds = [...new Set(tracking.map(t => t.mail_message_id[0]))];
+
+        let authorMap = {};
+        if (messageIds.length) {
+            const messages = await this.orm.searchRead(
+                "mail.message",
+                [["id", "in", messageIds]],
+                ["id", "author_id"]
+            );
+            messages.forEach(m => {
+                authorMap[m.id] = m.author_id?.[0] || false;
+            });
+        }
+
+        // --- 5. Map: ticket_id → author_id (latest only) ---
+        const resolverMap = {};
+        tracking.forEach(tr => {
+            const ticketId = tr.mail_message_id[1]; // res_id from mail_message_id relation
+            const messageId = tr.mail_message_id[0];
+            if (!resolverMap[ticketId]) {
+                resolverMap[ticketId] = authorMap[messageId] || false;
+            }
+        });
+
+        // --- 6. Build final rows ---
+        this.state.report_tickets = tickets.map(t => {
+            const resolverId = resolverMap[t.id];
+            const resolved_by = resolverId
+                ? { id: resolverId, name: this.orm.cache.get(resolverId, "res.users")?.name || "Unknown" }
+                : t.assigned_user_id
+                    ? { id: t.assigned_user_id[0], name: t.assigned_user_id[1] }
+                    : null;
+
+            return {
+                ...t,
+                location_id: t.location_id ? { name: t.location_id[1] } : null,
+                stage_id: { name: t.stage_id[1] },
+                resolved_by,
+                end_date: t.end_date ? t.end_date.split(" ")[0] : null,
+                create_date: t.create_date.split(" ")[0],
+            };
         });
     }
-
-    // --- 5. Map: ticket_id → author_id (latest only) ---
-    const resolverMap = {};
-    tracking.forEach(tr => {
-        const ticketId = tr.mail_message_id[1]; // res_id from mail_message_id relation
-        const messageId = tr.mail_message_id[0];
-        if (!resolverMap[ticketId]) {
-            resolverMap[ticketId] = authorMap[messageId] || false;
-        }
-    });
-
-    // --- 6. Build final rows ---
-    this.state.report_tickets = tickets.map(t => {
-        const resolverId = resolverMap[t.id];
-        const resolved_by = resolverId
-            ? { id: resolverId, name: this.orm.cache.get(resolverId, "res.users")?.name || "Unknown" }
-            : t.assigned_user_id
-                ? { id: t.assigned_user_id[0], name: t.assigned_user_id[1] }
-                : null;
-
-        return {
-            ...t,
-            location_id: t.location_id ? { name: t.location_id[1] } : null,
-            stage_id: { name: t.stage_id[1] },
-            resolved_by,
-            end_date: t.end_date ? t.end_date.split(" ")[0] : null,
-            create_date: t.create_date.split(" ")[0],
-        };
-    });
-}
 
     onStageChange(ev) {
         const val = ev.target.value;

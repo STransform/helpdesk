@@ -68,17 +68,14 @@
                             <field name="kit_type_id" invisible="logistics_category != False"/>
                             <field name="any_desk_address" invisible="logistics_category != False"/>
                             <field name="kit_number" invisible="logistics_category != False"/>
-                            <!-- <field name="tags_ids" widget="many2many_tags" /> -->
                             <field name="is_finance_category" invisible="1"/>
                             <field name="bank_account" invisible="not is_finance_category"/>
-                           
-                            
-                          
+                            <field name="username" invisible="not is_finance_category"/>
                             <!-- Logistic Support Fields -->
                             <separator string="Logistic Support" invisible="logistics_category == False"/>
-                            <field name="logistics_category"/>
+                            <field name="logistics_category" invisible="logistics_category == False"/>
                             <field name="quantity" invisible="logistics_category == False"/>
-                            <!-- <field name="logistic_phone" invisible="logistics_category == False"/> -->
+                           
                             <field name="consent_form_type_id" widget="many2many_tags" invisible="logistics_category != 'consent_form_type'"/>
                             <field name="device_name" invisible="logistics_category != 'failed_device'"/>
                             <field name="officer_name" invisible="logistics_category != 'failed_device'"/>
@@ -327,7 +324,7 @@
                                             <span class="btn btn-sm btn-info"
                                                 style="pointer-events:none;">Escalated</span>
                                         </t>
-                                        <t t-else="">
+                                        <t t-elif="!record.is_finance_category.raw_value">
                                             <span class="btn btn-sm btn-secondary"
                                                 style="pointer-events:none;">Assigned</span>
                                         </t>
@@ -351,7 +348,7 @@
 
                                     <t t-if="record.issue_fixed.raw_value == 'yes'">
                                         <span class="btn btn-sm btn-success"
-                                            style="pointer-events:none;">Issue Fixed</span>
+                                            style="pointer-events:none;">Issue Resolved</span>
                                     </t>
                                 </div>
                             </div>

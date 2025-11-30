@@ -36,6 +36,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
                     'consent_form_type_id' : ticket.consent_form_type_id.ids if ticket.consent_form_type_id else [],
                     'bank_account'    : ticket.bank_account or '',
                     'registration_number' : ticket.registration_number or '',
+                    'username' : ticket.username or '',
                 })
         return prefill
 
@@ -107,6 +108,7 @@ class WebsiteFormInherit(WebsiteForm):
                 'location_to': kwargs.get('location_to'),
                 'bank_account': kwargs.get('bank_account'),
                 'registration_number': kwargs.get('registration_number'),
+                'username': kwargs.get('username'),
             }
 
             # Convert empty strings to False (clean data)
@@ -123,6 +125,13 @@ class WebsiteFormInherit(WebsiteForm):
                     rec_val['email'] = request.env.user.email
                 if not rec_val.get('phone') and not rec_val.get('logistic_phone'):
                     rec_val['logistic_phone'] = request.env.user.phone
+
+            # === Finance Auto-Assign Logic ===
+            if kwargs.get('category_id'):
+                category = request.env['helpdesk.category'].sudo().browse(int(kwargs.get('category_id')))
+                if category.exists() and category.code == 'FINANCE':
+                     if request.env.user.id != request.env.ref('base.public_user').id:
+                        rec_val['assigned_user_id'] = request.env.user.id
 
             # === Create Ticket ===
             ticket = request.env['ticket.helpdesk'].sudo().create(rec_val)

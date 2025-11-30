@@ -153,6 +153,12 @@
                                     </div>
 
                                     <!-- Finance Specific Fields (Hidden by default) -->
+                                      <div class="col-lg-4 finance-field d-none">
+                                        <div class="s_website_form_field">
+                                            <label class="form-label fw-semibold">Username <span class="s_website_form_mark">*</span></label>
+                                            <input type="text" name="username" class="form-control s_website_form_input" placeholder="Username"/>
+                                        </div>
+                                    </div>
                                     <div class="col-lg-4 finance-field d-none">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Bank Account <span class="s_website_form_mark">*</span></label>
@@ -165,6 +171,7 @@
                                             <input type="text" name="registration_number" class="form-control s_website_form_input" placeholder="Registration Number"/>
                                         </div>
                                     </div>
+                                  
 
                                    
                                     <div class="col-lg-4">
@@ -276,7 +283,7 @@
 
                                 <div class="s_website_form_rows row g-4">
 
-                                    <!-- ROW 1: Name | Location | Severity -->
+                                    <!--  Name | Location | Severity -->
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Name <span class="s_website_form_mark">*</span></label>
@@ -309,7 +316,7 @@
                                             </select>
                                         </div>
                                     </div>
-                                    <!-- CONDITIONAL FIELDS -->
+                                   
                                     <!-- Consent Form Type -->
                                     <div class="col-lg-4 d-none" id="field_consent_form_type">
                                         <div class="s_website_form_field">
@@ -322,10 +329,10 @@
                                         </div>
                                     </div>
 
-                                    <!-- ROW 2: Quantity | Phone | Logistics Category -->
+                                    <!-- Quantity -->
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Quantity</label>
+                                            <label class="form-label fw-semibold">Quantity(Pack)</label>
                                             <input type="number" name="quantity" class="form-control s_website_form_input" placeholder="Quantity" t-att-value="prefill.get('quantity') or ''"/>
                                         </div>
                                     </div>
@@ -382,7 +389,7 @@
                                     </div>
 
 
-                                    <!-- ROW 2: Subject -->
+                                   
                                     <div class="col-12">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Subject <span class="s_website_form_mark">*</span></label>
@@ -390,7 +397,7 @@
                                         </div>
                                     </div>
 
-                                    <!-- ROW 3: Description -->
+                                    
                                     <div class="col-12">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Description <span class="s_website_form_mark">*</span></label>
@@ -398,7 +405,7 @@
                                         </div>
                                     </div>
 
-                                    <!-- ROW 4: Attachment -->
+                                    
                                     <div class="col-12">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Attachment</label>
