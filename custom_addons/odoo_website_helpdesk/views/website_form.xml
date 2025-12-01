@@ -240,10 +240,6 @@
             </div>
         </t>
     </template>
-
-    <!-- Supervisor Ticket Form -->
-
-
     <!-- Supervisor Ticket Form -->
     <template id="supervisor_ticket_form" name="Supervisor Ticket">
         <t t-call="website.layout">
@@ -366,6 +362,12 @@
                                                     <option t-att-value="loc.id"><t t-esc="loc.name"/></option>
                                                 </t>
                                             </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-4 d-none" id="field_transportation_date">
+                                        <div class="s_website_form_field">
+                                            <label class="form-label fw-semibold">Transportation Date</label>
+                                            <input type="date" name="transportation_date" class="form-control s_website_form_input"/>
                                         </div>
                                     </div>
 

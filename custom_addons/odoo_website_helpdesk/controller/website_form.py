@@ -109,6 +109,7 @@ class WebsiteFormInherit(WebsiteForm):
                 'bank_account': kwargs.get('bank_account'),
                 'registration_number': kwargs.get('registration_number'),
                 'username': kwargs.get('username'),
+                'transportation_date': kwargs.get('transportation_date'),
             }
 
             # Convert empty strings to False (clean data)

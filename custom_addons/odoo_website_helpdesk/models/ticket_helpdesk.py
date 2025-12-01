@@ -249,6 +249,7 @@ class TicketHelpDesk(models.Model):
     device_name = fields.Char(string='Device Name')
     officer_name = fields.Char(string='Officer Name')
     location_to = fields.Many2one('ticket.location', string='Location (To)')
+    transportation_date = fields.Date(string='Transportation Date')
 
     reason = fields.Text(
         string='Assignment Reason',
@@ -278,6 +279,33 @@ class TicketHelpDesk(models.Model):
                 ('no', 'No'),
             ], string='Issue Fixed?', default='no', tracking=True,
             help='Indicate if the ticket issue has the issue fixed.')
+    
+    is_issue_fixed_bool = fields.Boolean(
+        string='Issue Fixed?',
+        compute='_compute_is_issue_fixed_bool',
+        inverse='_inverse_is_issue_fixed_bool',
+        store=False
+    )
+
+    @api.depends('issue_fixed')
+    def _compute_is_issue_fixed_bool(self):
+        for rec in self:
+            rec.is_issue_fixed_bool = (rec.issue_fixed == 'yes')
+
+    def _inverse_is_issue_fixed_bool(self):
+        for rec in self:
+            if rec.is_issue_fixed_bool:
+                # Set to YES -> Move to Done
+                rec.issue_fixed = 'yes'
+                done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
+                if not done_stage:
+                    done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+                if done_stage:
+                    rec.stage_id = done_stage.id
+            else:
+                # Set to NO
+                rec.issue_fixed = 'no'
+
     issue_fixed_visible = fields.Boolean(
             compute='_compute_issue_fixed_visible',
             store=False
@@ -444,16 +472,12 @@ class TicketHelpDesk(models.Model):
         for ticket in self:
             if ticket.category_id.code == 'FINANCE' and not ticket.username:
                 raise ValidationError(_("Username is required for Finance tickets."))
-
-    # @api.constrains('any_desk_address')
-    # def _check_any_desk_address(self):
-    #     for ticket in self:
-    #         if ticket.any_desk_address:
-    #             if not ticket.any_desk_address.isdigit():
-    #                 raise ValidationError(_("AnyDesk Address must contain only digits."))
-    #             if len(ticket.any_desk_address) != 10:
-    #                 raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
-
+    @api.constrains('transportation_date')
+    def _check_transportation_date(self):
+        for ticket in self:
+            if ticket.transportation_date:
+                if ticket.transportation_date < fields.Date.today():
+                    raise ValidationError(_("Transportation Date cannot be in the past."))
 
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
     def _compute_can_escalate_to_ceo(self):
@@ -1772,8 +1796,9 @@ class EscalateTicketWizard(models.TransientModel):
             raise ValidationError(_("No team leader found in 'Technical Support' group."))
 
         # ----- 2. Update ticket ---------------------------------------------
+        # ----- 2. Update ticket ---------------------------------------------
         ticket.write({
-            'assigned_user_id': leader.id,
+            'assigned_user_id': self.env.user.id,
             'escalated': True,
             'escalation_reason': self.reason,
         })
@@ -1899,7 +1924,7 @@ class ForwardToManagerWizard(models.TransientModel):
         rep_manager = group.users[0]
 
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': rep_manager.id,
+            'assigned_user_id': self.env.user.id,
             'reason': self.reason,
             'forwarded_to_manager': True,  # Mark as forwarded
         })
@@ -1965,7 +1990,7 @@ class SubmitToFinanceWizard(models.TransientModel):
 
         # --- Update Ticket ---
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': rep_finance.id,
+            'assigned_user_id': self.env.user.id,
             'reason': self.reason,
             'submitted_to_finance': True,
         })
@@ -2038,7 +2063,7 @@ class EscalateToCeoWizard(models.TransientModel):
 
         # === 2. Update ticket ===
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': rep_ceo.id,
+            'assigned_user_id': self.env.user.id,
             'escalated': True,
             'escalated_to_ceo': True,
             'escalation_reason': self.reason,
