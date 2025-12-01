@@ -39,7 +39,7 @@ export class HelpdeskDashboard extends Component {
 
             // NEW: Role-based Data
             dashboard_type: 'default',
-            filter_category: 'all', // NEW: Filter for Manager/CEO
+            filter_category: 'all', //Filter for Manager/CEO
 
             // Supervisor
             supervisor_total_tickets: 0,

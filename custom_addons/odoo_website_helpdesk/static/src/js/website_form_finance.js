@@ -44,7 +44,7 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         }
     },
 
-    // === Registration Number: Live feedback ===
+    // === Registration Number
     _onRegistrationNumberInput: function (ev) {
         var $input = $(ev.target);
         $input.removeClass('is-invalid');
