@@ -1795,10 +1795,9 @@ class EscalateTicketWizard(models.TransientModel):
         if not leader:
             raise ValidationError(_("No team leader found in 'Technical Support' group."))
 
-        # ----- 2. Update ticket ---------------------------------------------
-        # ----- 2. Update ticket ---------------------------------------------
+
         ticket.write({
-            'assigned_user_id': self.env.user.id,
+            'assigned_user_id': leader.id,
             'escalated': True,
             'escalation_reason': self.reason,
         })
@@ -1814,7 +1813,7 @@ class EscalateTicketWizard(models.TransientModel):
                     'public': False,
                     'type': 'binary',
                 })
-            self.attachment_ids.unlink()          # clean wizard
+            self.attachment_ids.unlink()  # To clean wizard
 
         # -----  Notify ALL Technical Support Leaders ----------------------
         leader_group = self.env.ref('odoo_website_helpdesk.helpdesk_team_leader')
