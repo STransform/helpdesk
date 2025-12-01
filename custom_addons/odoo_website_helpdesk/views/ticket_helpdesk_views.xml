@@ -259,6 +259,12 @@
                                         <field name="category_id" options="{'no_open': True}"/>
                                     </t>
                                 </div>
+                                <div class="mb-2">
+                                    <t t-if="record.subject.value">
+                                        <span class="text-muted"> Subject: </span>
+                                        <field name="subject" options="{'no_open': True}"/>
+                                    </t>
+                                </div>
 
                                 <!-- ISSUE FIXED? – ALWAYS VISIBLE (NO t-if) -->
                                 <div class="d-flex align-items-center mb-2">
