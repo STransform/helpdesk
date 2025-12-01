@@ -167,7 +167,7 @@ class TicketHelpDesk(models.Model):
     assigned_user_id = fields.Many2one(
         'res.users',
         string='Assigned User',
-        default=lambda self: self.env.user,
+        # default=lambda self: self.env.user,
         domain=lambda self: [('id', 'in', self.team_id.member_ids.ids)] if self.team_id else [('active', '=', True)]
     )
     merge_ticket_invisible = fields.Boolean(
