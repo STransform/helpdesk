@@ -67,10 +67,7 @@
                     </div>
                 </div>
             </div>
-
-            <!-- ======================================================= -->
             <!-- SUPERVISOR DASHBOARD -->
-            <!-- ======================================================= -->
             <t t-if="state.dashboard_type === 'supervisor'">
                 <div class="row g-3 py-4 px-3">
                     <div class="col-12 col-sm-6 col-md-3">
@@ -107,7 +104,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Tickets by Stage (Pie)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'pie'" config="state.supervisor_chart"/>
+                                        <ChartRenderer type="'pie'" config="state.supervisor_chart" title="'Tickets by Stage'"/>
                                     </div>
                                 </div>
                             </div>
@@ -119,7 +116,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Tickets by Stage (Bar)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'bar'" config="state.supervisor_chart"/>
+                                        <ChartRenderer type="'bar'" config="state.supervisor_chart" title="'Tickets by Stage'"/>
                                     </div>
                                 </div>
                             </div>
@@ -131,7 +128,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Tickets by Stage (Line)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'line'" config="state.supervisor_chart"/>
+                                        <ChartRenderer type="'line'" config="state.supervisor_chart" title="'Tickets by Stage'"/>
                                     </div>
                                 </div>
                             </div>
@@ -139,22 +136,21 @@
                     </t>
                 </div>
             </t>
-
-            <!-- ======================================================= -->
             <!-- FINANCE DASHBOARD -->
-            <!-- ======================================================= -->
             <t t-elif="state.dashboard_type === 'finance'">
                 <div class="row g-3 py-4 px-3">
                     <div class="col-12 col-sm-6">
                         <Card name="'Finance Tickets Created'"
                               value="state.finance_total_tickets"
                               iconClass="'fas fa-file-invoice-dollar'"
+                              onClick="() => viewFinanceTotalTickets()"
                               color="'text-primary'"/>
                     </div>
                     <div class="col-12 col-sm-6">
                         <Card name="'Fixed Finance Issues'"
                               value="state.finance_fixed_tickets"
                               iconClass="'fas fa-check-double'"
+                              onClick="() => viewFinanceResolvedTickets()"
                               color="'text-success'"/>
                     </div>
                 </div>
@@ -167,7 +163,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Created vs Fixed (Pie)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'pie'" config="state.finance_chart"/>
+                                        <ChartRenderer type="'pie'" config="state.finance_chart" title="'Created vs Fixed'"/>
                                     </div>
                                 </div>
                             </div>
@@ -179,7 +175,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Created vs Fixed (Bar)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'bar'" config="state.finance_chart"/>
+                                        <ChartRenderer type="'bar'" config="state.finance_chart" title="'Created vs Fixed'"/>
                                     </div>
                                 </div>
                             </div>
@@ -191,7 +187,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Created vs Fixed (Line)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'line'" config="state.finance_chart"/>
+                                        <ChartRenderer type="'line'" config="state.finance_chart" title="'Created vs Fixed'"/>
                                     </div>
                                 </div>
                             </div>
@@ -199,22 +195,21 @@
                     </t>
                 </div>
             </t>
-
-            <!-- ======================================================= -->
             <!-- LOGISTICS DASHBOARD -->
-            <!-- ======================================================= -->
             <t t-elif="state.dashboard_type === 'logistics'">
                 <div class="row g-3 py-4 px-3">
                     <div class="col-12 col-sm-6">
                         <Card name="'Logistics Tickets Created'"
                               value="state.logistics_total_tickets"
                               iconClass="'fas fa-truck'"
+                              onClick="() => viewLogisticsTotalTickets()"
                               color="'text-warning'"/>
                     </div>
                     <div class="col-12 col-sm-6">
                         <Card name="'Fixed Logistics Issues'"
                               value="state.logistics_fixed_tickets"
                               iconClass="'fas fa-check-square'"
+                              onClick="() => viewLogisticsResolvedTickets()"
                               color="'text-success'"/>
                     </div>
                 </div>
@@ -227,7 +222,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Created vs Fixed (Pie)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'pie'" config="state.logistics_chart"/>
+                                        <ChartRenderer type="'pie'" config="state.logistics_chart" title="'Created vs Fixed'"/>
                                     </div>
                                 </div>
                             </div>
@@ -239,7 +234,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Created vs Fixed (Bar)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'bar'" config="state.logistics_chart"/>
+                                        <ChartRenderer type="'bar'" config="state.logistics_chart" title="'Created vs Fixed'"/>
                                     </div>
                                 </div>
                             </div>
@@ -251,7 +246,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Created vs Fixed (Line)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'line'" config="state.logistics_chart"/>
+                                        <ChartRenderer type="'line'" config="state.logistics_chart" title="'Created vs Fixed'"/>
                                     </div>
                                 </div>
                             </div>
@@ -259,28 +254,28 @@
                     </t>
                 </div>
             </t>
-
-            <!-- ======================================================= -->
             <!-- TECHNICAL SUPPORT DASHBOARD -->
-            <!-- ======================================================= -->
             <t t-elif="state.dashboard_type === 'technical'">
                 <div class="row g-3 py-4 px-3">
                     <div class="col-12 col-sm-6 col-md-4">
                         <Card name="'Total Technical Issues Reported'"
                               value="state.technical_total_tickets"
                               iconClass="'fas fa-tools'"
+                              onClick="() => viewTechnicalTotalTickets()"
                               color="'text-primary'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-4">
                         <Card name="'Technical Issues In Progress'"
                               value="state.technical_in_progress_tickets"
                               iconClass="'fas fa-spinner'"
+                              onClick="() => viewTechnicalInProgressTickets()"
                               color="'text-warning'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-4">
                         <Card name="'Technical Issues Resolved'"
                               value="state.technical_resolved_tickets"
                               iconClass="'fas fa-check-circle'"
+                              onClick="() => viewTechnicalResolvedTickets()"
                               color="'text-success'"/>
                     </div>
                 </div>
@@ -293,7 +288,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Technical Issues (Pie)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'pie'" config="state.technical_chart_pie"/>
+                                        <ChartRenderer type="'pie'" config="state.technical_chart_pie" title="'Technical Issues'"/>
                                     </div>
                                 </div>
                             </div>
@@ -305,7 +300,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Technical Issues (Bar)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'bar'" config="state.technical_chart_bar"/>
+                                        <ChartRenderer type="'bar'" config="state.technical_chart_bar" title="'Technical Issues'"/>
                                     </div>
                                 </div>
                             </div>
@@ -317,7 +312,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Technical Issues (Line)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'line'" config="state.technical_chart_line"/>
+                                        <ChartRenderer type="'line'" config="state.technical_chart_line" title="'Technical Issues'"/>
                                     </div>
                                 </div>
                             </div>
@@ -325,10 +320,7 @@
                     </t>
                 </div>
             </t>
-
-            <!-- ======================================================= -->
             <!-- MANAGER / CEO DASHBOARD -->
-            <!-- ======================================================= -->
             <t t-elif="state.dashboard_type === 'manager'">
                 <!-- Filter Dropdown -->
                 <div class="row px-3 pt-3">
@@ -348,18 +340,21 @@
                         <Card name="'Total Issues Reported'"
                               value="state.manager_total_tickets"
                               iconClass="'fas fa-clipboard-list'"
+                              onClick="() => viewManagerTotalTickets()"
                               color="'text-primary'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-4">
                         <Card name="'Issues In Progress'"
                               value="state.manager_in_progress_tickets"
                               iconClass="'fas fa-spinner'"
+                              onClick="() => viewManagerInProgressTickets()"
                               color="'text-warning'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-4">
                         <Card name="'Issues Resolved'"
                               value="state.manager_resolved_tickets"
                               iconClass="'fas fa-check-circle'"
+                              onClick="() => viewManagerResolvedTickets()"
                               color="'text-success'"/>
                     </div>
                 </div>
@@ -372,7 +367,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Issues Overview (Pie)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'pie'" config="state.manager_chart_pie"/>
+                                        <ChartRenderer type="'pie'" config="state.manager_chart_pie" title="'Issues Overview'"/>
                                     </div>
                                 </div>
                             </div>
@@ -384,7 +379,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Issues Overview (Bar)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'bar'" config="state.manager_chart_bar"/>
+                                        <ChartRenderer type="'bar'" config="state.manager_chart_bar" title="'Issues Overview'"/>
                                     </div>
                                 </div>
                             </div>
@@ -396,7 +391,7 @@
                                 <div class="card-body">
                                     <h5 class="card-title">Issues Overview (Line)</h5>
                                     <div class="mt-3 chart-container" style="height: 300px;">
-                                        <ChartRenderer type="'line'" config="state.manager_chart_line"/>
+                                        <ChartRenderer type="'line'" config="state.manager_chart_line" title="'Issues Overview'"/>
                                     </div>
                                 </div>
                             </div>
@@ -404,10 +399,7 @@
                     </t>
                 </div>
             </t>
-
-            <!-- ======================================================= -->
             <!-- DEFAULT DASHBOARD (Manager, CEO, Tech Support) -->
-            <!-- ======================================================= -->
             <t t-else="">
                 <!-- Key Metrics -->
                 <div class="row g-3 py-4 px-3">

@@ -304,11 +304,11 @@ export class HelpdeskDashboard extends Component {
             "mail.tracking.value",
             [
                 ["mail_message_id.model", "=", "ticket.helpdesk"],
-                ["mail_message_id.res_id", "in", ticketIds],   // CORRECT
+                ["mail_message_id.res_id", "in", ticketIds],
                 ["field_id.name", "=", "issue_fixed"],
                 ["new_value_char", "=", "Yes"],
             ],
-            ["mail_message_id"],   // Only need message ID
+            ["mail_message_id"],
             { order: "id desc" }
         );
 
@@ -471,6 +471,157 @@ export class HelpdeskDashboard extends Component {
             view_mode: "kanban,list,form",
             target: "current",
         });
+    // Role-Based Navigation (Finance, Logistics, Technical)
+    // --- Finance ---
+    viewFinanceTotalTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Finance Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [["category_id.name", "=", "Finance"]],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewFinanceResolvedTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Resolved Finance Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [
+                ["category_id.name", "=", "Finance"],
+                ["stage_id.name", "in", ["Done", "Closed"]]
+            ],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    // --- Logistics ---
+    viewLogisticsTotalTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Logistics Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [["category_id.name", "=", "Logistics"]],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewLogisticsResolvedTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Resolved Logistics Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [
+                ["category_id.name", "=", "Logistics"],
+                ["stage_id.name", "in", ["Done", "Closed"]]
+            ],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    // --- Technical Support ---
+    viewTechnicalTotalTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Technical Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [["category_id.name", "=", "Technical"]],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewTechnicalInProgressTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "In Progress Technical Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [
+                ["category_id.name", "=", "Technical"],
+                ["stage_id.name", "=", "In Progress"]
+            ],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewTechnicalResolvedTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Resolved Technical Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [
+                ["category_id.name", "=", "Technical"],
+                ["stage_id.name", "in", ["Done", "Closed"]]
+            ],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+    // -------------------------------------------------------------------------
+    // Manager / CEO Navigation
+    // -------------------------------------------------------------------------
+    getManagerDomain(baseDomain = []) {
+        const categoryMap = {
+            'tech': 'Technical',
+            'finance': 'Finance',
+            'logistics': 'Logistics',
+            'admin': 'Admin'
+        };
+        const category = categoryMap[this.state.filter_category];
+        if (category) {
+            return [...baseDomain, ["category_id.name", "=", category]];
+        }
+        return baseDomain;
+    }
+
+    viewManagerTotalTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "All Reported Issues",
+            res_model: "ticket.helpdesk",
+            domain: this.getManagerDomain(),
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewManagerInProgressTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Issues In Progress",
+            res_model: "ticket.helpdesk",
+            domain: this.getManagerDomain([["stage_id.name", "=", "In Progress"]]),
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewManagerResolvedTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Resolved Issues",
+            res_model: "ticket.helpdesk",
+            domain: this.getManagerDomain([["stage_id.name", "in", ["Done", "Closed"]]]),
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
 }
 
 actionRegistry.add("helpdesk.dashboard", HelpdeskDashboard);

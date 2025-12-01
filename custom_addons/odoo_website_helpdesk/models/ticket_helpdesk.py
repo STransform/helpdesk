@@ -1397,6 +1397,8 @@ class TicketHelpDesk(models.Model):
                     'label': 'Tickets by Stage',
                     'data': stage_counts,
                     'backgroundColor': ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'],
+                    'borderColor': ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'],
+                    'borderWidth': 1
                 }]
             }
 
@@ -1417,6 +1419,8 @@ class TicketHelpDesk(models.Model):
                     'label': 'Tickets',
                     'data': [created_count, fixed_count],
                     'backgroundColor': ['#0d6efd', '#198754'], # Blue, Green
+                    'borderColor': ['#0d6efd', '#198754'],
+                    'borderWidth': 1
                 }]
             }
 
@@ -1437,6 +1441,8 @@ class TicketHelpDesk(models.Model):
                     'label': 'Tickets',
                     'data': [created_count, fixed_count],
                     'backgroundColor': ['#ffc107', '#0dcaf0'], # Yellow, Cyan
+                    'borderColor': ['#ffc107', '#0dcaf0'],
+                    'borderWidth': 1
                 }]
             }
 
