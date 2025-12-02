@@ -16,12 +16,8 @@
     'data': [
        
         'security/odoo_website_helpdesk_groups.xml',  
-
-     
         'security/ir.model.access.csv',                 
         'security/odoo_website_helpdesk_security.xml',    
-
-     
         'data/helpdesk_category_data.xml',
         'data/helpdesk_replay_template_data.xml',
         'data/helpdesk_type_data.xml',

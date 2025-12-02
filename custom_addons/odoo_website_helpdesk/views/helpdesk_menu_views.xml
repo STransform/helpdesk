@@ -73,7 +73,7 @@
               parent="helpdesk_management"
               action="odoo_website_helpdesk.action_assigned_cities"
               sequence="2"
-              groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager"/>
+              groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader"/>
 
     <!-- All Tickets -->
     <menuitem id="helpdesk_tickets" 

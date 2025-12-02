@@ -259,28 +259,6 @@
 
                                 <!-- Right Column -->
                                 <div class="col-lg-4">
-                                    <div class="card border-0 shadow-sm mb-4">
-                                        <div class="card-header bg-primary text-white fw-semibold">Customer Rating</div>
-                                        <div class="card-body">
-                                            <t t-if="details.customer_rating and details.customer_rating != '0'">
-                                                <p>Rating: 
-                                                    <span class="text-warning">
-                                                        <t t-foreach="range(int(details.customer_rating))" t-as="i">
-                                                            <i class="fa fa-star"></i>
-                                                        </t>
-                                                    </span>
-                                                </p>
-                                                <p><em><t t-esc="details.review"/></em></p>
-                                            </t>
-                                            <t t-else="">
-                                                <p><em>No rating yet.</em></p>
-                                                <a t-att-href="'/rating/' + str(details.id)"
-                                                   class="btn btn-success btn-sm rounded-pill">
-                                                    Rate This Ticket
-                                                </a>
-                                            </t>
-                                        </div>
-                                    </div>
 
                                     <div class="text-center">
                                         <a href="/my/tickets" class="btn btn-outline-secondary rounded-pill px-4">

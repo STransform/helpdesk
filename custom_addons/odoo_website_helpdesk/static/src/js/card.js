@@ -7,9 +7,9 @@ export class Card extends Component {
     static props = {
         name: String,
         value: Number,
-        onClick: Function,
+        onClick: { type: Function, optional: true },
         color: { type: String, optional: true },
-        category: { type: String, optional: true } ,
+        category: { type: String, optional: true },
         iconClass: { type: String, optional: true }
     };
 }
