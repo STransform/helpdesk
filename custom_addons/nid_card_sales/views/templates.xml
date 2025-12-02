@@ -149,5 +149,9 @@
                 </div>
             </t>
         </template>
+
+        <template id="remove_discount_code" inherit_id="website_sale.reduction_code" name="Remove Discount Code">
+            <xpath expr="//div[hasclass('coupon_form')]" position="replace"/>
+        </template>
     </data>
 </odoo>
