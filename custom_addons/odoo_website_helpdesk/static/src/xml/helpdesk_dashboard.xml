@@ -39,9 +39,6 @@
                                 </label>
                             </div>
 
-                            <!-- Line (Only relevant for Default view currently, but keep visible for consistency or hide?) -->
-                            <!-- Let's keep it visible but maybe it won't do anything for others yet unless we add line charts for them too. -->
-                            <!-- For now, Supervisor/Finance/Logistics only have Pie/Bar data prepared fully. -->
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" role="switch"
                                     id="show-line" t-model="state.show_line"
@@ -74,24 +71,28 @@
                         <Card name="'Tickets from My Location'"
                               value="state.supervisor_total_tickets"
                               iconClass="'fas fa-map-marker-alt'"
+                              onClick="() => viewSupervisorTotalTickets()"
                               color="'text-primary'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Fixed Issues'"
                               value="state.supervisor_fixed_issues"
                               iconClass="'fas fa-check-circle'"
+                              onClick="() => viewSupervisorFixedTickets()"
                               color="'text-success'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Forwarded/Assigned'"
                               value="state.supervisor_assigned_tickets"
                               iconClass="'fas fa-share'"
+                              onClick="() => viewSupervisorAssignedTickets()"
                               color="'text-info'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Escalations'"
                               value="state.supervisor_escalated_tickets"
                               iconClass="'fas fa-level-up-alt'"
+                              onClick="() => viewSupervisorEscalatedTickets()"
                               color="'text-danger'"/>
                     </div>
                 </div>

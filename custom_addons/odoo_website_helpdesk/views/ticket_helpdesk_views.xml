@@ -46,9 +46,21 @@
                         <button class="oe_stat_button" name="action_open_invoices" string="Invoices"
                             type="object" icon="fa-tasks" invisible="billable == False" />
                     </div>
-                    <div class="o_row d-flex align-items-center mb-3">
-                        <label for="is_issue_fixed_bool" class="fw-bold mr-2" string="Issue Fixed?"/>
-                        <field name="is_issue_fixed_bool" widget="boolean_toggle"/>
+                    <div class="o_row my-4">
+                        <div class="d-flex align-items-center justify-content-start">
+                            <!-- Beautiful Label -->
+                            <label for="is_issue_fixed_bool" class="o_form_label fw-bold me-4" 
+                                style="font-size: 1.4rem; color: #2c3e50; min-width: 180px;">
+                                Is the Issue Resolved?
+                            </label>
+
+                            <!-- Big, Modern Toggle Switch -->
+                            <field name="is_issue_fixed_bool"
+                                widget="boolean_toggle"
+                                class="o_field_boolean_toggle"
+                                options="{'terminology': {'true': 'Yes, Fixed', 'false': 'Not Fixed Yet'}}"
+                                style="transform: scale(1.6); transform-origin: left center;" />
+                        </div>
                     </div>
                     <field name="kanban_state" widget="state_selection" invisible="1" />
                     <separator string="Logistic Support" invisible="logistics_category == False"/>
@@ -60,7 +72,7 @@
                             <field name="ticket_type_id" invisible="logistics_category != False" />
                             <field name="email" />
                             <field name="phone" invisible="logistics_category != False" />
-                            <field name="location_id" />
+                            
                             <field name="kit_type_id" invisible="logistics_category != False"/>
                             <field name="any_desk_address" invisible="logistics_category != False"/>
                             <field name="kit_number" invisible="logistics_category != False"/>
@@ -76,9 +88,12 @@
                             <field name="consent_form_type_id" widget="many2many_tags" invisible="logistics_category != 'consent_form_type'"/>
                             <field name="device_name" invisible="logistics_category != 'failed_device'"/>
                             <field name="officer_name" invisible="logistics_category != 'failed_device'"/>
-                            <field name="location_to" invisible="logistics_category != 'kit_transportation'"/>
+                            
                         </group>
                         <group>
+                            <field name="category_id"  invisible="logistics_category == True"/>
+                            <field name="location_id" />
+                            <field name="location_to" invisible="logistics_category != 'kit_transportation'"/>
                             <field name="transportation_date" invisible="logistics_category != 'kit_transportation'"/>
                             <field name="kit_type_id" invisible="logistics_category not in ('failed_device', 'kit_transportation')"/>
                             <field name="kit_number" invisible="logistics_category not in ('failed_device', 'kit_transportation')"/>

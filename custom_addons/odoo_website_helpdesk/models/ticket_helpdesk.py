@@ -1425,6 +1425,8 @@ class TicketHelpDesk(models.Model):
                     'borderWidth': 1
                 }]
             }
+            # Pass assigned cities to JS for redirection
+            result['supervisor_assigned_city_ids'] = user.assigned_city_ids.ids
 
         elif dashboard_type == 'finance':
             # Finance: Finance-related tickets

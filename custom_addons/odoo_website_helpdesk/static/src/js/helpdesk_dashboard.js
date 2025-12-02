@@ -47,6 +47,7 @@ export class HelpdeskDashboard extends Component {
             supervisor_assigned_tickets: 0,
             supervisor_escalated_tickets: 0,
             supervisor_chart: { labels: [], datasets: [] },
+            supervisor_assigned_city_ids: [],
 
             // Finance
             finance_total_tickets: 0,
@@ -171,6 +172,7 @@ export class HelpdeskDashboard extends Component {
                 this.state.supervisor_assigned_tickets = result.supervisor_assigned_tickets || 0;
                 this.state.supervisor_escalated_tickets = result.supervisor_escalated_tickets || 0;
                 this.state.supervisor_chart = safeChart(result.supervisor_chart);
+                this.state.supervisor_assigned_city_ids = result.supervisor_assigned_city_ids || [];
             }
             else if (this.state.dashboard_type === 'finance') {
                 this.state.finance_total_tickets = result.finance_total_tickets || 0;
@@ -471,6 +473,64 @@ export class HelpdeskDashboard extends Component {
             view_mode: "kanban,list,form",
             target: "current",
         });
+
+    // --- Supervisor ---
+    viewSupervisorTotalTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Tickets from My Location",
+            res_model: "ticket.helpdesk",
+            domain: [["location_id", "in", this.state.supervisor_assigned_city_ids]],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewSupervisorFixedTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Fixed Issues",
+            res_model: "ticket.helpdesk",
+            domain: [
+                ["location_id", "in", this.state.supervisor_assigned_city_ids],
+                ["issue_fixed", "=", "yes"]
+            ],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewSupervisorAssignedTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Forwarded/Assigned Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [
+                ["location_id", "in", this.state.supervisor_assigned_city_ids],
+                ["assigned_user_id", "!=", false]
+            ],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewSupervisorEscalatedTickets = () => {
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Escalated Tickets",
+            res_model: "ticket.helpdesk",
+            domain: [
+                ["location_id", "in", this.state.supervisor_assigned_city_ids],
+                ["escalated", "=", true]
+            ],
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
     // Role-Based Navigation (Finance, Logistics, Technical)
     // --- Finance ---
     viewFinanceTotalTickets = () => {
