@@ -18,12 +18,6 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         // Phone
         'input input[name="phone"]': '_onPhoneInput',
         'change input[name="phone"]': '_validatePhone',
-        // username
-        'input input[name="username"]': '_onUsernameInput',
-
-        // AnyDesk Address
-        // 'input input[name="any_desk_address"]': '_onAnyDeskAddressInput',
-        // 'change input[name="any_desk_address"]': '_validateAnyDeskAddress',
 
         // Submit
         'click .s_website_form_send': '_onSubmitClick',
@@ -48,7 +42,7 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         }
     },
 
-    // === Registration Number
+    // === Registration Number: Live feedback ===
     _onRegistrationNumberInput: function (ev) {
         var $input = $(ev.target);
         $input.removeClass('is-invalid');
@@ -140,22 +134,13 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         return true;
     },
 
-    // === Username ===
-    _onUsernameInput: function (ev) {
-        $(ev.target).removeClass('is-invalid');
-        $(ev.target).next('.custom-error-message').remove();
-    },
-
-
-
     // === Final Submit Validation ===
     _onSubmitClick: function (ev) {
         var validRegistration = this._validateRegistrationNumber();
         var validBankAccount = this._validateBankAccount();
         var validPhone = this._validatePhone();
-        // var validAnyDesk = this._validateAnyDeskAddress();
 
-        if (!validRegistration || !validBankAccount || !validPhone /*|| !validAnyDesk*/) {
+        if (!validRegistration || !validBankAccount || !validPhone) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
             return false;

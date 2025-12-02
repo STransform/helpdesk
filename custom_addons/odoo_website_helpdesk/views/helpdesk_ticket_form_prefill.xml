@@ -64,9 +64,6 @@
             <xpath expr="//input[@name='registration_number']" position="attributes">
                 <attribute name="t-att-value">prefill.get('registration_number', '')</attribute>
             </xpath>
-            <xpath expr="//input[@name='username']" position="attributes">
-                <attribute name="t-att-value">prefill.get('username', '')</attribute>
-            </xpath>
         </template>
 
         <template id="supervisor_ticket_form_prefill" inherit_id="odoo_website_helpdesk.supervisor_ticket_form" name="Supervisor Ticket Prefill">

@@ -101,7 +101,6 @@ class TicketHelpDesk(models.Model):
     
     bank_account = fields.Char(string='Bank Account', help='Bank Account Number for Finance Tickets')
     registration_number = fields.Char(string='Registration Number', help='Registration Number for Finance Tickets')
-    username = fields.Char(string='Username', help='Username for Finance Tickets')
     service_product_id = fields.Many2one(
         comodel_name='product.product',
         string='Service Product',
@@ -249,7 +248,6 @@ class TicketHelpDesk(models.Model):
     device_name = fields.Char(string='Device Name')
     officer_name = fields.Char(string='Officer Name')
     location_to = fields.Many2one('ticket.location', string='Location (To)')
-    transportation_date = fields.Date(string='Transportation Date')
 
     reason = fields.Text(
         string='Assignment Reason',
@@ -467,17 +465,15 @@ class TicketHelpDesk(models.Model):
             if ticket.quantity and ticket.quantity <= 0:
                 raise ValidationError(_("Quantity must be greater than zero."))
 
-    @api.constrains('username', 'category_id')
-    def _check_username(self):
+    @api.constrains('any_desk_address')
+    def _check_any_desk_address(self):
         for ticket in self:
-            if ticket.category_id.code == 'FINANCE' and not ticket.username:
-                raise ValidationError(_("Username is required for Finance tickets."))
-    @api.constrains('transportation_date')
-    def _check_transportation_date(self):
-        for ticket in self:
-            if ticket.transportation_date:
-                if ticket.transportation_date < fields.Date.today():
-                    raise ValidationError(_("Transportation Date cannot be in the past."))
+            if ticket.any_desk_address:
+                if not ticket.any_desk_address.isdigit():
+                    raise ValidationError(_("AnyDesk Address must contain only digits."))
+                if len(ticket.any_desk_address) != 10:
+                    raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
+
 
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
     def _compute_can_escalate_to_ceo(self):
@@ -613,22 +609,19 @@ class TicketHelpDesk(models.Model):
 
         for user in logistics_group.users:
             self.send_notification(
-                message=_(
-                    "New Logistics Support Ticket Created: {ticket_name}\n"
-                    "Created by: {created_by}\n"
-                    "Category: {category}"
-                ).format(
-                    ticket_name=self.name,
-                    created_by=self.create_uid.name,
-                    category=dict(self._fields['logistics_category'].selection).get(self.logistics_category) or self.logistics_category
-                ),
+                message=f"New Logistics Support Ticket Created: {self.name}",
                 user=user,
-                title=_("New Logistics Ticket: {ticket_name}").format(ticket_name=self.name),
+                title="New Logistics Ticket",
                 model='ticket.helpdesk',
                 res_id=self.id
             )
 
-
+    @api.model
+    def create(self, vals):
+        ticket = super(TicketHelpDesk, self).create(vals)
+        if ticket.logistics_category:
+            ticket.send_logistics_notification()
+        return ticket
     @api.depends('message_ids.tracking_value_ids')
     def _compute_resolved_date(self):
         Tracking = self.env['mail.tracking.value']

@@ -27,6 +27,9 @@
         'data/faq_demo.xml',
         'data/ticket_stage_data.xml',
         'data/website_form_whitelist.xml',
+
+
+     
         'views/helpdesk_dashboard_action.xml',
         'views/helpdesk_category_views.xml',
         'views/helpdesk_tag_views.xml',
@@ -44,6 +47,7 @@
         'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
         'views/consent_form_type_views.xml',
+
         'views/assign_cities_wizard_views.xml',
         'views/portal_my_tickets.xml',
         'views/faq_views.xml',
