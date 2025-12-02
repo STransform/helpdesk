@@ -101,6 +101,7 @@ class TicketHelpDesk(models.Model):
     
     bank_account = fields.Char(string='Bank Account', help='Bank Account Number for Finance Tickets')
     registration_number = fields.Char(string='Registration Number', help='Registration Number for Finance Tickets')
+    username = fields.Char(string='Username', help='Username for Finance Tickets')
     service_product_id = fields.Many2one(
         comodel_name='product.product',
         string='Service Product',
@@ -166,6 +167,7 @@ class TicketHelpDesk(models.Model):
     assigned_user_id = fields.Many2one(
         'res.users',
         string='Assigned User',
+        # default=lambda self: self.env.user,
         domain=lambda self: [('id', 'in', self.team_id.member_ids.ids)] if self.team_id else [('active', '=', True)]
     )
     merge_ticket_invisible = fields.Boolean(
@@ -247,6 +249,7 @@ class TicketHelpDesk(models.Model):
     device_name = fields.Char(string='Device Name')
     officer_name = fields.Char(string='Officer Name')
     location_to = fields.Many2one('ticket.location', string='Location (To)')
+    transportation_date = fields.Date(string='Transportation Date')
 
     reason = fields.Text(
         string='Assignment Reason',
@@ -276,6 +279,33 @@ class TicketHelpDesk(models.Model):
                 ('no', 'No'),
             ], string='Issue Fixed?', default='no', tracking=True,
             help='Indicate if the ticket issue has the issue fixed.')
+    
+    is_issue_fixed_bool = fields.Boolean(
+        string='Issue Fixed?',
+        compute='_compute_is_issue_fixed_bool',
+        inverse='_inverse_is_issue_fixed_bool',
+        store=False
+    )
+
+    @api.depends('issue_fixed')
+    def _compute_is_issue_fixed_bool(self):
+        for rec in self:
+            rec.is_issue_fixed_bool = (rec.issue_fixed == 'yes')
+
+    def _inverse_is_issue_fixed_bool(self):
+        for rec in self:
+            if rec.is_issue_fixed_bool:
+                # Set to YES -> Move to Done
+                rec.issue_fixed = 'yes'
+                done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
+                if not done_stage:
+                    done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+                if done_stage:
+                    rec.stage_id = done_stage.id
+            else:
+                # Set to NO
+                rec.issue_fixed = 'no'
+
     issue_fixed_visible = fields.Boolean(
             compute='_compute_issue_fixed_visible',
             store=False
@@ -437,15 +467,17 @@ class TicketHelpDesk(models.Model):
             if ticket.quantity and ticket.quantity <= 0:
                 raise ValidationError(_("Quantity must be greater than zero."))
 
-    # @api.constrains('any_desk_address')
-    # def _check_any_desk_address(self):
-    #     for ticket in self:
-    #         if ticket.any_desk_address:
-    #             if not ticket.any_desk_address.isdigit():
-    #                 raise ValidationError(_("AnyDesk Address must contain only digits."))
-    #             if len(ticket.any_desk_address) != 10:
-    #                 raise ValidationError(_("AnyDesk Address must be exactly 10 digits long."))
-
+    @api.constrains('username', 'category_id')
+    def _check_username(self):
+        for ticket in self:
+            if ticket.category_id.code == 'FINANCE' and not ticket.username:
+                raise ValidationError(_("Username is required for Finance tickets."))
+    @api.constrains('transportation_date')
+    def _check_transportation_date(self):
+        for ticket in self:
+            if ticket.transportation_date:
+                if ticket.transportation_date < fields.Date.today():
+                    raise ValidationError(_("Transportation Date cannot be in the past."))
 
     @api.depends('category_id.code', 'forwarded_to_manager', 'issue_fixed', 'escalated_to_ceo', 'assigned_user_id', 'is_assignee', 'stage_id.name')
     def _compute_can_escalate_to_ceo(self):
@@ -596,12 +628,7 @@ class TicketHelpDesk(models.Model):
                 res_id=self.id
             )
 
-    @api.model
-    def create(self, vals):
-        ticket = super(TicketHelpDesk, self).create(vals)
-        if ticket.logistics_category:
-            ticket.send_logistics_notification()
-        return ticket
+
     @api.depends('message_ids.tracking_value_ids')
     def _compute_resolved_date(self):
         Tracking = self.env['mail.tracking.value']
@@ -921,9 +948,20 @@ class TicketHelpDesk(models.Model):
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk')
-        return super().create(vals_list)
+        
+        tickets = super().create(vals_list)
+
+        for ticket in tickets:
+            if ticket.logistics_category:
+                ticket.send_logistics_notification()
+        
+        return tickets
 
     def write(self, vals):
+        # Update assigned_user_id when resolving
+        if vals.get('issue_fixed') == 'yes':
+             vals['assigned_user_id'] = self.env.user.id
+
         # ==============================================================
         # 1. SUPERVISOR RESTRICTION: Cannot move from Draft/In Progress to Close
         # ==============================================================
@@ -1275,12 +1313,35 @@ class TicketHelpDesk(models.Model):
 
         return base
     @api.model
-    def get_dashboard_data(self, date_start=None):
-        """Dashboard – Officer charts now use the user who set issue_fixed='yes' (fallback to assignee)."""
+    def get_dashboard_data(self, date_start=None, filter_category='all'):
+        """Dashboard – Role-based data retrieval."""
         Ticket = self.sudo()
+        uid = self.env.uid
+        user = self.env.user
 
-        # === 1. Build UTC-aware domain ===
-        domain = []
+        # === 1. Determine User Role & Dashboard Type ===
+        is_supervisor = user.has_group('odoo_website_helpdesk.helpdesk_user')
+        is_finance = user.has_group('odoo_website_helpdesk.helpdesk_finance_officer')
+        is_logistics = user.has_group('odoo_website_helpdesk.helpdesk_logistics_personnel')
+        is_tech = user.has_group('odoo_website_helpdesk.helpdesk_team_leader')
+        is_manager = user.has_group('odoo_website_helpdesk.helpdesk_manager')
+        is_ceo = user.has_group('odoo_website_helpdesk.helpdesk_ceo')
+        
+        # Priority: Finance > Logistics > Manager/CEO > Technical > Supervisor > Default
+        dashboard_type = 'default'
+        if is_finance:
+            dashboard_type = 'finance'
+        elif is_logistics:
+            dashboard_type = 'logistics'
+        elif is_manager or is_ceo:
+            dashboard_type = 'manager'
+        elif is_tech:
+            dashboard_type = 'technical'
+        elif is_supervisor:
+            dashboard_type = 'supervisor'
+
+        # === 2. Build UTC-aware domain for Date Filter ===
+        date_domain = []
         if date_start:
             try:
                 # Parse local date from JS
@@ -1288,96 +1349,229 @@ class TicketHelpDesk(models.Model):
                 # Start of day in user's timezone
                 user_tz = self.env.user.tz or 'UTC'
                 local = pytz.timezone(user_tz)
-                start_local = local.localize(
-                    datetime.combine(local_date, datetime.min.time()), is_dst=None
-                )
-                start_utc = start_local.astimezone(pytz.UTC).replace(tzinfo=None)
-                domain.append(('create_date', '>=', start_utc))
-            except Exception as e:
-                _logger.warning("Invalid date_start: %s", e)
+                start_local = local.localize(datetime.combine(local_date, datetime.min.time()))
+                start_utc = start_local.astimezone(pytz.UTC)
+                date_domain = [('create_date', '>=', start_utc.strftime('%Y-%m-%d %H:%M:%S'))]
+            except Exception:
+                pass
 
-        # === 2. Basic counters ===
-        total_issues = Ticket.search_count(domain)
-        resolved_domain = domain + [('stage_id.name', 'in', ['Done', 'Closed'])]
-        resolved_issues = Ticket.search_count(resolved_domain)
-        in_progress_issues = Ticket.search_count(domain + [('stage_id.name', '=', 'In Progress')])
+        # === 3. Fetch Data Based on Dashboard Type ===
+        result = {'dashboard_type': dashboard_type}
 
-        # === 3. Helper: Build Chart.js config ===
-        def _build_chart(labels, values, chart_type, title):
-            if not labels or not values:
-                labels = ["No data"]
-                values = [0]
-            base = {
-                "labels": labels,
-                "datasets": [{"label": title, "data": values}]
+        def get_chart_data(groupby_field, domain, label_map=None):
+            data = Ticket.read_group(domain, [groupby_field], [groupby_field])
+            labels = []
+            counts = []
+            for d in data:
+                key = d[groupby_field]
+                if not key: continue
+                
+                # Handle Many2one tuple (id, name)
+                lbl = key[1] if isinstance(key, tuple) else key
+                if label_map and key in label_map:
+                    lbl = label_map[key]
+                    
+                labels.append(lbl)
+                counts.append(d[groupby_field + '_count'])
+            
+            # Beautiful Color Palette
+            colors = [
+                '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                '#858796', '#5a5c69', '#f8f9fc', '#4e73df', '#1cc88a'
+            ]
+            # Ensure we have enough colors by repeating if necessary
+            bg_colors = (colors * ((len(counts) // len(colors)) + 1))[:len(counts)]
+
+            return {
+                'labels': labels,
+                'datasets': [{
+                    'data': counts,
+                    'backgroundColor': bg_colors,
+                    'borderColor': bg_colors, # Optional: match border to background
+                    'borderWidth': 1
+                }]
             }
-            colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
-                    '#FF9F40', '#C9CBCF', '#8AC249', '#F6C85F', '#6F98E2']
-            bg = colors[:len(values)]
-            base["datasets"][0]["backgroundColor"] = bg
-            if chart_type != 'pie':
-                base["datasets"][0]["borderColor"] = bg
-                base["datasets"][0]["borderWidth"] = 2
-            if chart_type == 'line':
-                base["datasets"][0]["fill"] = False
-                base["datasets"][0]["tension"] = 0.1
-                base["datasets"][0]["borderColor"] = '#36A2EB'
-                base["datasets"][0]["backgroundColor"] = '#36A2EB'
-            return base
 
-        # === 4. Issues by Location ===
-        loc_data = []
-        for loc in self.env['ticket.location'].sudo().search([]):
-            cnt = Ticket.search_count(domain + [('location_id', '=', loc.id)])
-            if cnt:
-                loc_data.append({'label': loc.name, 'value': cnt})
-        loc_labels = [d['label'] for d in loc_data] or ["None"]
-        loc_values = [d['value'] for d in loc_data] or [0]
+        if dashboard_type == 'supervisor':
+            # Supervisor: Personal performance dashboard
+            # Tickets created from their location (assigned_cities)
+            loc_domain = date_domain + [('location_id', 'in', user.assigned_city_ids.ids)]
+            if not user.assigned_city_ids:
+                 # Fallback: if no location assigned, show nothing or tickets created by them?
+                 # Let's assume 0 if no location assigned to avoid showing everything.
+                 loc_domain = [('id', '=', -1)] 
 
-        issue_locations_pie  = _build_chart(loc_labels, loc_values, 'pie',  'Issues by Location')
-        issue_locations_bar  = _build_chart(loc_labels, loc_values, 'bar',  'Issues by Location')
-        issue_locations_line = _build_chart(loc_labels, loc_values, 'line', 'Issues by Location')
+            result['supervisor_total_tickets'] = Ticket.search_count(loc_domain)
+            result['supervisor_fixed_issues'] = Ticket.search_count(loc_domain + [('issue_fixed', '=', 'yes')])
+            result['supervisor_assigned_tickets'] = Ticket.search_count(loc_domain + [('assigned_user_id', '!=', False)])
+            result['supervisor_escalated_tickets'] = Ticket.search_count(loc_domain + [('escalated', '=', True)])
 
-        # === 5. Issues Resolved by Officer ===
-        officer_resolved_issues = []
-        closed_tickets = Ticket.search(resolved_domain)
+            # Chart: Tickets by Stage
+            stage_groups = Ticket.read_group(loc_domain, ['stage_id'], ['stage_id'])
+            stage_labels = []
+            stage_counts = []
+            for g in stage_groups:
+                if g['stage_id']:
+                    stage_labels.append(g['stage_id'][1])
+                    stage_counts.append(g['stage_id_count'])
+            
+            result['supervisor_chart'] = {
+                'labels': stage_labels,
+                'datasets': [{
+                    'label': 'Tickets by Stage',
+                    'data': stage_counts,
+                    'backgroundColor': ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'],
+                    'borderColor': ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'],
+                    'borderWidth': 1
+                }]
+            }
+            # Pass assigned cities to JS for redirection
+            result['supervisor_assigned_city_ids'] = user.assigned_city_ids.ids
 
-        resolver_map = {}
-        for t in closed_tickets:
-            resolver = t.resolved_by or t.assigned_user_id
-            if not resolver:
-                continue
-            uid = resolver.id
-            resolver_map[uid] = resolver_map.get(uid, {'name': resolver.name, 'count': 0})
-            resolver_map[uid]['count'] += 1
+        elif dashboard_type == 'finance':
+            # Finance: Finance-related tickets
+            fin_domain = date_domain + [('category_id.code', '=', 'FINANCE')]
+            
+            created_count = Ticket.search_count(fin_domain)
+            fixed_count = Ticket.search_count(fin_domain + [('issue_fixed', '=', 'yes')])
+            
+            result['finance_total_tickets'] = created_count
+            result['finance_fixed_tickets'] = fixed_count
+            
+            # Chart: Created vs Fixed
+            result['finance_chart'] = {
+                'labels': ['Created', 'Fixed'],
+                'datasets': [{
+                    'label': 'Tickets',
+                    'data': [created_count, fixed_count],
+                    'backgroundColor': ['#0d6efd', '#198754'], # Blue, Green
+                    'borderColor': ['#0d6efd', '#198754'],
+                    'borderWidth': 1
+                }]
+            }
 
-        for uid, data in resolver_map.items():
-            officer_resolved_issues.append({
-                'user_id': uid,
-                'name': data['name'],
-                'count': data['count'],
-            })
+        elif dashboard_type == 'logistics':
+            # Logistics: Logistics-related tickets
+            log_domain = date_domain + [('logistics_category', '!=', False)]
+            
+            created_count = Ticket.search_count(log_domain)
+            fixed_count = Ticket.search_count(log_domain + [('issue_fixed', '=', 'yes')])
+            
+            result['logistics_total_tickets'] = created_count
+            result['logistics_fixed_tickets'] = fixed_count
+            
+            # Chart: Created vs Fixed
+            result['logistics_chart'] = {
+                'labels': ['Created', 'Fixed'],
+                'datasets': [{
+                    'label': 'Tickets',
+                    'data': [created_count, fixed_count],
+                    'backgroundColor': ['#ffc107', '#0dcaf0'], # Yellow, Cyan
+                    'borderColor': ['#ffc107', '#0dcaf0'],
+                    'borderWidth': 1
+                }]
+            }
 
-        off_labels = [o['name'] for o in officer_resolved_issues] or ["None"]
-        off_values = [o['count'] for o in officer_resolved_issues] or [0]
+        elif dashboard_type == 'technical':
+            # Technical Support: Technical tickets
+            tech_domain = date_domain + [('category_id.code', '=', 'TECH')]
 
-        issue_resolved_by_officer_pie  = _build_chart(off_labels, off_values, 'pie',  'Issues Resolved by Officer')
-        issue_resolved_by_officer_bar  = _build_chart(off_labels, off_values, 'bar',  'Issues Resolved by Officer')
-        issue_resolved_by_officer_line = _build_chart(off_labels, off_values, 'line', 'Issues Resolved by Officer')
+            result['technical_total_tickets'] = Ticket.search_count(tech_domain)
+            result['technical_in_progress_tickets'] = Ticket.search_count(tech_domain + [('stage_id.name', '=', 'In Progress')])
+            result['technical_resolved_tickets'] = Ticket.search_count(tech_domain + [('issue_fixed', '=', 'yes')])
 
-        # === 6. Return ===
-        return {
-            'total_issues': total_issues,
-            'resolved_issues': resolved_issues,
-            'in_progress_issues': in_progress_issues,
-            'officer_resolved_issues': officer_resolved_issues,
-            'issue_locations_pie': issue_locations_pie,
-            'issue_locations_bar': issue_locations_bar,
-            'issue_locations_line': issue_locations_line,
-            'issue_resolved_by_officer_pie': issue_resolved_by_officer_pie,
-            'issue_resolved_by_officer_bar': issue_resolved_by_officer_bar,
-            'issue_resolved_by_officer_line': issue_resolved_by_officer_line,
-        }
+            # Charts: Pie, Bar, Line (using tech_domain)
+            # We can chart by Stage or Location or something relevant. 
+            # User asked for "Pie, bar, and line charts for technical issues". 
+            # Let's use Stage as a default breakdown as Location is deprecated.
+            stage_chart = get_chart_data('stage_id', tech_domain)
+            result['technical_chart_pie'] = stage_chart
+            result['technical_chart_bar'] = stage_chart
+            result['technical_chart_line'] = stage_chart
+
+        elif dashboard_type == 'manager':
+            # Manager/CEO: Common dashboard with filters
+            manager_domain = list(date_domain) # Copy
+            
+            if filter_category == 'tech':
+                manager_domain.append(('category_id.code', '=', 'TECH'))
+            elif filter_category == 'finance':
+                manager_domain.append(('category_id.code', '=', 'FINANCE'))
+            elif filter_category == 'logistics':
+                manager_domain.append(('logistics_category', '!=', False))
+            elif filter_category == 'admin':
+                manager_domain.append(('category_id.code', '=', 'ADMIN'))
+            # 'all' or default -> no extra filter
+
+            result['manager_total_tickets'] = Ticket.search_count(manager_domain)
+            result['manager_in_progress_tickets'] = Ticket.search_count(manager_domain + [('stage_id.name', '=', 'In Progress')])
+            result['manager_resolved_tickets'] = Ticket.search_count(manager_domain + [('issue_fixed', '=', 'yes')])
+
+            # Charts
+            stage_chart = get_chart_data('stage_id', manager_domain)
+            result['manager_chart_pie'] = stage_chart
+            result['manager_chart_bar'] = stage_chart
+            result['manager_chart_line'] = stage_chart
+
+        else: # Default (Fallback)
+            # 1. Total Issues
+            result['total_issues'] = Ticket.search_count(date_domain)
+
+            # 2. Resolved Issues
+            result['resolved_issues'] = Ticket.search_count(date_domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
+
+            # 3. In Progress
+            result['in_progress_issues'] = Ticket.search_count(date_domain + [('stage_id.name', '=', 'In Progress')])
+
+            # 4. Officer Resolved (Card Data)
+            officer_groups = Ticket.read_group(
+                date_domain + [('issue_fixed', '=', 'yes'), ('resolved_by', '!=', False)],
+                ['resolved_by'],
+                ['resolved_by']
+            )
+            officer_data = []
+            for g in officer_groups:
+                if g['resolved_by']:
+                    officer_data.append({
+                        'user_id': g['resolved_by'][0],
+                        'name': g['resolved_by'][1],
+                        'count': g['resolved_by_count']
+                    })
+            result['officer_resolved_issues'] = officer_data
+
+            # 5. Charts
+            # Issue Locations (Pie/Bar/Line)
+            loc_chart = get_chart_data('location_id', date_domain)
+            result['issue_locations_pie'] = loc_chart
+            result['issue_locations_bar'] = loc_chart
+            result['issue_locations_line'] = loc_chart
+
+            # Issues Resolved by Officer (Pie/Bar/Line)
+            off_labels = [o['name'] for o in officer_data]
+            off_counts = [o['count'] for o in officer_data]
+            
+            # Reuse palette
+            colors = [
+                '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                '#858796', '#5a5c69', '#f8f9fc', '#4e73df', '#1cc88a'
+            ]
+            off_bg_colors = (colors * ((len(off_counts) // len(colors)) + 1))[:len(off_counts)]
+
+            off_chart = {
+                'labels': off_labels,
+                'datasets': [{
+                    'data': off_counts,
+                    'backgroundColor': off_bg_colors,
+                    'borderColor': off_bg_colors,
+                    'borderWidth': 1
+                }]
+            }
+            
+            result['issue_resolved_by_officer_pie'] = off_chart
+            result['issue_resolved_by_officer_bar'] = off_chart
+            result['issue_resolved_by_officer_line'] = off_chart
+
+        return result
    
     @api.model
     def action_print_dashboard_report(self, period=None, date_from=None, date_to=None, stage_id=None):
@@ -1415,16 +1609,16 @@ class TicketHelpDesk(models.Model):
         if stage_id:
             domain.append(('stage_id', '=', int(stage_id)))
 
-        # ---------- 3. SEARCH ----------
+        # ----------  SEARCH ----------
         tickets = self.sudo().search(domain, order='create_date desc')
 
-        # ---------- 4. PREFETCH ----------
+        # ----------  PREFETCH ----------
         tickets.mapped('resolved_by.name')
         tickets.mapped('assigned_user_id.name')
         tickets.mapped('location_id.name')
         tickets.mapped('stage_id.name')
 
-        # ---------- 5. REPORT DATA ----------
+        # ----------  REPORT DATA ----------
         report_data = {
             'ticket_ids': tickets.ids,
             'date_from': date_from.strftime('%Y-%m-%d'),
@@ -1433,14 +1627,14 @@ class TicketHelpDesk(models.Model):
             'stage_name': self.env['ticket.stage'].browse(stage_id).name if stage_id else 'All Statuses',
         }
 
-        # ---------- 6. CALL REPORT ----------
+        # ----------  CALL REPORT ----------
         report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
         if not report:
             report = self.env['ir.actions.report'].search([('report_name', '=', 'odoo_website_helpdesk.report_ticket_helpdesk_template')], limit=1)
             if not report:
                 raise UserError(_('Report template not found.'))
 
-        # ---------- 6. CALL REPORT ----------
+        # ----------  CALL REPORT ----------
         report = self.env.ref('odoo_website_helpdesk.action_report_ticket_helpdesk')
         if not report:
             report = self.env['ir.actions.report'].search([('report_name', '=', 'odoo_website_helpdesk.report_ticket_helpdesk_template')], limit=1)
@@ -1603,7 +1797,7 @@ class EscalateTicketWizard(models.TransientModel):
         if not leader:
             raise ValidationError(_("No team leader found in 'Technical Support' group."))
 
-        # ----- 2. Update ticket ---------------------------------------------
+
         ticket.write({
             'assigned_user_id': leader.id,
             'escalated': True,
@@ -1621,7 +1815,7 @@ class EscalateTicketWizard(models.TransientModel):
                     'public': False,
                     'type': 'binary',
                 })
-            self.attachment_ids.unlink()          # clean wizard
+            self.attachment_ids.unlink()  # To clean wizard
 
         # -----  Notify ALL Technical Support Leaders ----------------------
         leader_group = self.env.ref('odoo_website_helpdesk.helpdesk_team_leader')
@@ -1731,7 +1925,7 @@ class ForwardToManagerWizard(models.TransientModel):
         rep_manager = group.users[0]
 
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': rep_manager.id,
+            'assigned_user_id': self.env.user.id,
             'reason': self.reason,
             'forwarded_to_manager': True,  # Mark as forwarded
         })
@@ -1797,7 +1991,7 @@ class SubmitToFinanceWizard(models.TransientModel):
 
         # --- Update Ticket ---
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': rep_finance.id,
+            'assigned_user_id': self.env.user.id,
             'reason': self.reason,
             'submitted_to_finance': True,
         })
@@ -1817,9 +2011,9 @@ class SubmitToFinanceWizard(models.TransientModel):
             self.attachment_ids.unlink()
 
         # --- Notify All Finance Officers ---
-        title = _("Submitted to Finance: %s") % ticket.name
+        title = _("Escalated to Finance: %s") % ticket.name
         message = _(
-            "Ticket {ticket_name} has been submitted to Finance.\n"
+            "Ticket {ticket_name} has been Escalated to Finance.\n"
             "Assigned to: {assigned_name}\n"
             "Reason: {reason}\n"
             "{attachments}"
@@ -1870,7 +2064,7 @@ class EscalateToCeoWizard(models.TransientModel):
 
         # === 2. Update ticket ===
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': rep_ceo.id,
+            'assigned_user_id': self.env.user.id,
             'escalated': True,
             'escalated_to_ceo': True,
             'escalation_reason': self.reason,
