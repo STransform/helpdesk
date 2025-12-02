@@ -294,7 +294,7 @@
                                         <button name="action_open_submit_to_finance_wizard"
                                             type="object"
                                             class="btn btn-sm btn-outline-success"
-                                            string="Submit" />
+                                            string="Escalate" />
                                     </t>
 
                                     <!-- ASSIGN BUTTON -->
@@ -328,7 +328,7 @@
                                     <t t-if="record.assigned_user_id.raw_value and !record.logistics_category.raw_value">
                                         <t t-if="record.submitted_to_finance.raw_value">
                                             <span class="btn btn-sm btn-info"
-                                                style="pointer-events:none;">Submitted</span>
+                                                style="pointer-events:none;">Escalated</span>
                                         </t>
                                         <t t-elif="record.forwarded_to_manager.raw_value">
                                             <span class="btn btn-sm btn-info"
@@ -719,7 +719,7 @@ action
         <field name="name">submit.to.finance.wizard.form</field>
         <field name="model">submit.to.finance.wizard</field>
         <field name="arch" type="xml">
-            <form string="Submit to Finance Officer">
+            <form string="Escalate to Finance Officer">
                 <group>
                     <field name="ticket_id" readonly="1" />
                     <field name="finance_id" readonly="1" invisible="1" />
@@ -736,7 +736,7 @@ action
 
                 <footer>
                     <button name="action_submit_to_finance"
-                        string="Submit"
+                        string="Escalate"
                         type="object"
                         class="btn-primary" />
                     <button string="Cancel"
@@ -748,7 +748,7 @@ action
     </record>
 
     <record id="action_submit_to_finance_wizard" model="ir.actions.act_window">
-        <field name="name">Submit to Finance Officer</field>
+        <field name="name">Escalate to Finance Officer</field>
         <field name="res_model">submit.to.finance.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>

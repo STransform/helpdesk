@@ -2011,9 +2011,9 @@ class SubmitToFinanceWizard(models.TransientModel):
             self.attachment_ids.unlink()
 
         # --- Notify All Finance Officers ---
-        title = _("Submitted to Finance: %s") % ticket.name
+        title = _("Escalated to Finance: %s") % ticket.name
         message = _(
-            "Ticket {ticket_name} has been submitted to Finance.\n"
+            "Ticket {ticket_name} has been Escalated to Finance.\n"
             "Assigned to: {assigned_name}\n"
             "Reason: {reason}\n"
             "{attachments}"
