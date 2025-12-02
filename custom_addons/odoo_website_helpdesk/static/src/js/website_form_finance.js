@@ -18,6 +18,8 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         // Phone
         'input input[name="phone"]': '_onPhoneInput',
         'change input[name="phone"]': '_validatePhone',
+        // username
+        'input input[name="username"]': '_onUsernameInput',
 
         // AnyDesk Address
         // 'input input[name="any_desk_address"]': '_onAnyDeskAddressInput',
@@ -46,7 +48,7 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         }
     },
 
-    // === Registration Number: Live feedback ===
+    // === Registration Number
     _onRegistrationNumberInput: function (ev) {
         var $input = $(ev.target);
         $input.removeClass('is-invalid');
@@ -138,28 +140,13 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         return true;
     },
 
-    // === AnyDesk Address ===
-    // _onAnyDeskAddressInput: function (ev) {
-    //     $(ev.target).removeClass('is-invalid');
-    //     $(ev.target).next('.custom-error-message').remove();
-    // },
+    // === Username ===
+    _onUsernameInput: function (ev) {
+        $(ev.target).removeClass('is-invalid');
+        $(ev.target).next('.custom-error-message').remove();
+    },
 
-    // _validateAnyDeskAddress: function () {
-    //     var $input = this.$('input[name="any_desk_address"]');
-    //     var value = $input.val().trim();
 
-    //     $input.next('.custom-error-message').remove();
-    //     $input.removeClass('is-invalid');
-
-    //     if (value && !/^\d{10}$/.test(value)) {
-    //         $input.addClass('is-invalid');
-    //         $input.after(
-    //             '<div class="custom-error-message text-danger small mt-1">AnyDesk Address must be exactly 10 digits.</div>'
-    //         );
-    //         return false;
-    //     }
-    //     return true;
-    // },
 
     // === Final Submit Validation ===
     _onSubmitClick: function (ev) {
