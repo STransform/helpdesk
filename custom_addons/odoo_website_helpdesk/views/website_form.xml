@@ -241,6 +241,16 @@
         </t>
     </template>
     <!-- Supervisor Ticket Form -->
+    <template id="supervisor_ticket_form" name="Supervisor Ticket">
+        <t t-call="website.layout">
+            <t t-set="contactus_form_values" t-value="{
+                'email_to': res_company.email,
+                'name': request.params.get('name', ''),
+                'phone': request.params.get('phone', ''),
+                'email_from': request.params.get('email_from', ''),
+                'subject': request.params.get('subject', ''),
+            }"/>
+            <span class="d-none" data-for="contactus_form" t-att-data-values="contactus_form_values"/>
 
             <div id="wrap" class="bg-light">
                 <!-- Header -->
