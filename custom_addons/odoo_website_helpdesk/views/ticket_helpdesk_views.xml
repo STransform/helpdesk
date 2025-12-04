@@ -21,7 +21,7 @@
         <field name="model">ticket.helpdesk</field>
         <field name="priority">1</field>
         <field name="arch" type="xml">
-            <form>
+            <form create="0">
                 <header>
                     <button name="action_send_reply" string="Reply" type="object"
                         class="btn-primary" />
@@ -177,7 +177,7 @@
         <field name="name">ticket.helpdesk.view.list</field>
         <field name="model">ticket.helpdesk</field>
         <field name="arch" type="xml">
-            <list default_order="create_date desc">
+            <list default_order="create_date desc" create="0">
                 <field name="name" />
                 <field name="customer_id" />
                 <field name="customer_name" />
@@ -191,6 +191,7 @@
         <field name="model">ticket.helpdesk</field>
         <field name="arch" type="xml">
             <kanban default_group_by="stage_id"
+                create="0"
                 quick_create_view="odoo_website_helpdesk.helpdesk_ticket_view_quick_create_form"
                 class="o_kanban_small_column"
                 default_order="create_date desc">
