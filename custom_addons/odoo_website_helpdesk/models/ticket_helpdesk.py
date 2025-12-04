@@ -536,7 +536,7 @@ class TicketHelpDesk(models.Model):
             rec.can_assign = tech and in_progress and not assigned and not fixed
 
             # Forward: ADMIN, In Progress, not assigned, not fixed
-            rec.can_forward = admin and in_progress and not assigned and not fixed
+            rec.can_forward = admin and in_progress and not assigned and not fixed and not rec.forwarded_to_manager
 
             # Submit to Finance: FINANCE, In Progress, assignee, not fixed
             rec.can_submit_to_finance = (
@@ -548,7 +548,7 @@ class TicketHelpDesk(models.Model):
                     )
 
             # NEW: Escalate (regular) → ONLY for TECH, assigned to me, In Progress, not fixed
-            rec.can_escalate = tech and in_progress and is_assignee and not fixed
+            rec.can_escalate = tech and in_progress and is_assignee and not fixed and not rec.escalated
             
     @api.depends('assigned_user_id', 'stage_id', 'issue_fixed')
     def _compute_is_assignee(self):
@@ -733,7 +733,7 @@ class TicketHelpDesk(models.Model):
             )
 
         # Reassign + mark as escalated
-        self.assigned_user_id = leader
+        # self.assigned_user_id = leader  <-- REMOVED: Keep assigned to current user
         self.escalated = True
 
     def _submit_to_finance_officer(self):
@@ -750,7 +750,7 @@ class TicketHelpDesk(models.Model):
             )
 
         # Reassign + mark as submitted
-        self.assigned_user_id = officer
+        # self.assigned_user_id = officer <-- REMOVED: Keep assigned to current user
         self.submitted_to_finance = True
 
     @api.model
@@ -888,7 +888,7 @@ class TicketHelpDesk(models.Model):
             raise ValidationError(_("No team or team leader assigned. Cannot forward."))
 
         # Forward to team leader
-        self.assigned_user_id = self.team_id.team_lead_id
+        # self.assigned_user_id = self.team_id.team_lead_id <-- REMOVED: Keep assigned to current user
         self.reason = "Forwarded from Submitted stage by %s" % self.env.user.name
 
         # Notify new assignee
@@ -961,10 +961,7 @@ class TicketHelpDesk(models.Model):
         # Update assigned_user_id when resolving
         if vals.get('issue_fixed') == 'yes':
              vals['assigned_user_id'] = self.env.user.id
-
-        # ==============================================================
-        # 1. SUPERVISOR RESTRICTION: Cannot move from Draft/In Progress to Close
-        # ==============================================================
+        # SUPERVISOR RESTRICTION: Cannot move from Draft/In Progress to Close
         if 'stage_id' in vals:
             new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
             is_closing = new_stage.closing_stage or new_stage.cancel_stage
@@ -978,11 +975,8 @@ class TicketHelpDesk(models.Model):
                             _("Supervisors are not allowed to move tickets from Draft or In Progress to a closing stage.")
                         )
 
-        # ==============================================================
-        # ORIGINAL LOGIC (unchanged, only moved below)
-        # ==============================================================
         for rec in self:
-            # 1. Stage change protection
+            # Stage change protection
             if 'stage_id' in vals:
                 old_stage = rec.stage_id
                 new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
@@ -991,12 +985,12 @@ class TicketHelpDesk(models.Model):
                         if rec.issue_fixed != 'yes' and vals.get('issue_fixed') != 'yes':
                             raise ValidationError(_("Tickets can only be moved to Done after they are resolved."))
 
-            # 2. ESCALATION: when issue_fixed = 'no' by assignee
+            # ESCALATION: when issue_fixed = 'no' by assignee
             if 'issue_fixed' in vals and vals['issue_fixed'] == 'no':
                 if rec.category_id.code == 'TECH' and self.env.user == rec.assigned_user_id:
                     rec._escalate_to_team_leader()
 
-            # 3. MESSAGE: when issue_fixed = 'yes' by team leader
+            # MESSAGE: when issue_fixed = 'yes' by team leader
             if 'issue_fixed' in vals and vals['issue_fixed'] == 'yes':
                 if rec.category_id.code == 'TECH' and self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader'):
                     rec.message_post(
@@ -1004,7 +998,7 @@ class TicketHelpDesk(models.Model):
                         subtype_xmlid='mail.mt_comment'
                     )
 
-            # 4. Prevent moving resolved ticket out of closing stage
+            # Prevent moving resolved ticket out of closing stage
             if 'stage_id' in vals and rec.issue_fixed == 'yes':
                 new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
                 if rec.stage_id.closing_stage and not new_stage.closing_stage:
@@ -1013,9 +1007,25 @@ class TicketHelpDesk(models.Model):
                         "Set 'Issue Fixed' to 'No' first."
                     ))
 
-        # ==============================================================
+        # VALIDATION: Stage Movement Restrictions
+        if 'stage_id' in vals:
+            for rec in self:
+                # Escalated Ticket: Supervisor cannot move it
+                if rec.escalated:
+                    # If user is NOT a Team Leader or Manager, they cannot move an escalated ticket
+                    if not (self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader') or 
+                            self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager')):
+                        raise ValidationError(_("This ticket is escalated. You cannot move it to another stage."))
+
+                # # Assignee Check: Only assignee (or Manager/Leader) can move tickets
+                # if rec.assigned_user_id and self.env.user != rec.assigned_user_id:
+                #     # Allow if Manager or Team Leader
+                #     if not (self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader') or 
+                #             self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager') or
+                #             self.env.user.has_group('odoo_website_helpdesk.helpdesk_supervisor')):
+                #         raise ValidationError(_("Only the assigned user can move this ticket."))
+
         # SUPER CALL
-        # ==============================================================
         res = super().write(vals)
 
         # Flush assigned_user_id to avoid cache issues in domain
@@ -1144,12 +1154,28 @@ class TicketHelpDesk(models.Model):
         if view_filter == 'assigned_cities':
             city_ids = self.env.user.assigned_city_ids.ids
             if city_ids:
+                # Original behavior: show tickets in my cities that are NOT assigned to me
                 args = ['&', ('location_id', 'in', city_ids), ('assigned_user_id', '!=', self.env.uid)] + args
             else:
                 args = [('id', '=', False)] + args
 
         elif view_filter == 'my_tickets':
-            args = ['|', ('assigned_user_id', '=', self.env.uid), ('team_head_id', '=', self.env.uid)] + args
+            # Default: tickets assigned to me or where I am team leader
+            base = ['|', ('assigned_user_id', '=', self.env.uid), ('team_head_id', '=', self.env.uid)]
+
+            # supervisors → also show FINANCE tickets from their cities,
+            #      even if already submitted to finance officer (submitted_to_finance = True)
+            if self.env.user.has_group('odoo_website_helpdesk.helpdesk_user'):  # Supervisor
+                city_ids = self.env.user.assigned_city_ids.ids
+                if city_ids:
+                    finance_in_my_cities = [
+                        '&',
+                        ('category_id.code', '=', 'FINANCE'),
+                        ('location_id', 'in', city_ids)
+                    ]
+                    base = ['|'] + base + finance_in_my_cities
+
+            args = base + args
 
         return super().search(args, offset=offset, limit=limit, order=order)
 
@@ -1203,7 +1229,7 @@ class TicketHelpDesk(models.Model):
 
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Submit to Finance Officer Group'),
+            'name': _('Escalate to Finance Officer'),
             'res_model': 'submit.to.finance.wizard',
             'view_mode': 'form',
             'target': 'new',
@@ -1227,9 +1253,9 @@ class TicketHelpDesk(models.Model):
                 _("Cannot escalate: No team leader defined and no user in 'Technical Support' group.")
             )
 
-        # Reassign + mark as escalated (NO message_post)
+        # Reassign + mark as escalated 
         self.write({
-            'assigned_user_id': leader.id,
+            # 'assigned_user_id': leader.id,  <-- REMOVED: Keep assigned to current user
             'escalated': True,
         }) 
 
@@ -1308,7 +1334,7 @@ class TicketHelpDesk(models.Model):
         elif chart_type == 'line':
             base["datasets"][0]["fill"] = False
             base["datasets"][0]["tension"] = 0.1
-            base["datasets"][0]["borderColor"] = '#36A2EB'   # single colour for line
+            base["datasets"][0]["borderColor"] = '#36A2EB'   #colour for line
             base["datasets"][0]["backgroundColor"] = '#36A2EB'
 
         return base
@@ -1356,7 +1382,7 @@ class TicketHelpDesk(models.Model):
                 pass
 
         # === 3. Fetch Data Based on Dashboard Type ===
-        result = {'dashboard_type': dashboard_type}
+        result = {'dashboard_type': dashboard_type, 'uid': uid}
 
         def get_chart_data(groupby_field, domain, label_map=None):
             data = Ticket.read_group(domain, [groupby_field], [groupby_field])
@@ -1394,17 +1420,18 @@ class TicketHelpDesk(models.Model):
 
         if dashboard_type == 'supervisor':
             # Supervisor: Personal performance dashboard
-            # Tickets created from their location (assigned_cities)
-            loc_domain = date_domain + [('location_id', 'in', user.assigned_city_ids.ids)]
-            if not user.assigned_city_ids:
-                 # Fallback: if no location assigned, show nothing or tickets created by them?
-                 # Let's assume 0 if no location assigned to avoid showing everything.
-                 loc_domain = [('id', '=', -1)] 
+            # Tickets created from their location (assigned_cities) OR assigned to them
+            city_ids = user.assigned_city_ids.ids
+            if city_ids:
+                loc_domain = date_domain + ['|', ('location_id', 'in', city_ids), ('assigned_user_id', '=', uid)]
+            else:
+                loc_domain = date_domain + [('assigned_user_id', '=', uid)] 
 
             result['supervisor_total_tickets'] = Ticket.search_count(loc_domain)
             result['supervisor_fixed_issues'] = Ticket.search_count(loc_domain + [('issue_fixed', '=', 'yes')])
             result['supervisor_assigned_tickets'] = Ticket.search_count(loc_domain + [('assigned_user_id', '!=', False)])
-            result['supervisor_escalated_tickets'] = Ticket.search_count(loc_domain + [('escalated', '=', True)])
+            # Include forwarded_to_manager and submitted_to_finance as "Escalated"
+            result['supervisor_escalated_tickets'] = Ticket.search_count(loc_domain + ['|', '|', ('escalated', '=', True), ('forwarded_to_manager', '=', True), ('submitted_to_finance', '=', True)])
 
             # Chart: Tickets by Stage
             stage_groups = Ticket.read_group(loc_domain, ['stage_id'], ['stage_id'])
@@ -1479,11 +1506,6 @@ class TicketHelpDesk(models.Model):
             result['technical_total_tickets'] = Ticket.search_count(tech_domain)
             result['technical_in_progress_tickets'] = Ticket.search_count(tech_domain + [('stage_id.name', '=', 'In Progress')])
             result['technical_resolved_tickets'] = Ticket.search_count(tech_domain + [('issue_fixed', '=', 'yes')])
-
-            # Charts: Pie, Bar, Line (using tech_domain)
-            # We can chart by Stage or Location or something relevant. 
-            # User asked for "Pie, bar, and line charts for technical issues". 
-            # Let's use Stage as a default breakdown as Location is deprecated.
             stage_chart = get_chart_data('stage_id', tech_domain)
             result['technical_chart_pie'] = stage_chart
             result['technical_chart_bar'] = stage_chart
@@ -1491,7 +1513,7 @@ class TicketHelpDesk(models.Model):
 
         elif dashboard_type == 'manager':
             # Manager/CEO: Common dashboard with filters
-            manager_domain = list(date_domain) # Copy
+            manager_domain = list(date_domain)
             
             if filter_category == 'tech':
                 manager_domain.append(('category_id.code', '=', 'TECH'))
@@ -1514,16 +1536,16 @@ class TicketHelpDesk(models.Model):
             result['manager_chart_line'] = stage_chart
 
         else: # Default (Fallback)
-            # 1. Total Issues
+            #  Total Issues
             result['total_issues'] = Ticket.search_count(date_domain)
 
-            # 2. Resolved Issues
+            # Resolved Issues
             result['resolved_issues'] = Ticket.search_count(date_domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
 
-            # 3. In Progress
+            # In Progress
             result['in_progress_issues'] = Ticket.search_count(date_domain + [('stage_id.name', '=', 'In Progress')])
 
-            # 4. Officer Resolved (Card Data)
+            # Officer Resolved (Card Data)
             officer_groups = Ticket.read_group(
                 date_domain + [('issue_fixed', '=', 'yes'), ('resolved_by', '!=', False)],
                 ['resolved_by'],
@@ -1539,7 +1561,7 @@ class TicketHelpDesk(models.Model):
                     })
             result['officer_resolved_issues'] = officer_data
 
-            # 5. Charts
+            # Charts
             # Issue Locations (Pie/Bar/Line)
             loc_chart = get_chart_data('location_id', date_domain)
             result['issue_locations_pie'] = loc_chart
@@ -1578,7 +1600,7 @@ class TicketHelpDesk(models.Model):
         period = period or '30'
         today = fields.Date.today()
 
-        # ---------- 1. Build Date Range ----------
+        # ---------- Build Date Range ----------
         if str(period) == 'custom':
             if not date_from or not date_to:
                 raise UserError(_("Please select both From and To dates for Custom Range."))
@@ -1799,7 +1821,7 @@ class EscalateTicketWizard(models.TransientModel):
 
 
         ticket.write({
-            'assigned_user_id': leader.id,
+            # 'assigned_user_id': leader.id,  <-- REMOVED: Keep assigned to current user
             'escalated': True,
             'escalation_reason': self.reason,
         })
@@ -1925,7 +1947,7 @@ class ForwardToManagerWizard(models.TransientModel):
         rep_manager = group.users[0]
 
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': self.env.user.id,
+            # 'assigned_user_id': self.env.user.id, <-- REMOVED: Keep assigned to current user
             'reason': self.reason,
             'forwarded_to_manager': True,  # Mark as forwarded
         })
@@ -1991,7 +2013,7 @@ class SubmitToFinanceWizard(models.TransientModel):
 
         # --- Update Ticket ---
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': self.env.user.id,
+            # 'assigned_user_id': self.env.user.id, <-- REMOVED: Keep assigned to current user
             'reason': self.reason,
             'submitted_to_finance': True,
         })
@@ -2064,7 +2086,7 @@ class EscalateToCeoWizard(models.TransientModel):
 
         # === 2. Update ticket ===
         ticket.with_context(mail_create_nolog=True).write({
-            'assigned_user_id': self.env.user.id,
+            # 'assigned_user_id': self.env.user.id, <-- REMOVED: Keep assigned to current user
             'escalated': True,
             'escalated_to_ceo': True,
             'escalation_reason': self.reason,

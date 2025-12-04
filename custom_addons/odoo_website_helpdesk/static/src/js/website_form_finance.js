@@ -21,6 +21,10 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         // username
         'input input[name="username"]': '_onUsernameInput',
 
+        // AnyDesk Address
+        // 'input input[name="any_desk_address"]': '_onAnyDeskAddressInput',
+        // 'change input[name="any_desk_address"]': '_validateAnyDeskAddress',
+
         // Submit
         'click .s_website_form_send': '_onSubmitClick',
     },
