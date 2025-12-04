@@ -33,7 +33,7 @@
 
     <!-- Create Ticket Menu -->
     <menuitem id="menu_helpdesk_create_ticket_backend"
-              name="Create Ticket"
+              name="Create Logistic Ticket"
               parent="menu_helpdesk"
               action="action_create_ticket_url"
               sequence="3"
