@@ -574,7 +574,7 @@ export class HelpdeskDashboard extends Component {
             type: "ir.actions.act_window",
             name: "Logistics Tickets",
             res_model: "ticket.helpdesk",
-            domain: [["category_id.name", "=", "Logistics"]],
+            domain: [["logistics_category", "!=", false]],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
@@ -587,7 +587,7 @@ export class HelpdeskDashboard extends Component {
             name: "Resolved Logistics Tickets",
             res_model: "ticket.helpdesk",
             domain: [
-                ["category_id.name", "=", "Logistics"],
+                ["logistics_category", "!=", false],
                 ["stage_id.name", "in", ["Done", "Closed"]]
             ],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
