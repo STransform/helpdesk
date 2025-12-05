@@ -17,28 +17,30 @@
     <record id="odoo_website_helpdesk.helpdesk_team_leader" model="res.groups">
         <field name="name">Technical Support</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
-        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_user'))]"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
 
     <record id="odoo_website_helpdesk.helpdesk_manager" model="res.groups">
         <field name="name">Manager</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
-        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_team_leader'))]"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
 
     <record id="odoo_website_helpdesk.helpdesk_ceo" model="res.groups">
         <field name="name">CEO</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
-        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_manager'))]"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
 
     <record id="odoo_website_helpdesk.helpdesk_finance_officer" model="res.groups">
         <field name="name">Finance Officer</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
     <record id="odoo_website_helpdesk.helpdesk_logistics_personnel" model="res.groups">
         <field name="name">Logistics Personnel</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
 
   

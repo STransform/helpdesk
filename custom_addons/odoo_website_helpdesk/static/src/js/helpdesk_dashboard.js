@@ -22,6 +22,7 @@ export class HelpdeskDashboard extends Component {
             officer_resolved_issues: [],
             period: 90,
             date: null,
+            uid: null,
 
             // Chart type toggles
             show_pie: true,
@@ -165,6 +166,7 @@ export class HelpdeskDashboard extends Component {
             };
 
             this.state.dashboard_type = result.dashboard_type || 'default';
+            this.state.uid = result.uid;
 
             if (this.state.dashboard_type === 'supervisor') {
                 this.state.supervisor_total_tickets = result.supervisor_total_tickets || 0;
@@ -523,15 +525,21 @@ export class HelpdeskDashboard extends Component {
             name: "Escalated Tickets",
             res_model: "ticket.helpdesk",
             domain: [
+                "&",
+                "|",
+                "|",
+                ["escalated", "=", true],
+                ["forwarded_to_manager", "=", true],
+                ["submitted_to_finance", "=", true],
+                "|",
                 ["location_id", "in", this.state.supervisor_assigned_city_ids],
-                ["escalated", "=", true]
+                ["assigned_user_id", "=", this.state.uid]
             ],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
         });
     };
-    // Role-Based Navigation (Finance, Logistics, Technical)
     // --- Finance ---
     viewFinanceTotalTickets = () => {
         this.actionService.doAction({
@@ -566,7 +574,7 @@ export class HelpdeskDashboard extends Component {
             type: "ir.actions.act_window",
             name: "Logistics Tickets",
             res_model: "ticket.helpdesk",
-            domain: [["category_id.name", "=", "Logistics"]],
+            domain: [["logistics_category", "!=", false]],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
@@ -579,7 +587,7 @@ export class HelpdeskDashboard extends Component {
             name: "Resolved Logistics Tickets",
             res_model: "ticket.helpdesk",
             domain: [
-                ["category_id.name", "=", "Logistics"],
+                ["logistics_category", "!=", false],
                 ["stage_id.name", "in", ["Done", "Closed"]]
             ],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
