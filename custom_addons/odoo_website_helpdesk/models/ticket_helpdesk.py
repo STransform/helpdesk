@@ -532,11 +532,13 @@ class TicketHelpDesk(models.Model):
             fixed = rec.issue_fixed_visible and rec.issue_fixed == 'yes'
             is_assignee = rec.assigned_user_id.id == self.env.uid
             already_submitted = rec.submitted_to_finance
-            # Assign: TECH, In Progress, not assigned, not fixed
-            rec.can_assign = tech and in_progress and not assigned and not fixed
+            # Assign: TECH, In Progress, not assigned, not fixed, AND is Supervisor
+            is_supervisor = self.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
+            rec.can_assign = tech and in_progress and not assigned and not fixed and is_supervisor
 
-            # Forward: ADMIN, In Progress, not assigned, not fixed
-            rec.can_forward = admin and in_progress and not assigned and not fixed and not rec.forwarded_to_manager
+            # Forward: ADMIN, In Progress, not assigned, not fixed, AND is Supervisor
+            is_supervisor = self.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
+            rec.can_forward = admin and in_progress and not assigned and not fixed and not rec.forwarded_to_manager and is_supervisor
 
             # Submit to Finance: FINANCE, In Progress, assignee, not fixed
             rec.can_submit_to_finance = (
@@ -984,6 +986,18 @@ class TicketHelpDesk(models.Model):
                     if rec.category_id.code in ('TECH', 'FINANCE'):
                         if rec.issue_fixed != 'yes' and vals.get('issue_fixed') != 'yes':
                             raise ValidationError(_("Tickets can only be moved to Done after they are resolved."))
+                
+                # SUPERVISOR RESTRICTION: Cannot move from Done to Closed
+                if old_stage.name == 'Done' and new_stage.name == 'Closed':
+                    # Check if user is Supervisor but NOT Team Leader, Manager, or CEO
+                    is_supervisor = self.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
+                    is_higher_level = (
+                        self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader') or
+                        self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager') or
+                        self.env.user.has_group('odoo_website_helpdesk.helpdesk_ceo')
+                    )
+                    if is_supervisor and not is_higher_level:
+                        raise ValidationError(_("Supervisors are not allowed to move tickets from Done to Closed."))
 
             # ESCALATION: when issue_fixed = 'no' by assignee
             if 'issue_fixed' in vals and vals['issue_fixed'] == 'no':
@@ -1014,7 +1028,8 @@ class TicketHelpDesk(models.Model):
                 if rec.escalated:
                     # If user is NOT a Team Leader or Manager, they cannot move an escalated ticket
                     if not (self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader') or 
-                            self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager')):
+                            self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager') or 
+                            self.env.user.has_group('odoo_website_helpdesk.helpdesk_ceo')):
                         raise ValidationError(_("This ticket is escalated. You cannot move it to another stage."))
 
                 # # Assignee Check: Only assignee (or Manager/Leader) can move tickets
@@ -1821,7 +1836,7 @@ class EscalateTicketWizard(models.TransientModel):
 
 
         ticket.write({
-            # 'assigned_user_id': leader.id,  <-- REMOVED: Keep assigned to current user
+            # 'assigned_user_id': leader.id,  <-- assigned to current user
             'escalated': True,
             'escalation_reason': self.reason,
         })
@@ -1947,7 +1962,7 @@ class ForwardToManagerWizard(models.TransientModel):
         rep_manager = group.users[0]
 
         ticket.with_context(mail_create_nolog=True).write({
-            # 'assigned_user_id': self.env.user.id, <-- REMOVED: Keep assigned to current user
+            # 'assigned_user_id': self.env.user.id, <-- Keep assigned to current user
             'reason': self.reason,
             'forwarded_to_manager': True,  # Mark as forwarded
         })
@@ -2029,7 +2044,7 @@ class SubmitToFinanceWizard(models.TransientModel):
                     'public': False,
                     'type': 'binary',
                 })
-            # Optional: Clean wizard attachments
+            # Clean wizard attachments
             self.attachment_ids.unlink()
 
         # --- Notify All Finance Officers ---
