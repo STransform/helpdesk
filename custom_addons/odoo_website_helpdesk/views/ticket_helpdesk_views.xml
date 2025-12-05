@@ -481,6 +481,7 @@
                     string="Escalate to Manager"
                     type="object"
                     class="btn btn-sm btn-outline-primary me-2"
+                    groups="odoo_website_helpdesk.helpdesk_user"
                     invisible="stage_id.name != 'Draft' or (category_id and category_id.code != 'ADMIN')" />
 
                 <!-- Escalate to CEO (visible to Manager when forwarded) -->
