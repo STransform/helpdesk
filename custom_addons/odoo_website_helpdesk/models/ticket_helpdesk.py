@@ -532,11 +532,13 @@ class TicketHelpDesk(models.Model):
             fixed = rec.issue_fixed_visible and rec.issue_fixed == 'yes'
             is_assignee = rec.assigned_user_id.id == self.env.uid
             already_submitted = rec.submitted_to_finance
-            # Assign: TECH, In Progress, not assigned, not fixed
-            rec.can_assign = tech and in_progress and not assigned and not fixed
+            # Assign: TECH, In Progress, not assigned, not fixed, AND is Supervisor
+            is_supervisor = self.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
+            rec.can_assign = tech and in_progress and not assigned and not fixed and is_supervisor
 
-            # Forward: ADMIN, In Progress, not assigned, not fixed
-            rec.can_forward = admin and in_progress and not assigned and not fixed and not rec.forwarded_to_manager
+            # Forward: ADMIN, In Progress, not assigned, not fixed, AND is Supervisor
+            is_supervisor = self.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
+            rec.can_forward = admin and in_progress and not assigned and not fixed and not rec.forwarded_to_manager and is_supervisor
 
             # Submit to Finance: FINANCE, In Progress, assignee, not fixed
             rec.can_submit_to_finance = (
@@ -1014,7 +1016,8 @@ class TicketHelpDesk(models.Model):
                 if rec.escalated:
                     # If user is NOT a Team Leader or Manager, they cannot move an escalated ticket
                     if not (self.env.user.has_group('odoo_website_helpdesk.helpdesk_team_leader') or 
-                            self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager')):
+                            self.env.user.has_group('odoo_website_helpdesk.helpdesk_manager') or 
+                            self.env.user.has_group('odoo_website_helpdesk.helpdesk_ceo')):
                         raise ValidationError(_("This ticket is escalated. You cannot move it to another stage."))
 
                 # # Assignee Check: Only assignee (or Manager/Leader) can move tickets

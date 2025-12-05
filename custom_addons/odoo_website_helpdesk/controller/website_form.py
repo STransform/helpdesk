@@ -18,6 +18,12 @@ class HelpdeskWebsiteForm(WebsiteForm):
                 prefill[field] = val
 
         ticket_id = request.session.get('last_ticket_id')
+        if not ticket_id:
+            # Fallback to cookie (24h persistence)
+            ticket_id = request.httprequest.cookies.get('helpdesk_last_ticket_id')
+            if ticket_id and ticket_id.isdigit():
+                ticket_id = int(ticket_id)
+
         if ticket_id:
             ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
             if ticket.exists():
@@ -141,6 +147,11 @@ class WebsiteFormInherit(WebsiteForm):
             request.session['last_ticket_id'] = ticket.id
             request.session['ticket_id'] = ticket.id
             request.session['ticket_number'] = ticket.name
+
+            # === Save Cookie for 24h Persistence ===
+            if hasattr(request, 'future_response'):
+                request.future_response.set_cookie('helpdesk_last_ticket_id', str(ticket.id), max_age=86400)
+
 
             # === Handle File Attachments ===
             attachments = []
