@@ -963,6 +963,14 @@ class TicketHelpDesk(models.Model):
         # Update assigned_user_id when resolving
         if vals.get('issue_fixed') == 'yes':
              vals['assigned_user_id'] = self.env.user.id
+        
+        # AUTO-ASSIGN SUPERVISOR: When moving to In Progress
+        if 'stage_id' in vals:
+            new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
+            if new_stage.name == 'In Progress':
+                # Check if user is Supervisor
+                if self.env.user.has_group('odoo_website_helpdesk.helpdesk_user'):
+                    vals['assigned_user_id'] = self.env.user.id
         # SUPERVISOR RESTRICTION: Cannot move from Draft/In Progress to Close
         if 'stage_id' in vals:
             new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
