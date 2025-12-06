@@ -642,10 +642,15 @@ export class HelpdeskDashboard extends Component {
     // Manager / CEO Navigation
     // -------------------------------------------------------------------------
     getManagerDomain(baseDomain = []) {
+        // Special Handling for Logistics (field-based, not category_id)
+        if (this.state.filter_category === 'logistics') {
+            return [...baseDomain, ["logistics_category", "!=", false]];
+        }
+
         const categoryMap = {
             'tech': 'Technical',
             'finance': 'Finance',
-            'logistics': 'Logistics',
+            // 'logistics' removed from map as it's handled above
             'admin': 'Admin'
         };
         const category = categoryMap[this.state.filter_category];
