@@ -172,10 +172,10 @@ class WebsiteFormInherit(WebsiteForm):
                 if not rec_val.get('phone') and not rec_val.get('logistic_phone'):
                     rec_val['logistic_phone'] = request.env.user.phone
 
-            # === Finance Auto-Assign Logic ===
+            # === Auto-Assign Logic for TECH, ADMIN, and FINANCE Categories ===
             if kwargs.get('category_id'):
                 category = request.env['helpdesk.category'].sudo().browse(int(kwargs.get('category_id')))
-                if category.exists() and category.code == 'FINANCE':
+                if category.exists() and category.code in ('TECH', 'ADMIN', 'FINANCE'):
                      if request.env.user.id != request.env.ref('base.public_user').id:
                         rec_val['assigned_user_id'] = request.env.user.id
 

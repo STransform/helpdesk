@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Website Helpdesk Management",
-    'version': '18.0.1.0.12',
+    'version': '18.0.1.0.19',
     'category': 'Website',
     'summary': """The website allows creation of tickets and submitted to supervisors and finally technical support team ,logistic,finance ,and manager will handle it.""",
     'description': """Website Helpdesk Management for Odoo 18""",
