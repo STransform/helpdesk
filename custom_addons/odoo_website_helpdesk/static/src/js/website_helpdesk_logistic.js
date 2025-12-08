@@ -83,7 +83,8 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
         var chosen = new Date(selectedDate);
         if (isNaN(chosen.getTime())) {
             $input.addClass('is-invalid');
-            $input.after('<div class="custom-error-message text-danger small mt-1">Invalid date format.</div>');
+            var msg = this.$('#err_msg_date_format').text().trim() || 'Invalid date format.';
+            $input.after('<div class="custom-error-message text-danger small mt-1">' + msg + '</div>');
             return false;
         }
 
@@ -91,9 +92,10 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
 
         if (chosen < today) {
             $input.addClass('is-invalid');
+            var msg = this.$('#err_msg_date').text().trim() || 'Transportation Date cannot be in the past.';
             $input.after(
                 '<div class="custom-error-message text-danger small mt-1">' +
-                'Transportation Date cannot be in the past.' +
+                msg +
                 '</div>'
             );
             return false;
@@ -130,9 +132,10 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
 
         if (isNaN(num) || num <= 0 || !Number.isInteger(num)) {
             $input.addClass('is-invalid');
+            var msg = this.$('#err_msg_quantity').text().trim() || 'Quantity must be a positive integer greater than zero.';
             $input.after(
                 '<div class="custom-error-message text-danger small mt-1">' +
-                'Quantity must be a positive integer greater than zero.' +
+                msg +
                 '</div>'
             );
             return false;

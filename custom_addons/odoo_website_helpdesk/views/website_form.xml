@@ -93,6 +93,19 @@
                                   data-pre-fill="true">
 
                                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                
+                                <!-- 2nd step,from controller web_form.py Hidden div for JS translations 
+                                 These <span> elements are hidden, but their text content contains the correct translated message
+                                 The DOM ends up containing real translated text like -->
+                                <div id="finance_error_messages" class="d-none">
+                                    <span id="err_msg_phone" t-esc="trans.get('phone_digits', 'Phone Number must be exactly 10 digits.')"/>
+                                    <span id="err_msg_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
+                                    <span id="err_msg_bank" t-esc="trans.get('bank_digits', 'Bank Account must be exactly 13 digits.')"/>
+                                    <span id="err_msg_reg" t-esc="trans.get('reg_digits', 'Registration Number must be exactly 29 digits.')"/>
+                                </div>
+                                <!-- 3 step is on js website_form_finance.js 
+                                 this JS reads the actual text from the hidden <span> in the DOM 
+                                 Falls back to _t() only if the span is missing or empty-->
 
                                 <!-- THIS IS THE ONLY REQUIRED STRUCTURE -->
                                 <div class="s_website_form_rows row g-4">
@@ -276,6 +289,13 @@
                                   data-pre-fill="true">
 
                                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                <!-- Hidden div for JS translations -->
+                                <div id="logistic_error_messages" class="d-none">
+                                    <span id="err_msg_date" t-esc="trans.get('date_past', 'Transportation Date cannot be in the past.')"/>
+                                    <span id="err_msg_date_format" t-esc="trans.get('date_format', 'Invalid date format.')"/>
+                                    <span id="err_msg_quantity" t-esc="trans.get('quantity_positive', 'Quantity must be a positive integer greater than zero.')"/>
+                                </div>
 
                                 <div class="s_website_form_rows row g-4">
 

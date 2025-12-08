@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Website Helpdesk Management",
-    'version': '18.0.1.0.3',
+    'version': '18.0.1.0.12',
     'category': 'Website',
     'summary': """The website allows creation of tickets and submitted to supervisors and finally technical support team ,logistic,finance ,and manager will handle it.""",
     'description': """Website Helpdesk Management for Odoo 18""",
@@ -23,6 +23,7 @@
         'data/helpdesk_type_data.xml',
         'data/ir_cron_data.xml',
         'data/ir_sequence_data.xml',
+        'data/activate_lang.xml',
         'data/mail_template_data.xml',
         'data/faq_demo.xml',
         'data/ticket_stage_data.xml',
@@ -47,6 +48,7 @@
         'views/assign_cities_wizard_views.xml',
         'views/portal_my_tickets.xml',
         'views/faq_views.xml',
+        'views/website_templates.xml',
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
         'views/helpdesk_ticket_form_prefill.xml',
@@ -58,8 +60,7 @@
             '/odoo_website_helpdesk/static/src/js/portal_search.js',
             '/odoo_website_helpdesk/static/src/js/multiple_product_choose.js',
             '/odoo_website_helpdesk/static/src/js/website_form_finance.js',
-            'odoo_website_helpdesk/static/src/js/website_helpdesk.js',
-            'odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
+            '/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
         ],
 
         'web.assets_backend': [

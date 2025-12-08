@@ -780,6 +780,56 @@ class TicketHelpDesk(models.Model):
         """Compute the team leader"""
         for record in self:
             record.team_head_id = record.team_id.team_lead_id.id
+    #to activate languages
+    @api.model
+    def _activate_languages(self):
+        """
+        Activate Amharic (am_ET) and Afaan Oromoo (om_ET) languages.
+        
+        This method creates the languages if they don't exist, or activates them if archived.
+        Google Translate is disabled if the field exists.
+        """
+        languages_config = [
+            ('am_ET', 'አማርኛ'),  # Corrected Amharic name
+            ('om_ET', 'Afaan Oromoo')
+        ]
+        
+        for code, name in languages_config:
+            lang = self.env['res.lang'].with_context(active_test=False).search([('code', '=', code)], limit=1)
+            
+            # Prepare base values
+            lang_vals = {
+                'name': name,
+                'code': code,
+                'iso_code': code,
+                'url_code': code[:2],
+                'direction': 'ltr',
+                'date_format': '%d/%m/%Y',
+                'time_format': '%H:%M:%S',
+                'decimal_point': '.',
+                'grouping': '[3,0]',
+                'active': True,
+            }
+            
+            # Add google_translate field only if it exists in res.lang model
+            if 'google_translate' in self.env['res.lang']._fields:
+                lang_vals['google_translate'] = False
+            
+            if not lang:
+                # Create language if it doesn't exist
+                self.env['res.lang'].create(lang_vals)
+            else:
+                # Update existing language
+                update_vals = {
+                    'active': True,
+                    'name': name,  # Update name to correct version
+                }
+                # Add google_translate only if field exists
+                if 'google_translate' in self.env['res.lang']._fields:
+                    update_vals['google_translate'] = False
+                    
+                lang.write(update_vals)
+
     @api.model
     def _get_done_stage(self):
         """Return the stage that is marked as closing_stage = True."""
