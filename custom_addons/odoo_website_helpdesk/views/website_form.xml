@@ -295,6 +295,8 @@
                                     <span id="err_msg_date" t-esc="trans.get('date_past', 'Transportation Date cannot be in the past.')"/>
                                     <span id="err_msg_date_format" t-esc="trans.get('date_format', 'Invalid date format.')"/>
                                     <span id="err_msg_quantity" t-esc="trans.get('quantity_positive', 'Quantity must be a positive integer greater than zero.')"/>
+                                    <span id="err_msg_phone" t-esc="trans.get('phone_digits', 'Phone Number must be exactly 10 digits.')"/>
+    <span id="err_msg_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
                                 </div>
 
                                 <div class="s_website_form_rows row g-4">

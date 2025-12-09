@@ -53,7 +53,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
         # 1. Get current language from request context
         lang = request.env.context.get('lang', 'en_US')
         
-        # Direct translation mapping - bypasses Odoo's _() function
+        # Direct translation mapping - bypasses function
         translations = {
             'am_ET': {  # Amharic
                 'phone_digits': 'ስልክ ቁጥር በትክክል 10 አሃዝ መሆን አለበት።',
