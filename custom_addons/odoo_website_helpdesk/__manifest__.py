@@ -39,6 +39,7 @@
         'views/team_helpdesk_views.xml',
         'views/ticket_helpdesk_views.xml',
         'views/ticket_stage_views.xml',
+        'views/signup.xml',
         'views/website_form.xml',
         'views/website_faq.xml',
         'views/helpdesk_location_view.xml',

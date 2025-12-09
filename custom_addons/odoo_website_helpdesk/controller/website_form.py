@@ -44,6 +44,8 @@ class HelpdeskWebsiteForm(WebsiteForm):
                     'registration_number' : ticket.registration_number or '',
                     'username' : ticket.username or '',
                 })
+        session_prefill = request.session.get('helpdesk_prefill', {})
+        prefill.update(session_prefill)
         return prefill
 
     @http.route('/helpdesk_ticket', type='http', auth='public', website=True, sitemap=True)
@@ -134,7 +136,6 @@ class HelpdeskWebsiteForm(WebsiteForm):
         'phone': 'Phone number',
         'location': '-- Select Location --',
         'problem_type': '-- Select Problem Type --',
-        'category': '-- Select Category --',
         'anydesk': '123 456 789',
         'kit_number': 'Kit Number',
         'kit_type': '-- Select Kit Type --',
@@ -146,7 +147,6 @@ class HelpdeskWebsiteForm(WebsiteForm):
         'officer_name': 'Officer Name',
         'transportation_date': 'Transportation Date',
         'username': 'Username',
-        'bank_account': 'Bank Account Number',
         'registration_number': 'Registration Number',
     })
         # This used to create a plain Python dict with translations based on current language
