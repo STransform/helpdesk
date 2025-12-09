@@ -49,13 +49,52 @@ class HelpdeskWebsiteForm(WebsiteForm):
     @http.route('/helpdesk_ticket', type='http', auth='public', website=True, sitemap=True)
     def helpdesk_ticket_page(self, **kw):
         prefill = self._get_prefill_values()  # Call once
-
+        
+        # 1. Get current language from request context
+        lang = request.env.context.get('lang', 'en_US')
+        
+        # Direct translation mapping - bypasses function
+        translations = {
+            'am_ET': {  # Amharic
+                'phone_digits': 'ስልክ ቁጥር በትክክል 10 አሃዝ መሆን አለበት።',
+                'phone_start': 'ስልክ ቁጥር በ 0 መጀመር አለበት።',
+                'bank_digits': 'የባንክ ሂሳብ ቁጥር በትክክል 13 አሃዝ መሆን አለበት።',
+                'reg_digits': 'የምዝገባ ቁጥር በትክክል 29 አሃዝ መሆን አለበት።',
+                'date_past': 'ቀን ያለፈ ሊሆን አይችልም።',
+                'date_format': 'ልክ ያልሆነ የቀን ቅርጸት።',
+                'quantity_positive': 'ብዛት ከዜሮ የሚበልጥ ኢንቲጀር መሆን አለበት።',
+            },
+            'om_ET': {  # Afaan Oromoo
+                'phone_digits': 'Lakkoofsi bilbilaa dijiitii 10 qabaachuu qaba.',
+                'phone_start': 'Lakkoofsi bilbilaa 0n eegaluu qaba.',
+                'bank_digits': 'Lakkoofsi herrega baankii dijiitii 13 qabaachuu qaba.',
+                'reg_digits': 'Lakkoofsi galmee dijiitii 29 qabaachuu qaba.',
+                'date_past': 'Guyyaan geejjibaa guyyaa darbe keessa ta\'uu hin danda\'u.',
+                'date_format': 'Bifa guyyaa sirrii hin taane.',
+                'quantity_positive': 'Baay\'inni lakkoofsa zeeroo olii ta\'uu qaba.',
+            }
+        }
+        
+        # Get translations for current language, fallback to English
+        current_trans = translations.get(lang, {
+            'phone_digits': 'Phone Number must be exactly 10 digits.',
+            'phone_start': 'Phone Number must start with 0.',
+            'bank_digits': 'Bank Account must be exactly 13 digits.',
+            'reg_digits': 'Registration Number must be exactly 29 digits.',
+            'date_past': 'Transportation Date cannot be in the past.',
+            'date_format': 'Invalid date format.',
+            'quantity_positive': 'Quantity must be a positive integer greater than zero.',
+        })
+        # This used to create a plain Python dict with translations based on current language
+        # Passes it directly into the template via values
+        # second step is in the website_form.xml qweb templates 
         values = {
             'prefill': prefill,
             'locations': request.env['ticket.location'].sudo().search([]),
             'types': request.env['helpdesk.type'].sudo().search([]),
             'kit_types': request.env['ticket.kit.type'].sudo().search([]),
             'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
+            'trans': current_trans  # Direct translation dictionary
         }
 
         # Check if user is a Supervisor
@@ -133,10 +172,10 @@ class WebsiteFormInherit(WebsiteForm):
                 if not rec_val.get('phone') and not rec_val.get('logistic_phone'):
                     rec_val['logistic_phone'] = request.env.user.phone
 
-            # === Finance Auto-Assign Logic ===
+            # === Auto-Assign Logic for TECH, ADMIN, and FINANCE Categories ===
             if kwargs.get('category_id'):
                 category = request.env['helpdesk.category'].sudo().browse(int(kwargs.get('category_id')))
-                if category.exists() and category.code == 'FINANCE':
+                if category.exists() and category.code in ('TECH', 'ADMIN', 'FINANCE'):
                      if request.env.user.id != request.env.ref('base.public_user').id:
                         rec_val['assigned_user_id'] = request.env.user.id
 

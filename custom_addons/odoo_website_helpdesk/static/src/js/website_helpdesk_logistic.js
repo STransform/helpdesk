@@ -8,27 +8,28 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
         'change select[name="logistics_category"]': '_onCategoryChange',
         'input input[name="quantity"]': '_onQuantityInput',
         'change input[name="quantity"]': '_validateQuantity',
+        'input input[name="logistic_phone"]': '_onLogisticPhoneInput',
+        'change input[name="logistic_phone"]': '_validateLogisticPhone',
         'input input[name="transportation_date"]': '_onTransportationDateInput',
-        'change input[name="transportation_date"]': '_validateTransportationDate',  // Add validation on change/blur
+        'change input[name="transportation_date"]': '_validateTransportationDate',
         'click .s_website_form_send': '_onSubmitClick',
     },
 
     start: function () {
-        this._onCategoryChange();  // Initialize visibility
-        this._validateTransportationDate();  // Initial validation state
+        this._onCategoryChange();
+        this._validateTransportationDate();
         this._validateQuantity();
+        this._validateLogisticPhone();  // Initial validation
         return this._super.apply(this, arguments);
     },
 
     _onCategoryChange: function () {
         var category = this.$('select[name="logistics_category"]').val();
 
-        // Hide all conditional fields
         this.$('#field_consent_form_type, #field_device_name, #field_officer_name, ' +
             '#field_location_to, #field_transportation_date, #field_kit_type, #field_kit_number')
             .addClass('d-none');
 
-        // Show relevant fields
         if (category === 'consent_form_type') {
             this.$('#field_consent_form_type').removeClass('d-none');
         } else if (category === 'failed_device') {
@@ -39,63 +40,87 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
                 .removeClass('d-none');
         }
 
-        // Re-validate fields when category changes (in case hidden/visible fields affect validity)
+        // Re-trigger validations
         this._validateQuantity();
         this._validateTransportationDate();
+        this._validateLogisticPhone();
     },
 
-    _onSubmitClick: function (ev) {
-        // Run all custom validations
-        var isQuantityValid = this._validateQuantity();
-        var isDateValid = this._validateTransportationDate();
+    // === Logistic Phone Validation (Same as regular phone) ===
+    _onLogisticPhoneInput: function (ev) {
+        const $input = $(ev.target);
+        $input.removeClass('is-invalid');
+        $input.nextAll('.custom-error-message').remove();
+    },
 
-        if (!isQuantityValid || !isDateValid) {
-            ev.preventDefault();
-            ev.stopImmediatePropagation();
-            // Optional: scroll to first error
-            this.$('.is-invalid').first().closest('.form-field').get(0)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    _validateLogisticPhone: function () {
+        var $input = this.$('input[name="logistic_phone"]');
+        var value = $input.val().trim();
+
+        // Clean previous errors
+        $input.removeClass('is-invalid');
+        $input.nextAll('.custom-error-message').remove();
+
+        // Skip if empty (optional field)
+        if (!value) {
+            return true;
+        }
+
+        // Must be exactly 10 digits
+        if (!/^\d{10}$/.test(value)) {
+            $input.addClass('is-invalid');
+            var msg = $('#err_msg_phone', '#finance_error_messages').text().trim()
+                || $('#err_msg_phone', '#logistic_error_messages').text().trim()
+                || 'Phone Number must be exactly 10 digits.';
+            $input.after('<div class="custom-error-message text-danger small mt-1">' + msg + '</div>');
             return false;
         }
+
+        // Must start with 0
+        if (!value.startsWith('0')) {
+            $input.addClass('is-invalid');
+            var msg = $('#err_msg_phone_start', '#finance_error_messages').text().trim()
+                || $('#err_msg_phone_start', '#logistic_error_messages').text().trim()
+                || 'Phone Number must start with 0.';
+            $input.after('<div class="custom-error-message text-danger small mt-1">' + msg + '</div>');
+            return false;
+        }
+
+        return true;
     },
 
     _onTransportationDateInput: function (ev) {
         const $input = $(ev.target);
         $input.removeClass('is-invalid');
-        $input.next('.custom-error-message').remove();
+        $input.nextAll('.custom-error-message').remove();
     },
 
     _validateTransportationDate: function () {
         var $input = this.$('input[name="transportation_date"]');
         var selectedDate = $input.val();
 
-        // Clean previous error
         $input.removeClass('is-invalid');
-        $input.next('.custom-error-message').remove();
+        $input.nextAll('.custom-error-message').remove();
 
-        // Only validate if field is visible and has a value
         if (!$input.is(':visible') || !selectedDate) {
             return true;
         }
 
         var today = new Date();
         today.setHours(0, 0, 0, 0);
-
         var chosen = new Date(selectedDate);
         if (isNaN(chosen.getTime())) {
             $input.addClass('is-invalid');
-            $input.after('<div class="custom-error-message text-danger small mt-1">Invalid date format.</div>');
+            var msg = this.$('#err_msg_date_format').text().trim() || 'Invalid date format.';
+            $input.after('<div class="custom-error-message text-danger small mt-1">' + msg + '</div>');
             return false;
         }
 
         chosen.setHours(0, 0, 0, 0);
-
         if (chosen < today) {
             $input.addClass('is-invalid');
-            $input.after(
-                '<div class="custom-error-message text-danger small mt-1">' +
-                'Transportation Date cannot be in the past.' +
-                '</div>'
-            );
+            var msg = this.$('#err_msg_date').text().trim() || 'Transportation Date cannot be in the past.';
+            $input.after('<div class="custom-error-message text-danger small mt-1">' + msg + '</div>');
             return false;
         }
 
@@ -105,39 +130,43 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
     _onQuantityInput: function (ev) {
         const $input = $(ev.target);
         $input.removeClass('is-invalid');
-        $input.next('.custom-error-message').remove();
+        $input.nextAll('.custom-error-message').remove();
     },
 
     _validateQuantity: function () {
         var $input = this.$('input[name="quantity"]');
         var value = $input.val().trim();
 
-        // Clean previous error
         $input.removeClass('is-invalid');
-        $input.next('.custom-error-message').remove();
+        $input.nextAll('.custom-error-message').remove();
 
-        // Only validate if field is visible
-        if (!$input.is(':visible')) {
+        if (!$input.is(':visible') || value === '') {
             return true;
         }
 
-        // Allow empty (optional field), or must be positive number
-        if (value === '') {
-            return true; // or return false if quantity is required when visible
-        }
-
         var num = parseFloat(value);
-
         if (isNaN(num) || num <= 0 || !Number.isInteger(num)) {
             $input.addClass('is-invalid');
-            $input.after(
-                '<div class="custom-error-message text-danger small mt-1">' +
-                'Quantity must be a positive integer greater than zero.' +
-                '</div>'
-            );
+            var msg = this.$('#err_msg_quantity').text().trim() || 'Quantity must be a positive integer greater than zero.';
+            $input.after('<div class="custom-error-message text-danger small mt-1">' + msg + '</div>');
             return false;
         }
 
         return true;
+    },
+
+    _onSubmitClick: function (ev) {
+        const validations = [
+            this._validateQuantity(),
+            this._validateTransportationDate(),
+            this._validateLogisticPhone()  // Now included!
+        ];
+
+        if (validations.includes(false)) {
+            ev.preventDefault();
+            ev.stopImmediatePropagation();
+            this.$('.is-invalid').first().closest('.form-field').get(0)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return false;
+        }
     },
 });

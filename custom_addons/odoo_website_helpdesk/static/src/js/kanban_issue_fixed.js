@@ -2,6 +2,8 @@ odoo.define('odoo_website_helpdesk.kanban_issue_fixed', function (require) {
     "use strict";
 
     const KanbanRecord = require('web.KanbanRecord');
+    var core = require('web.core');
+    var _t = core._t;
 
     KanbanRecord.include({
         events: _.defaults({
@@ -30,8 +32,8 @@ odoo.define('odoo_website_helpdesk.kanban_issue_fixed', function (require) {
             }).guardedCatch((err) => {
                 $checkbox.prop('checked', newValue === 'yes' ? false : true);
                 this.displayNotification({
-                    title: 'Error',
-                    message: err.message?.data?.message || 'Update failed.',
+                    title: _t('Error'),
+                    message: err.message?.data?.message || _t('Update failed.'),
                     type: 'danger',
                 });
             });
