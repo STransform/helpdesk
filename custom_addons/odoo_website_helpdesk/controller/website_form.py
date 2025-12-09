@@ -85,17 +85,82 @@ class HelpdeskWebsiteForm(WebsiteForm):
             'date_format': 'Invalid date format.',
             'quantity_positive': 'Quantity must be a positive integer greater than zero.',
         })
+        placeholders = {
+        'am_ET': {
+            'customer_name': 'ሙሉ ስምዎ',
+            'email': 'ኢሜይልዎ',
+            'phone': 'ስልክ ቁጥር',
+            'location': '-- ቦታ ይምረጡ --',
+            'problem_type': '-- የችግር ዓይነት ይምረጡ --',
+            'category': '-- ምድብ ይምረጡ --',
+            'anydesk': '123 456 789',
+            'kit_number': 'የኪት ቁጥር',
+            'kit_type': '-- የኪት ዓይነት ይምረጡ --',
+            'subject': 'አጭር ማጠቃለያ',
+            'description': 'ችግርዎን በዝርዝር ይግለጹ...',
+            'quantity': 'ብዛት (ጥቅል)',
+            'logistic_phone': 'ስልክ ቁጥር',
+            'device_name': 'የመሣሪያ ስም',
+            'officer_name': 'የኦፊሰር ስም',
+            'transportation_date': 'የትራንስፖርት ቀን',
+            'username': 'የተጠቃሚ ስም',
+            'bank_account': 'የባንክ ሂሳብ ቁጥር',
+            'registration_number': 'የምዝገባ ቁጥር',
+        },
+        'om_ET': {
+            'customer_name': 'Maqaa guutuu',
+            'email': 'Imeelii kee',
+            'phone': 'Lakkoofsa bilbilaa',
+            'location': '-- Bakka filadhu --',
+            'problem_type': 'Gosa rakkinakeetii filadhu, oduu dhiisiitii!',
+            'category': 'Ramaddii filadhu ',
+            'anydesk': '123 456 789',
+            'kit_number': 'Lakkoofsa kitii',
+            'kit_type': 'Gosa kitii',
+            'subject': 'Mataduree',
+            'description': 'Rakkina kee guutummaatti ibsi...',
+            'quantity': "Baay'inna (paakeejii)",
+            'logistic_phone': 'Lakkoofsa bilbilaa',
+            'device_name': 'Maqaa meeshaa',
+            'officer_name': 'Maqaa ogeessa',
+            'transportation_date': 'Guyyaa geejjiba',
+            'username': 'Maqaa fayyadamaa',
+            'bank_account': 'Lakkoofsa akkaauntii baankii',
+            'registration_number': 'Lakkoofsa galmee',
+        }
+    }.get(lang, {  # fallback to English keys
+        'customer_name': 'Your name',
+        'email': 'you@example.com',
+        'phone': 'Phone number',
+        'location': '-- Select Location --',
+        'problem_type': '-- Select Problem Type --',
+        'category': '-- Select Category --',
+        'anydesk': '123 456 789',
+        'kit_number': 'Kit Number',
+        'kit_type': '-- Select Kit Type --',
+        'subject': 'Brief summary',
+        'description': 'Describe your issue in detail...',
+        'quantity': 'Quantity',
+        'logistic_phone': 'Phone Number',
+        'device_name': 'Device Name',
+        'officer_name': 'Officer Name',
+        'transportation_date': 'Transportation Date',
+        'username': 'Username',
+        'bank_account': 'Bank Account Number',
+        'registration_number': 'Registration Number',
+    })
         # This used to create a plain Python dict with translations based on current language
         # Passes it directly into the template via values
         # second step is in the website_form.xml qweb templates 
         values = {
-            'prefill': prefill,
-            'locations': request.env['ticket.location'].sudo().search([]),
-            'types': request.env['helpdesk.type'].sudo().search([]),
-            'kit_types': request.env['ticket.kit.type'].sudo().search([]),
-            'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
-            'trans': current_trans  # Direct translation dictionary
-        }
+        'prefill': prefill,
+        'locations': request.env['ticket.location'].sudo().search([]),
+        'types': request.env['helpdesk.type'].sudo().search([]),
+        'kit_types': request.env['ticket.kit.type'].sudo().search([]),
+        'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
+        'trans': current_trans,
+        'ph': placeholders,
+    }
 
         # Check if user is a Supervisor
         is_supervisor = request.env.user.has_group('odoo_website_helpdesk.helpdesk_user')

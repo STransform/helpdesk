@@ -114,19 +114,19 @@
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Full Name <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" placeholder="Your name"/>
+                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" t-att-placeholder="ph.get('customer_name')"/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Email <span class="s_website_form_mark">*</span></label>
-                                            <input type="email" name="email_from" class="form-control s_website_form_input" data-fill-with="email" placeholder="you@example.com"/>
+                                            <input type="email" name="email_from" class="form-control s_website_form_input" data-fill-with="email" t-att-placeholder="ph.get('email')"/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Phone<span class="s_website_form_mark">*</span></label>
-                                            <input type="tel" name="phone" class="form-control s_website_form_input" placeholder="09..." t-att-value="prefill.get('phone') or ''"/>
+                                            <input type="tel" name="phone" class="form-control s_website_form_input" t-att-placeholder="ph.get('phone')" t-att-value="prefill.get('phone') or ''"/>
                                         </div>
                                     </div>
 
@@ -135,7 +135,7 @@
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Location <span class="s_website_form_mark">*</span></label>
                                             <select name="location_id" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Location --</option>
+                                                <option value="">-- <t t-esc="ph.get('location')"/> --</option>
                                                 <t t-foreach="locations or []" t-as="p">
                                                     <option t-att-value="p.id" t-att-selected="str(p.id) == prefill.get('location_id')"><t t-esc="p.name"/></option>
                                                 </t>
@@ -146,7 +146,7 @@
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Problem Type <span class="s_website_form_mark">*</span></label>
                                             <select name="ticket_type_id" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Problem Type --</option>
+                                                <option value="">-- <t t-esc="ph.get('problem_type')"/> --</option>
                                                 <t t-foreach="types or []" t-as="p">
                                                     <option t-att-value="p.id"><t t-esc="p.name"/></option>
                                                 </t>
@@ -157,7 +157,7 @@
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Category <span class="s_website_form_mark">*</span></label>
                                             <select name="category_id" id="ticket_category_select" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Category --</option>
+                                                <option value="">-- <t t-esc="ph.get('category')"/> --</option>
                                                 <t t-foreach="request.env['helpdesk.category'].sudo().search([('website_published', '=', True)], order='name')" t-as="cat">
                                                     <option t-att-value="cat.id"><t t-esc="cat.name"/></option>
                                                 </t>
@@ -169,19 +169,19 @@
                                       <div class="col-lg-4 finance-field d-none">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Username <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="username" class="form-control s_website_form_input" placeholder="Username"/>
+                                            <input type="text" name="username" class="form-control s_website_form_input" t-att-placeholder="ph.get('username')"/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4 finance-field d-none">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Bank Account <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="bank_account" class="form-control s_website_form_input" placeholder="Bank Account Number"/>
+                                            <input type="text" name="bank_account" class="form-control s_website_form_input" t-att-placeholder="ph.get('bank_account')"/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4 finance-field d-none">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Registration Number <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="registration_number" class="form-control s_website_form_input" placeholder="Registration Number"/>
+                                            <input type="text" name="registration_number" class="form-control s_website_form_input" t-att-placeholder="ph.get('registration_number')"/>
                                         </div>
                                     </div>
                                   
@@ -190,13 +190,13 @@
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">AnyDesk Address <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="any_desk_address" class="form-control s_website_form_input" placeholder="123 456 789" required=""/>
+                                            <input type="text" name="any_desk_address" class="form-control s_website_form_input"  t-att-placeholder="ph.get('anydesk')" required=""/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Kit Number <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="kit_number" class="form-control s_website_form_input"/>
+                                            <input type="text" name="kit_number"  class="form-control s_website_form_input" t-att-placeholder="ph.get('kit_number')"/>
                                         </div>
                                     </div>
 
@@ -205,7 +205,7 @@
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Kit Type<span class="s_website_form_mark">*</span></label>
                                             <select name="kit_type_id" class="form-select s_website_form_input">
-                                                <option value="">-- Select Kit Type --</option>
+                                                <option value="">-- <t t-esc="ph.get('kit_type')"/> --</option>
                                                 <t t-foreach="kit_types or []" t-as="p">
                                                     <option t-att-value="p.id"><t t-esc="p.name"/></option>
                                                 </t>
@@ -223,7 +223,7 @@
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Subject <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="subject" class="form-control s_website_form_input" required="" placeholder="Brief summary"/>
+                                            <input type="text" name="subject" class="form-control s_website_form_input" required=""  t-att-placeholder="ph.get('subject')"/>
                                         </div>
                                     </div>
                                    
@@ -232,7 +232,7 @@
                                     <div class="col-12">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Description <span class="s_website_form_mark">*</span></label>
-                                            <textarea name="description" class="form-control s_website_form_input" rows="2" required="" placeholder="Describe your issue in detail..."></textarea>
+                                            <textarea name="description" class="form-control s_website_form_input" rows="2" required="" t-att-placeholder="ph.get('description')"></textarea>
                                         </div>
                                     </div>
                                   
@@ -296,7 +296,7 @@
                                     <span id="err_msg_date_format" t-esc="trans.get('date_format', 'Invalid date format.')"/>
                                     <span id="err_msg_quantity" t-esc="trans.get('quantity_positive', 'Quantity must be a positive integer greater than zero.')"/>
                                     <span id="err_msg_phone" t-esc="trans.get('phone_digits', 'Phone Number must be exactly 10 digits.')"/>
-    <span id="err_msg_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
+                                    <span id="err_msg_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
                                 </div>
 
                                 <div class="s_website_form_rows row g-4">
@@ -305,14 +305,14 @@
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Name <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" placeholder="Your name"/>
+                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" t-att-placeholder="ph.get('customer_name')"/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Location <span class="s_website_form_mark">*</span></label>
                                             <select name="location_id" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Location --</option>
+                                                <option value="">-- <t t-esc="ph.get('location')"/> --</option>
                                                 <t t-foreach="locations or []" t-as="p">
                                                     <option t-att-value="p.id" t-att-selected="str(p.id) == prefill.get('location_id')"><t t-esc="p.name"/></option>
                                                 </t>
@@ -323,7 +323,7 @@
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Logistics Category <span class="s_website_form_mark">*</span></label>
                                             <select name="logistics_category" id="logistics_category_select" class="form-select s_website_form_input" required="">
-                                                <option value="">-- Select Category --</option>
+                                                <option value="">-- <t t-esc="ph.get('logistics_category')"/> --</option>
                                                 <option value="consent_form_type">Consent Form</option>
                                                 <option value="role_paper">Role Paper</option>
                                                 <option value="fota">FOTA</option>
@@ -351,26 +351,26 @@
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Quantity(Pack)</label>
-                                            <input type="number" name="quantity" class="form-control s_website_form_input" placeholder="Quantity" t-att-value="prefill.get('quantity') or ''"/>
+                                            <input type="number" name="quantity" class="form-control s_website_form_input"  t-att-placeholder="ph.get('quantity')" t-att-value="prefill.get('quantity') or ''"/>
                                         </div>
                                     </div>
                                     <div class="col-lg-4">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Phone Number</label>
-                                            <input type="text" name="logistic_phone" class="form-control s_website_form_input" placeholder="Phone Number" t-att-value="prefill.get('logistic_phone') or ''"/>
+                                            <input type="text" name="logistic_phone" class="form-control s_website_form_input" t-att-placeholder="ph.get('phone')" t-att-value="prefill.get('logistic_phone') or ''"/>
                                         </div>
                                     </div>
                                     <!-- Failed Device Fields -->
                                     <div class="col-lg-4 d-none" id="field_device_name">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Device Name</label>
-                                            <input type="text" name="device_name" class="form-control s_website_form_input"/>
+                                            <input type="text" name="device_name" class="form-control s_website_form_input" t-att-placeholder="ph.get('device_name')" />
                                         </div>
                                     </div>
                                     <div class="col-lg-4 d-none" id="field_officer_name">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Officer Name</label>
-                                            <input type="text" name="officer_name" class="form-control s_website_form_input"/>
+                                            <input type="text" name="officer_name" class="form-control s_website_form_input" t-att-placeholder="ph.get('officer_name')"/>
                                         </div>
                                     </div>
 
@@ -379,7 +379,7 @@
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Location (To)</label>
                                             <select name="location_to" class="form-select s_website_form_input">
-                                                <option value="">-- Select Location --</option>
+                                                <option value="">-- <t t-esc="ph.get('location')"/> --</option>
                                                 <t t-foreach="request.env['ticket.location'].sudo().search([])" t-as="loc">
                                                     <option t-att-value="loc.id"><t t-esc="loc.name"/></option>
                                                 </t>
@@ -389,7 +389,7 @@
                                     <div class="col-lg-4 d-none" id="field_transportation_date">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Transportation Date</label>
-                                            <input type="date" name="transportation_date" class="form-control s_website_form_input"/>
+                                            <input type="date" name="transportation_date" class="form-control s_website_form_input" t-att-placeholder="ph.get('transportation_date')" />
                                         </div>
                                     </div>
 
@@ -398,7 +398,7 @@
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Kit Type</label>
                                             <select name="kit_type_id" class="form-select s_website_form_input">
-                                                <option value="">-- Select Kit Type --</option>
+                                                <option value="">-- <t t-esc="ph.get('kit_type')"/> --</option>
                                                 <t t-foreach="request.env['ticket.kit.type'].sudo().search([])" t-as="kt">
                                                     <option t-att-value="kt.id"><t t-esc="kt.name"/></option>
                                                 </t>
@@ -408,7 +408,7 @@
                                     <div class="col-lg-4 d-none" id="field_kit_number">
                                         <div class="s_website_form_field">
                                             <label class="form-label fw-semibold">Kit Number</label>
-                                            <input type="text" name="kit_number" class="form-control s_website_form_input"/>
+                                            <input type="text" name="kit_number" class="form-control s_website_form_input" t-att-placeholder="ph.get('kit_number')"/>
                                         </div>
                                     </div>
 
@@ -417,7 +417,7 @@
                                     <div class="col-12">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Subject <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="subject" class="form-control s_website_form_input" required="" placeholder="Brief summary"/>
+                                            <input type="text" name="subject" class="form-control s_website_form_input" required="" t-att-placeholder="ph.get('subject')"/>
                                         </div>
                                     </div>
 
@@ -425,7 +425,7 @@
                                     <div class="col-12">
                                         <div class="s_website_form_field s_website_form_required">
                                             <label class="form-label fw-semibold">Description <span class="s_website_form_mark">*</span></label>
-                                            <textarea name="description" class="form-control s_website_form_input" rows="4" required="" placeholder="Describe the logistic issue in detail..."></textarea>
+                                            <textarea name="description" class="form-control s_website_form_input" rows="4" required="" t-att-placeholder="ph.get('description')"></textarea>
                                         </div>
                                     </div>
 
