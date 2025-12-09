@@ -13,7 +13,6 @@
             <value eval="[
                 'logistics_category',
                 'quantity',
-                'logistic_phone',
                 'consent_form_type_id',
                 'device_name',
                 'officer_name',

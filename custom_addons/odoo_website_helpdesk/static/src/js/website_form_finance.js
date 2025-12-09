@@ -71,9 +71,10 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
 
         if (value && !/^\d{29}$/.test(value)) {
             $input.addClass('is-invalid');
+            var msg = this.$('#err_msg_reg').text().trim() || 'Registration Number must be exactly 29 digits.';
             $input.after(
                 '<div class="custom-error-message text-danger small mt-1">' +
-                'Registration Number must be exactly 29 digits.' +
+                msg +
                 '</div>'
             );
             return false;
@@ -102,8 +103,9 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
 
         if (value && !/^\d{13}$/.test(value)) {
             $input.addClass('is-invalid');
+            var msg = this.$('#err_msg_bank').text().trim() || 'Bank Account must be exactly 13 digits.';
             $input.after(
-                '<div class="custom-error-message text-danger small mt-1">Bank Account must be exactly 13 digits.</div>'
+                '<div class="custom-error-message text-danger small mt-1">' + msg + '</div>'
             );
             return false;
         }
@@ -120,20 +122,25 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         var $input = this.$('input[name="phone"]');
         var value = $input.val().trim();
 
+        // DEBUG: Temporary alert to diagnose translation
+        // alert("Debug Info:\nLang: " + (session.user_context.lang || 'undefined') + "\nTranslated 'Phone': " + _t('Phone Number must be exactly 10 digits.'));
+
         $input.next('.custom-error-message').remove();
         $input.removeClass('is-invalid');
 
         if (value && !/^\d{10}$/.test(value)) {
             $input.addClass('is-invalid');
+            var msg = this.$('#err_msg_phone').text().trim() || 'Phone Number must be exactly 10 digits.';
             $input.after(
-                '<div class="custom-error-message text-danger small mt-1">Phone must be exactly 10 digits.</div>'
+                '<div class="custom-error-message text-danger small mt-1">' + msg + '</div>'
             );
             return false;
         }
         if (value && !value.startsWith('0')) {
             $input.addClass('is-invalid');
+            var msg = this.$('#err_msg_phone_start').text().trim() || 'Phone Number must start with 0.';
             $input.after(
-                '<div class="custom-error-message text-danger small mt-1">Phone Number must start with 0.</div>'
+                '<div class="custom-error-message text-danger small mt-1">' + msg + '</div>'
             );
             return false;
         }
