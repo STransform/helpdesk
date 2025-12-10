@@ -4,48 +4,64 @@ import base64
 from odoo import http
 from odoo.http import request
 from odoo.addons.website.controllers.form import WebsiteForm
-
+from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 
 class HelpdeskWebsiteForm(WebsiteForm):
 
     def _get_prefill_values(self):
         prefill = {}
-        for field in ('phone', 'any_desk_address', 'kit_number',
-                      'location_id', 'customer_name', 'email_from',
-                      'quantity', 'logistic_phone'):
+
+        # 1. URL params first
+        url_fields = ('phone', 'any_desk_address', 'kit_number', 'location_id',
+                    'customer_name', 'email_from', 'quantity', 'logistic_phone',
+                    'username', 'bank_account', 'kit_type_id')
+        for field in url_fields:
             val = request.httprequest.args.get(field)
-            if val:
+            if val not in (None, '', False):
                 prefill[field] = val
 
+        # 2. Logged-in user has priority over previous tickets
+        if request.env.user.id != request.env.ref('base.public_user').id:
+            partner = request.env.user.partner_id
+            user_data = {
+                'customer_name'   : partner.name or '',
+                'email_from'      : partner.email or '',
+                'phone'           : partner.phone or '',
+                'location_id'     : str(partner.location_id.id) if partner.location_id else '',
+                'any_desk_address': getattr(partner, 'any_desk_address', '') or '',
+                'kit_number'      : getattr(partner, 'kit_number', '') or '',
+                'kit_type_id'     : str(partner.kit_type_id.id) if partner.kit_type_id else '',
+                'username'        : getattr(partner, 'username', '') or '',
+                'bank_account'    : getattr(partner, 'bank_account', '') or '',
+            }
+            prefill.update({k: v for k, v in user_data.items() if v})
+
+        # 3. Only use previous ticket for fields NOT already filled
         ticket_id = request.session.get('last_ticket_id')
         if not ticket_id:
-            # Fallback to cookie (24h persistence)
-            ticket_id = request.httprequest.cookies.get('helpdesk_last_ticket_id')
-            if ticket_id and ticket_id.isdigit():
-                ticket_id = int(ticket_id)
+            cookie_ticket = request.httprequest.cookies.get('helpdesk_last_ticket_id')
+            if cookie_ticket and cookie_ticket.isdigit():
+                ticket_id = int(cookie_ticket)
 
-        if ticket_id:
+        if ticket_id and not request.env.user._is_public():
             ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
-            if ticket.exists():
-                prefill.update({
-                    'phone'           : ticket.phone or '',
-                    'any_desk_address': ticket.any_desk_address or '',
-                    'kit_number'      : ticket.kit_number or '',
+            if ticket.exists() and ticket.customer_id:
+                ticket_data = {
                     'location_id'     : str(ticket.location_id.id) if ticket.location_id else '',
                     'customer_name'   : ticket.customer_name or '',
                     'email_from'      : ticket.email or '',
-                    'quantity'        : ticket.quantity or '',
-                    'officer_name'    : ticket.officer_name or '',
-                    'device_name'     : ticket.device_name or '',
-                    'logistic_phone'  : ticket.logistic_phone or '',
-                    'logistics_category' : ticket.logistics_category or '',
-                    'consent_form_type_id' : ticket.consent_form_type_id.ids if ticket.consent_form_type_id else [],
+                    'phone'           : ticket.phone or '',
+                    'any_desk_address': ticket.any_desk_address or '',
+                    'kit_number'      : ticket.kit_number or '',
+                    'kit_type_id'     : str(ticket.kit_type_id.id) if ticket.kit_type_id else '',
+                    'username'        : ticket.username or '',
                     'bank_account'    : ticket.bank_account or '',
-                    'registration_number' : ticket.registration_number or '',
-                    'username' : ticket.username or '',
-                })
-        session_prefill = request.session.get('helpdesk_prefill', {})
-        prefill.update(session_prefill)
+                }
+                # Only override if still empty
+                for k, v in ticket_data.items():
+                    if not prefill.get(k):
+                        prefill[k] = v
+
         return prefill
 
     @http.route('/helpdesk_ticket', type='http', auth='public', website=True, sitemap=True)
@@ -170,7 +186,115 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
         return request.render('odoo_website_helpdesk.ticket_form', values)
 
+class CustomSignup(AuthSignupHome):
 
+    def _get_translations(self):
+        lang = request.env.context.get('lang', 'en_US')
+
+        placeholders = {
+            'am_ET': {
+                'name': 'ሙሉ ስምዎ',
+                'login': 'ኢሜይልዎ',
+                'username': 'የተጠቃሚ ስም (NID)',
+                'phone': 'ስልክ ቁጥር',
+                'bank_account': 'የባንክ ሂሳብ ቁጥር (13 አሃዝ)',
+                'location': '-- ቦታ ይምረጡ --',
+                'anydesk': '123 456 789',
+                'kit_number': 'የኪት ቁጥር (KIT-00123)',
+                'password': 'የይለፍ ቃል',
+                'confirm_password': 'የይለፍ ቃል ያረጋግጡ',
+                'kit_type': '-- አማራጭ --',
+            },
+            'om_ET': {
+                'name': 'Maqaa guutuu',
+                'login': 'Imeelii kee',
+                'username': 'Maqaa fayyadamaa (NID)',
+                'phone': 'Lakkoofsa bilbilaa',
+                'bank_account': 'Lakkoofsa akkaauntii baankii',
+                'location': '-- Bakka filadhu --',
+                'anydesk': '123 456 789',
+                'kit_number': 'Lakkoofsa kitii',
+                'password': 'Jecha darrii',
+                'confirm_password': 'Jecha darrii mirkaneessi',
+                'kit_type': '-- Filannoo --',
+            }
+        }.get(lang, {
+            'name': 'Full Name',
+            'login': 'you@company.com',
+            'username': 'Username (NID)',
+            'phone': 'Phone Number',
+            'bank_account': 'Bank Account (13 digits)',
+            'location': '-- Select Location --',
+            'anydesk': '123 456 789',
+            'kit_number': 'Kit Number',
+            'password': 'Password',
+            'confirm_password': 'Confirm Password',
+            'kit_type': '-- Optional --',
+        })
+
+        translations = {
+            'am_ET': {
+                'password_mismatch': 'የይለፍ ቃሎች አይገጣጠሙም',
+                'phone_digits': 'ስልክ ቁጥር በትክክል 10 አሃዝ መሆን አለበት',
+                'phone_start': 'ስልክ ቁጥር በ 0 መጀመር አለበት',
+                'bank_digits': 'የባንክ ሂሳብ በትክክል 13 አሃዝ መሆን አለበት',
+            },
+            'om_ET': {
+                'password_mismatch': 'Jecha darrii wal hin qabu',
+                'phone_digits': 'Lakkoofsi bilbilaa dijiitii 10 qabaachuu qaba',
+                'phone_start': 'Lakkoofsi bilbilaa 0n eegaluu qaba',
+                'bank_digits': 'Lakkoofsi baankii dijiitii 13 qabaachuu qaba',
+            }
+        }.get(lang, {
+            'password_mismatch': 'Passwords do not match',
+            'phone_digits': 'Phone must be exactly 10 digits',
+            'phone_start': 'Phone must start with 0',
+            'bank_digits': 'Bank account must be exactly 13 digits',
+        })
+
+        return {
+            'ph': placeholders,
+            'trans': translations,
+            'locations': request.env['ticket.location'].sudo().search([], order='name'),
+            'kit_types': request.env['ticket.kit.type'].sudo().search([], order='name'),
+        }
+
+    @http.route('/web/signup', type='http', auth="public", website=True, sitemap=False)
+    def web_auth_signup(self, *args, **kw):
+        # Let Odoo handle the signup (validation, user creation, login, redirect...)
+        response = super().web_auth_signup(*args, **kw)
+
+        # Only proceed if signup was SUCCESSFUL → user is now logged in
+        if request.env.user.id != request.env.ref('base.public_user').id:
+            partner = request.env.user.partner_id
+
+            # Safely convert Many2one fields to int (or False)
+            def to_id(val):
+                return int(val) if val and str(val).isdigit() else False
+
+            partner.sudo().write({
+                'location_id': to_id(request.params.get('location_id')),
+                'any_desk_address': request.params.get('any_desk_address') or False,
+                'kit_number': request.params.get('kit_number') or False,
+                'kit_type_id': to_id(request.params.get('kit_type_id')),
+                'username': request.params.get('username') or False,
+                'bank_account': request.params.get('bank_account') or False,
+                'phone': request.params.get('phone') or partner.phone or False,
+            })
+
+            # THIS IS THE KEY LINE → delete stale anonymous ticket cookie
+            # so that logged-in user's data wins in prefill
+            if hasattr(request, 'future_response'):
+                request.future_response.set_cookie(
+                    'helpdesk_last_ticket_id', '', max_age=0, httponly=True
+                )
+
+        # Always inject translations (for error re-render or first load)
+        if hasattr(response, 'qcontext'):
+            response.qcontext.update(self._get_translations())
+
+        return response
+    
 class WebsiteFormInherit(WebsiteForm):
     def _handle_website_form(self, model_name, **kwargs):
         if model_name == 'ticket.helpdesk':
