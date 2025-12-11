@@ -270,7 +270,7 @@ class CustomSignup(AuthSignupHome):
         if request.env.user.id != request.env.ref('base.public_user').id:
             partner = request.env.user.partner_id
 
-            # Safely convert Many2one fields to int (or False)
+            # Safely convert Many2one fields to int
             def to_id(val):
                 return int(val) if val and str(val).isdigit() else False
 
@@ -283,15 +283,12 @@ class CustomSignup(AuthSignupHome):
                 'bank_account': request.params.get('bank_account') or False,
                 'phone': request.params.get('phone') or partner.phone or False,
             })
-
-            # THIS IS THE KEY LINE → delete stale anonymous ticket cookie
-            # so that logged-in user's data wins in prefill
             if hasattr(request, 'future_response'):
                 request.future_response.set_cookie(
                     'helpdesk_last_ticket_id', '', max_age=0, httponly=True
                 )
 
-        # Always inject translations (for error re-render or first load)
+        # translations (for error re-render or first load)
         if hasattr(response, 'qcontext'):
             response.qcontext.update(self._get_translations())
 
@@ -320,7 +317,7 @@ class CustomCustomerPortal(CustomerPortal):
                 'location': '-- ቦታ ይምረጡ --',
                 'anydesk': '123 456 789',
                 'kit_number': 'የኪት ቁጥር (KIT-00123)',
-                'kit_type': '-- አማራጭ --',
+                'kit_type': 'የኪት ዓይነት ይምረጡ',
                 'name': '-- ስምህን አስገባ--',
                 'email': 'ኢሜልዎን እዚህ ያስገቡ',
             },
@@ -328,10 +325,10 @@ class CustomCustomerPortal(CustomerPortal):
                 'username': 'Maqaa fayyadamaa (NID)',
                 'phone': 'Lakkoofsa bilbilaa',
                 'bank_account': 'Lakkoofsa akkaauntii baankii',
-                'location': '-- Bakka filadhu --',
+                'location': 'Bakka filadhaa',
                 'anydesk': '123 456 789',
                 'kit_number': 'Lakkoofsa kitii',
-                'kit_type': '-- Filannoo --',
+                'kit_type': 'Gosa Kit Filadhaa',
                 'name': 'Maqaa asitti guuti',
                 'email': 'Imeeilii kee asitti guuti ',
             }
@@ -339,10 +336,10 @@ class CustomCustomerPortal(CustomerPortal):
             'username': 'Username (NID)',
             'phone': 'Phone Number',
             'bank_account': 'Bank Account (13 digits)',
-            'location': '-- Select Location --',
+            'location': 'Select Location',
             'anydesk': '123 456 789',
             'kit_number': 'Kit Number',
-            'kit_type': '-- Select Kit Type --',
+            'kit_type': 'Select Kit Type',
             'name': 'Enter Your name here ',
             'email': 'EnterYour Email here ',
         })
