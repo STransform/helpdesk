@@ -1795,6 +1795,7 @@ class ResUsers(models.Model):
         tracking=True,
         help='Cities assigned to this user for helpdesk tickets.'
     )
+    username = fields.Char(string='Username', help='username field')
 
     @api.model
     def action_assign_cities(self):

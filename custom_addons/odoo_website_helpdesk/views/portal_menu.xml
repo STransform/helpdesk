@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <!-- Add "Update Profile" BEFORE the logout divider -->
+       <template id="portal_add_update_profile"
+          inherit_id="portal.user_dropdown"
+          name="Portal: Add Update Profile Menu"
+          priority="50">
+    <xpath expr="//div[contains(@class,'dropdown-divider')]" position="before">
+        <a href="/my/profile" class="dropdown-item" role="menuitem">
+            <i class="fa fa-pencil me-2"/>
+            Update Profile
+        </a>
+    </xpath>
+</template>
+
+    </data>
+</odoo>
