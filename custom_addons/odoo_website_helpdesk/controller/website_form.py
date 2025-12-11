@@ -5,6 +5,7 @@ from odoo import http
 from odoo.http import request
 from odoo.addons.website.controllers.form import WebsiteForm
 from odoo.addons.auth_signup.controllers.main import AuthSignupHome
+from odoo.addons.portal.controllers.portal import CustomerPortal
 
 class HelpdeskWebsiteForm(WebsiteForm):
 
@@ -130,17 +131,17 @@ class HelpdeskWebsiteForm(WebsiteForm):
             'email': 'Imeelii kee',
             'phone': 'Lakkoofsa bilbilaa',
             'location': '-- Bakka filadhu --',
-            'problem_type': 'Gosa rakkinakeetii filadhu, oduu dhiisiitii!',
+            'problem_type': 'Gosa rakkinakeetii filadhu..',
             'category': 'Ramaddii filadhu ',
             'anydesk': '123 456 789',
             'kit_number': 'Lakkoofsa kitii',
             'kit_type': 'Gosa kitii',
             'subject': 'Mataduree',
-            'description': 'Rakkina kee guutummaatti ibsi...',
-            'quantity': "Baay'inna (paakeejii)",
+            'description': 'Rakkina kee guutummaatti ibsadhu...',
+            'quantity': "Baay'ina (paakeejii)",
             'logistic_phone': 'Lakkoofsa bilbilaa',
             'device_name': 'Maqaa meeshaa',
-            'officer_name': 'Maqaa ogeessa',
+            'officer_name': 'Maqaa ogeessaa',
             'transportation_date': 'Guyyaa geejjiba',
             'username': 'Maqaa fayyadamaa',
             'bank_account': 'Lakkoofsa akkaauntii baankii',
@@ -156,6 +157,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
         'kit_number': 'Kit Number',
         'kit_type': '-- Select Kit Type --',
         'subject': 'Brief summary',
+        'category': 'Select category ',
         'description': 'Describe your issue in detail...',
         'quantity': 'Quantity',
         'logistic_phone': 'Phone Number',
@@ -229,7 +231,7 @@ class CustomSignup(AuthSignupHome):
             'kit_number': 'Kit Number',
             'password': 'Password',
             'confirm_password': 'Confirm Password',
-            'kit_type': '-- Optional --',
+            'kit_type': '--Select kit type --',
         })
 
         translations = {
@@ -294,7 +296,39 @@ class CustomSignup(AuthSignupHome):
             response.qcontext.update(self._get_translations())
 
         return response
-    
+ 
+class CustomCustomerPortal(CustomerPortal):
+
+    @http.route(['/my/account'], type='http', auth="user", website=True, csrf=True)
+    def my_account(self, **post):
+        partner = request.env.user.partner_id
+        values = {
+            'partner': partner,
+            'locations': request.env['ticket.location'].sudo().search([], order='name'),
+            'kit_types': request.env['ticket.kit.type'].sudo().search([], order='name'),
+            'success': request.params.get('success'),
+        }
+
+        if post:
+            def to_int(v):
+                try:
+                    return int(v) if v else False
+                except:
+                    return False
+
+            partner.sudo().write({
+                'phone': post.get('phone'),
+                'location_id': to_int(post.get('location_id')),
+                'any_desk_address': post.get('any_desk_address') or False,
+                'kit_number': post.get('kit_number') or False,
+                'kit_type_id': to_int(post.get('kit_type_id')),
+                'username': post.get('username') or False,
+                'bank_account': post.get('bank_account') or False,
+            })
+            return request.redirect('/my/account?success=1')
+
+        return request.render('odoo_website_helpdesk.custom_my_account_page', values)
+   
 class WebsiteFormInherit(WebsiteForm):
     def _handle_website_form(self, model_name, **kwargs):
         if model_name == 'ticket.helpdesk':
@@ -302,7 +336,7 @@ class WebsiteFormInherit(WebsiteForm):
             if not lowest_stage:
                 return json.dumps({'error': "No stage found."})
 
-            # === Partner Handling (same as before) ===
+            # === Partner Handling  ===
             if request.env.user.id != request.env.ref('base.public_user').id:
                 partner = request.env.user.partner_id
             else:
@@ -315,7 +349,6 @@ class WebsiteFormInherit(WebsiteForm):
                         'phone': kwargs.get('phone'),
                     })
 
-            # === Build Values – NOW INCLUDING ALL LOGISTIC FIELDS ===
             rec_val = {
                 'customer_id': partner.id,
                 'customer_name': kwargs.get('customer_name'),
