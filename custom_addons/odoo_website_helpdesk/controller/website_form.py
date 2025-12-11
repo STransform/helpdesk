@@ -109,12 +109,12 @@ class HelpdeskWebsiteForm(WebsiteForm):
             'customer_name': 'ሙሉ ስምዎ',
             'email': 'ኢሜይልዎ',
             'phone': 'ስልክ ቁጥር',
-            'location': '-- ቦታ ይምረጡ --',
-            'problem_type': '-- የችግር ዓይነት ይምረጡ --',
-            'category': '-- ምድብ ይምረጡ --',
-            'anydesk': '123 456 789',
+            'location': 'ቦታ ይምረጡ',
+            'problem_type': 'የችግር ዓይነት ይምረጡ',
+            'category': 'ምድብ ይምረጡ',
+            'anydesk': 'Anydesk address',
             'kit_number': 'የኪት ቁጥር',
-            'kit_type': '-- የኪት ዓይነት ይምረጡ --',
+            'kit_type': 'የኪት ዓይነት ይምረጡ',
             'subject': 'አጭር ማጠቃለያ',
             'description': 'ችግርዎን በዝርዝር ይግለጹ...',
             'quantity': 'ብዛት (ጥቅል)',
@@ -130,10 +130,10 @@ class HelpdeskWebsiteForm(WebsiteForm):
             'customer_name': 'Maqaa guutuu',
             'email': 'Imeelii kee',
             'phone': 'Lakkoofsa bilbilaa',
-            'location': '-- Bakka filadhu --',
+            'location': 'Bakka filadhu',
             'problem_type': 'Gosa rakkinakeetii filadhu..',
-            'category': 'Ramaddii filadhu ',
-            'anydesk': '123 456 789',
+            'category': '-- Ramaddii filadhu --',
+            'anydesk': 'Anydesk address',
             'kit_number': 'Lakkoofsa kitii',
             'kit_type': 'Gosa kitii',
             'subject': 'Mataduree',
@@ -149,13 +149,13 @@ class HelpdeskWebsiteForm(WebsiteForm):
         }
     }.get(lang, {  # fallback to English keys
         'customer_name': 'Your name',
-        'email': 'you@example.com',
+        'email': 'name@otech.et',
         'phone': 'Phone number',
-        'location': '-- Select Location --',
-        'problem_type': '-- Select Problem Type --',
-        'anydesk': '123 456 789',
+        'location': 'Select Location',
+        'problem_type': 'Select Problem Type',
+        'anydesk': 'Anydesk address',
         'kit_number': 'Kit Number',
-        'kit_type': '-- Select Kit Type --',
+        'kit_type': 'Select Kit Type',
         'subject': 'Brief summary',
         'category': 'Select category ',
         'description': 'Describe your issue in detail...',
@@ -199,13 +199,13 @@ class CustomSignup(AuthSignupHome):
                 'login': 'ኢሜይልዎ',
                 'username': 'የተጠቃሚ ስም (NID)',
                 'phone': 'ስልክ ቁጥር',
-                'bank_account': 'የባንክ ሂሳብ ቁጥር (13 አሃዝ)',
-                'location': '-- ቦታ ይምረጡ --',
-                'anydesk': '123 456 789',
+                'bank_account': 'የባንክ ሂሳብ ቁጥር ',
+                'location': 'ቦታ ይምረጡ',
+                'anydesk': 'Anydesk',
                 'kit_number': 'የኪት ቁጥር (KIT-00123)',
                 'password': 'የይለፍ ቃል',
                 'confirm_password': 'የይለፍ ቃል ያረጋግጡ',
-                'kit_type': '-- አማራጭ --',
+                'kit_type': 'Kit type ይምረጡ ',
             },
             'om_ET': {
                 'name': 'Maqaa guutuu',
@@ -213,25 +213,25 @@ class CustomSignup(AuthSignupHome):
                 'username': 'Maqaa fayyadamaa (NID)',
                 'phone': 'Lakkoofsa bilbilaa',
                 'bank_account': 'Lakkoofsa akkaauntii baankii',
-                'location': '-- Bakka filadhu --',
-                'anydesk': '123 456 789',
+                'location': 'Bakka filadhu',
+                'anydesk': 'Anydesk',
                 'kit_number': 'Lakkoofsa kitii',
-                'password': 'Jecha darrii',
-                'confirm_password': 'Jecha darrii mirkaneessi',
-                'kit_type': '-- Filannoo --',
+                'password': 'Jecha darbinsaa',
+                'confirm_password': 'Jecha darbinsaa mirkaneessi',
+                'kit_type': 'Kit type Filadhaa',
             }
         }.get(lang, {
             'name': 'Full Name',
             'login': 'you@company.com',
             'username': 'Username (NID)',
             'phone': 'Phone Number',
-            'bank_account': 'Bank Account (13 digits)',
+            'bank_account': 'Bank Account',
             'location': '-- Select Location --',
-            'anydesk': '123 456 789',
+            'anydesk': 'anydesk address',
             'kit_number': 'Kit Number',
             'password': 'Password',
             'confirm_password': 'Confirm Password',
-            'kit_type': '--Select kit type --',
+            'kit_type': '--Select kit type -- ',
         })
 
         translations = {
@@ -270,7 +270,7 @@ class CustomSignup(AuthSignupHome):
         if request.env.user.id != request.env.ref('base.public_user').id:
             partner = request.env.user.partner_id
 
-            # Safely convert Many2one fields to int (or False)
+            # Safely convert Many2one fields to int
             def to_id(val):
                 return int(val) if val and str(val).isdigit() else False
 
@@ -283,15 +283,12 @@ class CustomSignup(AuthSignupHome):
                 'bank_account': request.params.get('bank_account') or False,
                 'phone': request.params.get('phone') or partner.phone or False,
             })
-
-            # THIS IS THE KEY LINE → delete stale anonymous ticket cookie
-            # so that logged-in user's data wins in prefill
             if hasattr(request, 'future_response'):
                 request.future_response.set_cookie(
                     'helpdesk_last_ticket_id', '', max_age=0, httponly=True
                 )
 
-        # Always inject translations (for error re-render or first load)
+        # translations (for error re-render or first load)
         if hasattr(response, 'qcontext'):
             response.qcontext.update(self._get_translations())
 
@@ -317,10 +314,10 @@ class CustomCustomerPortal(CustomerPortal):
                 'username': 'የተጠቃሚ ስም (NID)',
                 'phone': 'ስልክ ቁጥር',
                 'bank_account': 'የባንክ ሂሳብ ቁጥር (13 አሃዝ)',
-                'location': '-- ቦታ ይምረጡ --',
-                'anydesk': '123 456 789',
+                'location': 'ቦታ ይምረጡ',
+                'anydesk': 'Anydesk address አስገቡ',
                 'kit_number': 'የኪት ቁጥር (KIT-00123)',
-                'kit_type': '-- አማራጭ --',
+                'kit_type': 'የኪት ዓይነት ይምረጡ',
                 'name': '-- ስምህን አስገባ--',
                 'email': 'ኢሜልዎን እዚህ ያስገቡ',
             },
@@ -328,21 +325,21 @@ class CustomCustomerPortal(CustomerPortal):
                 'username': 'Maqaa fayyadamaa (NID)',
                 'phone': 'Lakkoofsa bilbilaa',
                 'bank_account': 'Lakkoofsa akkaauntii baankii',
-                'location': '-- Bakka filadhu --',
-                'anydesk': '123 456 789',
+                'location': 'Bakka filadhaa',
+                'anydesk': 'Anydesk address guutaa',
                 'kit_number': 'Lakkoofsa kitii',
-                'kit_type': '-- Filannoo --',
+                'kit_type': 'Kit type Filadhaa',
                 'name': 'Maqaa asitti guuti',
                 'email': 'Imeeilii kee asitti guuti ',
             }
         }.get(lang, {
             'username': 'Username (NID)',
             'phone': 'Phone Number',
-            'bank_account': 'Bank Account (13 digits)',
-            'location': '-- Select Location --',
+            'bank_account': 'Bank Account',
+            'location': 'Select Location',
             'anydesk': '123 456 789',
             'kit_number': 'Kit Number',
-            'kit_type': '-- Select Kit Type --',
+            'kit_type': 'Select Kit Type',
             'name': 'Enter Your name here ',
             'email': 'EnterYour Email here ',
         })
