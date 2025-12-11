@@ -211,6 +211,7 @@
                 <field name="forwarded_to_manager" />
                 <field name="submitted_to_finance" />
                 <field name="escalated_to_ceo" />
+                <field name="formally_assigned" />
                 <field name="category_id" />
                 <field name="can_escalate_to_ceo" />
                 <field name="can_assign" />
@@ -335,7 +336,7 @@
                                             <span class="btn btn-sm btn-info"
                                                 style="pointer-events:none;">Escalated</span>
                                         </t>
-                                        <t t-elif="record.assigned_user_id.raw_value and !record.is_finance_category.raw_value">
+                                        <t t-elif="record.formally_assigned.raw_value and !record.is_finance_category.raw_value">
                                             <span class="btn btn-sm btn-secondary"
                                                 style="pointer-events:none;">Assigned</span>
                                         </t>

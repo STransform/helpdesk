@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="update_profile_page" name="Update Profile">
+        <t t-call="website.layout">
+            <t t-set="title">Update Profile</t>
+
+            <div id="wrap" class="bg-light min-vh-100">
+                <section class="py-4 bg-primary text-white text-center">
+                    <div class="container-fluid px-4 px-md-5">
+                        <h3 class="display-5 fw-bold mb-3">Update Your Profile</h3>
+                        <p class="lead mb-0 opacity-90">Keep your information accurate and up to date</p>
+                    </div>
+                </section>
+
+                <section class="py-5">
+                    <div class="container-fluid px-4 px-md-5">
+                        <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
+
+                            <!-- Success Message -->
+                            <t t-if="success">
+                                <div class="alert alert-success text-center mb-4">
+                                    <i class="fa fa-check-circle me-2"></i>
+                                    Your profile has been updated successfully!
+                                </div>
+                            </t>
+
+                            <!-- Error Message -->
+                            <t t-if="error">
+                                <div class="alert alert-danger text-center mb-4">
+                                    <strong>Error:</strong> <t t-esc="error"/>
+                                </div>
+                            </t>
+
+                            <form action="/my/profile" method="post" class="row g-4">
+
+                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                <div class="row g-4">
+
+                                    <!-- Full Name -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Full Name</label>
+                                        <input type="text" class="form-control form-control-lg" t-att-value="partner.name" t-att-placeholder="ph.get('name')"/>
+                                    </div>
+
+                                    <!-- Email  -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Email Address</label>
+                                        <input type="email" class="form-control form-control-lg" t-att-value="partner.email" t-att-placeholder="ph.get('email')" />
+                                    </div>
+
+                                    <!-- Username (NID) -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Username (NID)</label>
+                                        <input type="text" name="username" class="form-control form-control-lg"
+                                               t-att-value="partner.username or ''" t-att-placeholder="ph.get('username')"/>
+                                    </div>
+
+                                    <!-- Phone Number -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Phone Number <span class="text-danger">*</span></label>
+                                        <input type="text" name="phone" class="form-control form-control-lg"
+                                               t-att-value="partner.phone or ''" t-att-placeholder="ph.get('phone')"/>
+                                    </div>
+
+                                    <!-- Bank Account -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Bank Account (13 digits)</label>
+                                        <input type="text" name="bank_account" class="form-control form-control-lg"
+                                               t-att-value="partner.bank_account or ''" t-att-placeholder="ph.get('bank_account')"/>
+                                    </div>
+
+                                    <!-- Location -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Location <span class="text-danger">*</span></label>
+                                        <select name="location_id" class="form-select form-select-lg" required="">
+                                            <option value="">-- <t t-esc="ph.get('location')"/> --</option>
+                                            <t t-foreach="locations" t-as="loc">
+                                                <option t-att-value="loc.id" t-att-selected="loc.id == partner.location_id.id">
+                                                    <t t-esc="loc.name"/>
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <!-- AnyDesk Address -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">AnyDesk Address</label>
+                                        <input type="text" name="any_desk_address" class="form-control form-control-lg"
+                                               t-att-value="partner.any_desk_address or ''" placeholder="123 456 789"/>
+                                    </div>
+
+                                    <!-- Kit Number -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Kit Number</label>
+                                        <input type="text" name="kit_number" class="form-control form-control-lg"
+                                               t-att-value="partner.kit_number or ''"/>
+                                    </div>
+
+                                    <!-- Kit Type -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Kit Type</label>
+                                        <select name="kit_type_id" class="form-select form-select-lg">
+                                            <option value="">-- <t t-esc="ph.get('kit_type')"/> --</option>
+                                            <t t-foreach="kit_types" t-as="kt">
+                                                <option t-att-value="kt.id" t-att-selected="kt.id == partner.kit_type_id.id">
+                                                    <t t-esc="kt.name"/>
+                                                </option>
+                                            </t>
+                                        </select>
+                                    </div>
+
+                                    <!-- Submit Button -->
+                                    <div class="col-12 text-center mt-5">
+                                        <button type="submit" class="btn btn-primary btn-lg px-5 py-3 fw-bold">
+                                            Save Changes
+                                        </button>
+                                        <a href="/my" class="btn btn-outline-secondary btn-lg ms-3 px-5 py-3">
+                                            Back to Tickets
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </t>
+    </template>
+</odoo>

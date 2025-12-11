@@ -5,3 +5,4 @@ from . import ticket_group_by
 from . import ticket_search
 from . import website_form
 from . import website_ticket
+from . import auth_signup

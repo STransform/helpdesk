@@ -1,0 +1,71 @@
+# Translation of Odoo Website Helpdesk to Afaan Oromoo
+# Simon Temesgen <simon@example.com>, 2025
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Website Helpdesk\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2025-12-08 10:00+0000\n"
+"PO-Revision-Date: 2025-12-08 12:00+0300\n"
+"Last-Translator: Simon Temesgen\n"
+"Language-Team: Afaan Oromoo\n"
+"Language: om_ET\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.0\n"
+
+#. module: odoo_website_helpdesk
+#: code:addons/odoo_website_helpdesk/models/ticket_helpdesk.py:440
+#, python-format
+msgid "Registration Number must contain only digits."
+msgstr "Lakkoofsi Galmee lakkoofsa qofa qabaachuu qaba."
+
+#. module: odoo_website_helpdesk
+#: code:addons/odoo_website_helpdesk/models/ticket_helpdesk.py:451
+#, python-format
+msgid "Phone Number must be exactly 10 digits long."
+msgstr "Lakkoofsi Bilbilaa lakkoofsa 10 ta'uu qaba."
+
+#. module: odoo_website_helpdesk
+#. odoo-javascript
+#: code:addons/odoo_website_helpdesk/static/src/js/website_form_finance.js:134
+msgid "Phone Number must be exactly 10 digits."
+msgstr "Lakkoofsi bilbilaa dijiitii 10 qabaachuu qaba."
+
+#. module: odoo_website_helpdesk
+#. odoo-javascript
+#: code:addons/odoo_website_helpdesk/static/src/js/website_form_finance.js:142
+msgid "Phone Number must start with 0."
+msgstr "Lakkoofsi bilbilaa 0n eegaluu qaba."
+
+#. module: odoo_website_helpdesk
+#. odoo-javascript
+#: code:addons/odoo_website_helpdesk/static/src/js/website_form_finance.js:75
+msgid "Registration Number must be exactly 29 digits."
+msgstr "Lakkoofsi galmee diijii 29 qabaachuu qaba."
+
+#. module: odoo_website_helpdesk
+#. odoo-javascript
+#: code:addons/odoo_website_helpdesk/static/src/js/website_form_finance.js:107
+msgid "Bank Account must be exactly 13 digits."
+msgstr "Lakkoofsi herrega baankii diijii 13 qabaachuu qaba."
+
+#. module: odoo_website_helpdesk
+#. odoo-javascript
+#: code:addons/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js:87
+msgid "Invalid date format."
+msgstr "Bifa guyyaa sirrii hin taane."
+
+#. module: odoo_website_helpdesk
+#. odoo-javascript
+#: code:addons/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js:96
+msgid "Transportation Date cannot be in the past."
+msgstr "Guyyaan geejjibaa darbe keessa ta'uu hin danda'u."
+
+#. module: odoo_website_helpdesk
+#. odoo-javascript
+#: code:addons/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js:136
+msgid "Quantity must be a positive integer greater than zero."
+msgstr "Baay'inni lakkoofsa guutuu gaaraa zeeroo oli ta'uu qaba."
