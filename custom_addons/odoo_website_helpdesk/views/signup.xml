@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="signup_page_translated" inherit_id="auth_signup.signup" priority="200">
+        <xpath expr="." position="replace">
+
+            <t t-call="website.layout">
+                <div id="wrap" class="bg-light">
+
+                    <!-- Header – same as helpdesk -->
+                    <section class="py-4 bg-primary text-white text-center">
+                        <div class="container-fluid px-4 px-md-5">
+                            <h1 class="display-5 fw-bold mb-3">Create Your Account</h1>
+                            <p class="lead mb-0 opacity-90">Join thousands of users getting instant support</p>
+                        </div>
+                    </section>
+
+                    <section class="py-5">
+                        <div class="container-fluid px-4 px-md-5">
+                            <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
+
+                                <form action="/web/signup" method="post" class="o_mark_required" data-mark="*">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="hidden" name="token" t-if="token" t-att-value="token"/>
+                                    <input type="hidden" name="signup_email" t-if="signup_email" t-att-value="signup_email"/>
+
+                                    <!-- Hidden translation messages for JS validation (same as helpdesk) -->
+                                    <div id="signup_error_messages" class="d-none">
+                                        <span id="err_password_mismatch" t-esc="trans.get('password_mismatch', 'Passwords do not match')"/>
+                                        <span id="err_phone_digits"       t-esc="trans.get('phone_digits', 'Phone must be 10 digits')"/>
+                                        <span id="err_phone_start"        t-esc="trans.get('phone_start', 'Phone must start with 0')"/>
+                                        <span id="err_bank_digits"        t-esc="trans.get('bank_digits', 'Bank account must be 13 digits')"/>
+                                    </div>
+
+                                    <div class="row g-4">
+
+                                        <!-- Full Name -->
+                                        <div class="col-lg-4">
+                                            <div class="s_website_form_field s_website_form_required">
+                                                <label class="form-label fw-semibold">Full Name</label> <span class="text-danger">*</span>
+                                                <input type="text" name="name" class="form-control form-control-lg" required=""
+                                                       t-att-value="name or ''" t-att-placeholder="ph.get('name')"/>
+                                            </div>
+                                        </div>
+
+                                        <!-- Email -->
+                                        <div class="col-lg-4">
+                                            <div class="s_website_form_field s_website_form_required">
+                                               <label class="form-label fw-semibold">Email</label> <span class="text-danger">*</span> 
+                                                <input type="email" name="login" class="form-control form-control-lg" required=""
+                                                       t-att-value="login or ''" t-att-placeholder="ph.get('login')"/>
+                                            </div>
+                                        </div>
+
+                                        <!-- Username (NID) -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold">Username(NID)</label> <span class="text-danger">*</span>
+                                            <input type="text" name="username" class="form-control" t-att-placeholder="ph.get('username')"/>
+                                        </div>
+
+                                        <!-- Phone -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold">Phone Number</label> <span class="text-danger">*</span>
+                                            <input type="text" name="phone" class="form-control" t-att-placeholder="ph.get('phone')"/>
+                                        </div>
+
+                                        <!-- Bank Account -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold">Bank Account</label>
+                                            <input type="text" name="bank_account" class="form-control" t-att-placeholder="ph.get('bank_account')"/>
+                                        </div>
+
+                                        <!-- Location -->
+                                        <div class="col-lg-4">
+                                            <div class="s_website_form_field s_website_form_required">
+                                                <label class="form-label fw-semibold">Location <span class="s_website_form_mark">*</span></label>
+                                                <select name="location_id" class="form-select form-select-lg" required="">
+                                                    <option value=""><t t-esc="ph.get('location')"/></option>
+                                                    <t t-foreach="locations" t-as="loc">
+                                                        <option t-att-value="loc.id"><t t-esc="loc.name"/></option>
+                                                    </t>
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- Password -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold">
+                                                <t t-esc="ph.get('password', 'Password')"/> <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="password" name="password" class="form-control form-control-lg" required="" autocomplete="new-password"
+                                                   t-att-placeholder="ph.get('password')"/>
+                                        </div>
+
+                                        <!-- Confirm Password -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold">
+                                                <t t-esc="ph.get('confirm_password', 'Confirm Password')"/> <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="password" name="confirm_password" class="form-control form-control-lg" required=""
+                                                   t-att-placeholder="ph.get('confirm_password')"/>
+                                        </div>
+
+                                        <!-- AnyDesk -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold"><t t-esc="ph.get('anydesk', 'AnyDesk Address')"/></label>
+                                            <input type="text" name="any_desk_address" class="form-control"
+                                                   t-att-placeholder="ph.get('anydesk')"/>
+                                        </div>
+
+                                        <!-- Kit Number -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold"><t t-esc="ph.get('kit_number', 'Kit Number')"/></label>
+                                            <input type="text" name="kit_number" class="form-control" t-att-placeholder="ph.get('kit_number')"/>
+                                        </div>
+
+                                        <!-- Kit Type -->
+                                        <div class="col-lg-4">
+                                            <label class="form-label fw-semibold">Kit type <span class="s_website_form_mark">*</span></label>
+                                            <select name="kit_type_id" class="form-select">
+                                                <option value="">--<t t-esc="ph.get('kit_type')"/>--</option>
+                                                <t t-foreach="kit_types" t-as="kt">
+                                                    <option t-att-value="kt.id"><t t-esc="kt.name"/></option>
+                                                </t>
+                                            </select>
+                                        </div>
+
+                                        <!-- Submit -->
+                                        <div class="col-12 text-center mt-4">
+                                            <button type="submit" class="btn btn-primary btn-lg px-5 py-3 fw-bold">
+                                                Create Account
+                                            </button>
+                                        </div>
+
+                                        <!-- Error -->
+                                        <div t-if="error" class="col-12 mt-4">
+                                            <div class="alert alert-danger text-center">
+                                                <strong>Error:</strong> <t t-esc="error"/>
+                                            </div>
+                                        </div>
+
+                                        <!-- Login Link -->
+                                        <div class="col-12 text-center mt-4">
+                                            <p class="text-muted mb-0">
+                                                Already have an account?
+                                                <a href="/web/login" class="fw-bold text-primary">Sign in here</a>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </t>
+        </xpath>
+    </template>
+</odoo>
