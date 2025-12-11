@@ -299,14 +299,61 @@ class CustomSignup(AuthSignupHome):
  
 class CustomCustomerPortal(CustomerPortal):
 
-    @http.route(['/my/account'], type='http', auth="user", website=True, csrf=True)
-    def my_account(self, **post):
+    @http.route(
+        ['/my/profile', '/my/profile/page/<int:page>'],
+        type='http',
+        auth="user",
+        website=True,
+        csrf=True,
+        sitemap=False,
+    )
+    def my_account(self, page=1, success=None, **post):
         partner = request.env.user.partner_id
+        
+        # Get language for placeholders
+        lang = request.env.context.get('lang', 'en_US')
+        placeholders = {
+            'am_ET': {
+                'username': 'የተጠቃሚ ስም (NID)',
+                'phone': 'ስልክ ቁጥር',
+                'bank_account': 'የባንክ ሂሳብ ቁጥር (13 አሃዝ)',
+                'location': '-- ቦታ ይምረጡ --',
+                'anydesk': '123 456 789',
+                'kit_number': 'የኪት ቁጥር (KIT-00123)',
+                'kit_type': '-- አማራጭ --',
+                'name': '-- ስምህን አስገባ--',
+                'email': 'ኢሜልዎን እዚህ ያስገቡ',
+            },
+            'om_ET': {
+                'username': 'Maqaa fayyadamaa (NID)',
+                'phone': 'Lakkoofsa bilbilaa',
+                'bank_account': 'Lakkoofsa akkaauntii baankii',
+                'location': '-- Bakka filadhu --',
+                'anydesk': '123 456 789',
+                'kit_number': 'Lakkoofsa kitii',
+                'kit_type': '-- Filannoo --',
+                'name': 'Maqaa asitti guuti',
+                'email': 'Imeeilii kee asitti guuti ',
+            }
+        }.get(lang, {
+            'username': 'Username (NID)',
+            'phone': 'Phone Number',
+            'bank_account': 'Bank Account (13 digits)',
+            'location': '-- Select Location --',
+            'anydesk': '123 456 789',
+            'kit_number': 'Kit Number',
+            'kit_type': '-- Select Kit Type --',
+            'name': 'Enter Your name here ',
+            'email': 'EnterYour Email here ',
+        })
+
         values = {
             'partner': partner,
             'locations': request.env['ticket.location'].sudo().search([], order='name'),
             'kit_types': request.env['ticket.kit.type'].sudo().search([], order='name'),
             'success': request.params.get('success'),
+            'error': request.params.get('error'),  # Optional: for future error handling
+            'ph': placeholders,  # Important: pass placeholders for translation
         }
 
         if post:
@@ -316,18 +363,22 @@ class CustomCustomerPortal(CustomerPortal):
                 except:
                     return False
 
-            partner.sudo().write({
-                'phone': post.get('phone'),
-                'location_id': to_int(post.get('location_id')),
-                'any_desk_address': post.get('any_desk_address') or False,
-                'kit_number': post.get('kit_number') or False,
-                'kit_type_id': to_int(post.get('kit_type_id')),
-                'username': post.get('username') or False,
-                'bank_account': post.get('bank_account') or False,
-            })
-            return request.redirect('/my/account?success=1')
+            try:
+                partner.sudo().write({
+                    'phone': post.get('phone') or False,
+                    'username': post.get('username') or False,
+                    'bank_account': post.get('bank_account') or False,
+                    'location_id': to_int(post.get('location_id')),
+                    'any_desk_address': post.get('any_desk_address') or False,
+                    'kit_number': post.get('kit_number') or False,
+                    'kit_type_id': to_int(post.get('kit_type_id')),
+                })
+                return request.redirect('/my/profile?success=1')
+            except Exception as e:
+                values['error'] = str(e)
 
-        return request.render('odoo_website_helpdesk.custom_my_account_page', values)
+        # CORRECT TEMPLATE NAME HERE
+        return request.render('odoo_website_helpdesk.update_profile_page', values)
    
 class WebsiteFormInherit(WebsiteForm):
     def _handle_website_form(self, model_name, **kwargs):

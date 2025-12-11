@@ -8,7 +8,7 @@
     'author': "Simon Temesgen",
     'website': "https://www.malkaa.com",
     'depends': [
-        'website', 'base', 'project', 'sale_project', 'hr_timesheet',
+        'website', 'base', 'project', 'portal','sale_project', 'hr_timesheet',
         'custom_notification', 'mail', 'contacts'
     ],
 
@@ -40,6 +40,7 @@
         'views/ticket_helpdesk_views.xml',
         'views/ticket_stage_views.xml',
         'views/signup.xml',
+        'views/update_profile.xml',
         'views/website_form.xml',
         'views/website_faq.xml',
         'views/helpdesk_location_view.xml',
@@ -54,6 +55,7 @@
         'report/report_helpdesk_ticket.xml',
         'views/helpdesk_ticket_form_prefill.xml',
         'views/res_users_views.xml',
+        'views/portal_menu.xml',
     ],
 
     'assets': {
