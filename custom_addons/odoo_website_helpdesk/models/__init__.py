@@ -37,3 +37,4 @@ from . import consent_form_type
 from . import location
 from . import kit_type
 from . import faq
+from . import res_partner_inherit

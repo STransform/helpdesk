@@ -399,6 +399,11 @@ class TicketHelpDesk(models.Model):
                 default=False,
                 help="True if ADMIN ticket was escalated to CEO group."
             )
+    formally_assigned = fields.Boolean(
+        string='Formally Assigned',
+        default=False,
+        help='True when ticket is assigned via Assign button (not auto-assignment)'
+    )
     
     can_escalate_to_ceo = fields.Boolean(
             string="Can Escalate to CEO",
@@ -532,13 +537,29 @@ class TicketHelpDesk(models.Model):
             fixed = rec.issue_fixed_visible and rec.issue_fixed == 'yes'
             is_assignee = rec.assigned_user_id.id == self.env.uid
             already_submitted = rec.submitted_to_finance
-            # Assign: TECH, In Progress, not assigned, not fixed, AND is Supervisor
+            
+            # Assign: TECH, In Progress, not formally assigned yet, not fixed, AND is Supervisor
+            # Button should only show when self-assigned (to allow formal assignment)
+            # Once formally assigned, button disappears
             is_supervisor = self.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
-            rec.can_assign = tech and in_progress and not assigned and not fixed and is_supervisor
+            rec.can_assign = (
+                tech and 
+                in_progress and 
+                not rec.formally_assigned and  # Only show when NOT formally assigned
+                not fixed and 
+                is_supervisor
+            )
 
-            # Forward: ADMIN, In Progress, not assigned, not fixed, AND is Supervisor
+            # Forward: ADMIN, In Progress, not forwarded yet, not fixed, AND is Supervisor
+            # Removed "not assigned" check since ADMIN tickets now have assigned_user_id
             is_supervisor = self.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
-            rec.can_forward = admin and in_progress and not assigned and not fixed and not rec.forwarded_to_manager and is_supervisor
+            rec.can_forward = (
+                admin and 
+                in_progress and 
+                not rec.forwarded_to_manager and 
+                not fixed and 
+                is_supervisor
+            )
 
             # Submit to Finance: FINANCE, In Progress, assignee, not fixed
             rec.can_submit_to_finance = (
@@ -549,8 +570,16 @@ class TicketHelpDesk(models.Model):
                         not already_submitted  # PREVENT RE-SUBMISSION
                     )
 
-            # NEW: Escalate (regular) → ONLY for TECH, assigned to me, In Progress, not fixed
-            rec.can_escalate = tech and in_progress and is_assignee and not fixed and not rec.escalated
+            # Escalate: ONLY for TECH, formally assigned, assignee, In Progress, not fixed
+            # Added formally_assigned check so button doesn't show on self-assignment
+            rec.can_escalate = (
+                tech and 
+                in_progress and 
+                rec.formally_assigned and  # Only show when formally assigned
+                is_assignee and 
+                not fixed and 
+                not rec.escalated
+            )
             
     @api.depends('assigned_user_id', 'stage_id', 'issue_fixed')
     def _compute_is_assignee(self):
@@ -735,7 +764,7 @@ class TicketHelpDesk(models.Model):
             )
 
         # Reassign + mark as escalated
-        # self.assigned_user_id = leader  <-- REMOVED: Keep assigned to current user
+        self.assigned_user_id = leader
         self.escalated = True
 
     def _submit_to_finance_officer(self):
@@ -752,7 +781,7 @@ class TicketHelpDesk(models.Model):
             )
 
         # Reassign + mark as submitted
-        # self.assigned_user_id = officer <-- REMOVED: Keep assigned to current user
+        self.assigned_user_id = officer
         self.submitted_to_finance = True
 
     @api.model
@@ -780,6 +809,56 @@ class TicketHelpDesk(models.Model):
         """Compute the team leader"""
         for record in self:
             record.team_head_id = record.team_id.team_lead_id.id
+    #to activate languages
+    @api.model
+    def _activate_languages(self):
+        """
+        Activate Amharic (am_ET) and Afaan Oromoo (om_ET) languages.
+        
+        This method creates the languages if they don't exist, or activates them if archived.
+        Google Translate is disabled if the field exists.
+        """
+        languages_config = [
+            ('am_ET', 'አማርኛ'),  # Corrected Amharic name
+            ('om_ET', 'Afaan Oromoo')
+        ]
+        
+        for code, name in languages_config:
+            lang = self.env['res.lang'].with_context(active_test=False).search([('code', '=', code)], limit=1)
+            
+            # Prepare base values
+            lang_vals = {
+                'name': name,
+                'code': code,
+                'iso_code': code,
+                'url_code': code[:2],
+                'direction': 'ltr',
+                'date_format': '%d/%m/%Y',
+                'time_format': '%H:%M:%S',
+                'decimal_point': '.',
+                'grouping': '[3,0]',
+                'active': True,
+            }
+            
+            # Add google_translate field only if it exists in res.lang model
+            if 'google_translate' in self.env['res.lang']._fields:
+                lang_vals['google_translate'] = False
+            
+            if not lang:
+                # Create language if it doesn't exist
+                self.env['res.lang'].create(lang_vals)
+            else:
+                # Update existing language
+                update_vals = {
+                    'active': True,
+                    'name': name,  # Update name to correct version
+                }
+                # Add google_translate only if field exists
+                if 'google_translate' in self.env['res.lang']._fields:
+                    update_vals['google_translate'] = False
+                    
+                lang.write(update_vals)
+
     @api.model
     def _get_done_stage(self):
         """Return the stage that is marked as closing_stage = True."""
@@ -950,6 +1029,16 @@ class TicketHelpDesk(models.Model):
         for vals in vals_list:
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk')
+            
+            # Set creator as assigned_user_id for TECH, ADMIN and FINANCE tickets
+            category_id = vals.get('category_id')
+            if category_id and isinstance(category_id, int):
+                # Use sudo to avoid access rights issues for public users
+                category = self.env['helpdesk.category'].sudo().browse(category_id)
+                if category.exists() and category.code in ('TECH', 'ADMIN', 'FINANCE'):
+                    # Only set if user is authenticated (not public user)
+                    if not self.env.user._is_public():
+                        vals['assigned_user_id'] = self.env.user.id
         
         tickets = super().create(vals_list)
 
@@ -963,6 +1052,24 @@ class TicketHelpDesk(models.Model):
         # Update assigned_user_id when resolving
         if vals.get('issue_fixed') == 'yes':
              vals['assigned_user_id'] = self.env.user.id
+        
+        # AUTO-ASSIGN SUPERVISOR: When moving to In Progress
+        # For TECH: sets formally_assigned=False (allows formal assignment later)
+        # For ADMIN/FINANCE: just tracks current handler in assigned_user_id
+        if 'stage_id' in vals:
+            new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
+            if new_stage.name == 'In Progress':
+                # Check if user is Supervisor
+                for rec in self:
+                    if self.env.user.has_group('odoo_website_helpdesk.helpdesk_user'):
+                        if rec.category_id.code == 'TECH':
+                            # TECH: Self-assignment that can be formalized later
+                            vals['assigned_user_id'] = self.env.user.id
+                            vals['formally_assigned'] = False  # Self-assignment, not formal
+                        elif rec.category_id.code in ('ADMIN', 'FINANCE'):
+                            # ADMIN/FINANCE: Just track current handler
+                            vals['assigned_user_id'] = self.env.user.id
+                        break  # Only need to set once
         # SUPERVISOR RESTRICTION: Cannot move from Draft/In Progress to Close
         if 'stage_id' in vals:
             new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
@@ -1688,6 +1795,7 @@ class ResUsers(models.Model):
         tracking=True,
         help='Cities assigned to this user for helpdesk tickets.'
     )
+    username = fields.Char(string='Username', help='username field')
 
     @api.model
     def action_assign_cities(self):
@@ -1773,6 +1881,7 @@ class AssignTicketWizard(models.TransientModel):
         vals = {
             'assigned_user_id': new_user.id if new_user else False,
             'reason': self.reason or False,
+            'formally_assigned': True,  # Mark as formally assigned via Assign button
         }
         ticket.with_context(mail_track_log_only=True).write(vals)
         if self.reason:
@@ -1836,7 +1945,7 @@ class EscalateTicketWizard(models.TransientModel):
 
 
         ticket.write({
-            # 'assigned_user_id': leader.id,  <-- assigned to current user
+            'assigned_user_id': leader.id,  # Assign to team leader
             'escalated': True,
             'escalation_reason': self.reason,
         })
@@ -1962,7 +2071,7 @@ class ForwardToManagerWizard(models.TransientModel):
         rep_manager = group.users[0]
 
         ticket.with_context(mail_create_nolog=True).write({
-            # 'assigned_user_id': self.env.user.id, <-- Keep assigned to current user
+            'assigned_user_id': rep_manager.id,  # Update to manager
             'reason': self.reason,
             'forwarded_to_manager': True,  # Mark as forwarded
         })
@@ -1970,7 +2079,7 @@ class ForwardToManagerWizard(models.TransientModel):
         # Notify all managers
         for manager in group.users:
             ticket.send_notification(
-                message=_(f"Ticket {ticket.name}escalated to Manager .\n"
+                message=(f"Ticket {ticket.name} escalated to Manager .\n"
                         ),
                 user=manager,
                 title=_("Escalated to Manager Group"),
@@ -2028,7 +2137,7 @@ class SubmitToFinanceWizard(models.TransientModel):
 
         # --- Update Ticket ---
         ticket.with_context(mail_create_nolog=True).write({
-            # 'assigned_user_id': self.env.user.id, <-- REMOVED: Keep assigned to current user
+            'assigned_user_id': rep_finance.id,  # Update to finance officer
             'reason': self.reason,
             'submitted_to_finance': True,
         })
@@ -2101,7 +2210,7 @@ class EscalateToCeoWizard(models.TransientModel):
 
         # === 2. Update ticket ===
         ticket.with_context(mail_create_nolog=True).write({
-            # 'assigned_user_id': self.env.user.id, <-- REMOVED: Keep assigned to current user
+            'assigned_user_id': rep_ceo.id,  # Update to CEO
             'escalated': True,
             'escalated_to_ceo': True,
             'escalation_reason': self.reason,

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Language Selector  -->
+    <template id="website_language_selector"
+              name="Website Language Selector"
+              inherit_id="website.layout"
+              priority="999">
+
+        <!-- Inject right after <body> starts ,so that language selector appear on every page -->
+        <xpath expr="//body" position="inside">
+
+            <!-- Show only when more than one language is activated -->
+            <div class="position-fixed top-0 end-0 mt-3 me-3"
+                 style="z-index: 9999;"
+                 t-if="len(languages or []) > 1">
+
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-dark dropdown-toggle shadow-sm"
+                            type="button"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false">
+                        <i class="fa fa-globe me-1"></i>
+                        <!-- Gets the current language from context and fetches the language info from model res.lang,Extracts the human-readable name (after /) -->
+                        <t t-esc="request.env['res.lang']._lang_get(request.env.context.get('lang') or 'en_US').name.split('/')[-1]"/>
+                    </button>
+
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <!-- Iterates over all available languages -->
+                        <t t-foreach="languages" t-as="lg">
+                            <li>
+                                <!-- Creates a link to the alternate language -->
+                                <a t-att-href="website.get_alternate_language_href(lg[0])"
+                                   class="dropdown-item"
+                                   t-att-class="'fw-bold' if lg[0] == request.env.context.get('lang') else ''">
+                                    <!-- Extracts the human-readable name (after /) -->
+                                    <t t-esc="lg[2].split('/')[-1]"/>
+                                </a>
+                            </li>
+                        </t>
+                    </ul>
+                </div>
+            </div>
+        </xpath>
+    </template>
+</odoo>
