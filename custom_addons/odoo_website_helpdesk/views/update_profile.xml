@@ -40,13 +40,25 @@
                                     <!-- Full Name -->
                                     <div class="col-lg-4">
                                         <label class="form-label fw-semibold">Full Name</label>
-                                        <input type="text" class="form-control form-control-lg" t-att-value="partner.name" t-att-placeholder="ph.get('name')"/>
+                                        <input type="text" name="name" class="form-control form-control-lg" t-att-value="partner.name" t-att-placeholder="ph.get('name')"/>
                                     </div>
 
                                     <!-- Email  -->
                                     <div class="col-lg-4">
                                         <label class="form-label fw-semibold">Email Address</label>
-                                        <input type="email" class="form-control form-control-lg" t-att-value="partner.email" t-att-placeholder="ph.get('email')" />
+                                        <input type="email" name="email" class="form-control form-control-lg" t-att-value="partner.email" t-att-placeholder="ph.get('email')" />
+                                    </div>
+                                    <!-- Change Password -->
+                                    <div class="col-lg-4">
+                                        <label class="form-label fw-semibold">Password</label>
+                                        <input type="password" name="password" class="form-control form-control-lg"
+                                            autocomplete="new-password" t-att-value="password" t-att-placeholder="ph.get('password')"/>
+                                    </div>
+
+                                    <div class="col-lg-4">
+                                         <label class="form-label fw-semibold">Confirm password</label>
+                                        <input type="password" name="confirm_password" class="form-control form-control-lg"
+                                            autocomplete="new-password" t-att-value="confirm_password" t-att-placeholder="ph.get('confirm_password')"/>
                                     </div>
 
                                     <!-- Username (NID) -->
