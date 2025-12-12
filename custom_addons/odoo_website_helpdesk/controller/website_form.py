@@ -306,7 +306,8 @@ class CustomCustomerPortal(CustomerPortal):
     )
     def my_account(self, page=1, success=None, **post):
         partner = request.env.user.partner_id
-        
+        user = request.env.user  # The actual res.users record
+
         # Get language for placeholders
         lang = request.env.context.get('lang', 'en_US')
         placeholders = {
@@ -320,6 +321,8 @@ class CustomCustomerPortal(CustomerPortal):
                 'kit_type': 'የኪት ዓይነት ይምረጡ',
                 'name': '-- ስምህን አስገባ--',
                 'email': 'ኢሜልዎን እዚህ ያስገቡ',
+                'password': 'አዲስ የይለፍ ቃል',
+                'confirm_password': 'የይለፍ ቃል ያረጋግጡ',
             },
             'om_ET': {
                 'username': 'Maqaa fayyadamaa (NID)',
@@ -330,7 +333,9 @@ class CustomCustomerPortal(CustomerPortal):
                 'kit_number': 'Lakkoofsa kitii',
                 'kit_type': 'Kit type Filadhaa',
                 'name': 'Maqaa asitti guuti',
-                'email': 'Imeeilii kee asitti guuti ',
+                'email': 'Imeelii kee asitti guuti ',
+                'password': 'Jecha darbiinsaa guuti',
+                'confirm_password': 'Jecha darbiinsaa mirkaneessi',
             }
         }.get(lang, {
             'username': 'Username (NID)',
@@ -341,7 +346,9 @@ class CustomCustomerPortal(CustomerPortal):
             'kit_number': 'Kit Number',
             'kit_type': 'Select Kit Type',
             'name': 'Enter Your name here ',
-            'email': 'EnterYour Email here ',
+            'email': 'Enter Your Email here ',
+            'password': 'New Password',
+            'confirm_password': 'Confirm New Password',
         })
 
         values = {
@@ -349,8 +356,8 @@ class CustomCustomerPortal(CustomerPortal):
             'locations': request.env['ticket.location'].sudo().search([], order='name'),
             'kit_types': request.env['ticket.kit.type'].sudo().search([], order='name'),
             'success': request.params.get('success'),
-            'error': request.params.get('error'),  # Optional: for future error handling
-            'ph': placeholders,  # Important: pass placeholders for translation
+            'error': request.params.get('error'),
+            'ph': placeholders,
         }
 
         if post:
@@ -361,7 +368,13 @@ class CustomCustomerPortal(CustomerPortal):
                     return False
 
             try:
-                partner.sudo().write({
+                new_email = post.get('email')
+                new_password = post.get('password')
+                confirm_password = post.get('confirm_password')
+
+                write_vals = {
+                    'name': post.get('name') or partner.name,
+                    'email': new_email or partner.email,
                     'phone': post.get('phone') or False,
                     'username': post.get('username') or False,
                     'bank_account': post.get('bank_account') or False,
@@ -369,12 +382,27 @@ class CustomCustomerPortal(CustomerPortal):
                     'any_desk_address': post.get('any_desk_address') or False,
                     'kit_number': post.get('kit_number') or False,
                     'kit_type_id': to_int(post.get('kit_type_id')),
-                })
+                }
+
+                # Update partner
+                partner.sudo().write(write_vals)
+
+                # === Critical: Update user's login field ===
+                if new_email and new_email != user.login:
+                    user.sudo().write({'login': new_email})
+
+                # === Change password if provided and matches ===
+                if new_password or confirm_password:
+                    if new_password != confirm_password:
+                        raise ValueError("Passwords do not match.")
+                    if len(new_password) < 6:
+                        raise ValueError("Password must be at least 6 characters.")
+                    user.sudo().write({'password': new_password})
+
                 return request.redirect('/my/profile?success=1')
             except Exception as e:
                 values['error'] = str(e)
 
-        # CORRECT TEMPLATE NAME HERE
         return request.render('odoo_website_helpdesk.update_profile_page', values)
    
 class WebsiteFormInherit(WebsiteForm):
