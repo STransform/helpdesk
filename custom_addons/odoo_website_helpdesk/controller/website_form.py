@@ -254,9 +254,79 @@ class CustomSignup(AuthSignupHome):
             'bank_digits': 'Bank account must be exactly 13 digits',
         })
 
+        # Add UI Translations (Headers, Labels, Buttons)
+        ui_translations = {
+            'am_ET': {
+                'header_signup': 'መለያ ይፍጠሩ',
+                'header_profile': 'መገለጫዎን ያዘምኑ',
+                'sub_signup': 'በሺዎች የሚቆጠሩ ተጠቃሚዎችን ይቀላቀሉ',
+                'sub_profile': 'መረጃዎ ትክክለኛ እና ወቅታዊ ያድርጉ',
+                'label_name': 'ሙሉ ስም',
+                'label_email': 'ኢሜይል አድራሻ',
+                'label_phone': 'ስልክ ቁጥር',
+                'label_username': 'የተጠቃሚ ስም (NID)',
+                'label_bank': 'የባንክ ሂሳብ ቁጥር',
+                'label_location': 'ቦታ',
+                'label_anydesk': 'AnyDesk አድራሻ',
+                'label_kit': 'የኪት ቁጥር',
+                'label_kit_type': 'የኪት ዓይነት',
+                'label_password': 'የይለፍ ቃል',
+                'label_confirm': 'የይለፍ ቃል ያረጋግጡ',
+                'btn_signup': 'መለያ ይፍጠሩ',
+                'btn_update': 'ለውጦችን ያስቀምጡ',
+                'btn_back': 'ወደ ቲኬቶች ተመለስ',
+                'text_already': 'መለያ አለዎት?',
+                'link_signin': 'እዚህ ይግቡ',
+            },
+            'om_ET': {
+                'header_signup': 'Akkaawuntii Uumi',
+                'header_profile': 'Piroofailii kee haaromsi',
+                'sub_signup': 'Fayyadamtoota NID kumaatamatti idaa\'amaa',
+                'sub_profile': 'Odeeffannoo kee sirrii fi kan yeroo ammaa ta\'uu mirkaneessi',
+                'label_name': 'Maqaa Guutuu',
+                'label_email': 'Teessoo Imeelii',
+                'label_phone': 'Lakkoofsa Bilbilaa',
+                'label_username': 'Maqaa Fayyadamaa (NID)',
+                'label_bank': 'Lakkoofsa Herrega Baankii',
+                'label_location': 'Bakka',
+                'label_anydesk': 'Teessoo AnyDesk',
+                'label_kit': 'Lakkoofsa Kitii',
+                'label_kit_type': 'Gosa Kitii',
+                'label_password': 'Jecha Darbiinsaa',
+                'label_confirm': 'Jecha Darbiinsaa Mirkaneessi',
+                'btn_signup': 'Akkaawuntii Uumi',
+                'btn_update': 'Jijjiirama Galchi',
+                'btn_back': 'Gara Tikkeettiitti Deebi\'i',
+                'text_already': 'Duraan akkaawuntii qabduu?',
+                'link_signin': 'As seeni',
+            }
+        }.get(lang, {
+            'header_signup': 'Create Your Account',
+            'header_profile': 'Update Your Profile',
+            'sub_signup': 'Join thousands of users getting instant support',
+            'sub_profile': 'Keep your information accurate and up to date',
+            'label_name': 'Full Name',
+            'label_email': 'Email Address',
+            'label_phone': 'Phone Number',
+            'label_username': 'Username (NID)',
+            'label_bank': 'Bank Account (13 digits)',
+            'label_location': 'Location',
+            'label_anydesk': 'AnyDesk Address',
+            'label_kit': 'Kit Number',
+            'label_kit_type': 'Kit Type',
+            'label_password': 'Password',
+            'label_confirm': 'Confirm Password',
+            'btn_signup': 'Create Account',
+            'btn_update': 'Save Changes',
+            'btn_back': 'Back to Tickets',
+            'text_already': 'Already have an account?',
+            'link_signin': 'Sign in here',
+        })
+
         return {
             'ph': placeholders,
             'trans': translations,
+            'ui': ui_translations,
             'locations': request.env['ticket.location'].sudo().search([], order='name'),
             'kit_types': request.env['ticket.kit.type'].sudo().search([], order='name'),
         }
@@ -306,7 +376,8 @@ class CustomCustomerPortal(CustomerPortal):
     )
     def my_account(self, page=1, success=None, **post):
         partner = request.env.user.partner_id
-        
+        user = request.env.user  # The actual res.users record
+
         # Get language for placeholders
         lang = request.env.context.get('lang', 'en_US')
         placeholders = {
@@ -320,6 +391,8 @@ class CustomCustomerPortal(CustomerPortal):
                 'kit_type': 'የኪት ዓይነት ይምረጡ',
                 'name': '-- ስምህን አስገባ--',
                 'email': 'ኢሜልዎን እዚህ ያስገቡ',
+                'password': 'አዲስ የይለፍ ቃል',
+                'confirm_password': 'የይለፍ ቃል ያረጋግጡ',
             },
             'om_ET': {
                 'username': 'Maqaa fayyadamaa (NID)',
@@ -330,7 +403,9 @@ class CustomCustomerPortal(CustomerPortal):
                 'kit_number': 'Lakkoofsa kitii',
                 'kit_type': 'Kit type Filadhaa',
                 'name': 'Maqaa asitti guuti',
-                'email': 'Imeeilii kee asitti guuti ',
+                'email': 'Imeelii kee asitti guuti ',
+                'password': 'Jecha darbiinsaa guuti',
+                'confirm_password': 'Jecha darbiinsaa mirkaneessi',
             }
         }.get(lang, {
             'username': 'Username (NID)',
@@ -341,7 +416,62 @@ class CustomCustomerPortal(CustomerPortal):
             'kit_number': 'Kit Number',
             'kit_type': 'Select Kit Type',
             'name': 'Enter Your name here ',
-            'email': 'EnterYour Email here ',
+            'email': 'Enter Your Email here ',
+            'password': 'New Password',
+            'confirm_password': 'Confirm New Password',
+        })
+
+        ui_translations = {
+            'am_ET': {
+                'header_profile': 'መገለጫዎን ያዘምኑ',
+                'sub_profile': 'መረጃዎ ትክክለኛ እና ወቅታዊ ያድርጉ',
+                'label_name': 'ሙሉ ስም',
+                'label_email': 'ኢሜይል አድራሻ',
+                'label_phone': 'ስልክ ቁጥር',
+                'label_username': 'የተጠቃሚ ስም (NID)',
+                'label_bank': 'የባንክ ሂሳብ ቁጥር',
+                'label_location': 'ቦታ',
+                'label_anydesk': 'AnyDesk አድራሻ',
+                'label_kit': 'የኪት ቁጥር',
+                'label_kit_type': 'የኪት ዓይነት',
+                'label_password': 'የይለፍ ቃል',
+                'label_confirm': 'የይለፍ ቃል ያረጋግጡ',
+                'btn_update': 'ለውጦችን ያስቀምጡ',
+                'btn_back': 'ወደ ቲኬቶች ተመለስ',
+            },
+            'om_ET': {
+                'header_profile': 'Piroofailii kee haaromsi',
+                'sub_profile': 'Odeeffannoo kee sirrii fi kan yeroo ammaa ta\'uu mirkaneessi',
+                'label_name': 'Maqaa Guutuu',
+                'label_email': 'Teessoo Imeelii',
+                'label_phone': 'Lakkoofsa Bilbilaa',
+                'label_username': 'Maqaa Fayyadamaa (NID)',
+                'label_bank': 'Lakkoofsa Herrega Baankii',
+                'label_location': 'Bakka',
+                'label_anydesk': 'Teessoo AnyDesk',
+                'label_kit': 'Lakkoofsa Kitii',
+                'label_kit_type': 'Gosa Kitii',
+                'label_password': 'Jecha Darbiinsaa',
+                'label_confirm': 'Jecha Darbiinsaa Mirkaneessi',
+                'btn_update': 'Jijjiirama Galchi',
+                'btn_back': 'Gara Tikeetiitti Deebi\'i',
+            }
+        }.get(lang, {
+            'header_profile': 'Update Your Profile',
+            'sub_profile': 'Keep your information accurate and up to date',
+            'label_name': 'Full Name',
+            'label_email': 'Email Address',
+            'label_phone': 'Phone Number',
+            'label_username': 'Username (NID)',
+            'label_bank': 'Bank Account (13 digits)',
+            'label_location': 'Location',
+            'label_anydesk': 'AnyDesk Address',
+            'label_kit': 'Kit Number',
+            'label_kit_type': 'Kit Type',
+            'label_password': 'Password',
+            'label_confirm': 'Confirm Password',
+            'btn_update': 'Save Changes',
+            'btn_back': 'Back to Tickets',
         })
 
         values = {
@@ -349,8 +479,9 @@ class CustomCustomerPortal(CustomerPortal):
             'locations': request.env['ticket.location'].sudo().search([], order='name'),
             'kit_types': request.env['ticket.kit.type'].sudo().search([], order='name'),
             'success': request.params.get('success'),
-            'error': request.params.get('error'),  # Optional: for future error handling
-            'ph': placeholders,  # Important: pass placeholders for translation
+            'error': request.params.get('error'),
+            'ph': placeholders,
+            'ui': ui_translations,
         }
 
         if post:
@@ -361,7 +492,13 @@ class CustomCustomerPortal(CustomerPortal):
                     return False
 
             try:
-                partner.sudo().write({
+                new_email = post.get('email')
+                new_password = post.get('password')
+                confirm_password = post.get('confirm_password')
+
+                write_vals = {
+                    'name': post.get('name') or partner.name,
+                    'email': new_email or partner.email,
                     'phone': post.get('phone') or False,
                     'username': post.get('username') or False,
                     'bank_account': post.get('bank_account') or False,
@@ -369,12 +506,27 @@ class CustomCustomerPortal(CustomerPortal):
                     'any_desk_address': post.get('any_desk_address') or False,
                     'kit_number': post.get('kit_number') or False,
                     'kit_type_id': to_int(post.get('kit_type_id')),
-                })
+                }
+
+                # Update partner
+                partner.sudo().write(write_vals)
+
+                # === Critical: Update user's login field ===
+                if new_email and new_email != user.login:
+                    user.sudo().write({'login': new_email})
+
+                # === Change password if provided and matches ===
+                if new_password or confirm_password:
+                    if new_password != confirm_password:
+                        raise ValueError("Passwords do not match.")
+                    if len(new_password) < 6:
+                        raise ValueError("Password must be at least 6 characters.")
+                    user.sudo().write({'password': new_password})
+
                 return request.redirect('/my/profile?success=1')
             except Exception as e:
                 values['error'] = str(e)
 
-        # CORRECT TEMPLATE NAME HERE
         return request.render('odoo_website_helpdesk.update_profile_page', values)
    
 class WebsiteFormInherit(WebsiteForm):
