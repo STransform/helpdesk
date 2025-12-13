@@ -31,22 +31,11 @@ export class ChartRenderer extends Component {
     }
 
     renderChart() {
-        // -----------------------------------------------------------------
-        // 1. Get the config coming from the dashboard
-        // -----------------------------------------------------------------
         let config = this.props.config || { labels: [], datasets: [] };
 
-        // -----------------------------------------------------------------
-        // 2. ALWAYS WORK ON A DEEP COPY → prevents Chart.js from mutating
-        //     the original object that is shared between pie/bar/line
-        // -----------------------------------------------------------------
         config = JSON.parse(JSON.stringify(config));
 
         const title = this.props.title || "Chart";
-
-        // -----------------------------------------------------------------
-        // 3. Strong empty-data guard (unchanged)
-        // -----------------------------------------------------------------
         const hasLabels = Array.isArray(config.labels) && config.labels.length > 0;
         const hasData = Array.isArray(config.datasets) && config.datasets.some(ds =>
             Array.isArray(ds.data) && ds.data.length > 0
@@ -60,10 +49,6 @@ export class ChartRenderer extends Component {
             `;
             return;
         }
-
-        // -----------------------------------------------------------------
-        // 4. Normalise datasets (unchanged)
-        // -----------------------------------------------------------------
         const normalizedDatasets = config.datasets.map((ds, i) => ({
             label: ds.label || `Series ${i + 1}`,
             data: Array.isArray(ds.data) ? ds.data : [],
@@ -80,18 +65,10 @@ export class ChartRenderer extends Component {
             labels: config.labels,
             datasets: normalizedDatasets
         };
-
-        // -----------------------------------------------------------------
-        // 5. Destroy previous instance if any
-        // ----------------------------------------------------------------
         if (this.chartInstance) {
             this.chartInstance.destroy();
             this.chartInstance = null;
         }
-
-        // -----------------------------------------------------------------
-        // 6. Create the chart (the rest of the code is unchanged)
-        // -----------------------------------------------------------------
         try {
             this.chartInstance = new Chart(this.chartRef.el, {
                 type: this.props.type,
