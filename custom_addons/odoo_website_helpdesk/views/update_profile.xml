@@ -5,10 +5,10 @@
             <t t-set="title">Update Profile</t>
 
             <div id="wrap" class="bg-light min-vh-100">
-                <section class="py-4 bg-primary text-white text-center">
+                <section id="helpdesk_profile_header" class="py-4 bg-primary text-white text-center oe_structure">
                     <div class="container-fluid px-4 px-md-5">
-                        <h3 class="display-5 fw-bold mb-3">Update Your Profile</h3>
-                        <p class="lead mb-0 opacity-90">Keep your information accurate and up to date</p>
+                        <h3 class="display-5 fw-bold mb-3"><t t-esc="ui.get('header_profile')"/></h3>
+                        <p class="lead mb-0 opacity-90"><t t-esc="ui.get('sub_profile')"/></p>
                     </div>
                 </section>
 
@@ -17,12 +17,12 @@
                         <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
 
                             <!-- Success Message -->
-                            <t t-if="success">
+                            <!-- <t t-if="success">
                                 <div class="alert alert-success text-center mb-4">
                                     <i class="fa fa-check-circle me-2"></i>
                                     Your profile has been updated successfully!
                                 </div>
-                            </t>
+                            </t> -->
 
                             <!-- Error Message -->
                             <t t-if="error">
@@ -39,52 +39,52 @@
 
                                     <!-- Full Name -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Full Name</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_name')"/></label>
                                         <input type="text" name="name" class="form-control form-control-lg" t-att-value="partner.name" t-att-placeholder="ph.get('name')"/>
                                     </div>
 
                                     <!-- Email  -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Email Address</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_email')"/></label>
                                         <input type="email" name="email" class="form-control form-control-lg" t-att-value="partner.email" t-att-placeholder="ph.get('email')" />
                                     </div>
                                     <!-- Change Password -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Password</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_password')"/></label>
                                         <input type="password" name="password" class="form-control form-control-lg"
                                             autocomplete="new-password" t-att-value="password" t-att-placeholder="ph.get('password')"/>
                                     </div>
 
                                     <div class="col-lg-4">
-                                         <label class="form-label fw-semibold">Confirm password</label>
+                                         <label class="form-label fw-semibold"><t t-esc="ui.get('label_confirm')"/></label>
                                         <input type="password" name="confirm_password" class="form-control form-control-lg"
                                             autocomplete="new-password" t-att-value="confirm_password" t-att-placeholder="ph.get('confirm_password')"/>
                                     </div>
 
                                     <!-- Username (NID) -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Username (NID)</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_username')"/></label>
                                         <input type="text" name="username" class="form-control form-control-lg"
                                                t-att-value="partner.username or ''" t-att-placeholder="ph.get('username')"/>
                                     </div>
 
                                     <!-- Phone Number -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Phone Number <span class="text-danger">*</span></label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_phone')"/> <span class="text-danger">*</span></label>
                                         <input type="text" name="phone" class="form-control form-control-lg"
                                                t-att-value="partner.phone or ''" t-att-placeholder="ph.get('phone')"/>
                                     </div>
 
                                     <!-- Bank Account -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Bank Account (13 digits)</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_bank')"/></label>
                                         <input type="text" name="bank_account" class="form-control form-control-lg"
                                                t-att-value="partner.bank_account or ''" t-att-placeholder="ph.get('bank_account')"/>
                                     </div>
 
                                     <!-- Location -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Location <span class="text-danger">*</span></label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_location')"/> <span class="text-danger">*</span></label>
                                         <select name="location_id" class="form-select form-select-lg" required="">
                                             <option value="">-- <t t-esc="ph.get('location')"/> --</option>
                                             <t t-foreach="locations" t-as="loc">
@@ -97,21 +97,21 @@
 
                                     <!-- AnyDesk Address -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">AnyDesk Address</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_anydesk')"/></label>
                                         <input type="text" name="any_desk_address" class="form-control form-control-lg"
                                                t-att-value="partner.any_desk_address or ''" placeholder="123 456 789"/>
                                     </div>
 
                                     <!-- Kit Number -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Kit Number</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_kit')"/></label>
                                         <input type="text" name="kit_number" class="form-control form-control-lg"
                                                t-att-value="partner.kit_number or ''"/>
                                     </div>
 
                                     <!-- Kit Type -->
                                     <div class="col-lg-4">
-                                        <label class="form-label fw-semibold">Kit Type</label>
+                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_kit_type')"/></label>
                                         <select name="kit_type_id" class="form-select form-select-lg">
                                             <option value="">-- <t t-esc="ph.get('kit_type')"/> --</option>
                                             <t t-foreach="kit_types" t-as="kt">
@@ -125,10 +125,10 @@
                                     <!-- Submit Button -->
                                     <div class="col-12 text-center mt-5">
                                         <button type="submit" class="btn btn-primary btn-lg px-5 py-3 fw-bold">
-                                            Save Changes
+                                            <t t-esc="ui.get('btn_update')"/>
                                         </button>
                                         <a href="/my" class="btn btn-outline-secondary btn-lg ms-3 px-5 py-3">
-                                            Back to Tickets
+                                            <t t-esc="ui.get('btn_back')"/>
                                         </a>
                                     </div>
 
