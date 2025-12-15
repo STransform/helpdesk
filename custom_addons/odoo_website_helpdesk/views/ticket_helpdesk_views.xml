@@ -597,7 +597,7 @@ action
 
     <!-- My Helpdesk Action -->
     <record id="ticket_helpdesk_action_my" model="ir.actions.act_window">
-        <field name="name">My Helpdesk</field>
+        <field name="name">Assigned To Me Tickets</field>
         <field name="res_model">ticket.helpdesk</field>
         <field name="domain">[(1, '=', 1)]</field>
         <field name="context"

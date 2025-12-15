@@ -79,7 +79,7 @@
                                             <th>Status</th>
                                             <th>Raised On</th>
                                             <th>Resolved By</th>
-                                            <th>Due On</th>
+                                            <!-- <th>Due On</th> -->
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -91,7 +91,7 @@
                                                 <td><t t-esc="t.stage_id.name"/></td>
                                                 <td><t t-esc="t.create_date"/></td>
                                                 <td><t t-esc="t.resolved_by?.name || '-'"/></td>
-                                                <td><t t-if="t.end_date"><t t-esc="t.end_date"/></t><t t-else="">-</t></td>
+                                                <!-- <td><t t-if="t.end_date"><t t-esc="t.end_date"/></t><t t-else="">-</t></td> -->
                                             </tr>
                                         </t>
                                         <t t-if="!state.report_tickets.length">

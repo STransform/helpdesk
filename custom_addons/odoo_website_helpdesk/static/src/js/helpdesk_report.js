@@ -81,8 +81,6 @@ export class HelpdeskReport extends Component {
         }
 
         const ticketIds = tickets.map(t => t.id);
-
-        // ----- resolver (same logic you already wrote) -----
         const tracking = await this.orm.searchRead(
             "mail.tracking.value",
             [
