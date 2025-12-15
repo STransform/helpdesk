@@ -334,6 +334,11 @@ class TicketHelpDesk(models.Model):
         default=False,
         help="True when the ticket has been escalated to Technical Support."
     )
+    escalated_by = fields.Many2one(
+        'res.users',
+        string="Escalated By",
+        help="User who performed the escalation."
+    )
     report_stage_id = fields.Many2one(
         'ticket.stage', string='Stage',
         help='Filter the report by a specific stage (or leave empty for all).'
@@ -746,6 +751,7 @@ class TicketHelpDesk(models.Model):
 
         self.assigned_user_id = leader
         self.escalated = True
+        self.escalated_by = self.env.user
 
     def _submit_to_finance_officer(self):
         self.ensure_one()
@@ -761,6 +767,7 @@ class TicketHelpDesk(models.Model):
 
         self.assigned_user_id = officer
         self.submitted_to_finance = True
+        self.escalated_by = self.env.user
 
     @api.model
     def ensure_core_categories_exist(self):
@@ -1759,6 +1766,7 @@ class EscalateTicketWizard(models.TransientModel):
         ticket.write({
             'assigned_user_id': leader.id,
             'escalated': True,
+            'escalated_by': self.env.user.id,
             'escalation_reason': self.reason,
         })
 
@@ -1884,6 +1892,7 @@ class ForwardToManagerWizard(models.TransientModel):
             'assigned_user_id': rep_manager.id,
             'reason': self.reason,
             'forwarded_to_manager': True,
+            'escalated_by': self.env.user.id,
         })
 
         for manager in group.users:
@@ -1944,6 +1953,7 @@ class SubmitToFinanceWizard(models.TransientModel):
             'assigned_user_id': rep_finance.id,
             'reason': self.reason,
             'submitted_to_finance': True,
+            'escalated_by': self.env.user.id,
         })
 
         if self.attachment_ids:
@@ -2011,6 +2021,7 @@ class EscalateToCeoWizard(models.TransientModel):
             'assigned_user_id': rep_ceo.id,
             'escalated': True,
             'escalated_to_ceo': True,
+            'escalated_by': self.env.user.id,
             'escalation_reason': self.reason,
             'reason': f"Escalated to CEO by {self.env.user.name}: {self.reason}",
             'forwarded_to_manager': True,

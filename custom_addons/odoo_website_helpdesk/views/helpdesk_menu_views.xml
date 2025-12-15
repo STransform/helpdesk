@@ -171,12 +171,12 @@
             </search>
         </field>
     </record>
-
-    <menuitem id="menu_helpdesk_finance_tickets"
+<!--since Finance ticket is replaced by Escalated tickets,i commnented it out here,because they do the sames things-->
+    <!-- <menuitem id="menu_helpdesk_finance_tickets"
               name="Finance Tickets"
               parent="odoo_website_helpdesk.helpdesk_management"
               action="odoo_website_helpdesk.ticket_helpdesk_action_finance"
               groups="odoo_website_helpdesk.helpdesk_finance_officer"
-              sequence="4"/>
+              sequence="4"/> -->
 
 </odoo>
