@@ -36,7 +36,7 @@
                                     <th>Raised On</th>
                                     <th>Resolved By</th>
                                     <th>Resolved On</th>
-                                    <th>Due On</th>
+                                    <!-- <th>Due On</th> -->
                                 </tr>
                             </thead>
                             <tbody>
@@ -49,7 +49,7 @@
                                         <td><span t-esc="t.create_date.strftime('%Y-%m-%d') if t.create_date else '-'"/></td>
                                         <td><span t-esc="t.resolved_by.name or t.assigned_user_id.name or '-'"/></td>
                                         <td><span t-esc="t.resolved_date.strftime('%Y-%m-%d %H:%M') if t.resolved_date else '-'"/></td>
-                                        <td><span t-esc="t.end_date.strftime('%Y-%m-%d') if t.end_date else '-'"/></td>
+                                        <!-- <td><span t-esc="t.end_date.strftime('%Y-%m-%d') if t.end_date else '-'"/></td> -->
                                     </tr>
                                 </t>
                                 <t t-if="not tickets">

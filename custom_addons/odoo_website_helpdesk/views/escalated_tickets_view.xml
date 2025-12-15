@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_ticket_helpdesk_escalated_server" model="ir.actions.server">
+        <field name="name">Escalated Tickets</field>
+        <field name="model_id" ref="odoo_website_helpdesk.model_ticket_helpdesk"/>
+        <field name="state">code</field>
+        <field name="code"><![CDATA[
+# Base Domain:
+# 1. Tickets I escalated
+# 2. OR Tickets assigned to me THAT ARE ESCALATED (must have at least one escalation flag)
+domain = [
+    '|',
+    ('escalated_by', '=', env.uid),
+    '&', ('assigned_user_id', '=', env.uid),
+    '|', '|', '|',
+    ('escalated', '=', True),
+    ('submitted_to_finance', '=', True),
+    ('forwarded_to_manager', '=', True),
+    ('escalated_to_ceo', '=', True)
+]
+user = env.user
+
+# Dynamic Domain Extensions based on Groups
+if user.has_group('odoo_website_helpdesk.helpdesk_team_leader'):
+    # Team Leaders see all escalated TECH tickets
+    # Logic: OR (Base Domain) OR (escalated=True AND category=TECH)
+    domain = ['|'] + domain + ['&', ('escalated', '=', True), ('category_id.code', '=', 'TECH')]
+
+if user.has_group('odoo_website_helpdesk.helpdesk_manager'):
+    # Managers see all forwarded ADMIN tickets
+    domain = ['|'] + domain + [('forwarded_to_manager', '=', True)]
+
+if user.has_group('odoo_website_helpdesk.helpdesk_finance_officer'):
+    # Finance Officers see all submitted FINANCE tickets
+    domain = ['|'] + domain + [('submitted_to_finance', '=', True)]
+
+if user.has_group('odoo_website_helpdesk.helpdesk_ceo'):
+    # CEOs see all escalated CEO tickets
+    domain = ['|'] + domain + [('escalated_to_ceo', '=', True)]
+
+action = {
+    'type': 'ir.actions.act_window',
+    'name': 'Escalated Tickets',
+    'res_model': 'ticket.helpdesk',
+    'view_mode': 'kanban,list,form',
+    'domain': domain,
+    'context': {'search_default_escalated_tickets': 1},
+    'help': """
+        <p class="o_view_nocontent_smiling_face">
+            No escalated tickets found linked to you or your group.
+        </p>
+    """
+}
+        ]]></field>
+    </record>
+
+    <menuitem
+        id="menu_helpdesk_ticket_escalated"
+        name="Escalated Tickets"
+        parent="odoo_website_helpdesk.helpdesk_management"
+        action="action_ticket_helpdesk_escalated_server"
+        sequence="5"
+        groups="base.group_user"/>
+</odoo>

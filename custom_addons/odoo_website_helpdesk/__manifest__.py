@@ -54,6 +54,7 @@
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
         'views/helpdesk_ticket_form_prefill.xml',
+        'views/escalated_tickets_view.xml',
         'views/res_users_views.xml',
         'views/portal_menu.xml',
     ],

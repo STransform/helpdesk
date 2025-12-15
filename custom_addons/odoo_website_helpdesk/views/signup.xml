@@ -5,8 +5,6 @@
 
             <t t-call="website.layout">
                 <div id="wrap" class="bg-light">
-
-                    <!-- Header – same as helpdesk -->
                     <section class="py-4 bg-primary text-white text-center">
                         <div class="container-fluid px-4 px-md-5">
                             <h1 class="display-5 fw-bold mb-3"><t t-esc="ui.get('header_signup')"/></h1>
@@ -22,8 +20,6 @@
                                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                     <input type="hidden" name="token" t-if="token" t-att-value="token"/>
                                     <input type="hidden" name="signup_email" t-if="signup_email" t-att-value="signup_email"/>
-
-                                    <!-- Hidden translation messages for JS validation (same as helpdesk) -->
                                     <div id="signup_error_messages" class="d-none">
                                         <span id="err_password_mismatch" t-esc="trans.get('password_mismatch', 'Passwords do not match')"/>
                                         <span id="err_phone_digits"       t-esc="trans.get('phone_digits', 'Phone must be 10 digits')"/>
