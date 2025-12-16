@@ -27,7 +27,7 @@ export class HelpdeskDashboard extends Component {
             // Chart type toggles
             show_pie: true,
             show_bar: true,
-            show_line: true,
+            show_line: ture,
             show_officer_section: true,
 
             // Default Charts
