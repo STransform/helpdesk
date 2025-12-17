@@ -38,7 +38,7 @@ export class HelpdeskDashboard extends Component {
             issue_resolved_by_officer_bar: { labels: [], datasets: [] },
             issue_resolved_by_officer_line: { labels: [], datasets: [] },
 
-            // NEW: Role-based Data
+            // Role-based Data
             dashboard_type: 'default',
             filter_category: 'all', //Filter for Manager/CEO
 
@@ -200,7 +200,7 @@ export class HelpdeskDashboard extends Component {
                 this.state.manager_total_tickets = result.manager_total_tickets || 0;
                 this.state.manager_in_progress_tickets = result.manager_in_progress_tickets || 0;
                 this.state.manager_resolved_tickets = result.manager_resolved_tickets || 0;
-                this.state.manager_escalated_tickets = result.manager_escalated_tickets || 0; // Fixed: Assigning escalated count
+                this.state.manager_escalated_tickets = result.manager_escalated_tickets || 0; // Assigning escalated count
                 this.state.manager_escalation_domain = result.manager_escalation_domain || []; // Assigning dynamic domain
                 this.state.manager_chart_pie = safeChart(result.manager_chart_pie);
                 this.state.manager_chart_bar = safeChart(result.manager_chart_bar);
@@ -265,7 +265,7 @@ export class HelpdeskDashboard extends Component {
             return;
         }
 
-        // --- 1. Build domain ---
+        // --- 1.To Build domain ---
         let domain = [];
         if (this.state.report_period === "custom") {
             if (!this.state.date_from || !this.state.date_to) return;
@@ -283,7 +283,7 @@ export class HelpdeskDashboard extends Component {
             domain.push(["stage_id", "=", this.state.report_stage_id]);
         }
 
-        // --- 2. Fetch tickets ---
+        // --- 2.To Fetch tickets ---
         const tickets = await this.orm.searchRead(
             "ticket.helpdesk",
             domain,
@@ -307,7 +307,7 @@ export class HelpdeskDashboard extends Component {
 
         const ticketIds = tickets.map(t => t.id);
 
-        // --- 3. Fetch tracking with CORRECT domain & fields ---
+        // --- 3.To Fetch tracking with CORRECT domain & fields ---
         const tracking = await this.orm.searchRead(
             "mail.tracking.value",
             [
@@ -320,7 +320,7 @@ export class HelpdeskDashboard extends Component {
             { order: "id desc" }
         );
 
-        // --- 4. Extract message IDs ---
+        // --- 4.To Extract message IDs ---
         const messageIds = [...new Set(tracking.map(t => t.mail_message_id[0]))];
 
         let authorMap = {};
@@ -335,7 +335,7 @@ export class HelpdeskDashboard extends Component {
             });
         }
 
-        // --- 5. Map: ticket_id → author_id (latest only) ---
+        // --- 5.To Map: ticket_id → author_id (latest only) ---
         const resolverMap = {};
         tracking.forEach(tr => {
             const ticketId = tr.mail_message_id[1]; // res_id from mail_message_id relation
@@ -345,7 +345,7 @@ export class HelpdeskDashboard extends Component {
             }
         });
 
-        // --- 6. Build final rows ---
+        // --- 6.To Build final rows ---
         this.state.report_tickets = tickets.map(t => {
             const resolverId = resolverMap[t.id];
             const resolved_by = resolverId
@@ -641,11 +641,9 @@ export class HelpdeskDashboard extends Component {
             target: "current",
         });
     };
-    // -------------------------------------------------------------------------
     // Manager / CEO Navigation
-    // -------------------------------------------------------------------------
     getManagerDomain(baseDomain = []) {
-        // Special Handling for Logistics (field-based, not category_id)
+        // Handling for Logistics (field-based, not category_id)
         if (this.state.filter_category === 'logistics') {
             return [...baseDomain, ["logistics_category", "!=", false]];
         }
@@ -653,7 +651,6 @@ export class HelpdeskDashboard extends Component {
         const categoryMap = {
             'tech': 'Technical',
             'finance': 'Finance',
-            // 'logistics' removed from map as it's handled above
             'admin': 'Admin'
         };
         const category = categoryMap[this.state.filter_category];
@@ -700,10 +697,10 @@ export class HelpdeskDashboard extends Component {
     };
 
     viewManagerEscalatedTickets = () => {
-        // Use the domain calculated by the backend for exact consistency
+        // To Use the domain calculated by the backend for exact consistency
         const domain = this.state.manager_escalation_domain && this.state.manager_escalation_domain.length
             ? this.state.manager_escalation_domain
-            : this.getManagerDomain(["forwarded_to_manager", "=", true]); // Fallback
+            : this.getManagerDomain(["forwarded_to_manager", "=", true]);
 
         this.actionService.doAction({
             type: "ir.actions.act_window",

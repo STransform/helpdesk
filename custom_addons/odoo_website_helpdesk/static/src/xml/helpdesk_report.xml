@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
     <t t-name="helpdesk.Report" owl="1">
         <div class="container-fluid vh-100 overflow-auto bg-light p-4">
-            <!-- ==== ONLY THE REPORT BLOCK ==== -->
+            <!-- ====THE REPORT BLOCK ==== -->
             <div class="row g-3">
                 <div class="col-12">
                     <div class="card shadow-lg border-0">

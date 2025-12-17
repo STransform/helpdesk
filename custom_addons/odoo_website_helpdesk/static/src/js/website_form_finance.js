@@ -7,7 +7,7 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
     events: {
         'change #ticket_category_select': '_onCategoryChange',
 
-        // Registration Number: Live input + final validation
+        // Registration Number: Live input + validation
         'input input[name="registration_number"]': '_onRegistrationNumberInput',
         'change input[name="registration_number"]': '_validateRegistrationNumber',
 
@@ -20,10 +20,6 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
         'change input[name="phone"]': '_validatePhone',
         // username
         'input input[name="username"]': '_onUsernameInput',
-
-        // AnyDesk Address
-        // 'input input[name="any_desk_address"]': '_onAnyDeskAddressInput',
-        // 'change input[name="any_desk_address"]': '_validateAnyDeskAddress',
 
         // Submit
         'click .s_website_form_send': '_onSubmitClick',
@@ -64,8 +60,6 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
 
         var $input = this.$('input[name="registration_number"]');
         var value = $input.val().trim();
-
-        // Remove previous error
         $input.next('.custom-error-message').remove();
         $input.removeClass('is-invalid');
 
@@ -121,10 +115,6 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
     _validatePhone: function () {
         var $input = this.$('input[name="phone"]');
         var value = $input.val().trim();
-
-        // DEBUG: Temporary alert to diagnose translation
-        // alert("Debug Info:\nLang: " + (session.user_context.lang || 'undefined') + "\nTranslated 'Phone': " + _t('Phone Number must be exactly 10 digits.'));
-
         $input.next('.custom-error-message').remove();
         $input.removeClass('is-invalid');
 
@@ -155,7 +145,7 @@ publicWidget.registry.HelpdeskFinanceForm = publicWidget.Widget.extend({
 
 
 
-    // === Final Submit Validation ===
+    // === Submit Validation ===
     _onSubmitClick: function (ev) {
         var validRegistration = this._validateRegistrationNumber();
         var validBankAccount = this._validateBankAccount();

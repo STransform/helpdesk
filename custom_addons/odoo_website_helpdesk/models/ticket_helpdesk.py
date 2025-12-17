@@ -1515,7 +1515,6 @@ class TicketHelpDesk(models.Model):
                     ('escalated_to_ceo', '=', False)
                 ]
 
-            # Apply Category Filter if present
             final_escalation_domain = list(base_escalation_domain)
             if filter_category == 'tech':
                 final_escalation_domain.append(('category_id.code', '=', 'TECH'))
@@ -1535,7 +1534,6 @@ class TicketHelpDesk(models.Model):
             result['manager_chart_line'] = stage_chart
 
         else:
-            # Default dashboard logic remains unchanged...
             result['total_issues'] = Ticket.search_count(date_domain)
             result['resolved_issues'] = Ticket.search_count(date_domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
             result['in_progress_issues'] = Ticket.search_count(date_domain + [('stage_id.name', '=', 'In Progress')])
