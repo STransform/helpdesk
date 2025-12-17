@@ -1357,14 +1357,13 @@ class TicketHelpDesk(models.Model):
         Ticket = self.sudo()
         uid = self.env.uid
         user = self.env.user
-
         is_supervisor = user.has_group('odoo_website_helpdesk.helpdesk_user')
         is_finance = user.has_group('odoo_website_helpdesk.helpdesk_finance_officer')
         is_logistics = user.has_group('odoo_website_helpdesk.helpdesk_logistics_personnel')
         is_tech = user.has_group('odoo_website_helpdesk.helpdesk_team_leader')
         is_manager = user.has_group('odoo_website_helpdesk.helpdesk_manager')
         is_ceo = user.has_group('odoo_website_helpdesk.helpdesk_ceo')
-        
+       
         dashboard_type = 'default'
         if is_finance:
             dashboard_type = 'finance'
@@ -1397,21 +1396,19 @@ class TicketHelpDesk(models.Model):
             counts = []
             for d in data:
                 key = d[groupby_field]
-                if not key: continue
-                
+                if not key: 
+                    continue
                 lbl = key[1] if isinstance(key, tuple) else key
                 if label_map and key in label_map:
                     lbl = label_map[key]
-                    
                 labels.append(lbl)
                 counts.append(d[groupby_field + '_count'])
-            
+           
             colors = [
                 '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
                 '#858796', '#5a5c69', '#f8f9fc', '#4e73df', '#1cc88a'
             ]
             bg_colors = (colors * ((len(counts) // len(colors)) + 1))[:len(counts)]
-
             return {
                 'labels': labels,
                 'datasets': [{
@@ -1425,33 +1422,16 @@ class TicketHelpDesk(models.Model):
         if dashboard_type == 'supervisor':
             city_ids = user.assigned_city_ids.ids
             if city_ids:
-                loc_domain = date_domain + ['|', ('location_id', 'in', city_ids), ('assigned_user_id', '=', uid)]
+                # User Request: "Tickets from My Location" must strictly be from the location, 
+                # NOT including tickets assigned from other locations.
+                loc_domain = date_domain + [('location_id', 'in', city_ids)]
             else:
-                loc_domain = date_domain + [('assigned_user_id', '=', uid)] 
-
+                loc_domain = date_domain + [('assigned_user_id', '=', uid)]
             result['supervisor_total_tickets'] = Ticket.search_count(loc_domain)
             result['supervisor_fixed_issues'] = Ticket.search_count(loc_domain + [('issue_fixed', '=', 'yes')])
-            result['supervisor_assigned_tickets'] = Ticket.search_count(loc_domain + [('assigned_user_id', '!=', False)])
-            result['supervisor_escalated_tickets'] = Ticket.search_count(loc_domain + ['|', '|', ('escalated', '=', True), ('forwarded_to_manager', '=', True), ('submitted_to_finance', '=', True)])
-
-            stage_groups = Ticket.read_group(loc_domain, ['stage_id'], ['stage_id'])
-            stage_labels = []
-            stage_counts = []
-            for g in stage_groups:
-                if g['stage_id']:
-                    stage_labels.append(g['stage_id'][1])
-                    stage_counts.append(g['stage_id_count'])
-            
-            result['supervisor_chart'] = {
-                'labels': stage_labels,
-                'datasets': [{
-                    'label': 'Tickets by Stage',
-                    'data': stage_counts,
-                    'backgroundColor': ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'],
-                    'borderColor': ['#0d6efd', '#6610f2', '#6f42c1', '#d63384', '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997', '#0dcaf0'],
-                    'borderWidth': 1
-                }]
-            }
+            result['supervisor_assigned_tickets'] = Ticket.search_count(date_domain + [('assigned_user_id', '=', uid)])
+            stage_chart = get_chart_data('stage_id', loc_domain)
+            result['supervisor_chart'] = stage_chart
             result['supervisor_assigned_city_ids'] = user.assigned_city_ids.ids
 
         elif dashboard_type == 'finance':
@@ -1493,13 +1473,20 @@ class TicketHelpDesk(models.Model):
             result['technical_total_tickets'] = Ticket.search_count(tech_domain)
             result['technical_in_progress_tickets'] = Ticket.search_count(tech_domain + [('stage_id.name', '=', 'In Progress')])
             result['technical_resolved_tickets'] = Ticket.search_count(tech_domain + [('issue_fixed', '=', 'yes')])
+            
+            # All currently escalated TECH tickets (no date filter)
+            tech_escalated_domain = [('category_id.code', '=', 'TECH'), ('escalated', '=', True)]
+            result['technical_escalated_tickets'] = Ticket.search_count(tech_escalated_domain)
+           
             stage_chart = get_chart_data('stage_id', tech_domain)
             result['technical_chart_pie'] = stage_chart
             result['technical_chart_bar'] = stage_chart
             result['technical_chart_line'] = stage_chart
 
         elif dashboard_type == 'manager':
-            manager_domain = list(date_domain)
+            manager_domain = date_domain[:]  # copy for normal counts
+            
+            # Apply category filter to normal metrics (total, in progress, resolved)
             if filter_category == 'tech':
                 manager_domain.append(('category_id.code', '=', 'TECH'))
             elif filter_category == 'finance':
@@ -1512,16 +1499,47 @@ class TicketHelpDesk(models.Model):
             result['manager_total_tickets'] = Ticket.search_count(manager_domain)
             result['manager_in_progress_tickets'] = Ticket.search_count(manager_domain + [('stage_id.name', '=', 'In Progress')])
             result['manager_resolved_tickets'] = Ticket.search_count(manager_domain + [('issue_fixed', '=', 'yes')])
+
+            # Escalated count: Strict Role Separation
+            # CEO: Only 'escalated_to_ceo'
+            # Manager: Only 'forwarded_to_manager' (EXCLUDING 'escalated_to_ceo')
+            
+            base_escalation_domain = []
+            if is_ceo:
+                base_escalation_domain = [('escalated_to_ceo', '=', True)]
+            else:
+                # Manager sees forwarded tickets, but NOT ones that went up to CEO
+                # And usually NOT technical escalations (which are 'escalated=True', not forwarded)
+                base_escalation_domain = [
+                    ('forwarded_to_manager', '=', True),
+                    ('escalated_to_ceo', '=', False)
+                ]
+
+            # Apply Category Filter if present
+            final_escalation_domain = list(base_escalation_domain)
+            if filter_category == 'tech':
+                final_escalation_domain.append(('category_id.code', '=', 'TECH'))
+            elif filter_category == 'finance':
+                final_escalation_domain.append(('category_id.code', '=', 'FINANCE'))
+            elif filter_category == 'logistics':
+                final_escalation_domain.append(('logistics_category', '!=', False))
+            elif filter_category == 'admin':
+                final_escalation_domain.append(('category_id.code', '=', 'ADMIN'))
+
+            result['manager_escalated_tickets'] = Ticket.search_count(final_escalation_domain)
+            result['manager_escalation_domain'] = final_escalation_domain # Pass to JS for click action
+           
             stage_chart = get_chart_data('stage_id', manager_domain)
             result['manager_chart_pie'] = stage_chart
             result['manager_chart_bar'] = stage_chart
             result['manager_chart_line'] = stage_chart
 
         else:
+            # Default dashboard logic remains unchanged...
             result['total_issues'] = Ticket.search_count(date_domain)
             result['resolved_issues'] = Ticket.search_count(date_domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
             result['in_progress_issues'] = Ticket.search_count(date_domain + [('stage_id.name', '=', 'In Progress')])
-
+            
             officer_groups = Ticket.read_group(
                 date_domain + [('issue_fixed', '=', 'yes'), ('resolved_by', '!=', False)],
                 ['resolved_by'],
@@ -1536,17 +1554,16 @@ class TicketHelpDesk(models.Model):
                         'count': g['resolved_by_count']
                     })
             result['officer_resolved_issues'] = officer_data
-
+            
             loc_chart = get_chart_data('location_id', date_domain)
             result['issue_locations_pie'] = loc_chart
             result['issue_locations_bar'] = loc_chart
             result['issue_locations_line'] = loc_chart
-
+            
             off_labels = [o['name'] for o in officer_data]
             off_counts = [o['count'] for o in officer_data]
             colors = ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b', '#858796', '#5a5c69', '#f8f9fc', '#4e73df', '#1cc88a']
             off_bg_colors = (colors * ((len(off_counts) // len(colors)) + 1))[:len(off_counts)]
-
             off_chart = {
                 'labels': off_labels,
                 'datasets': [{
