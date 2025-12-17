@@ -87,13 +87,7 @@
                               onClick="() => viewSupervisorAssignedTickets()"
                               color="'text-info'"/>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-3">
-                        <Card name="'Escalations'"
-                              value="state.supervisor_escalated_tickets"
-                              iconClass="'fas fa-level-up-alt'"
-                              onClick="() => viewSupervisorEscalatedTickets()"
-                              color="'text-danger'"/>
-                    </div>
+
                 </div>
 
                 <!-- Charts -->
@@ -257,26 +251,33 @@
             <!-- TECHNICAL SUPPORT DASHBOARD -->
             <t t-elif="state.dashboard_type === 'technical'">
                 <div class="row g-3 py-4 px-3">
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Total Technical Issues Reported'"
                               value="state.technical_total_tickets"
                               iconClass="'fas fa-tools'"
                               onClick="() => viewTechnicalTotalTickets()"
                               color="'text-primary'"/>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Technical Issues In Progress'"
                               value="state.technical_in_progress_tickets"
                               iconClass="'fas fa-spinner'"
                               onClick="() => viewTechnicalInProgressTickets()"
                               color="'text-warning'"/>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Technical Issues Resolved'"
                               value="state.technical_resolved_tickets"
                               iconClass="'fas fa-check-circle'"
                               onClick="() => viewTechnicalResolvedTickets()"
                               color="'text-success'"/>
+                    </div>
+                     <div class="col-12 col-sm-6 col-md-3">
+                        <Card name="'Escalated Issues'"
+                              value="state.technical_escalated_tickets"
+                              iconClass="'fas fa-level-up-alt'"
+                              onClick="() => viewTechnicalEscalatedTickets()"
+                              color="'text-danger'"/>
                     </div>
                 </div>
 
@@ -336,26 +337,33 @@
                 </div>
 
                 <div class="row g-3 py-4 px-3">
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Total Issues Reported'"
                               value="state.manager_total_tickets"
                               iconClass="'fas fa-clipboard-list'"
                               onClick="() => viewManagerTotalTickets()"
                               color="'text-primary'"/>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Issues In Progress'"
                               value="state.manager_in_progress_tickets"
                               iconClass="'fas fa-spinner'"
                               onClick="() => viewManagerInProgressTickets()"
                               color="'text-warning'"/>
                     </div>
-                    <div class="col-12 col-sm-6 col-md-4">
+                    <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Issues Resolved'"
                               value="state.manager_resolved_tickets"
                               iconClass="'fas fa-check-circle'"
                               onClick="() => viewManagerResolvedTickets()"
                               color="'text-success'"/>
+                    </div>
+                    <div class="col-12 col-sm-6 col-md-3">
+                        <Card name="'Escalated Issues'"
+                              value="state.manager_escalated_tickets"
+                              iconClass="'fas fa-level-up-alt'"
+                              onClick="() => viewManagerEscalatedTickets()"
+                              color="'text-danger'"/>
                     </div>
                 </div>
 
