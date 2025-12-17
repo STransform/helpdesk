@@ -75,6 +75,7 @@ export class HelpdeskDashboard extends Component {
             manager_chart_pie: { labels: [], datasets: [] },
             manager_chart_bar: { labels: [], datasets: [] },
             manager_chart_line: { labels: [], datasets: [] },
+            manager_escalation_domain: [], // New dynamic domain
 
             error: null,
 
@@ -190,6 +191,7 @@ export class HelpdeskDashboard extends Component {
                 this.state.technical_total_tickets = result.technical_total_tickets || 0;
                 this.state.technical_in_progress_tickets = result.technical_in_progress_tickets || 0;
                 this.state.technical_resolved_tickets = result.technical_resolved_tickets || 0;
+                this.state.technical_escalated_tickets = result.technical_escalated_tickets || 0; // escalated ticket count
                 this.state.technical_chart_pie = safeChart(result.technical_chart_pie);
                 this.state.technical_chart_bar = safeChart(result.technical_chart_bar);
                 this.state.technical_chart_line = safeChart(result.technical_chart_line);
@@ -198,6 +200,8 @@ export class HelpdeskDashboard extends Component {
                 this.state.manager_total_tickets = result.manager_total_tickets || 0;
                 this.state.manager_in_progress_tickets = result.manager_in_progress_tickets || 0;
                 this.state.manager_resolved_tickets = result.manager_resolved_tickets || 0;
+                this.state.manager_escalated_tickets = result.manager_escalated_tickets || 0; // Fixed: Assigning escalated count
+                this.state.manager_escalation_domain = result.manager_escalation_domain || []; // Assigning dynamic domain
                 this.state.manager_chart_pie = safeChart(result.manager_chart_pie);
                 this.state.manager_chart_bar = safeChart(result.manager_chart_bar);
                 this.state.manager_chart_line = safeChart(result.manager_chart_line);
@@ -510,8 +514,8 @@ export class HelpdeskDashboard extends Component {
             name: "Forwarded/Assigned Tickets",
             res_model: "ticket.helpdesk",
             domain: [
-                ["location_id", "in", this.state.supervisor_assigned_city_ids],
-                ["assigned_user_id", "!=", false]
+                ["assigned_user_id", "=", this.state.uid],
+                ["stage_id.name", "!=", "Draft"]
             ],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
@@ -602,23 +606,22 @@ export class HelpdeskDashboard extends Component {
             type: "ir.actions.act_window",
             name: "Technical Tickets",
             res_model: "ticket.helpdesk",
-            domain: [["category_id.name", "=", "Technical"]],
+            domain: [["category_id.code", "=", "TECH"]],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
         });
     };
 
-    viewTechnicalInProgressTickets = () => {
+    viewTechnicalEscalatedTickets = () => {
         this.actionService.doAction({
             type: "ir.actions.act_window",
-            name: "In Progress Technical Tickets",
+            name: "Escalated Technical Tickets",
             res_model: "ticket.helpdesk",
             domain: [
-                ["category_id.name", "=", "Technical"],
-                ["stage_id.name", "=", "In Progress"]
-            ],
-            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+                ["category_id.code", "=", "TECH"],
+                ["escalated", "=", true]
+            ], views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
         });
@@ -630,7 +633,7 @@ export class HelpdeskDashboard extends Component {
             name: "Resolved Technical Tickets",
             res_model: "ticket.helpdesk",
             domain: [
-                ["category_id.name", "=", "Technical"],
+                ["category_id.code", "=", "TECH"],
                 ["stage_id.name", "in", ["Done", "Closed"]]
             ],
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
@@ -690,6 +693,23 @@ export class HelpdeskDashboard extends Component {
             name: "Resolved Issues",
             res_model: "ticket.helpdesk",
             domain: this.getManagerDomain([["stage_id.name", "in", ["Done", "Closed"]]]),
+            views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
+            target: "current",
+        });
+    };
+
+    viewManagerEscalatedTickets = () => {
+        // Use the domain calculated by the backend for exact consistency
+        const domain = this.state.manager_escalation_domain && this.state.manager_escalation_domain.length
+            ? this.state.manager_escalation_domain
+            : this.getManagerDomain(["forwarded_to_manager", "=", true]); // Fallback
+
+        this.actionService.doAction({
+            type: "ir.actions.act_window",
+            name: "Escalated Tickets",
+            res_model: "ticket.helpdesk",
+            domain: domain,
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",

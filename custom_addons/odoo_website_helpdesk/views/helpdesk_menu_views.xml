@@ -79,7 +79,7 @@
               parent="helpdesk_management"
               name="All Tickets"
               action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="3"
-              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <!-- ==== CONFIGURATION ==== -->
     <menuitem id="menu_helpdesk_configuration" name="Configuration"
@@ -125,20 +125,20 @@
               name="Dashboard"
               parent="menu_helpdesk"
               sequence="1"
-              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <menuitem id="menu_helpdesk_dashboard_charts"
               name="Dashboard"
               parent="menu_helpdesk_dashboard"
               action="helpdesk_dashboard_action"
               sequence="10"
-              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"/>
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <menuitem id="menu_helpdesk_report"
               name="Report"
               parent="menu_helpdesk_dashboard"
               action="helpdesk_report_action"
-              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"
               sequence="20"/>
 
 
