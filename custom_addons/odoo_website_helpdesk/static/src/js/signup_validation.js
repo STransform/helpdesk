@@ -43,7 +43,7 @@ publicWidget.registry.SignupFormValidation = publicWidget.Widget.extend({
         const $input = this.$('input[name="phone"]');
         const val = $input.val().trim();
 
-        if (!val) return true; // optional field
+        if (!val) return true;
 
         if (!/^\d{10}$/.test(val)) {
             const msg = $('#err_phone_digits').text().trim() || 'Phone must be exactly 10 digits';
@@ -80,7 +80,7 @@ publicWidget.registry.SignupFormValidation = publicWidget.Widget.extend({
 
     // Password Match
     _onPasswordInput() {
-        // Clear confirm password error when user types in either field
+        // confirm password error when user types in either field
         this.$('input[name="confirm_password"]').removeClass('is-invalid')
             .next('.invalid-feedback').remove();
     },

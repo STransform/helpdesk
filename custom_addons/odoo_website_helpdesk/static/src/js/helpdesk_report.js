@@ -7,7 +7,7 @@ import { useService } from "@web/core/utils/hooks";
 const actionRegistry = registry.category("actions");
 
 export class HelpdeskReport extends Component {
-    static template = "helpdesk.Report";   // <-- new QWeb template (see step 2)
+    static template = "helpdesk.Report";   // <-- QWeb template
 
     setup() {
         this.orm = useService("orm");

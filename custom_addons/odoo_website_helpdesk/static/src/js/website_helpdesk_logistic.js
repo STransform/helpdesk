@@ -45,8 +45,6 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
         this._validateTransportationDate();
         this._validateLogisticPhone();
     },
-
-    // === Logistic Phone Validation (Same as regular phone) ===
     _onLogisticPhoneInput: function (ev) {
         const $input = $(ev.target);
         $input.removeClass('is-invalid');
@@ -56,12 +54,10 @@ publicWidget.registry.LogisticSupportForm = publicWidget.Widget.extend({
     _validateLogisticPhone: function () {
         var $input = this.$('input[name="logistic_phone"]');
         var value = $input.val().trim();
-
-        // Clean previous errors
         $input.removeClass('is-invalid');
         $input.nextAll('.custom-error-message').remove();
 
-        // Skip if empty (optional field)
+        // Skip if empty
         if (!value) {
             return true;
         }
