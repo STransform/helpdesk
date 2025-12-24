@@ -61,6 +61,15 @@
         <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
 
-  
+  <!-- Grant READ access to ticket.stage for Cloud Managers -->
+        <record id="access_ticket_stage_cloud_manager" model="ir.model.access">
+            <field name="name">ticket.stage: read for Cloud Manager</field>
+            <field name="model_id" ref="odoo_website_helpdesk.model_ticket_stage"/>
+            <field name="group_id" ref="odoo_website_helpdesk.helpdesk_cloud_manager"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
 
 </odoo>

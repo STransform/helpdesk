@@ -25,7 +25,8 @@ class CloudHelpdeskController(http.Controller):
             'email': post.get('email'),
             'phone': post.get('phone'),
             'cloud_service_type': post.get('cloud_service_type'),
-            'issue_classification': False, # To be set by Cloud Engineer
+            'issue_type': post.get('issue_type'),  # Required field for routing
+           'severity': post.get('severity') or 'medium',
         }
         
         # Determine Partner

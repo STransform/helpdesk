@@ -4,7 +4,7 @@
         <t t-call="website.layout">
             <div class="container py-5">
                 <div class="row justify-content-center">
-                    <div class="col-lg-8">
+                    <div class="col-lg-12">
                         <div class="card shadow-sm border-0">
                             <div class="card-header bg-info text-white text-center py-3">
                                 <h3 class="mb-0"><i class="fa fa-cloud me-2"></i>Cloud Services Support</h3>
@@ -36,6 +36,25 @@
                                                 <option value="hosting">Hosting</option>
                                                 <option value="storage">Storage</option>
                                                 <option value="security">Security</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="issue_type" class="form-label">Issue Type <span class="text-danger">*</span></label>
+                                            <select class="form-select" name="issue_type" required="required">
+                                                <option value="">-- Select Issue Type --</option>
+                                                <option value="technical">Technical Issue</option>
+                                                <option value="financial">Financial Issue</option>
+                                                <option value="management">Management Issue</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-md-6">
+                                            <label for="severity" class="form-label">Severity <span class="text-danger">*</span></label>
+                                            <select class="form-select" name="severity" required="required">
+                                                <option value="low">Low</option>
+                                                <option value="medium" selected="selected">Medium</option>
+                                                <option value="high">High</option>
                                             </select>
                                         </div>
                                         
