@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="cloud_ticket_form" name="Cloud Support Ticket Form">
+        <t t-call="website.layout">
+            <div class="container py-5">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-info text-white text-center py-3">
+                                <h3 class="mb-0"><i class="fa fa-cloud me-2"></i>Cloud Services Support</h3>
+                            </div>
+                            <div class="card-body p-4">
+                                <form action="/helpdesk/cloud_submit" method="post" enctype="multipart/form-data">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    
+                                    <div class="row g-3">
+                                        <!-- Shared Fields -->
+                                        <div class="col-md-6">
+                                            <label for="customer_name" class="form-label">Full Name</label>
+                                            <input type="text" class="form-control" name="customer_name" required="required" t-att-value="user_id.partner_id.name if not user_id._is_public() else ''"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="email" class="form-label">Email</label>
+                                            <input type="email" class="form-control" name="email" required="required" t-att-value="user_id.partner_id.email if not user_id._is_public() else ''"/>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="phone" class="form-label">Phone</label>
+                                            <input type="tel" class="form-control" name="phone" t-att-value="user_id.partner_id.phone if not user_id._is_public() else ''"/>
+                                        </div>
+                                        
+                                        <!-- Cloud Specific Fields -->
+                                        <div class="col-md-6">
+                                            <label for="cloud_service_type" class="form-label">Service Type</label>
+                                            <select class="form-select" name="cloud_service_type">
+                                                <option value="other">Other</option>
+                                                <option value="hosting">Hosting</option>
+                                                <option value="storage">Storage</option>
+                                                <option value="security">Security</option>
+                                            </select>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <label for="subject" class="form-label">Subject</label>
+                                            <input type="text" class="form-control" name="subject" required="required"/>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <label for="description" class="form-label">Description</label>
+                                            <textarea class="form-control" name="description" rows="5" required="required"></textarea>
+                                        </div>
+                                        
+                                        <div class="col-12">
+                                            <label for="ticket_attachment" class="form-label">Attachments</label>
+                                            <input type="file" class="form-control" name="ticket_attachment" multiple="true"/>
+                                        </div>
+                                        
+                                        <div class="col-12 text-center mt-4">
+                                            <button type="submit" class="btn btn-info text-white px-5 py-2 fw-bold">Submit Ticket</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+    
+    <template id="cloud_ticket_submitted" name="Ticket Submitted">
+        <t t-call="website.layout">
+            <div class="container py-5 text-center">
+                <div class="card shadow-sm p-5 border-0" style="max-width: 600px; margin: 0 auto;">
+                    <div class="text-success mb-3">
+                        <i class="fa fa-check-circle fa-5x"></i>
+                    </div>
+                     <h2 class="fw-bold">Ticket Submitted!</h2>
+                    <p class="lead">Your Cloud Support ticket has been created successfully.</p>
+                    <div class="my-4">
+                        <a href="/helpdesk/select_type" class="btn btn-outline-primary me-2">Back to Home</a>
+                         <a href="/my/tickets" class="btn btn-primary">View My Tickets</a>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

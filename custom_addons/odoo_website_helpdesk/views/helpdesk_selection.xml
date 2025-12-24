@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="support_type_selection" name="Select Support Type">
+        <t t-call="website.layout">
+            <div class="container py-5">
+                <div class="row justify-content-center mb-5">
+                    <div class="col-lg-8 text-center">
+                        <h1 class="display-4 fw-bold">How can we help you?</h1>
+                        <p class="lead text-muted">Please select the service you need support with.</p>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- NID Support -->
+                    <div class="col-md-6 col-lg-3">
+                        <a href="/helpdesk_ticket" class="text-decoration-none">
+                            <div class="card h-100 shadow-sm hover-shadow transition-all border-0 text-center py-4">
+                                <div class="card-body">
+                                    <div class="icon-box mb-3 text-primary">
+                                        <i class="fa fa-id-card fa-3x"></i>
+                                    </div>
+                                    <h4 class="card-title fw-bold text-dark">NID Support</h4>
+                                    <p class="card-text text-muted">National ID related inquiries and issues.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Cloud Services Support -->
+                    <div class="col-md-6 col-lg-3">
+                        <a href="/helpdesk/cloud" class="text-decoration-none">
+                            <div class="card h-100 shadow-sm hover-shadow transition-all border-0 text-center py-4">
+                                <div class="card-body">
+                                    <div class="icon-box mb-3 text-info">
+                                        <i class="fa fa-cloud fa-3x"></i>
+                                    </div>
+                                    <h4 class="card-title fw-bold text-dark">Cloud Services</h4>
+                                    <p class="card-text text-muted">Hosting, Storage, and Security support.</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Software Support (Placeholder) -->
+                    <div class="col-md-6 col-lg-3">
+                        <a href="#" class="text-decoration-none opacity-50 pe-none">
+                            <div class="card h-100 shadow-sm border-0 text-center py-4 bg-light">
+                                <div class="card-body">
+                                    <div class="icon-box mb-3 text-success">
+                                        <i class="fa fa-code fa-3x"></i>
+                                    </div>
+                                    <h4 class="card-title fw-bold text-dark">Software Support</h4>
+                                    <p class="card-text text-muted">Coming Soon</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Hardware Support (Placeholder) -->
+                    <div class="col-md-6 col-lg-3">
+                        <a href="#" class="text-decoration-none opacity-50 pe-none">
+                            <div class="card h-100 shadow-sm border-0 text-center py-4 bg-light">
+                                <div class="card-body">
+                                    <div class="icon-box mb-3 text-warning">
+                                        <i class="fa fa-microchip fa-3x"></i>
+                                    </div>
+                                    <h4 class="card-title fw-bold text-dark">Hardware Support</h4>
+                                    <p class="card-text text-muted">Coming Soon</p>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            <style>
+                .hover-shadow:hover {
+                    box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+                    transform: translateY(-5px);
+                }
+                .transition-all {
+                    transition: all 0.3s ease;
+                }
+            </style>
+        </t>
+    </template>
+</odoo>

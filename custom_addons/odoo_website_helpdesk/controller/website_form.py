@@ -6,7 +6,8 @@ from odoo.http import request
 from odoo.addons.website.controllers.form import WebsiteForm
 from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 from odoo.addons.portal.controllers.portal import CustomerPortal
-
+import logging
+_logger = logging.getLogger(__name__)
 class HelpdeskWebsiteForm(WebsiteForm):
 
     def _get_prefill_values(self):
@@ -67,6 +68,15 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
     @http.route('/helpdesk_ticket', type='http', auth='public', website=True, sitemap=True)
     def helpdesk_ticket_page(self, **kw):
+        # Dispatcher Logic based on Signup Selection
+        if not request.env.user._is_public():
+            partner = request.env.user.partner_id
+            _logger.info(f"REDIRECT DEBUG: User {request.env.user.name}, Partner support_type: {partner.support_type}")
+            if partner.support_type == 'cloud':
+                _logger.info("REDIRECT DEBUG: Redirecting to /helpdesk/cloud")
+                return request.redirect('/helpdesk/cloud')
+            # Add other redirections here (software, hardware) when implemented
+        
         prefill = self._get_prefill_values()  # Call once
         
         # 1. Get current language from request context

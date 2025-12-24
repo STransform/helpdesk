@@ -10,3 +10,10 @@ class ResPartner(models.Model):
     any_desk_address = fields.Char(string='AnyDesk Address')
     phone=fields.Char(string='Phone', help='Contact Number')
     kit_type_id = fields.Many2one('ticket.kit.type', string='Kit Type')
+    
+    support_type = fields.Selection([
+        ('nid', 'NID Support'),
+        ('cloud', 'Cloud Services'),
+        ('software', 'Software Support'),
+        ('hardware', 'Hardware Support'),
+    ], string='Support Type', default='nid', help="Selected support service type for this user.")

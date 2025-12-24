@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*- 
 {
     'name': "Website Helpdesk Management",
     'version': '18.0.1.0.19',
@@ -51,6 +51,9 @@
         'views/portal_my_tickets.xml',
         'views/faq_views.xml',
         'views/website_templates.xml',
+        'views/helpdesk_selection.xml',
+        'views/cloud_support_views.xml',
+        'views/website_cloud_form.xml',
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
         'views/helpdesk_ticket_form_prefill.xml',
@@ -67,6 +70,7 @@
             '/odoo_website_helpdesk/static/src/js/website_form_finance.js',
             '/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
             '/odoo_website_helpdesk/static/src/js/signup_validation.js',
+            '/odoo_website_helpdesk/static/src/js/signup_support_type.js',
         ],
 
         'web.assets_backend': [

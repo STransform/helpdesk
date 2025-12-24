@@ -43,6 +43,24 @@
         <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
 
+    <record id="odoo_website_helpdesk.helpdesk_cloud_engineer" model="res.groups">
+        <field name="name">Cloud Engineer</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
+    </record>
+
+    <record id="odoo_website_helpdesk.helpdesk_cloud_manager" model="res.groups">
+        <field name="name">Cloud Manager</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_cloud_engineer'))]"/>
+    </record>
+
+    <record id="odoo_website_helpdesk.helpdesk_cloud_finance" model="res.groups">
+        <field name="name">Cloud Finance Team</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
+    </record>
+
   
 
 </odoo>
