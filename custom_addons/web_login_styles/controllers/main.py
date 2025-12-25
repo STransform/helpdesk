@@ -56,7 +56,8 @@ class Home(WebHome):
             try:
                 credential = {'login': request.params['login'], 'password': request.params['password'],
                               'type': 'password'}
-                uid = request.session.authenticate(request.session.db, credential)
+                auth_info = request.session.authenticate(request.session.db, credential)
+                uid = auth_info['uid'] if isinstance(auth_info, dict) else auth_info
                 request.params['login_success'] = True
                 return request.redirect(
                     self._login_redirect(uid, redirect=redirect))

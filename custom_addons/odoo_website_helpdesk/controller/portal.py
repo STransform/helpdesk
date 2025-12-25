@@ -23,11 +23,14 @@ class TicketPortal(portal.CustomerPortal):
 
     def _get_tickets_domain(self):
         """
-        Define the domain for searching tickets related to the current customer.
-        Returns:
-            list: A list representing the domain for ticket search.
+        Return domain to fetch all tickets (regular + cloud) belonging to current partner.
         """
-        return [('customer_id', '=', request.env.user.partner_id.id)]
+        partner = request.env.user.partner_id
+        return [
+            '|',
+            ('customer_id', '=', partner.id),
+            ('customer_id', '=', False),  # fallback safety
+        ]
 
     @http.route(['/my/tickets'], type='http', auth="user", website=True)
     def portal_my_tickets(self):

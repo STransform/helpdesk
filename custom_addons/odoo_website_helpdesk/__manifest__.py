@@ -9,7 +9,7 @@
     'website': "https://www.malkaa.com",
     'depends': [
         'website', 'base', 'project', 'portal','sale_project', 'hr_timesheet',
-        'custom_notification', 'mail', 'contacts'
+        'custom_notification', 'mail', 'contacts', 'auth_signup', 'web_login_styles'
     ],
 
 

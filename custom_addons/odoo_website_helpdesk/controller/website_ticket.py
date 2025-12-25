@@ -3,57 +3,83 @@ from odoo import http
 from odoo.http import request
 
 
-class WebsiteDesk(http.Controller):
+from odoo.addons.portal.controllers.portal import CustomerPortal
+from odoo.http import request
 
-    @http.route(['/rating/<int:ticket_id>'], type='http', auth="public",
-                website=True, sitemap=True)
-    def rating(self, ticket_id):
-        """Show rating form for a ticket."""
-        ticket = request.env['ticket.helpdesk'].browse(ticket_id)
-        return request.render('odoo_website_helpdesk.rating_form', {'ticket': ticket.id})
+from odoo.addons.portal.controllers.portal import CustomerPortal
 
-    @http.route(['/rating/<int:ticket_id>/submit'], type='http', auth="user",
-                website=True, csrf=False, sitemap=True)
-    def rating_backend(self, ticket_id, **post):
-        """Save customer rating."""
-        ticket = request.env['ticket.helpdesk'].browse(ticket_id)
-        ticket.write({
-            'customer_rating': post['rating'],
-            'review': post['message'],
-        })
-        return request.render('odoo_website_helpdesk.rating_thanks')
+class TicketPortal(CustomerPortal):
 
-    @http.route(['/my/tickets', '/my/tickets/page/<int:page>'],
-                type='http', auth='user', website=True)
-    def portal_my_tickets(self, page=1, **kw):
-        """Portal: list of customer's tickets with pagination."""
+    def _get_ticket_model(self):
         partner = request.env.user.partner_id
-        ticket_obj = request.env['ticket.helpdesk'].sudo()
+        return request.env['ticket.helpdesk.cloud'].sudo() if partner.support_type == 'cloud' else request.env['ticket.helpdesk'].sudo()
 
-        domain = [('customer_id', '=', partner.id)]
-        total = ticket_obj.search_count(domain)
+    def _get_tickets_domain(self):
+        return [('customer_id', '=', request.env.user.partner_id.id)]
 
-        page_size = 5
+    def _prepare_home_portal_values(self, counters):
+        values = super()._prepare_home_portal_values(counters)
+        if 'ticket_count' in counters:
+            values['ticket_count'] = self._get_ticket_model().search_count(self._get_tickets_domain())
+        return values
+
+    @http.route(['/my/tickets', '/my/tickets/page/<int:page>'], type='http', auth="user", website=True)
+    def portal_my_tickets(self, page=1, **kw):
+        ticket_obj = self._get_ticket_model()
+        domain = self._get_tickets_domain()
+
+        # Count + Pagination
+        ticket_count = ticket_obj.search_count(domain)
+        page_size = 10
         pager = request.website.pager(
             url='/my/tickets',
-            total=total,
+            total=ticket_count,
             page=page,
             step=page_size,
             scope=7,
             url_args=kw,
         )
 
+        # IMPORTANT: Prefetch all needed fields to avoid N+1 queries
         tickets = ticket_obj.search(
             domain,
-            offset=(page - 1) * page_size,
             limit=page_size,
-            order='create_date DESC',
+            offset=(page - 1) * page_size,
+            order='create_date DESC'
         )
+        # Force prefetch of related fields used in template
+        if tickets:
+            tickets.mapped('stage_id.name')
+            tickets.mapped('assigned_user_id.name')
+            tickets.mapped('severity')
 
-        return request.render('odoo_website_helpdesk.portal_my_tickets', {
+        values = {
             'tickets': tickets,
             'pager': pager,
-        })
+            'page_name': 'ticket',
+            'default_url': '/my/tickets',
+        }
+        return request.render("odoo_website_helpdesk.portal_my_tickets", values)
+
+    @http.route(['/my/tickets/<int:ticket_id>'], type='http', auth="user", website=True)
+    def portal_ticket_details(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        ticket_obj = self._get_ticket_model()
+
+        ticket = ticket_obj.browse(ticket_id)
+        if not ticket.exists() or ticket.customer_id != partner:
+            return request.redirect('/my/tickets')
+
+        # Prefetch for details page
+        ticket.stage_id.name
+        ticket.assigned_user_id.name
+
+        values = {
+            'ticket': ticket,
+            'details': ticket,
+            'page_name': 'ticket',
+        }
+        return request.render("odoo_website_helpdesk.portal_ticket_details", values)
 
     @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
     def faq_page(self, search='', category_id=False, **kw):

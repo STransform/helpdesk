@@ -16,6 +16,4 @@ from . import account_move
 from . import support_ticket
 from . import website_menu
 from . import consent_form_type
-
-# New models
 from . import cloud_support

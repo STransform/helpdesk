@@ -1,14 +1,22 @@
-# -*- coding: utf-8 -*-
-from odoo import http, _
+from odoo.addons.web_login_styles.controllers.main import Home as LoginHome
 from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 from odoo.http import request
 from odoo.exceptions import UserError
+from odoo import http
 import logging
 
 _logger = logging.getLogger(__name__)
 
 
-class AuthSignupHomeInherit(AuthSignupHome):
+class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
+
+    def _login_redirect(self, uid, redirect=None):
+        """ Fix Odoo 18 UID issue and handle redirection. """
+        if isinstance(uid, dict):
+            uid = uid.get('uid')
+            
+        _logger.info(f"LOGIN REDIRECT: uid={uid}, redirect={redirect}")
+        return super(AuthSignupHomeInherit, self)._login_redirect(uid, redirect=redirect)
 
     def _signup_with_values(self, token, values):
         # values usually only contains login, name, password (filtered by do_signup)

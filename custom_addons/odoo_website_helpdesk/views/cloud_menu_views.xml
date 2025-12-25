@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Parent Menu for Cloud Support -->
+    <menuitem id="menu_cloud_support_root"
+              name="Cloud Support"
+              parent="odoo_website_helpdesk.helpdesk_management"
+              sequence="10"
+              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+
+    <!-- Cloud Tickets Menu -->
+    <menuitem id="menu_cloud_tickets"
+              name="Cloud Tickets"
+              parent="menu_cloud_support_root"
+              action="odoo_website_helpdesk.action_ticket_helpdesk_cloud"
+              sequence="1"
+              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+
+    <!-- Technical Support (Filtered) -->
+    <menuitem id="menu_cloud_technical"
+              name="Technical Issues"
+              parent="menu_cloud_support_root"
+              action="odoo_website_helpdesk.action_cloud_technical"
+              sequence="2"
+              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+</odoo>
