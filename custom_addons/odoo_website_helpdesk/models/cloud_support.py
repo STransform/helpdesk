@@ -62,9 +62,15 @@ class TicketHelpdeskCloud(models.Model):
         compute='_compute_is_assignee',
         search='_search_is_assignee',
     )
+
     assigned_badge_visible = fields.Boolean(
         string="Show Assigned Badge",
         compute='_compute_assigned_badge_visible',
+        store=False
+    )
+    escalated_badge_visible = fields.Boolean(
+        string="Show Escalated Badge",
+        compute='_compute_escalated_badge_visible',
         store=False
     )
     @api.model
@@ -114,6 +120,14 @@ class TicketHelpdeskCloud(models.Model):
                 in_progress
                 and ticket.issue_type == 'technical'
                 and bool(ticket.assigned_user_id)  # Show badge if anyone is assigned
+            )
+    
+    @api.depends('escalated', 'escalated_to_ceo', 'stage_id.name')
+    def _compute_escalated_badge_visible(self):
+        for ticket in self:
+            in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
+            ticket.escalated_badge_visible = (
+                in_progress and (ticket.escalated or ticket.escalated_to_ceo)
             )
     
     @api.depends_context('uid')
@@ -183,6 +197,7 @@ class TicketHelpdeskCloud(models.Model):
                 and ticket.issue_type == 'technical'
                 and ticket.is_cloud_engineer
                 and not_resolved
+                and not ticket.assigned_user_id  # <---to  hide ticket if already assigned
             )
 
             # Escalate to Manager:
@@ -202,9 +217,7 @@ class TicketHelpdeskCloud(models.Model):
             )
             ticket.can_escalate = (can_escalate_tech or can_escalate_fin) and not_resolved
 
-            # Escalate to CEO:
-            # 1. Management issues (Manager)
-            # 2. Already escalated tickets (Manager handling escalated ticket)
+           
             
             # Check if user is a manager (simplified check: is_cloud_manager or has reports)
             is_manager = ticket.is_cloud_manager or (self.env.user.employee_id.child_ids)
