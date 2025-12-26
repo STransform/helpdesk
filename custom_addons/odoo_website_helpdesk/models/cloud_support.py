@@ -32,6 +32,9 @@ class TicketHelpdeskCloud(models.Model):
         compute='_compute_issue_fixed_cloud_visible',
         store=False
     )
+    
+    # Related field for view visibility checks
+    stage_id_name = fields.Char(related='stage_id.name', string='Stage Name', store=True)
 
     # Override quantity (not required)
     quantity = fields.Integer(string='Quantity', required=False, default=1)
@@ -53,35 +56,72 @@ class TicketHelpdeskCloud(models.Model):
         # Auto-assign based on issue_type
         issue_type = vals.get('issue_type')
         if issue_type == 'technical':
-            engineer = self.env['res.users'].search([
-                ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer').id)
-            ], limit=1)
-            if engineer:
-                ticket.assigned_user_id = engineer.id
+            # Assign to Cloud Engineer Group (first available or random, but typically left unassigned in pool, 
+            # OR assigned to a specific default user if required. 
+            pass 
+            
         elif issue_type == 'financial':
-            finance = self.env['res.users'].search([
-                ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance').id)
-            ], limit=1)
-            if finance:
-                ticket.assigned_user_id = finance.id
+            # Assign to Finance Officer Group
+            pass
+
         elif issue_type == 'management':
-            # Find any cloud engineer and get their department manager
-            engineer = self.env['res.users'].search([
-                ('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer').id)
-            ], limit=1)
-            if engineer and engineer.employee_id and engineer.employee_id.parent_id and engineer.employee_id.parent_id.user_id:
-                ticket.assigned_user_id = engineer.employee_id.parent_id.user_id.id
+            # Assign to Cloud Manager Group
+            pass
 
         return ticket
 
-    def action_classify_issue(self):
+    def action_assign_to_me(self):
+        """Allow Cloud Engineers/Officers to pick up the ticket."""
         self.ensure_one()
-        if not self.issue_type:
-            raise ValidationError(_("Please select an Issue Type before proceeding."))
+        self.write({
+            'assigned_user_id': self.env.user.id,
+            'stage_id': self.env.ref('odoo_website_helpdesk.stage_progress').id
+        })
 
-        if self.issue_type == 'financial':
-            self._submit_to_finance_officer()
-        # technical/management: no extra action needed
+    def action_escalate_to_manager(self):
+        """Escalate to the current user's Department Manager."""
+        self.ensure_one()
+        if not self.env.user.employee_id or not self.env.user.employee_id.parent_id:
+            raise ValidationError(_("You do not have a manager set in your Employee profile."))
+        
+        manager_user = self.env.user.employee_id.parent_id.user_id
+        if not manager_user:
+            raise ValidationError(_("Your manager does not have a related User linked."))
+
+        self.write({
+            'assigned_user_id': manager_user.id,
+            'escalated': True,
+            'escalated_by': self.env.user.id
+        })
+
+    def action_escalate_to_ceo(self):
+        """Escalate to the CEO."""
+        self.ensure_one()
+        # Strategy: Get parent of current assignee (who is likely a manager)
+        if not self.assigned_user_id.employee_id or not self.assigned_user_id.employee_id.parent_id:
+             raise ValidationError(_("The current assignee does not have a manager to escalate to."))
+        
+        ceo_user = self.assigned_user_id.employee_id.parent_id.user_id
+        if not ceo_user:
+             raise ValidationError(_("The CEO (Manager's Manager) does not have a related User linked."))
+        
+        self.write({
+            'assigned_user_id': ceo_user.id,
+            'escalated_to_ceo': True
+        })
+
+    def action_resolve(self):
+        """Mark ticket as Done/Fixed."""
+        self.ensure_one()
+        done_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False) or \
+                     self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
+        
+        self.write({
+            'issue_fixed': 'yes',
+            'stage_id': done_stage.id if done_stage else self.stage_id.id,
+            'resolved_by': self.env.user.id,
+            'resolved_date': fields.Datetime.now()
+        })
 
     @api.depends('stage_id.name', 'assigned_user_id', 'issue_fixed')
     def _compute_issue_fixed_cloud_visible(self):
@@ -144,3 +184,63 @@ class TicketHelpdeskCloud(models.Model):
                 ('new_value_char', '=', 'Yes')
             ], order='id desc', limit=1)
             ticket.resolved_date = tracking.create_date if tracking else False
+    
+    @api.model
+    def get_cloud_portal_dashboard_data(self):
+        """
+        Fetch dashboard data for the current user's cloud tickets.
+        Use sudo() like the main Helpdesk dashboard to ensure portal users see their data.
+        """
+        # Always use sudo() for this method — safe because domain limits to own tickets
+        self = self.sudo()
+
+        partner = self.env.user.partner_id
+        if not partner:
+            return {}
+
+        domain = [('customer_id', '=', partner.id)]
+
+        # Total tickets
+        total = self.search_count(domain)
+
+        # In Progress
+        in_progress = self.search_count(domain + [('stage_id.name', '=', 'In Progress')])
+
+        # Resolved
+        resolved = self.search_count(domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
+
+        # Pending (everything else)
+        pending = total - in_progress - resolved
+
+        # By Issue Type
+        issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
+        by_issue_type = {
+            'labels': [x.get('issue_type') or 'Unknown' for x in issue_data],
+            'datasets': [{'data': [x.get('issue_type_count', 0) for x in issue_data], 'label': 'Tickets'}]
+        }
+
+        # By Cloud Service Type
+        service_data = self.read_group(domain, ['cloud_service_type'], ['cloud_service_type'])
+        by_service_type = {
+            'labels': [x.get('cloud_service_type') or 'Other' for x in service_data],
+            'datasets': [{'data': [x.get('cloud_service_type_count', 0) for x in service_data], 'label': 'Tickets'}]
+        }
+
+        # By Severity
+        severity_data = self.read_group(domain, ['severity'], ['severity'])
+        severity_labels = [(x.get('severity') or 'normal').title() for x in severity_data]
+        severity_counts = [x.get('severity_count', 0) for x in severity_data]
+        by_severity = {
+            'labels': severity_labels,
+            'datasets': [{'data': severity_counts, 'label': 'Tickets'}]
+        }
+
+        return {
+            'total': total,
+            'in_progress': in_progress,
+            'resolved': resolved,
+            'pending': pending,
+            'by_issue_type': by_issue_type,
+            'by_service_type': by_service_type,
+            'by_severity': by_severity,
+        }

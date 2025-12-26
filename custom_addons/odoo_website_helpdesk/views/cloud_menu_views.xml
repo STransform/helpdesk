@@ -3,8 +3,16 @@
     <!-- Parent Menu for Cloud Support -->
     <menuitem id="menu_cloud_support_root"
               name="Cloud Support"
-              parent="odoo_website_helpdesk.helpdesk_management"
-              sequence="10"
+              parent="odoo_website_helpdesk.menu_helpdesk"
+              sequence="0"
+              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+
+    <!-- DASHBOARD MENU -->
+    <menuitem id="menu_cloud_dashboard"
+              name="Dashboard"
+              parent="menu_cloud_support_root"
+              action="odoo_website_helpdesk.action_cloud_portal_dashboard"
+              sequence="0"
               groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
 
     <!-- Cloud Tickets Menu -->

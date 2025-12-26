@@ -1,18 +1,34 @@
-
+from odoo.addons.portal.controllers.portal import CustomerPortal
+from odoo.http import request
 from odoo import http
-from odoo.http import request
 
 
-from odoo.addons.portal.controllers.portal import CustomerPortal
-from odoo.http import request
+class CloudAwareCustomerPortal(CustomerPortal):
 
-from odoo.addons.portal.controllers.portal import CustomerPortal
+    @http.route(['/my', '/my/home'], type='http', auth="user", website=True)
+    def home(self, **kw):
+        """
+        Override the default portal home page.
+        Redirect cloud users directly to their dashboard.
+        """
+        user = request.env.user
+        partner = user.partner_id
 
-class TicketPortal(CustomerPortal):
+        if partner and partner.support_type == 'cloud':
+            # Redirect to Cloud Dashboard client action ONLY for internal users
+            if user.has_group('base.group_user'):
+                return request.redirect('/web')
+            # Cloud Portal Users stay on /my/home (or we could redirect to /my/tickets)
 
+        # For non-cloud users, show normal portal home
+        return super(CloudAwareCustomerPortal, self).home(**kw)
+
+    # Keep your optimized /my/tickets routes (with cloud support)
     def _get_ticket_model(self):
         partner = request.env.user.partner_id
-        return request.env['ticket.helpdesk.cloud'].sudo() if partner.support_type == 'cloud' else request.env['ticket.helpdesk'].sudo()
+        return (request.env['ticket.helpdesk.cloud'].sudo()
+                if partner.support_type == 'cloud'
+                else request.env['ticket.helpdesk'].sudo())
 
     def _get_tickets_domain(self):
         return [('customer_id', '=', request.env.user.partner_id.id)]
@@ -28,7 +44,6 @@ class TicketPortal(CustomerPortal):
         ticket_obj = self._get_ticket_model()
         domain = self._get_tickets_domain()
 
-        # Count + Pagination
         ticket_count = ticket_obj.search_count(domain)
         page_size = 10
         pager = request.website.pager(
@@ -40,14 +55,13 @@ class TicketPortal(CustomerPortal):
             url_args=kw,
         )
 
-        # IMPORTANT: Prefetch all needed fields to avoid N+1 queries
         tickets = ticket_obj.search(
             domain,
             limit=page_size,
             offset=(page - 1) * page_size,
             order='create_date DESC'
         )
-        # Force prefetch of related fields used in template
+
         if tickets:
             tickets.mapped('stage_id.name')
             tickets.mapped('assigned_user_id.name')
@@ -70,17 +84,12 @@ class TicketPortal(CustomerPortal):
         if not ticket.exists() or ticket.customer_id != partner:
             return request.redirect('/my/tickets')
 
-        # Prefetch for details page
-        ticket.stage_id.name
-        ticket.assigned_user_id.name
-
         values = {
             'ticket': ticket,
             'details': ticket,
             'page_name': 'ticket',
         }
         return request.render("odoo_website_helpdesk.portal_ticket_details", values)
-
     @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
     def faq_page(self, search='', category_id=False, **kw):
         """Public FAQ page – search only, no categories, no sequence."""

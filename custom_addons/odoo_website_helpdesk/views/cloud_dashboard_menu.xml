@@ -1,34 +1,53 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Client Action for Cloud Dashboard (Technical) -->
-    <record id="action_cloud_dashboard_technical" model="ir.actions.client">
-        <field name="name">Cloud Technical Dashboard</field>
-        <field name="tag">cloud_helpdesk.dashboard</field>
-        <field name="res_model">ticket.helpdesk.cloud</field>
-        <field name="params" eval="{'action': 'cloud_helpdesk.dashboard', 'role': 'technical'}"/>
-    </record>
+    <data noupdate="1">
 
-    <!-- Client Action for Cloud Dashboard (Finance) -->
-    <record id="action_cloud_dashboard_finance" model="ir.actions.client">
-        <field name="name">Cloud Finance Dashboard</field>
-        <field name="tag">cloud_helpdesk.dashboard</field>
-        <field name="res_model">ticket.helpdesk.cloud</field>
-        <field name="params" eval="{'action': 'cloud_helpdesk.dashboard', 'role': 'finance'}"/>
-    </record>
+        <!-- Single Root Menu -->
+        <menuitem id="menu_cloud_support_root"
+                  name="Cloud Support"
+                  parent="odoo_website_helpdesk.menu_helpdesk"
+                  sequence="10"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
 
-    <!-- Client Action for Cloud Dashboard (Manager) -->
-    <record id="action_cloud_dashboard_manager" model="ir.actions.client">
-        <field name="name">Cloud Manager Dashboard</field>
-        <field name="tag">cloud_helpdesk.dashboard</field>
-        <field name="res_model">ticket.helpdesk.cloud</field>
-        <field name="params" eval="{'action': 'cloud_helpdesk.dashboard', 'role': 'manager'}"/>
-    </record>
+        <!-- Dashboard - First and Most Important -->
+        <menuitem id="menu_cloud_dashboard"
+                  name="Dashboard"
+                  parent="menu_cloud_support_root"
+                  action="odoo_website_helpdesk.action_cloud_portal_dashboard"
+                  sequence="1"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
 
-    <!-- Root Menu for Cloud Dashboard (visible to all cloud groups) -->
-    <menuitem id="menu_cloud_dashboard"
-              name="Cloud Dashboard"
-              parent="menu_cloud_support_root"
-              action="action_cloud_dashboard_technical"
-              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"
-              sequence="1"/>
+        <!-- All Tickets -->
+        <menuitem id="menu_cloud_all_tickets"
+                  name="All Tickets"
+                  parent="menu_cloud_support_root"
+                  action="odoo_website_helpdesk.action_ticket_helpdesk_cloud"
+                  sequence="10"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+
+        <!-- Technical Issues -->
+        <menuitem id="menu_cloud_technical"
+                  name="Technical Issues"
+                  parent="menu_cloud_support_root"
+                  action="odoo_website_helpdesk.action_cloud_technical"
+                  sequence="20"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+
+        <!-- Financial Issues -->
+        <menuitem id="menu_cloud_financial"
+                  name="Financial Issues"
+                  parent="menu_cloud_support_root"
+                  action="odoo_website_helpdesk.action_cloud_financial"
+                  sequence="30"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_finance"/>
+
+        <!-- Management Issues -->
+        <menuitem id="menu_cloud_management"
+                  name="Management Issues"
+                  parent="menu_cloud_support_root"
+                  action="odoo_website_helpdesk.action_cloud_management_server"
+                  sequence="40"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_manager"/>
+
+    </data>
 </odoo>

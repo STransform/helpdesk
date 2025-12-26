@@ -103,8 +103,8 @@
                                                 <select name="support_type" class="form-select form-select-lg" required="">
                                                     <option value="nid">NID Support</option>
                                                     <option value="cloud">Cloud Services</option>
-                                                    <option value="software" disabled="disabled">Software (Soon)</option>
-                                                    <option value="hardware" disabled="disabled">Hardware (Soon)</option>
+                                                    <option value="software">Software</option>
+                                                   
                                                 </select>
                                             </div>
                                         </div>
