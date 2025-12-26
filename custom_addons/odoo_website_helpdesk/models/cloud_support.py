@@ -188,17 +188,23 @@ class TicketHelpdeskCloud(models.Model):
     @api.model
     def get_cloud_portal_dashboard_data(self):
         """
-        Fetch dashboard data for the current user's cloud tickets.
-        Use sudo() like the main Helpdesk dashboard to ensure portal users see their data.
+        Dashboard data for Cloud tickets.
+        - Portal customers: see their own tickets
+        - Internal cloud staff: see ALL cloud tickets
         """
-        # Always use sudo() for this method — safe because domain limits to own tickets
-        self = self.sudo()
+        self = self.sudo()  # Always sudo to bypass record rules
 
-        partner = self.env.user.partner_id
-        if not partner:
-            return {}
+        # Base domain: all cloud tickets
+        domain = []
 
-        domain = [('customer_id', '=', partner.id)]
+        # If it's a portal customer → restrict to their own tickets
+        if self.env.user.has_group('base.group_portal') and not self.env.user.has_group('base.group_user'):
+            partner = self.env.user.partner_id
+            if not partner:
+                return {}
+            domain = [('customer_id', '=', partner.id)]
+
+        # Internal cloud users see everything → domain stays empty
 
         # Total tickets
         total = self.search_count(domain)
@@ -209,7 +215,7 @@ class TicketHelpdeskCloud(models.Model):
         # Resolved
         resolved = self.search_count(domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
 
-        # Pending (everything else)
+        # Pending
         pending = total - in_progress - resolved
 
         # By Issue Type

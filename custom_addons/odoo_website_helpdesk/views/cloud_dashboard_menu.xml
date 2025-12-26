@@ -4,7 +4,7 @@
 
         <!-- Single Root Menu -->
         <menuitem id="menu_cloud_support_root"
-                  name="Cloud Support"
+                  name="Cloud Dashboard"
                   parent="odoo_website_helpdesk.menu_helpdesk"
                   sequence="10"
                   groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
@@ -19,7 +19,7 @@
 
         <!-- All Tickets -->
         <menuitem id="menu_cloud_all_tickets"
-                  name="All Tickets"
+                  name="Reports"
                   parent="menu_cloud_support_root"
                   action="odoo_website_helpdesk.action_ticket_helpdesk_cloud"
                   sequence="10"
