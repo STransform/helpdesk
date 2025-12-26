@@ -2,7 +2,7 @@
 <odoo>
 
     <!-- Cloud Ticket List View -->
-    <record id="view_ticket_helpdesk_cloud_list" model="ir.ui.view">
+  <record id="view_ticket_helpdesk_cloud_list" model="ir.ui.view">
         <field name="name">ticket.helpdesk.cloud.list</field>
         <field name="model">ticket.helpdesk.cloud</field>
         <field name="arch" type="xml">
@@ -20,7 +20,7 @@
     </record>
 
     <!-- Cloud Ticket Form View -->
-    <record id="view_ticket_helpdesk_cloud_form" model="ir.ui.view">
+  <record id="view_ticket_helpdesk_cloud_form" model="ir.ui.view">
         <field name="name">ticket.helpdesk.cloud.form</field>
         <field name="model">ticket.helpdesk.cloud</field>
         <field name="arch" type="xml">
@@ -110,9 +110,29 @@
             </form>
         </field>
     </record>
-
+    <record id="action_cloud_assign_wizard" model="ir.actions.act_window">
+        <field name="name">Assign Ticket</field>
+        <field name="res_model">cloud.assign.ticket.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ticket_id': active_id}</field>
+    </record>
+    <record id="action_cloud_escalate_wizard" model="ir.actions.act_window">
+        <field name="name">Escalate to Manager</field>
+        <field name="res_model">cloud.escalate.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ticket_id': active_id}</field>
+    </record>
+      <record id="action_cloud_escalate_to_ceo_wizard" model="ir.actions.act_window">
+            <field name="name">Escalate to CEO</field>
+            <field name="res_model">cloud.escalate.to.ceo.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{'default_ticket_id': active_id}</field>
+        </record>
     <!-- Cloud Ticket Kanban View -->
-    <record id="view_ticket_helpdesk_cloud_kanban" model="ir.ui.view">
+<record id="view_ticket_helpdesk_cloud_kanban" model="ir.ui.view">
         <field name="name">ticket.helpdesk.cloud.kanban</field>
         <field name="model">ticket.helpdesk.cloud</field>
         <field name="arch" type="xml">
@@ -120,8 +140,7 @@
                     class="o_kanban_small_column"
                     quick_create="false"
                     default_order="priority desc, create_date desc">
-                
-                <!-- Required fields for the template -->
+
                 <field name="id"/>
                 <field name="name"/>
                 <field name="subject"/>
@@ -137,15 +156,18 @@
                 <field name="issue_fixed_visible"/>
                 <field name="is_issue_fixed_bool"/>
                 <field name="color"/>
+                <field name="can_assign"/>
+                <field name="can_escalate"/>
+                <field name="can_escalate_to_ceo"/>
 
                 <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
 
                 <templates>
                     <t t-name="card">
                         <div class="oe_kanban_card oe_kanban_global_click shadow-sm"
-                             style="border-radius:10px; min-height:140px; position:relative; overflow:hidden; border-left: 4px solid;">
-                            
-                            <!-- Severity Indicator (Top Right) -->
+                             style="border-radius:10px; min-height:140px; position:relative; overflow:hidden; border-left: 4px solid #4361ee;">
+
+                            <!-- Severity Indicator -->
                             <div class="position-absolute top-0 end-0 p-2">
                                 <t t-if="record.severity.raw_value == 'high'">
                                     <i class="fa fa-exclamation-triangle text-danger fa-lg" title="High Severity"/>
@@ -159,19 +181,11 @@
                             </div>
 
                             <div class="oe_kanban_content p-3">
-                                <!-- Title -->
                                 <div class="o_kanban_record_title mb-2">
-                                    <strong class="text-primary">
-                                        <field name="name"/>
-                                    </strong>
+                                    <strong class="text-primary"><field name="name"/></strong>
                                 </div>
+                                <div class="text-muted small mb-1"><field name="customer_name"/></div>
 
-                                <!-- Customer -->
-                                <div class="text-muted small mb-1">
-                                    <field name="customer_name"/>
-                                </div>
-
-                                <!-- Issue Type Badge -->
                                 <div class="mb-2">
                                     <t t-if="record.issue_type.value">
                                         <span class="badge badge-pill"
@@ -180,36 +194,26 @@
                                         </span>
                                     </t>
                                     <t t-if="record.cloud_service_type.value">
-                                        <span class="badge badge-secondary ms-1">
-                                            <field name="cloud_service_type"/>
-                                        </span>
+                                        <span class="badge badge-secondary ms-1"><field name="cloud_service_type"/></span>
                                     </t>
                                 </div>
 
-                                <!-- Subject -->
                                 <div class="text-muted small mb-3">
                                     <t t-if="record.subject.value">
                                         <field name="subject" options="{'no_open': True}"/>
                                     </t>
                                 </div>
 
-                                <!-- ISSUE RESOLVED TOGGLE – Interactive & Beautiful -->
+                                <!-- Issue Resolved Toggle -->
                                 <div class="d-flex align-items-center mb-3" t-if="record.issue_fixed_visible.raw_value">
                                     <div class="form-check form-switch position-relative">
-                                        <!-- Invisible button that triggers the toggle -->
-                                        <button type="object"
-                                                name="toggle_issue_fixed"
+                                        <button type="object" name="toggle_issue_fixed"
                                                 class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
                                                 style="cursor:pointer; z-index:10;"
                                                 t-att-id="'issue_fixed_btn_' + record.id"/>
-
-                                        <!-- Visual Toggle Switch -->
-                                        <input type="checkbox"
-                                               class="form-check-input"
+                                        <input type="checkbox" class="form-check-input"
                                                t-att-checked="record.issue_fixed.raw_value === 'yes'"
-                                               disabled="disabled"
-                                               style="pointer-events:none; transform:scale(1.4);"/>
-
+                                               disabled="disabled" style="pointer-events:none; transform:scale(1.4);"/>
                                         <span class="form-check-label fw-medium text-primary ms-3"
                                               style="cursor:pointer; user-select:none; z-index:11;">
                                             Issue Resolved?
@@ -217,15 +221,35 @@
                                     </div>
                                 </div>
 
-                                <!-- Badges -->
                                 <div class="d-flex flex-wrap gap-1 mt-2">
                                     <t t-if="record.issue_fixed.raw_value === 'yes'">
                                         <span class="badge bg-success">Issue Resolved</span>
                                     </t>
                                 </div>
+
+                                <!-- Action Buttons -->
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <t t-if="record.can_assign.raw_value">
+                                        <button name="%(odoo_website_helpdesk.action_cloud_assign_wizard)d"
+                                                type="action"
+                                                string="Assign"
+                                                class="btn btn-sm btn-outline-primary"/>
+                                    </t>
+                                    <t t-if="record.can_escalate.raw_value">
+                                        <button name="%(odoo_website_helpdesk.action_cloud_escalate_wizard)d"
+                                                type="action"
+                                                string="Escalate to Manager"
+                                                class="btn btn-sm btn-outline-danger"/>
+                                    </t>
+                                    <t t-if="record.can_escalate_to_ceo.raw_value">
+                                        <button name="%(odoo_website_helpdesk.action_cloud_escalate_to_ceo_wizard)d"
+                                                type="action"
+                                                string="Escalate to CEO"
+                                                class="btn btn-sm btn-danger"/>
+                                    </t>
+                                </div>
                             </div>
 
-                            <!-- Footer: Priority + Assignee -->
                             <div class="o_kanban_record_bottom">
                                 <div class="oe_kanban_bottom_left">
                                     <field name="priority" widget="priority"/>
@@ -283,14 +307,19 @@
               sequence="15"
               groups="odoo_website_helpdesk.helpdesk_cloud_engineer"/>
 
-    <!-- Financial Support Action -->
-    <record id="action_cloud_financial" model="ir.actions.act_window">
-        <field name="name">Financial Support</field>
-        <field name="res_model">ticket.helpdesk.cloud</field>
-        <field name="view_mode">kanban,list,form</field>
-        <field name="domain">[('issue_type', '=', 'financial')]</field>
-        <field name="context">{'default_issue_type': 'financial'}</field>
-    </record>
+            <!-- Financial Support Action -->
+        <record id="action_cloud_financial" model="ir.actions.act_window">
+                <field name="name">Financial Support</field>
+                <field name="res_model">ticket.helpdesk.cloud</field>
+                <field name="view_mode">kanban,list,form</field>
+                <field name="domain">[('issue_type', '=', 'financial')]</field>
+                <field name="context">{'default_issue_type': 'financial'}</field>
+            </record>
+      
+
+
+
+      
 
     <menuitem id="menu_cloud_financial"
               name="Financial Support"
