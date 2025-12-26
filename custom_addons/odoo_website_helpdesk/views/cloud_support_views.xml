@@ -88,7 +88,7 @@
                             <field name="customer_name"/>
                             <field name="email"/>
                             <field name="phone"/>
-                            <field name="issue_type" widget="radio"/>
+                            <field name="issue_type" />
                             <field name="cloud_service_type"/>
                             <field name="priority" widget="priority"/>
                         </group>
@@ -120,10 +120,11 @@
                             </group>
                         </page>
                     </notebook>
+                     <chatter />
                 </sheet>
-                <div class="o_chatter_position_normal">
+                <!-- <div class="o_chatter_position_normal">
                     <field name="message_ids" widget="mail_thread"/>
-                </div>
+                </div> -->
             </form>
         </field>
     </record>
@@ -257,24 +258,28 @@
 
                         <div class="oe_kanban_content p-3">
                             <div class="o_kanban_record_title mb-2">
+                                 
                                 <strong class="text-primary"><field name="name"/></strong>
                             </div>
-                            <div class="text-muted small mb-1"><field name="customer_name"/></div>
+                             
+                            <div class="text-muted small mb-1"><span class="text-muted small me-1">Name:</span><field name="customer_name"/></div>
 
                             <div class="mb-2">
                                 <t t-if="record.issue_type.value">
+                                    <span class="text-muted small me-1">Issue Type:</span>
                                     <span class="badge badge-pill"
                                           t-attf-class="badge-#{record.issue_type.raw_value === 'technical' ? 'danger' : record.issue_type.raw_value === 'financial' ? 'warning' : 'info'}">
                                         <field name="issue_type"/>
                                     </span>
                                 </t>
-                                <t t-if="record.cloud_service_type.value">
+                                <!-- <t t-if="record.cloud_service_type.value">
                                     <span class="badge badge-secondary ms-1"><field name="cloud_service_type"/></span>
-                                </t>
+                                </t> -->
                             </div>
 
                             <div class="text-muted small mb-3">
                                 <t t-if="record.subject.value">
+                                     <span class="text-muted small me-1">Subject:</span>
                                     <field name="subject" options="{'no_open': True}"/>
                                 </t>
                             </div>
