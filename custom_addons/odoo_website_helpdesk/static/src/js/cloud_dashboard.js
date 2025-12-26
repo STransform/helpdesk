@@ -52,9 +52,10 @@ export class CloudPortalDashboard extends Component {
             this.state.resolved = result.resolved || 0;
             this.state.pending = result.pending || 0;
 
-            this.state.by_issue_type = this.safeChart(result.by_issue_type);
-            this.state.by_service_type = this.safeChart(result.by_service_type);
-            this.state.by_severity = this.safeChart(result.by_severity);
+            // Apply professional colors per chart type
+            this.state.by_issue_type = this.applyColors(result.by_issue_type, 'pie');
+            this.state.by_service_type = this.applyColors(result.by_service_type, 'bar');
+            this.state.by_severity = this.applyColors(result.by_severity, 'line');
 
         } catch (e) {
             console.error("Cloud Dashboard load error:", e);
@@ -62,11 +63,76 @@ export class CloudPortalDashboard extends Component {
         }
     }
 
-    safeChart(config) {
+    applyColors(config, chartType = 'pie') {
         if (!config || !Array.isArray(config.labels) || config.labels.length === 0) {
-            return { labels: ["No data"], datasets: [{ data: [1], label: "Tickets" }] };
+            return {
+                labels: ["No data"],
+                datasets: [{
+                    data: [1],
+                    label: "Tickets",
+                    backgroundColor: ['#adb5bd'],
+                    borderColor: ['#6c757d'],
+                    borderWidth: 2
+                }]
+            };
         }
-        return config;
+
+        const dataset = config.datasets[0] || { data: [], label: 'Tickets' };
+        const labelsCount = config.labels.length;
+
+        let backgroundColor = [];
+        let borderColor = [];
+
+        if (chartType === 'pie') {
+            // Professional blue-purple palette
+            const colors = [
+                '#3b82f6', // blue-500
+                '#6366f1', // indigo-500
+                '#8b5cf6', // violet-500
+                '#a855f7', // purple-500
+                '#d946ef', // fuchsia-500
+                '#ec4899', // pink-500
+                '#f43f5e', // rose-500
+            ];
+            backgroundColor = colors.slice(0, labelsCount);
+            borderColor = backgroundColor.map(c => c + 'dd'); // Slight transparency on hover
+        }
+        else if (chartType === 'bar') {
+            // Clean green-teal corporate palette
+            const colors = [
+                '#10b981', // emerald-500
+                '#14b8a6', // teal-500
+                '#06b6d4', // cyan-500
+                '#0ea5e9', // sky-500
+                '#3b82f6', // blue-500
+                '#6366f1', // indigo-500
+            ];
+            backgroundColor = colors.slice(0, labelsCount).map(c => c + 'cc'); // 80% opacity
+            borderColor = colors.slice(0, labelsCount);
+        }
+        else if (chartType === 'line') {
+            // Elegant blue line with area fill
+            backgroundColor = 'rgba(59, 130, 246, 0.1)'; // blue-500 with 10% opacity
+            borderColor = '#3b82f6'; // solid blue-500
+            dataset.fill = true;
+            dataset.tension = 0.4;
+            dataset.pointBackgroundColor = '#3b82f6';
+            dataset.pointBorderColor = '#ffffff';
+            dataset.pointBorderWidth = 3;
+            dataset.pointRadius = 6;
+            dataset.pointHoverRadius = 8;
+            dataset.pointHoverBackgroundColor = '#3b82f6';
+            dataset.pointHoverBorderColor = '#ffffff';
+        }
+
+        dataset.backgroundColor = backgroundColor;
+        dataset.borderColor = borderColor;
+        dataset.borderWidth = chartType === 'line' ? 3 : 2;
+
+        return {
+            labels: config.labels,
+            datasets: [dataset]
+        };
     }
 
     onChartTypeChange() {
