@@ -84,7 +84,7 @@ export class CloudPortalDashboard extends Component {
         let borderColor = [];
 
         if (chartType === 'pie') {
-            // Professional blue-purple palette
+            //blue-purple palette
             const colors = [
                 '#3b82f6', // blue-500
                 '#6366f1', // indigo-500

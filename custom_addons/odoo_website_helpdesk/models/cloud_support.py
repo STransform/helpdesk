@@ -37,7 +37,7 @@ class TicketHelpdeskCloud(models.Model):
     stage_id_name = fields.Char(related='stage_id.name', string='Stage Name', store=True)
 
     # Override quantity (not required)
-    #quantity = fields.Integer(string='Quantity', required=False, default=1)
+    quantity = fields.Integer(string='Quantity', required=False, default=1)
     formally_assigned = fields.Boolean(
         string='Formally Assigned',
         default=False,
@@ -62,7 +62,11 @@ class TicketHelpdeskCloud(models.Model):
         compute='_compute_is_assignee',
         search='_search_is_assignee',
     )
-    
+    assigned_badge_visible = fields.Boolean(
+        string="Show Assigned Badge",
+        compute='_compute_assigned_badge_visible',
+        store=False
+    )
     @api.model
     def create(self, vals):
         # Set Draft stage
@@ -93,7 +97,7 @@ class TicketHelpdeskCloud(models.Model):
             pass
 
         return ticket
-
+    
     def action_assign_to_me(self):
         """Allow Cloud Engineers/Officers to pick up the ticket."""
         self.ensure_one()
@@ -101,6 +105,17 @@ class TicketHelpdeskCloud(models.Model):
             'assigned_user_id': self.env.user.id,
             'stage_id': self.env.ref('odoo_website_helpdesk.stage_progress').id
         })
+    
+    @api.depends('assigned_user_id', 'issue_type', 'stage_id.name')
+    def _compute_assigned_badge_visible(self):
+        for ticket in self:
+            in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
+            ticket.assigned_badge_visible = (
+                in_progress
+                and ticket.issue_type == 'technical'
+                and bool(ticket.assigned_user_id)  # Show badge if anyone is assigned
+            )
+    
     @api.depends_context('uid')
     def _compute_is_cloud_engineer(self):
         engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer')
@@ -140,129 +155,81 @@ class TicketHelpdeskCloud(models.Model):
             ]
         return [('id', '=', False)]
 
-    @api.depends('stage_id.name', 'issue_type', 'assigned_user_id', 'formally_assigned', 'issue_fixed', 'escalated', 'escalated_to_ceo')
+    def action_assign_ticket(self):
+        """Open the assignment wizard."""
+        self.ensure_one()
+        return {
+            'name': _('Assign Ticket'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'cloud.assign.ticket.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id}
+        }
+
+    @api.depends('stage_id.name', 'issue_type', 'assigned_user_id', 'issue_fixed', 'is_cloud_engineer', 
+                 'is_assignee', 'is_cloud_finance', 'is_cloud_manager', 'escalated', 'escalated_to_ceo')
     def _compute_action_visibility(self):
         for ticket in self:
-            in_progress = ticket.stage_id.name == 'In Progress'
+            in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
+            is_draft = ticket.stage_id.name == 'Draft' if ticket.stage_id else False
             not_resolved = ticket.issue_fixed != 'yes'
+            is_assigned = bool(ticket.assigned_user_id)
 
-            # Technical: Cloud Engineer can Assign
+            # Assign button: In Progress(Technical) + Cloud Engineer
+            # Allows assigning to another user.
             ticket.can_assign = (
-                ticket.issue_type == 'technical' and
-                in_progress and
-                not_resolved and
-                not ticket.formally_assigned and
-                ticket.is_cloud_engineer
+                in_progress
+                and ticket.issue_type == 'technical'
+                and ticket.is_cloud_engineer
+                and not_resolved
             )
 
-            # Technical: Assignee can Escalate to Manager
-            ticket.can_escalate = (
-                ticket.issue_type == 'technical' and
-                in_progress and
-                ticket.formally_assigned and
-                ticket.is_assignee and
-                not_resolved and
-                not ticket.escalated
+            # Escalate to Manager:
+            # 1. Technical: Assignee can escalate
+            # 2. Financial: Finance Officer can escalate
+            can_escalate_tech = (
+                ticket.issue_type == 'technical'
+                and in_progress
+                and ticket.is_assignee
+                and not ticket.escalated
             )
-
-            # Financial: Finance Officer can Escalate to Manager
-            ticket.can_escalate = ticket.can_escalate or (
-                ticket.issue_type == 'financial' and
-                in_progress and
-                not_resolved and
-                ticket.is_cloud_finance and
-                not ticket.escalated
+            can_escalate_fin = (
+                ticket.issue_type == 'financial'
+                and in_progress
+                and ticket.is_cloud_finance
+                and not ticket.escalated
             )
+            ticket.can_escalate = (can_escalate_tech or can_escalate_fin) and not_resolved
 
-            # Management: Cloud Manager can Escalate to CEO
+            # Escalate to CEO:
+            # 1. Management issues (Manager)
+            # 2. Already escalated tickets (Manager handling escalated ticket)
+            
+            # Check if user is a manager (simplified check: is_cloud_manager or has reports)
+            is_manager = ticket.is_cloud_manager or (self.env.user.employee_id.child_ids)
+
             ticket.can_escalate_to_ceo = (
-                ticket.issue_type == 'management' and
-                in_progress and
-                not_resolved and
-                ticket.is_cloud_manager and
-                not ticket.escalated_to_ceo
+                (ticket.issue_type == 'management' or ticket.escalated)
+                and in_progress
+                and is_manager
+                and not ticket.escalated_to_ceo
+                and not_resolved
             )
-    def action_escalate_to_manager(self):
-        """Escalate to the current user's Department Manager."""
-        self.ensure_one()
-        if not self.env.user.employee_id or not self.env.user.employee_id.parent_id:
-            raise ValidationError(_("You do not have a manager set in your Employee profile."))
-        
-        manager_user = self.env.user.employee_id.parent_id.user_id
-        if not manager_user:
-            raise ValidationError(_("Your manager does not have a related User linked."))
-
-        self.write({
-            'assigned_user_id': manager_user.id,
-            'escalated': True,
-            'escalated_by': self.env.user.id
-        })
-
-    def action_escalate_to_ceo(self):
-        """Escalate to the CEO."""
-        self.ensure_one()
-        # Strategy: Get parent of current assignee (who is likely a manager)
-        if not self.assigned_user_id.employee_id or not self.assigned_user_id.employee_id.parent_id:
-             raise ValidationError(_("The current assignee does not have a manager to escalate to."))
-        
-        ceo_user = self.assigned_user_id.employee_id.parent_id.user_id
-        if not ceo_user:
-             raise ValidationError(_("The CEO (Manager's Manager) does not have a related User linked."))
-        
-        self.write({
-            'assigned_user_id': ceo_user.id,
-            'escalated_to_ceo': True
-        })
-
-    def action_resolve(self):
-        """Mark ticket as Done/Fixed."""
-        self.ensure_one()
-        done_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False) or \
-                     self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
-        
-        self.write({
-            'issue_fixed': 'yes',
-            'stage_id': done_stage.id if done_stage else self.stage_id.id,
-            'resolved_by': self.env.user.id,
-            'resolved_date': fields.Datetime.now()
-        })
-
-    def write(self, vals):
-        """
-        When moving ticket to 'In Progress':
-        - Auto-assign to current user if not already assigned
-        - Set formally_assigned = False (since it's auto, not via Assign button)
-        """
-        if 'stage_id' in vals:
-            new_stage = self.env['ticket.stage'].browse(vals['stage_id'])
-            if new_stage.name == 'In Progress':
-                for rec in self:
-                    if not rec.assigned_user_id:  # Only if no one is assigned yet
-                        vals['assigned_user_id'] = self.env.user.id
-                        vals['formally_assigned'] = False
-
-        # Call super to actually write the values
-        return super(TicketHelpdeskCloud, self).write(vals)
 
     @api.depends('stage_id.name', 'assigned_user_id', 'issue_fixed')
     def _compute_issue_fixed_cloud_visible(self):
         """
-        Toggle visible if:
-        - Ticket is in 'In Progress'
-        - Current user is:
-            • The assigned user, OR
-            • A Cloud Engineer (group), OR
-            • The department manager of the assigned user (via employee.parent_id)
-        - Issue not already resolved
+        Visible at all stages except Draft.
+        Restricted to relevant users.
         """
         cloud_engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
         is_cloud_engineer = cloud_engineer_group and self.env.user in cloud_engineer_group.users
 
         for ticket in self:
-            in_progress = ticket.stage_id and ticket.stage_id.name == 'In Progress'
+            is_draft = ticket.stage_id and ticket.stage_id.name == 'Draft'
             is_assignee = ticket.assigned_user_id and ticket.assigned_user_id.id == self.env.uid
-            not_resolved = ticket.issue_fixed != 'yes'
-
+            
             # Check if current user is the department manager of the assignee
             is_manager_of_assignee = False
             if ticket.assigned_user_id and ticket.assigned_user_id.employee_id:
@@ -270,10 +237,19 @@ class TicketHelpdeskCloud(models.Model):
                 if assignee_employee.parent_id and assignee_employee.parent_id.user_id:
                     is_manager_of_assignee = assignee_employee.parent_id.user_id.id == self.env.uid
 
+            # Visible if NOT Draft AND (Assignee OR Engineer OR Manager OR Finance)
+            # For Finance tickets, allows Finance officers.
+            is_relevant_user = (
+                is_assignee or 
+                is_cloud_engineer or 
+                is_manager_of_assignee or 
+                ticket.is_cloud_finance or 
+                ticket.is_cloud_manager
+            )
+
             ticket.issue_fixed_cloud_visible = (
-                in_progress and
-                not_resolved and
-                (is_assignee or is_cloud_engineer or is_manager_of_assignee)
+                not is_draft and
+                is_relevant_user
             )
 
     @api.depends('message_ids.tracking_value_ids')
@@ -373,11 +349,12 @@ class TicketHelpdeskCloud(models.Model):
         }
 
 
+
 class CloudAssignTicketWizard(models.TransientModel):
     _name = 'cloud.assign.ticket.wizard'
     _description = 'Assign Cloud Ticket'
 
-    # ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True)
+    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True)
     assigned_user_id = fields.Many2one('res.users', string="Assign To", required=True)
     reason = fields.Text(string="Reason")
 
@@ -422,12 +399,16 @@ class CloudEscalateToCeoWizard(models.TransientModel):
 
     def action_escalate_to_ceo(self):
         self.ensure_one()
-        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager')  # or your CEO group
-        ceo = ceo_group.users[:1]
+        # Use a specific CEO group if available, otherwise Cloud Manager as fallback
+        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
+        if not ceo_group:
+             ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager')
+        
+        ceo = ceo_group.users[:1] if ceo_group and ceo_group.users else False
         if not ceo:
             raise ValidationError("No CEO defined.")
         self.ticket_id.write({
-            'assigned_user_id': ceo.id,
+            'assigned_user_id': ceo[0].id,
             'escalated_to_ceo': True,
             'reason': self.reason,
         })
