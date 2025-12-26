@@ -60,6 +60,14 @@
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
+    <record id="helpdesk_cloud_dept_manager" model="res.groups">
+        <field name="name">Finance Dept Manager</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="comment">Department Managers for Cloud Support tickets – can view, assign, escalate, and manage escalated tickets.</field>
+        <!-- Inherit rights from Cloud Engineer so they can do everything engineers can + more -->
+        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_cloud_finance'))]"/>
+    
+    </record>
 
   <!-- Grant READ access to ticket.stage for Cloud Managers -->
         <record id="access_ticket_stage_cloud_manager" model="ir.model.access">
