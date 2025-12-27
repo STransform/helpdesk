@@ -4,14 +4,14 @@
 
         <!-- Single Root Menu -->
         <menuitem id="menu_cloud_support_root"
-                  name="Cloud Dashboard"
+                  name="Dashboard"
                   parent="odoo_website_helpdesk.menu_helpdesk"
                   sequence="10"
                   groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
 
         <!-- Dashboard - First and Most Important -->
         <menuitem id="menu_cloud_dashboard"
-                  name="Dashboard"
+                  name="Cloud Dashboard"
                   parent="menu_cloud_support_root"
                   action="odoo_website_helpdesk.action_cloud_portal_dashboard"
                   sequence="1"

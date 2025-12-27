@@ -9,7 +9,7 @@
 
     <!-- DASHBOARD MENU -->
     <menuitem id="menu_cloud_dashboard"
-              name="Dashboard"
+              name="Cloud Dashboard"
               parent="menu_cloud_support_root"
               action="odoo_website_helpdesk.action_cloud_portal_dashboard"
               sequence="0"

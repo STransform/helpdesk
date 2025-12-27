@@ -118,8 +118,10 @@ class TicketHelpdeskCloud(models.Model):
             in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
             ticket.assigned_badge_visible = (
                 in_progress
+                and bool(ticket.assigned_user_id)
                 and ticket.issue_type == 'technical'
-                and bool(ticket.assigned_user_id)  # Show badge if anyone is assigned
+                and not ticket.escalated
+                and not ticket.escalated_to_ceo
             )
     
     @api.depends('escalated', 'escalated_to_ceo', 'stage_id.name')
@@ -192,13 +194,14 @@ class TicketHelpdeskCloud(models.Model):
 
             # Assign button: In Progress(Technical) + Cloud Engineer
             # Allows assigning to another user.
-            ticket.can_assign = (
-                in_progress
-                and ticket.issue_type == 'technical'
-                and ticket.is_cloud_engineer
-                and not_resolved
-                and not ticket.assigned_user_id  # <---to  hide ticket if already assigned
-            )
+            ticket.can_assign = False
+            if ticket.issue_type == 'technical':
+                ticket.can_assign = (
+                    in_progress
+                    and ticket.is_cloud_engineer
+                    and not_resolved
+                    and not ticket.assigned_user_id
+                )
 
             # Escalate to Manager:
             # 1. Technical: Assignee can escalate
@@ -220,7 +223,7 @@ class TicketHelpdeskCloud(models.Model):
            
             
             # Check if user is a manager (simplified check: is_cloud_manager or has reports)
-            is_manager = ticket.is_cloud_manager or (self.env.user.employee_id.child_ids)
+            is_manager = ticket.is_cloud_manager
 
             ticket.can_escalate_to_ceo = (
                 (ticket.issue_type == 'management' or ticket.escalated)
@@ -360,9 +363,6 @@ class TicketHelpdeskCloud(models.Model):
             'by_service_type': by_service_type,
             'by_severity': by_severity,
         }
-
-
-
 class CloudAssignTicketWizard(models.TransientModel):
     _name = 'cloud.assign.ticket.wizard'
     _description = 'Assign Cloud Ticket'
