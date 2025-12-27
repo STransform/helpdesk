@@ -363,6 +363,173 @@ class TicketHelpdeskCloud(models.Model):
             'by_service_type': by_service_type,
             'by_severity': by_severity,
         }
+    def _send_notification(self, title, message, user_ids=None):
+        """Helper to send custom notification to specific users or group"""
+        if not user_ids:
+            return
+
+        for user in user_ids:
+            self.env['custom.notification'].sudo().create({
+                'title': title,
+                'message': message,
+                'user_id': user.id,
+                'action_model': self._name,
+                'action_res_id': self.id,
+            })
+    def _send_assignment_notification(self, old_user_id=None):
+        """Notify when ticket is manually assigned (not during escalation)"""
+        new_user = self.assigned_user_id
+        if not new_user:
+            return
+
+        title = _("Cloud Ticket Assigned to You")
+        message = _(
+            "Ticket {ticket_name} ({issue_type}) has been assigned to you.\n"
+            "Subject: {subject}\n"
+            "Assigned by: {assigner}"
+        ).format(
+            ticket_name=self.name,
+            issue_type=dict(self._fields['issue_type'].selection).get(self.issue_type),
+            subject=self.subject or "No subject",
+            assigner=self.env.user.name,
+        )
+
+        # Notify new assignee
+        self._send_notification(title, message, user_ids=[new_user])
+
+        # Optional: notify old assignee
+        if old_user_id and old_user_id != new_user.id:
+            old_user = self.env['res.users'].browse(old_user_id)
+            if old_user:
+                self._send_notification(
+                    title=_("Ticket Reassigned"),
+                    message=_("Ticket {ticket_name} has been reassigned from you to {new_user}.").format(
+                        ticket_name=self.name,
+                        new_user=new_user.name
+                    ),
+                    user_ids=[old_user]
+                )
+
+    def _send_escalation_notification(self, target_group_ref, reason=None):
+        """Notify group when escalated"""
+        group = self.env.ref(target_group_ref, raise_if_not_found=False)
+        if not group or not group.users:
+            return
+
+        title = _("Cloud Ticket Escalated")
+        message = _(
+            "Ticket {ticket_name} ({issue_type}) has been escalated.\n"
+            "Subject: {subject}\n"
+            "Escalated by: {escalator}\n"
+            "{reason}"
+        ).format(
+            ticket_name=self.name,
+            issue_type=dict(self._fields['issue_type'].selection).get(self.issue_type),
+            subject=self.subject or "No subject",
+            escalator=self.env.user.name,
+            reason=f"Reason: {reason}\n" if reason else ""
+        )
+
+        self._send_notification(title, message, user_ids=group.users)
+
+    def _send_resolution_notification(self):
+        """Notify customer or relevant team when resolved"""
+        # Example: notify the customer via portal or email
+        # Or notify the original requester
+        title = _("Cloud Ticket Resolved")
+        message = _(
+            "Good news! Your ticket {ticket_name} has been resolved.\n"
+            "Issue Type: {issue_type}\n"
+            "Resolved by: {resolver}"
+        ).format(
+            ticket_name=self.name,
+            issue_type=dict(self._fields['issue_type'].selection).get(self.issue_type),
+            resolver=self.env.user.name,
+        )
+
+        # You can customize who receives this (e.g., customer portal user)
+        # For now, post as chatter message
+        self.message_post(body=message, subject=title)
+
+    # Hook into write to trigger notifications
+    def write(self, vals):
+        # Track old assignee for notification
+        old_assigned = {t.id: t.assigned_user_id.id for t in self}
+
+        # Detect if this write is part of an escalation (set by wizards)
+        is_escalation = self.env.context.get('from_escalation', False)
+
+        res = super().write(vals)
+
+        # Only send assignment notification if NOT from escalation
+        if 'assigned_user_id' in vals and not is_escalation:
+            for ticket in self:
+                old_id = old_assigned.get(ticket.id)
+                if old_id != ticket.assigned_user_id.id:
+                    ticket._send_assignment_notification(old_id)
+
+        # Escalation notifications (only if escalated flag changed)
+        if 'escalated' in vals and vals['escalated']:
+            if self.issue_type == 'financial':
+                self._send_escalation_notification(
+                    'odoo_website_helpdesk.helpdesk_cloud_finance',  # or your Finance Dept Manager group
+                    reason=self.reason
+                )
+            elif self.issue_type == 'technical':
+                self._send_escalation_notification(
+                    'odoo_website_helpdesk.helpdesk_cloud_manager',
+                    reason=self.reason
+                )
+
+        if 'escalated_to_ceo' in vals and vals['escalated_to_ceo']:
+            self._send_escalation_notification(
+                'odoo_website_helpdesk.helpdesk_ceo',
+                reason=self.reason
+            )
+
+        return res
+    
+    def toggle_issue_fixed(self):
+        """Allow Finance users to resolve escalated financial cloud tickets without validation error"""
+        done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
+        if not done_stage:
+            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+
+        finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance')
+
+        for ticket in self:
+            old_value = ticket.issue_fixed
+            new_value = 'yes' if old_value in (False, 'no') else 'no'
+
+            # Special case: Financial escalated ticket resolved by Finance user
+            if (ticket.issue_type == 'financial' and
+                ticket.escalated and
+                new_value == 'yes' and
+                finance_group and self.env.user in finance_group.users):
+
+                # Bypass parent validation completely using sudo()
+                ticket.sudo().write({
+                    'issue_fixed': 'yes',
+                    'stage_id': done_stage.id if done_stage else False,
+                })
+                # Send notification (added in part 2 below)
+                ticket._send_resolution_notification()
+                continue
+
+            # Normal behavior for all other cases
+            vals = {'issue_fixed': new_value}
+            if new_value == 'yes' and done_stage:
+                vals['stage_id'] = done_stage.id
+
+            # No technical re-escalation in cloud model (category_id doesn't exist)
+            # Remove that block if present
+
+            ticket.with_context(
+                tracking_disable=False,
+                mail_create_nolog=True,
+                mail_create_nosubscribe=True,
+                skip_resolved_by_compute=True
+            ).write(vals)
 class CloudAssignTicketWizard(models.TransientModel):
     _name = 'cloud.assign.ticket.wizard'
     _description = 'Assign Cloud Ticket'
@@ -395,7 +562,8 @@ class CloudEscalateWizard(models.TransientModel):
         manager = self.env.user.employee_id.parent_id.user_id
         if not manager:
             raise ValidationError("Your manager has no linked user.")
-        self.ticket_id.write({
+
+        self.ticket_id.with_context(from_escalation=True).write({
             'assigned_user_id': manager.id,
             'escalated': True,
             'escalated_by': self.env.user.id,
@@ -412,15 +580,15 @@ class CloudEscalateToCeoWizard(models.TransientModel):
 
     def action_escalate_to_ceo(self):
         self.ensure_one()
-        # Use a specific CEO group if available, otherwise Cloud Manager as fallback
         ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
         if not ceo_group:
-             ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager')
+            ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager')
         
         ceo = ceo_group.users[:1] if ceo_group and ceo_group.users else False
         if not ceo:
             raise ValidationError("No CEO defined.")
-        self.ticket_id.write({
+
+        self.ticket_id.with_context(from_escalation=True).write({
             'assigned_user_id': ceo[0].id,
             'escalated_to_ceo': True,
             'reason': self.reason,

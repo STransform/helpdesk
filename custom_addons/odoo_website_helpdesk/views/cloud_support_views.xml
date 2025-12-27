@@ -52,7 +52,7 @@
                             type="object"
                             string="Mark Resolved"
                             class="btn-success"
-                            invisible="not issue_fixed_cloud_visible"/>
+                            invisible="not issue_fixed_cloud_visible or issue_fixed == 'yes'"/>
 
                     <field name="stage_id" widget="statusbar" options="{'clickable': True}"/>
                 </header>
