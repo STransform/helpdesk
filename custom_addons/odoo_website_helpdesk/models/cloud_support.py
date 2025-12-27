@@ -73,6 +73,7 @@ class TicketHelpdeskCloud(models.Model):
         compute='_compute_escalated_badge_visible',
         store=False
     )
+    
     @api.model
     def create(self, vals):
         # Set Draft stage
