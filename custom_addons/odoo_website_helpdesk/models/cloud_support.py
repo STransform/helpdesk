@@ -254,7 +254,6 @@ class TicketHelpdeskCloud(models.Model):
                 and not ticket.escalated_to_ceo
                 and not_resolved
             )
-
     @api.depends('stage_id.name', 'assigned_user_id', 'issue_fixed')
     def _compute_issue_fixed_cloud_visible(self):
         """

@@ -75,14 +75,12 @@
                                                         <option value="vm">Virtual Machine / Instance</option>
                                                         <option value="storage">Storage</option>
                                                         <option value="network">Networking (VPC, Router, Floating IP)</option>
-                                                        <!-- <option value="compute">Compute Service</option>
-                                                        <option value="security">Security Groups / Firewall</option> -->
                                                         <option value="other">Other</option>
                                                     </select>
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label class="form-label fw-semibold">VM / Instance ID(s)</label>
-                                                    <input type="text" class="form-control" name="instance_ids" placeholder="Comma-separated"/>
+                                                    <input type="text" class="form-control" name="instance_ids" placeholder="Enter instance id"/>
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label class="form-label fw-semibold">Time of Issue Occurrence</label>

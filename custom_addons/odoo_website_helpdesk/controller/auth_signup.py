@@ -30,7 +30,7 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
         # External portal cloud customers → go to My Tickets
         partner = user.partner_id
         if partner and partner.support_type == 'cloud':
-            return '/my/tickets'
+            return '/'
 
         # All other users → default Odoo behavior
         return super(AuthSignupHomeInherit, self)._login_redirect(uid, redirect)

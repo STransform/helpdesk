@@ -72,6 +72,7 @@
             '/odoo_website_helpdesk/static/src/js/multiple_product_choose.js',
             '/odoo_website_helpdesk/static/src/js/website_form_finance.js',
             '/odoo_website_helpdesk/static/src/js/cloud_ticket_form.js',
+            '/odoo_website_helpdesk/static/src/js/cloud_issue_time_validation.js',
             '/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
             '/odoo_website_helpdesk/static/src/js/signup_validation.js',
             '/odoo_website_helpdesk/static/src/js/signup_support_type.js',

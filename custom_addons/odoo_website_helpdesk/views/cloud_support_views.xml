@@ -459,11 +459,6 @@
                 <field name="context">{'default_issue_type': 'financial'}</field>
             </record>
       
-
-
-
-      
-
     <menuitem id="menu_cloud_financial"
               name="Financial Support"
               parent="menu_helpdesk_cloud_root"
