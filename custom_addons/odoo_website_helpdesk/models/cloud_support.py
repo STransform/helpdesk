@@ -19,13 +19,6 @@ class TicketHelpdeskCloud(models.Model):
         ('management', 'Management Issue')
     ], string='Issue Type', help='Type of issue to determine routing.', tracking=True, required=True)
 
-    cloud_service_type = fields.Selection([
-        ('hosting', 'Hosting'),
-        ('storage', 'Storage'),
-        ('security', 'Security'),
-        ('other', 'Other')
-    ], string='Cloud Service Type', default='other', help='Type of cloud service related to the issue.')
-
     # Visibility field for Issue Resolved toggle in Kanban/Form
     issue_fixed_cloud_visible = fields.Boolean(
         string="Issue Fixed Visible (Cloud)",
@@ -73,6 +66,35 @@ class TicketHelpdeskCloud(models.Model):
         compute='_compute_escalated_badge_visible',
         store=False
     )
+
+    project_name = fields.Char(string="Organization / Project Name")
+    # openstack_project_id = fields.Char(string="OpenStack Project (Tenant) ID")
+
+    ticket_type = fields.Selection([
+        ('incident', 'Incident (Service down or not working)'),
+        ('service_request', 'Service Request (New resource / change)'),
+        ('renewal', 'Renewal Services'),
+    ], string="Ticket Type", required=True)
+
+    # Technical-specific fields
+    affected_component = fields.Selection([
+        ('vm', 'Virtual Machine / Instance'),
+        ('storage', 'Storage'),
+        ('network', 'Networking (VPC, Router, Floating IP)'),
+        ('other', 'Other'),
+    ], string="Affected Component(s)")
+    instance_ids = fields.Char(string="VM / Instance ID(s)")
+    error_logs = fields.Text(string="Error Messages / Logs")
+    issue_time = fields.Datetime(string="Time of Issue Occurrence")
+
+    # Financial-specific fields
+    invoice_id = fields.Char(string="Invoice / Transaction ID")
+    billing_period = fields.Char(string="Billing Period")
+    billing_description = fields.Text(string="Billing Issue Description")
+
+    # Management-specific fields
+   
+    management_reason = fields.Text(string="Reason for Management Attention")
     
     @api.model
     def create(self, vals):
@@ -91,8 +113,6 @@ class TicketHelpdeskCloud(models.Model):
         # Auto-assign based on issue_type
         issue_type = vals.get('issue_type')
         if issue_type == 'technical':
-            # Assign to Cloud Engineer Group (first available or random, but typically left unassigned in pool, 
-            # OR assigned to a specific default user if required. 
             pass 
             
         elif issue_type == 'financial':
@@ -144,7 +164,8 @@ class TicketHelpdeskCloud(models.Model):
         finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance')
         for rec in self:
             rec.is_cloud_finance = finance_group and self.env.user in finance_group.users
-
+    
+    
     @api.depends_context('uid')
     def _compute_is_cloud_manager(self):
         manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager')
@@ -301,58 +322,40 @@ class TicketHelpdeskCloud(models.Model):
     
     @api.model
     def get_cloud_portal_dashboard_data(self):
-        """
-        Dashboard data for Cloud tickets.
-        - Portal customers: see their own tickets
-        - Internal cloud staff: see ALL cloud tickets
-        """
-        self = self.sudo()  # Always sudo to bypass record rules
+        self = self.sudo()
 
-        # Base domain: all cloud tickets
         domain = []
-
-        # If it's a portal customer → restrict to their own tickets
         if self.env.user.has_group('base.group_portal') and not self.env.user.has_group('base.group_user'):
             partner = self.env.user.partner_id
             if not partner:
-                return {}
+                return self._empty_dashboard_data()
             domain = [('customer_id', '=', partner.id)]
 
-        # Internal cloud users see everything → domain stays empty
-
-        # Total tickets
+        # Counts
         total = self.search_count(domain)
-
-        # In Progress
         in_progress = self.search_count(domain + [('stage_id.name', '=', 'In Progress')])
-
-        # Resolved
         resolved = self.search_count(domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
-
-        # Pending
         pending = total - in_progress - resolved
 
-        # By Issue Type
+        # By Issue Type (used for both Pie and Bar)
         issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
         by_issue_type = {
-            'labels': [x.get('issue_type') or 'Unknown' for x in issue_data],
-            'datasets': [{'data': [x.get('issue_type_count', 0) for x in issue_data], 'label': 'Tickets'}]
+            'labels': [x['issue_type'] or 'Unknown' for x in issue_data],
+            'datasets': [{
+                'data': [x['issue_type_count'] for x in issue_data],
+                'label': 'Tickets'
+            }]
         }
 
-        # By Cloud Service Type
-        service_data = self.read_group(domain, ['cloud_service_type'], ['cloud_service_type'])
-        by_service_type = {
-            'labels': [x.get('cloud_service_type') or 'Other' for x in service_data],
-            'datasets': [{'data': [x.get('cloud_service_type_count', 0) for x in service_data], 'label': 'Tickets'}]
-        }
-
-        # By Severity
+        # By Severity (for Line chart)
         severity_data = self.read_group(domain, ['severity'], ['severity'])
-        severity_labels = [(x.get('severity') or 'normal').title() for x in severity_data]
-        severity_counts = [x.get('severity_count', 0) for x in severity_data]
+        severity_labels = [(x['severity'] or 'normal').title() for x in severity_data]
         by_severity = {
             'labels': severity_labels,
-            'datasets': [{'data': severity_counts, 'label': 'Tickets'}]
+            'datasets': [{
+                'data': [x['severity_count'] for x in severity_data],
+                'label': 'Tickets by Severity'
+            }]
         }
 
         return {
@@ -361,8 +364,15 @@ class TicketHelpdeskCloud(models.Model):
             'resolved': resolved,
             'pending': pending,
             'by_issue_type': by_issue_type,
-            'by_service_type': by_service_type,
             'by_severity': by_severity,
+        }
+
+    def _empty_dashboard_data(self):
+        empty_chart = {'labels': ['No Data'], 'datasets': [{'data': [1], 'label': 'Tickets'}]}
+        return {
+            'total': 0, 'in_progress': 0, 'resolved': 0, 'pending': 0,
+            'by_issue_type': empty_chart,
+            'by_severity': empty_chart,
         }
     def _send_notification(self, title, message, user_ids=None):
         """Helper to send custom notification to specific users or group"""
@@ -447,9 +457,6 @@ class TicketHelpdeskCloud(models.Model):
             issue_type=dict(self._fields['issue_type'].selection).get(self.issue_type),
             resolver=self.env.user.name,
         )
-
-        # You can customize who receives this (e.g., customer portal user)
-        # For now, post as chatter message
         self.message_post(body=message, subject=title)
 
     # Hook into write to trigger notifications
@@ -522,15 +529,13 @@ class TicketHelpdeskCloud(models.Model):
             if new_value == 'yes' and done_stage:
                 vals['stage_id'] = done_stage.id
 
-            # No technical re-escalation in cloud model (category_id doesn't exist)
-            # Remove that block if present
-
             ticket.with_context(
                 tracking_disable=False,
                 mail_create_nolog=True,
                 mail_create_nosubscribe=True,
                 skip_resolved_by_compute=True
             ).write(vals)
+
 class CloudAssignTicketWizard(models.TransientModel):
     _name = 'cloud.assign.ticket.wizard'
     _description = 'Assign Cloud Ticket'
@@ -595,3 +600,15 @@ class CloudEscalateToCeoWizard(models.TransientModel):
             'reason': self.reason,
         })
         return {'type': 'ir.actions.act_window_close'}
+
+
+class CloudAffectedComponent(models.Model):
+    _name = 'cloud.affected.component'
+    _description = 'Cloud Affected Components'
+
+    name = fields.Char(string="Component", required=True)
+    code = fields.Char(string="Code")  # e.g., vm, storage, network
+
+    _sql_constraints = [
+        ('name_uniq', 'unique (name)', 'Component name must be unique!')
+    ]

@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
-from odoo import http, _
+from odoo import http
 from odoo.http import request
 import base64
+from datetime import datetime
 
 class CloudHelpdeskController(http.Controller):
 
@@ -17,46 +18,106 @@ class CloudHelpdeskController(http.Controller):
 
     @http.route('/helpdesk/cloud_submit', type='http', auth='public', website=True, methods=['POST'], csrf=True)
     def cloud_submit(self, **post):
-        # Create ticket
-        vals = {
-            'subject': post.get('subject'),
-            'description': post.get('description'),
-            'customer_name': post.get('customer_name'),
-            'email': post.get('email'),
-            'phone': post.get('phone'),
-            'cloud_service_type': post.get('cloud_service_type'),
-            'issue_type': post.get('issue_type'),  # Required field for routing
-           'severity': post.get('severity') or 'medium',
-        }
+        # Use raw form data (MultiDict) for proper multi-value handling
+        form = request.httprequest.form
+        files = request.httprequest.files
         
-        # Determine Partner
-        if request.env.user.id != request.env.ref('base.public_user').id:
-            vals['customer_id'] = request.env.user.partner_id.id
-            vals['user_id'] = request.env.user.id # Set user_id if logged in
-        else:
-            # Check if email exists
-            partner = request.env['res.partner'].sudo().search([('email', '=', vals['email'])], limit=1)
-            if partner:
-                vals['customer_id'] = partner.id
-            else:
-                 # Optional: Create partner or leave generic
-                 pass
+        issue_type = form.get('issue_type')
 
-        # Create
+        # Base values
+        vals = {
+            'subject': form.get('subject'),
+            'customer_name': form.get('customer_name'),
+            'email': form.get('email'),
+            'phone': form.get('phone'),
+            'issue_type': issue_type,
+            'severity': form.get('severity') or 'medium',
+            'project_name': form.get('project_name'),
+        }
+
+        # Handle description based on issue type
+        if issue_type == 'technical':
+            vals['description'] = form.get('description')
+        elif issue_type == 'financial':
+            vals['description'] = form.get('billing_description') or "Financial issue submitted via website form."
+            vals['billing_description'] = form.get('billing_description')
+        elif issue_type == 'management':
+            vals['description'] = form.get('management_reason') or "Management/escalation issue submitted via website form."
+            vals['management_reason'] = form.get('management_reason')
+
+        # Conditional fields - TECHNICAL
+        if issue_type == 'technical':
+            # Fix 1: affected_component is TEXT field (not Many2many), just store the string value
+            vals.update({
+                'affected_component': form.get('affected_component') or False,  # e.g., "vm", "storage"
+                'instance_ids': form.get('instance_ids'),
+                'error_logs': form.get('error_logs'),
+                'issue_time': False,  # Will be set below
+            })
+            
+            # Fix 2: Convert datetime-local format "2025-12-28T12:28" → Odoo "2025-12-28 12:28:00"
+            issue_time_raw = form.get('issue_time')
+            if issue_time_raw:
+                try:
+                    # Replace T with space and add seconds
+                    issue_time_str = issue_time_raw.replace('T', ' ') + ':00'
+                    vals['issue_time'] = issue_time_str
+                except Exception:
+                    vals['issue_time'] = False
+
+        # Conditional fields - FINANCIAL
+        elif issue_type == 'financial':
+            vals.update({
+                'invoice_id': form.get('invoice_id'),
+                'billing_period': form.get('billing_period'),
+            })
+
+        # Conditional fields - MANAGEMENT
+        elif issue_type == 'management':
+            pass  # No additional fields needed
+
+        # Partner logic
+        if request.env.user._is_public():
+            partner = request.env['res.partner'].sudo().search([('email', '=', vals['email'])], limit=1)
+            if not partner:
+                partner = request.env['res.partner'].sudo().create({
+                    'name': vals['customer_name'],
+                    'email': vals['email'],
+                    'phone': vals.get('phone'),
+                    'is_company': False,
+                })
+            vals['customer_id'] = partner.id
+        else:
+            vals['customer_id'] = request.env.user.partner_id.id
+            vals['user_id'] = request.env.user.id
+
+        # Create ticket
         ticket = request.env['ticket.helpdesk.cloud'].sudo().create(vals)
 
-        # Handle Attachments
-        if 'ticket_attachment' in request.httprequest.files:
-            for file_field in request.httprequest.files.getlist('ticket_attachment'):
-                 if file_field and file_field.filename:
+        # Handle attachments
+        attachment_ids = []
+        attachments = files.getlist('ticket_attachment')
+        for file in attachments:
+            if file and file.filename:
+                try:
                     attachment = request.env['ir.attachment'].sudo().create({
-                        'name': file_field.filename,
-                        'datas': base64.encodebytes(file_field.read()),
+                        'name': file.filename,
+                        'datas': base64.encodebytes(file.read()),
+                        'mimetype': file.content_type or 'application/octet-stream',
                         'res_model': 'ticket.helpdesk.cloud',
                         'res_id': ticket.id,
                         'public': True,
-                        'type': 'binary',
                     })
-                    ticket.sudo().write({'attachment_ids': [(4, attachment.id)]})
+                    attachment_ids.append(attachment.id)
+                except Exception as e:
+                    # Log error but continue with other files
+                    print(f"Failed to upload attachment {file.filename}: {e}")
 
-        return request.render("odoo_website_helpdesk.cloud_ticket_submitted", {'ticket': ticket})
+        if attachment_ids:
+            ticket.sudo().write({'attachment_ids': [(6, 0, attachment_ids)]})
+
+        # Render success page
+        return request.render("odoo_website_helpdesk.cloud_ticket_submitted", {
+            'ticket': ticket,
+            'ticket_id': ticket.name or ticket.id,
+        })

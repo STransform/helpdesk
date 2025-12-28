@@ -4,106 +4,87 @@
         <div class="container-fluid vh-100 overflow-auto bg-light">
 
             <!-- Header -->
-            <div class="row py-4 px-4 bg-white shadow-sm mx-2 mt-3 rounded-3">
+            <div class="row py-5 px-4 bg-white shadow-sm mx-2 mt-3 rounded-4">
                 <div class="col-12">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-4">
-                        <div class="d-flex align-items-center gap-3">
-                            <i class="fas fa-cloud text-primary fa-3x"/>
+                        <div class="d-flex align-items-center gap-4">
+                            <i class="fas fa-cloud text-primary fa-4x"/>
                             <div>
-                                <h1 class="fw-bold text-primary mb-0">Cloud Services Dashboard</h1>
-                                <p class="text-muted mb-0">Overview of your cloud support tickets and performance metrics</p>
+                                <h1 class="fw-bold text-primary mb-1">Cloud Services Dashboard</h1>
+                                <p class="text-muted mb-0 fs-5">Real-time overview of your support tickets</p>
                             </div>
                         </div>
 
-                        <!-- Chart Type Toggles -->
-                        <div class="row px-4 mt-4">
-                            <div class="col-12">
-                                <div class="card shadow-sm">
-                                    <div class="card-body py-4">
-                                        <div class="d-flex justify-content-center gap-5 flex-wrap">
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="toggle-pie" t-model="state.show_pie" t-on-change="onChartTypeChange"/>
-                                                <label class="form-check-label fw-medium text-primary" for="toggle-pie">
-                                                    <i class="fas fa-chart-pie me-2"/> Pie
-                                                </label>
-                                            </div>
-
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="toggle-bar" t-model="state.show_bar" t-on-change="onChartTypeChange"/>
-                                                <label class="form-check-label fw-medium text-info" for="toggle-bar">
-                                                    <i class="fas fa-chart-bar me-2"/> Bar
-                                                </label>
-                                            </div>
-
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="toggle-line" t-model="state.show_line" t-on-change="onChartTypeChange"/>
-                                                <label class="form-check-label fw-medium text-success" for="toggle-line">
-                                                    <i class="fas fa-chart-line me-2"/> Line
-                                                </label>
-                                            </div>
-
-                                            <!-- <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="toggle-polar" t-model="state.show_polar" t-on-change="onChartTypeChange"/>
-                                                <label class="form-check-label fw-medium text-warning" for="toggle-polar">
-                                                    <i class="fas fa-circle-dot me-2"/> Polar Area
-                                                </label>
-                                            </div> -->
-                                        </div>
-                                    </div>
-                                </div>
+                        <!-- Chart Toggle Switches -->
+                        <div class="d-flex gap-5 flex-wrap justify-content-center">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="toggle-pie" t-model="state.show_pie" t-on-change="onChartTypeChange"/>
+                                <label class="form-check-label fw-semibold text-primary" for="toggle-pie">
+                                    <i class="fas fa-chart-pie me-2"/> Pie
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="toggle-bar" t-model="state.show_bar" t-on-change="onChartTypeChange"/>
+                                <label class="form-check-label fw-semibold text-success" for="toggle-bar">
+                                    <i class="fas fa-chart-bar me-2"/> Bar
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="toggle-line" t-model="state.show_line" t-on-change="onChartTypeChange"/>
+                                <label class="form-check-label fw-semibold text-info" for="toggle-line">
+                                    <i class="fas fa-chart-line me-2"/> Line
+                                </label>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            
-
             <!-- Metric Cards -->
             <div class="row g-4 py-5 px-4">
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="col-12 col-md-6 col-lg-4">
                     <Card name="'Total Tickets'"
                           value="state.total_tickets"
                           iconClass="'fas fa-ticket-alt fa-2x'"
                           onClick="() => viewAllTickets()"
                           color="'text-primary'"/>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="col-12 col-md-6 col-lg-4">
                     <Card name="'In Progress'"
                           value="state.in_progress"
                           iconClass="'fas fa-spinner fa-2x'"
                           onClick="() => viewInProgress()"
                           color="'text-warning'"/>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <div class="col-12 col-md-6 col-lg-4">
                     <Card name="'Resolved'"
                           value="state.resolved"
                           iconClass="'fas fa-check-circle fa-2x'"
                           onClick="() => viewResolved()"
                           color="'text-success'"/>
                 </div>
-                <div class="col-12 col-md-6 col-lg-3">
+                <!-- <div class="col-12 col-md-6 col-lg-3">
                     <Card name="'Pending'"
                           value="state.pending"
                           iconClass="'fas fa-clock fa-2x'"
                           color="'text-secondary'"/>
-                </div>
+                </div> -->
             </div>
 
-            <!-- Charts - Each on its own full-width row -->
+            <!-- Charts Section -->
             <div class="px-4 pb-5">
 
-                <!-- Pie Chart -->
+                <!-- Pie Chart: By Issue Type -->
                 <t t-if="state.show_pie">
                     <div class="row mb-5">
                         <div class="col-12">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom py-3">
-                                    <h5 class="mb-0 fw-bold">Tickets by Issue Type</h5>
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient bg-primary text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4">Ticket Distribution by Issue Type</h5>
                                 </div>
-                                <div class="card-body p-4">
-                                    <div class="chart-container" style="height: 400px;">
-                                        <ChartRenderer type="'pie'" config="state.by_issue_type" title="'By Issue Type'"/>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container mx-auto" style="height: 420px; max-width: 600px;">
+                                        <ChartRenderer type="'pie'" config="state.by_issue_type"/>
                                     </div>
                                 </div>
                             </div>
@@ -111,17 +92,17 @@
                     </div>
                 </t>
 
-                <!-- Bar Chart -->
+                <!-- Bar Chart: By Issue Type -->
                 <t t-if="state.show_bar">
                     <div class="row mb-5">
                         <div class="col-12">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom py-3">
-                                    <h5 class="mb-0 fw-bold">Tickets by Service Type</h5>
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient bg-success text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4">Tickets by Issue Type (Bar View)</h5>
                                 </div>
-                                <div class="card-body p-4">
-                                    <div class="chart-container" style="height: 400px;">
-                                        <ChartRenderer type="'bar'" config="state.by_service_type" title="'By Service Type'"/>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container" style="height: 420px;">
+                                        <ChartRenderer type="'bar'" config="state.by_issue_type"/>
                                     </div>
                                 </div>
                             </div>
@@ -129,17 +110,17 @@
                     </div>
                 </t>
 
-                <!-- Line Chart -->
+                <!-- Line Chart: By Severity -->
                 <t t-if="state.show_line">
                     <div class="row mb-5">
                         <div class="col-12">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom py-3">
-                                    <h5 class="mb-0 fw-bold">Ticket Trend by Severity (Line)</h5>
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient bg-info text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4">Ticket Volume by Severity Level</h5>
                                 </div>
-                                <div class="card-body p-4">
-                                    <div class="chart-container" style="height: 400px;">
-                                        <ChartRenderer type="'line'" config="state.by_severity" title="'Severity Trend Over Time'"/>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container" style="height: 420px;">
+                                        <ChartRenderer type="'line'" config="state.by_severity"/>
                                     </div>
                                 </div>
                             </div>
@@ -147,30 +128,16 @@
                     </div>
                 </t>
 
-                <!-- PolarArea Chart -->
-                <!-- <t t-if="state.show_polar">
-                    <div class="row mb-5">
-                        <div class="col-12">
-                            <div class="card shadow-sm h-100">
-                                <div class="card-header bg-white border-bottom py-3">
-                                    <h5 class="mb-0 fw-bold">Severity Distribution (Polar Area)</h5>
-                                </div>
-                                <div class="card-body p-4">
-                                    <div class="chart-container" style="height: 400px;">
-                                        <ChartRenderer type="'polarArea'" config="state.by_severity" title="'By Severity'"/>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </t> -->
-
             </div>
 
-            <!-- Error -->
+            <!-- Error Message -->
             <t t-if="state.error">
-                <div class="alert alert-danger mx-4 mb-4 rounded-3 shadow-sm" t-esc="state.error"/>
+                <div class="alert alert-danger mx-5 mb-5 rounded-4 shadow" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Error:</strong> <t t-esc="state.error"/>
+                </div>
             </t>
+
         </div>
     </t>
 </templates>
