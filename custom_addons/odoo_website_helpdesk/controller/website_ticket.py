@@ -1,42 +1,54 @@
-
-from odoo import http
+from odoo.addons.portal.controllers.portal import CustomerPortal
 from odoo.http import request
+from odoo import http
 
 
-class WebsiteDesk(http.Controller):
+class CloudAwareCustomerPortal(CustomerPortal):
 
-    @http.route(['/rating/<int:ticket_id>'], type='http', auth="public",
-                website=True, sitemap=True)
-    def rating(self, ticket_id):
-        """Show rating form for a ticket."""
-        ticket = request.env['ticket.helpdesk'].browse(ticket_id)
-        return request.render('odoo_website_helpdesk.rating_form', {'ticket': ticket.id})
+    @http.route(['/my', '/my/home'], type='http', auth="user", website=True)
+    def home(self, **kw):
+        """
+        Override the default portal home page.
+        Redirect cloud users directly to their dashboard.
+        """
+        user = request.env.user
+        partner = user.partner_id
 
-    @http.route(['/rating/<int:ticket_id>/submit'], type='http', auth="user",
-                website=True, csrf=False, sitemap=True)
-    def rating_backend(self, ticket_id, **post):
-        """Save customer rating."""
-        ticket = request.env['ticket.helpdesk'].browse(ticket_id)
-        ticket.write({
-            'customer_rating': post['rating'],
-            'review': post['message'],
-        })
-        return request.render('odoo_website_helpdesk.rating_thanks')
+        if partner and partner.support_type == 'cloud':
+            # Redirect to Cloud Dashboard client action ONLY for internal users
+            if user.has_group('base.group_user'):
+                return request.redirect('/web')
+            # Cloud Portal Users stay on /my/home (or we could redirect to /my/tickets)
 
-    @http.route(['/my/tickets', '/my/tickets/page/<int:page>'],
-                type='http', auth='user', website=True)
-    def portal_my_tickets(self, page=1, **kw):
-        """Portal: list of customer's tickets with pagination."""
+        # For non-cloud users, show normal portal home
+        return super(CloudAwareCustomerPortal, self).home(**kw)
+
+    # Keep your optimized /my/tickets routes (with cloud support)
+    def _get_ticket_model(self):
         partner = request.env.user.partner_id
-        ticket_obj = request.env['ticket.helpdesk'].sudo()
+        return (request.env['ticket.helpdesk.cloud'].sudo()
+                if partner.support_type == 'cloud'
+                else request.env['ticket.helpdesk'].sudo())
 
-        domain = [('customer_id', '=', partner.id)]
-        total = ticket_obj.search_count(domain)
+    def _get_tickets_domain(self):
+        return [('customer_id', '=', request.env.user.partner_id.id)]
 
-        page_size = 5
+    def _prepare_home_portal_values(self, counters):
+        values = super()._prepare_home_portal_values(counters)
+        if 'ticket_count' in counters:
+            values['ticket_count'] = self._get_ticket_model().search_count(self._get_tickets_domain())
+        return values
+
+    @http.route(['/my/tickets', '/my/tickets/page/<int:page>'], type='http', auth="user", website=True)
+    def portal_my_tickets(self, page=1, **kw):
+        ticket_obj = self._get_ticket_model()
+        domain = self._get_tickets_domain()
+
+        ticket_count = ticket_obj.search_count(domain)
+        page_size = 10
         pager = request.website.pager(
             url='/my/tickets',
-            total=total,
+            total=ticket_count,
             page=page,
             step=page_size,
             scope=7,
@@ -45,16 +57,39 @@ class WebsiteDesk(http.Controller):
 
         tickets = ticket_obj.search(
             domain,
-            offset=(page - 1) * page_size,
             limit=page_size,
-            order='create_date DESC',
+            offset=(page - 1) * page_size,
+            order='create_date DESC'
         )
 
-        return request.render('odoo_website_helpdesk.portal_my_tickets', {
+        if tickets:
+            tickets.mapped('stage_id.name')
+            tickets.mapped('assigned_user_id.name')
+            tickets.mapped('severity')
+
+        values = {
             'tickets': tickets,
             'pager': pager,
-        })
+            'page_name': 'ticket',
+            'default_url': '/my/tickets',
+        }
+        return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
+    @http.route(['/my/tickets/<int:ticket_id>'], type='http', auth="user", website=True)
+    def portal_ticket_details(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        ticket_obj = self._get_ticket_model()
+
+        ticket = ticket_obj.browse(ticket_id)
+        if not ticket.exists() or ticket.customer_id != partner:
+            return request.redirect('/my/tickets')
+
+        values = {
+            'ticket': ticket,
+            'details': ticket,
+            'page_name': 'ticket',
+        }
+        return request.render("odoo_website_helpdesk.portal_ticket_details", values)
     @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
     def faq_page(self, search='', category_id=False, **kw):
         """Public FAQ page – search only, no categories, no sequence."""

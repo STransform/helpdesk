@@ -21,7 +21,7 @@
     </record>
 
     <record id="odoo_website_helpdesk.helpdesk_manager" model="res.groups">
-        <field name="name">Manager</field>
+        <field name="name">NID Manager</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
@@ -33,7 +33,7 @@
     </record>
 
     <record id="odoo_website_helpdesk.helpdesk_finance_officer" model="res.groups">
-        <field name="name">Finance Officer</field>
+        <field name="name">NID Finance Personel</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
@@ -43,6 +43,38 @@
         <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
 
-  
+    <record id="odoo_website_helpdesk.helpdesk_cloud_engineer" model="res.groups">
+        <field name="name">Cloud Engineer</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
+    </record>
+
+    <record id="odoo_website_helpdesk.helpdesk_cloud_manager" model="res.groups">
+        <field name="name">Cloud Dept Manager</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_cloud_engineer'))]"/>
+    </record>
+
+    <record id="odoo_website_helpdesk.helpdesk_cloud_finance" model="res.groups">
+        <field name="name">Finance Team</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
+    </record>
+   <record id="helpdesk_cloud_dept_manager" model="res.groups">
+        <field name="name">Finance Dept Manager</field>
+        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_cloud_finance'))]"/>
+    </record>
+    
+
+  <!-- Grant READ access to ticket.stage for Cloud Managers -->
+        <record id="access_ticket_stage_cloud_manager" model="ir.model.access">
+            <field name="name">ticket.stage: read for Cloud Manager</field>
+            <field name="model_id" ref="odoo_website_helpdesk.model_ticket_stage"/>
+            <field name="group_id" ref="odoo_website_helpdesk.helpdesk_cloud_manager"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
 
 </odoo>

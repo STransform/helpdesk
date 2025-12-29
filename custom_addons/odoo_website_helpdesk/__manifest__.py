@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*- 
 {
     'name': "Website Helpdesk Management",
     'version': '18.0.1.0.19',
@@ -9,7 +9,7 @@
     'website': "https://www.malkaa.com",
     'depends': [
         'website', 'base', 'project', 'portal','sale_project', 'hr_timesheet',
-        'custom_notification', 'mail', 'contacts'
+        'custom_notification', 'mail', 'contacts', 'auth_signup', 'web_login_styles'
     ],
 
 
@@ -26,9 +26,12 @@
         'data/activate_lang.xml',
         'data/mail_template_data.xml',
         'data/faq_demo.xml',
+        'data/cloud_data.xml',
         'data/ticket_stage_data.xml',
         'data/website_form_whitelist.xml',
         'views/helpdesk_dashboard_action.xml',
+        
+        
         'views/helpdesk_category_views.xml',
         'views/helpdesk_tag_views.xml',
         'views/helpdesk_type_views.xml',
@@ -45,14 +48,24 @@
         'views/website_faq.xml',
         'views/helpdesk_location_view.xml',
         'views/kit_type_view.xml',
+         'views/cloud_support_views.xml',
         'views/helpdesk_menu_views.xml',
+        'views/cloud_dashboard_action.xml',
+        'views/cloud_report_action.xml',
+        'views/cloud_dashboard_menu.xml',
+        'views/cloud_menu_views.xml',
+        
         'views/consent_form_type_views.xml',
         'views/assign_cities_wizard_views.xml',
         'views/portal_my_tickets.xml',
         'views/faq_views.xml',
         'views/website_templates.xml',
+        'views/helpdesk_selection.xml',
+        
+        'views/website_cloud_form.xml',
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
+        'report/cloud_ticket_report_template.xml',
         'views/helpdesk_ticket_form_prefill.xml',
         'views/escalated_tickets_view.xml',
         'views/res_users_views.xml',
@@ -65,18 +78,25 @@
             '/odoo_website_helpdesk/static/src/js/portal_search.js',
             '/odoo_website_helpdesk/static/src/js/multiple_product_choose.js',
             '/odoo_website_helpdesk/static/src/js/website_form_finance.js',
+            '/odoo_website_helpdesk/static/src/js/cloud_ticket_form.js',
+            '/odoo_website_helpdesk/static/src/js/cloud_issue_time_validation.js',
             '/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
             '/odoo_website_helpdesk/static/src/js/signup_validation.js',
+            '/odoo_website_helpdesk/static/src/js/signup_support_type.js',
         ],
 
         'web.assets_backend': [
             '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',
+            '/odoo_website_helpdesk/static/src/js/cloud_dashboard.js',
             '/odoo_website_helpdesk/static/src/js/card.js',
             '/odoo_website_helpdesk/static/src/js/chart_renderer.js',
             '/odoo_website_helpdesk/static/src/js/kanban_issue_fixed.js',
              '/odoo_website_helpdesk/static/src/js/helpdesk_report.js',
+             '/odoo_website_helpdesk/static/src/js/cloud_helpdesk_report.js',
+             '/odoo_website_helpdesk/static/src/xml/cloud_report.xml',
             '/odoo_website_helpdesk/static/src/xml/helpdesk_report.xml',
             '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
+            '/odoo_website_helpdesk/static/src/xml/cloud_dashboard.xml',
             '/odoo_website_helpdesk/static/src/xml/card.xml',
             '/odoo_website_helpdesk/static/src/xml/chart_renderer.xml',
             '/odoo_website_helpdesk/static/src/css/helpdesk.css',

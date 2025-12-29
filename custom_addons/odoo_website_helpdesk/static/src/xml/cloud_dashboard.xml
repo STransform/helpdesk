@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="odoo_website_helpdesk.CloudDashboard" owl="1">
+        <div class="container-fluid vh-100 overflow-auto bg-light">
+
+            <!-- Header -->
+            <div class="row py-5 px-4 bg-white shadow-sm mx-2 mt-3 rounded-4">
+                <div class="col-12">
+                    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4">
+
+                        <!-- Left: Title + Icon -->
+                        <div class="d-flex align-items-center gap-4">
+                            <i class="fas fa-cloud text-primary fa-4x"/>
+                            <div>
+                                <h1 class="fw-bold text-primary mb-1">
+                                    <t t-if="state.dashboard_mode === 'engineer'">Technical Support Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'finance'">Financial Support Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'manager'">Management Dashboard</t>
+                                    <t t-else="">My Cloud Services Dashboard</t>
+                                </h1>
+                                <p class="text-muted mb-0 fs-5">Real-time overview of your support tickets</p>
+                            </div>
+                        </div>
+
+                        <!-- Right: Filter + Chart Toggles -->
+                        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-end gap-4 w-100 w-lg-auto">
+
+                            <!-- Filter Dropdown (Only for Manager) -->
+                            <t t-if="state.dashboard_mode === 'manager'">
+                                <div class="flex-grow-1 flex-lg-grow-0" style="min-width: 280px; max-width: 360px;">
+                                    <select class="form-select form-select-lg shadow-sm" 
+                                            t-model="state.filter_issue_type" 
+                                            t-on-change="onFilterChange">
+                                        <option value="all">All Tickets</option>
+                                        <option value="technical">Technical Issues</option>
+                                        <option value="financial">Financial Issues</option>
+                                        <option value="management">Management Issues</option>
+                                    </select>
+                                </div>
+                            </t>
+
+                            <!-- Chart Toggles -->
+                            <div class="d-flex gap-4 flex-wrap justify-content-end">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="toggle-pie" 
+                                           t-model="state.show_pie" t-on-change="onChartTypeChange"/>
+                                    <label class="form-check-label fw-semibold text-primary" for="toggle-pie">
+                                        <i class="fas fa-chart-pie me-2"/> Pie
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="toggle-bar" 
+                                           t-model="state.show_bar" t-on-change="onChartTypeChange"/>
+                                    <label class="form-check-label fw-semibold text-success" for="toggle-bar">
+                                        <i class="fas fa-chart-bar me-2"/> Bar
+                                    </label>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="toggle-line" 
+                                           t-model="state.show_line" t-on-change="onChartTypeChange"/>
+                                    <label class="form-check-label fw-semibold text-info" for="toggle-line">
+                                        <i class="fas fa-chart-line me-2"/> Line
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metric Cards -->
+            <div class="row g-4 py-5 px-4">
+                <div class="col-12 col-md-6 col-lg-4">
+                    <Card name="'Total Tickets'"
+                          value="state.total_tickets"
+                          iconClass="'fas fa-ticket-alt fa-2x'"
+                          onClick="() => viewAllTickets()"
+                          color="'text-primary'"/>
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <Card name="'In Progress'"
+                          value="state.in_progress"
+                          iconClass="'fas fa-spinner fa-2x'"
+                          onClick="() => viewInProgress()"
+                          color="'text-warning'"/>
+                </div>
+                <div class="col-12 col-md-6 col-lg-4">
+                    <Card name="'Resolved'"
+                          value="state.resolved"
+                          iconClass="'fas fa-check-circle fa-2x'"
+                          onClick="() => viewResolved()"
+                          color="'text-success'"/>
+                </div>
+                <!-- <div class="col-12 col-md-6 col-lg-3">
+                    <Card name="'Pending'"
+                          value="state.pending"
+                          iconClass="'fas fa-clock fa-2x'"
+                          onClick="() => viewPending()"
+                          color="'text-secondary'"/>
+                </div> -->
+            </div>
+
+            <!-- Charts Section -->
+            <div class="px-4 pb-5">
+
+                <!-- Pie Chart -->
+                <t t-if="state.show_pie">
+                    <div class="row mb-5">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient bg-primary text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4">
+                                        <t t-if="state.dashboard_mode === 'engineer' or state.dashboard_mode === 'finance' or (state.dashboard_mode === 'manager' and state.filter_issue_type !== 'all')">
+                                            Tickets by Status
+                                        </t>
+                                        <t t-else="">
+                                            Ticket Distribution by Issue Type
+                                        </t>
+                                    </h5>
+                                </div>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container mx-auto" style="height: 420px; max-width: 600px;">
+                                        <ChartRenderer type="'pie'" config="state.by_issue_type"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Bar Chart -->
+                <t t-if="state.show_bar">
+                    <div class="row mb-5">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient bg-success text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4">
+                                        <t t-if="state.dashboard_mode === 'engineer' or state.dashboard_mode === 'finance' or (state.dashboard_mode === 'manager' and state.filter_issue_type !== 'all')">
+                                            Tickets by Status (Bar View)
+                                        </t>
+                                        <t t-else="">
+                                            Tickets by Issue Type (Bar View)
+                                        </t>
+                                    </h5>
+                                </div>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container" style="height: 420px;">
+                                        <ChartRenderer type="'bar'" config="state.by_issue_type"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Line Chart: By Severity -->
+                <t t-if="state.show_line">
+                    <div class="row mb-5">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient bg-info text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4">Ticket Volume by Severity Level</h5>
+                                </div>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container" style="height: 420px;">
+                                        <ChartRenderer type="'line'" config="state.by_severity"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+            </div>
+
+            <!-- Error Message -->
+            <t t-if="state.error">
+                <div class="alert alert-danger mx-5 mb-5 rounded-4 shadow" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Error:</strong> <t t-esc="state.error"/>
+                </div>
+            </t>
+
+            <!-- Create New Ticket Button (Portal only) -->
+            <t t-if="state.dashboard_mode === 'portal'">
+                <div class="text-center pb-5">
+                    <button class="btn btn-primary btn-lg px-5" t-on-click="createNewTicket">
+                        <i class="fas fa-plus me-2"></i> Create New Ticket
+                    </button>
+                </div>
+            </t>
+
+        </div>
+    </t>
+</templates>

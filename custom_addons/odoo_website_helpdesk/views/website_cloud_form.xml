@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <template id="cloud_ticket_form" name="Cloud Support Ticket Form">
+        <t t-call="website.layout">
+            <div id="wrap" class="o_portal">
+                <div class="container-fluid px-4 px-md-5 py-5">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-xl-11">
+                            <div class="card shadow-lg border-0 rounded-4">
+                                <div class="card-header bg-info text-white text-center py-4">
+                                    <h3 class="mb-0 fw-bold">
+                                        <i class="fa fa-cloud me-3"></i>Cloud Services Support Ticket
+                                    </h3>
+                                    <p class="mb-0 mt-2 opacity-90">Please provide accurate details for faster resolution</p>
+                                </div>
+                                <div class="card-body p-4 p-md-5">
+                                    <form action="/helpdesk/cloud_submit" method="post" enctype="multipart/form-data" id="cloud_ticket_form">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                        <!-- Main Always-Visible Fields -->
+                                        <div class="row g-3 g-md-4 mb-4">
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control" name="customer_name" required="required"
+                                                       t-att-value="request.env.user.partner_id.name if request.env.user.partner_id else ''"/>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Email <span class="text-danger">*</span></label>
+                                                <input type="email" class="form-control" name="email" required="required"
+                                                       t-att-value="request.env.user.partner_id.email if request.env.user.partner_id else ''"/>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Phone</label>
+                                                <input type="tel" class="form-control" name="phone"
+                                                       t-att-value="request.env.user.partner_id.phone if request.env.user.partner_id else ''"/>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Organization/Project Name</label>
+                                                <input type="text" class="form-control" name="project_name"/>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Issue Type <span class="text-danger">*</span></label>
+                                                <select class="form-select" name="issue_type" id="issue_type" required="required">
+                                                    <option value="">-- Select Issue Type --</option>
+                                                    <option value="technical">Technical Issue</option>
+                                                    <option value="financial">Financial Issue</option>
+                                                    <option value="management">Management Issue</option>
+                                                </select>
+                                            </div>
+
+                                            <div class="col-md-4">
+                                                <label class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
+                                                <select class="form-select" name="severity" required="required">
+                                                    <option value="low">Low</option>
+                                                    <option value="medium" selected="selected">Medium</option>
+                                                    <option value="high">High</option>
+                                                    <!-- <option value="critical">Critical (Service Down)</option> -->
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- TECHNICAL FIELDS -->
+                                        <div class="conditional-section technical-fields d-none">
+                                            <div class="row g-3 g-md-4 mb-4">
+                                                <div class="col-12">
+                                                    <h5 class="fw-bold text-primary border-bottom pb-2">
+                                                        <i class="fa fa-cogs me-2"></i>Technical Issue Details
+                                                    </h5>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-semibold">Affected Component(s)</label>
+                                                    <select class="form-select" name="affected_component">
+                                                        <option value="vm">Virtual Machine / Instance</option>
+                                                        <option value="storage">Storage</option>
+                                                        <option value="network">Networking (VPC, Router, Floating IP)</option>
+                                                        <option value="other">Other</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-semibold">VM / Instance ID(s)</label>
+                                                    <input type="text" class="form-control" name="instance_ids" placeholder="Enter instance id"/>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-semibold">Time of Issue Occurrence</label>
+                                                    <input type="datetime-local" class="form-control" name="issue_time"/>
+                                                </div>
+                                                <div class="col-12">
+                                                    <label class="form-label fw-semibold">Error Messages / Logs</label>
+                                                    <textarea class="form-control" name="error_logs" rows="4" placeholder="Paste console output, API errors, etc."></textarea>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- FINANCIAL FIELDS -->
+                                        <div class="conditional-section financial-fields d-none">
+                                            <div class="row g-3 g-md-4 mb-4">
+                                                <div class="col-12">
+                                                    <h5 class="fw-bold text-primary border-bottom pb-2">
+                                                        <i class="fa fa-money me-2"></i>Financial Issue Details
+                                                    </h5>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-semibold">Invoice / Transaction ID</label>
+                                                    <input type="text" class="form-control" name="invoice_id"/>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-semibold">Billing Period</label>
+                                                    <input type="text" class="form-control" name="billing_period" placeholder="e.g. December 2025"/>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- MANAGEMENT FIELDS -->
+                                        <div class="conditional-section management-fields d-none">
+                                            <div class="row g-3 g-md-4 mb-4">
+                                                <div class="col-12">
+                                                    <h5 class="fw-bold text-primary border-bottom pb-2">
+                                                        <i class="fa fa-exclamation-triangle me-2"></i>Management Issue Details
+                                                    </h5>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- COMMON: Subject + Attachments (always visible) -->
+                                        <div class="row g-3 g-md-4 mb-4">
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-semibold">Subject <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control" name="subject" required="required" placeholder="Brief summary of your issue"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-semibold">Attachments</label>
+                                                <input type="file" class="form-control" name="ticket_attachment" multiple="true"/>
+                                                <small class="text-muted">Upload screenshots,invoices, PDFs</small>
+                                            </div>
+                                        </div>
+
+                                        <!-- MAIN DESCRIPTION (Technical only) -->
+                                        <div class="row g-3 g-md-4 mb-4 description-field d-none">
+                                            <div class="col-12">
+                                                <label class="form-label fw-semibold">Detailed Description <span class="text-danger">*</span></label>
+                                                <textarea class="form-control" name="description" rows="6"
+                                                          placeholder="Provide a detailed explanation of the issue, steps to reproduce, expected vs. actual behavior..."></textarea>
+                                            </div>
+                                        </div>
+
+                                        <!-- FINANCIAL DESCRIPTION (shown only for Financial) -->
+                                        <div class="row g-3 g-md-4 mb-4 financial-description d-none">
+                                            <div class="col-12">
+                                                <label class="form-label fw-semibold">Billing Issue Description <span class="text-danger">*</span></label>
+                                                <textarea class="form-control" name="billing_description" rows="6"
+                                                          placeholder="Please explain your billing concern in detail..."></textarea>
+                                            </div>
+                                        </div>
+
+                                        <!-- MANAGEMENT DESCRIPTION (shown only for Management) -->
+                                        <div class="row g-3 g-md-4 mb-4 management-description d-none">
+                                            <div class="col-12">
+                                                <label class="form-label fw-semibold">Reason for Management Attention <span class="text-danger">*</span></label>
+                                                <textarea class="form-control" name="management_reason" rows="6"
+                                                          placeholder="Please explain why this requires management attention..."></textarea>
+                                            </div>
+                                        </div>
+
+                                        <!-- Submit Button -->
+                                        <div class="row mt-5">
+                                            <div class="col-12 text-center">
+                                                <button type="submit" class="btn btn-info btn-lg px-5 py-3 fw-bold shadow">
+                                                    Submit Ticket
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="cloud_ticket_submitted" name="Ticket Submitted">
+        <t t-call="website.layout">
+            <div class="container-fluid px-4 px-md-5 py-5 text-center">
+                <div class="row justify-content-center">
+                    <div class="col-12 col-lg-8 col-xl-6">
+                        <div class="card shadow-lg border-0 p-5 rounded-4">
+                            <i class="fa fa-check-circle text-success fa-5x mb-4"></i>
+                            <h2 class="fw-bold">Ticket Submitted Successfully!</h2>
+                            <p class="lead text-muted">Your cloud support request has been received. We will respond shortly.</p>
+                            <div class="mt-4">
+                                <a href="/helpdesk/select_type" class="btn btn-outline-secondary me-3 px-4">Back to Helpdesk</a>
+                                <a href="/my/tickets" class="btn btn-info text-white px-5">View My Tickets</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+
+</odoo>

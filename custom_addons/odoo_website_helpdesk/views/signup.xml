@@ -48,7 +48,7 @@
                                         </div>
 
                                         <!-- Username (NID) -->
-                                        <div class="col-lg-4">
+                                        <div class="col-lg-4 nid-field">
                                             <label class="form-label fw-semibold"><t t-esc="ui.get('label_username')"/></label> <span class="text-danger">*</span>
                                             <input type="text" name="username" class="form-control" t-att-placeholder="ph.get('username')"/>
                                         </div>
@@ -60,13 +60,13 @@
                                         </div>
 
                                         <!-- Bank Account -->
-                                        <div class="col-lg-4">
+                                        <div class="col-lg-4 nid-field">
                                             <label class="form-label fw-semibold"><t t-esc="ui.get('label_bank')"/></label>
                                             <input type="text" name="bank_account" class="form-control" t-att-placeholder="ph.get('bank_account')"/>
                                         </div>
 
                                         <!-- Location -->
-                                        <div class="col-lg-4">
+                                        <div class="col-lg-4 nid-field">
                                             <div class="s_website_form_field s_website_form_required">
                                                 <label class="form-label fw-semibold"><t t-esc="ui.get('label_location')"/> <span class="s_website_form_mark">*</span></label>
                                                 <select name="location_id" class="form-select form-select-lg" required="">
@@ -96,21 +96,34 @@
                                                    t-att-placeholder="ph.get('confirm_password')"/>
                                         </div>
 
-                                        <!-- AnyDesk -->
+                                        <!-- Support Type (Dropdown) -->
                                         <div class="col-lg-4">
+                                            <div class="s_website_form_field s_website_form_required">
+                                                <label class="form-label fw-semibold">Service Type <span class="text-danger">*</span></label>
+                                                <select name="support_type" class="form-select form-select-lg" required="">
+                                                    <option value="nid">NID Support</option>
+                                                    <option value="cloud">Cloud Services</option>
+                                                    <option value="software">Software</option>
+                                                   
+                                                </select>
+                                            </div>
+                                        </div>
+
+                                        <!-- AnyDesk -->
+                                        <div class="col-lg-4 nid-field">
                                             <label class="form-label fw-semibold"><t t-esc="ui.get('label_anydesk')"/></label>
                                             <input type="text" name="any_desk_address" class="form-control"
                                                    t-att-placeholder="ph.get('anydesk')"/>
                                         </div>
 
                                         <!-- Kit Number -->
-                                        <div class="col-lg-4">
+                                        <div class="col-lg-4 nid-field">
                                             <label class="form-label fw-semibold"><t t-esc="ui.get('label_kit')"/></label>
                                             <input type="text" name="kit_number" class="form-control" t-att-placeholder="ph.get('kit_number')"/>
                                         </div>
 
                                         <!-- Kit Type -->
-                                        <div class="col-lg-4">
+                                        <div class="col-lg-4 nid-field">
                                             <label class="form-label fw-semibold"><t t-esc="ui.get('label_kit_type')"/> <span class="s_website_form_mark">*</span></label>
                                             <select name="kit_type_id" class="form-select">
                                                 <option value="">--<t t-esc="ph.get('kit_type')"/>--</option>
@@ -119,6 +132,8 @@
                                                 </t>
                                             </select>
                                         </div>
+
+
 
                                         <!-- Submit -->
                                         <div class="col-12 text-center mt-4">
