@@ -1,33 +1,57 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!-- Parent Menu for Cloud Support -->
-    <menuitem id="menu_cloud_support_root"
-              name="Cloud Support"
-              parent="odoo_website_helpdesk.menu_helpdesk"
-              sequence="0"
-              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+    <data noupdate="1">
+        <!-- Top-level: Cloud Support (Ticket Operations) -->
+        <menuitem id="menu_cloud_support_root"
+                  name="Cloud Support"
+                  parent="odoo_website_helpdesk.menu_helpdesk"
+                  sequence="20"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_cloud_finance"/>
 
-    <!-- DASHBOARD MENU -->
-    <menuitem id="menu_cloud_dashboard"
-              name="Cloud Dashboard"
-              parent="menu_cloud_support_root"
-              action="odoo_website_helpdesk.action_cloud_portal_dashboard"
-              sequence="0"
-              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+        <!-- All Tickets -->
+        <menuitem id="menu_cloud_all_tickets"
+                  name="All Tickets"
+                  parent="menu_cloud_support_root"
+                  action="action_ticket_helpdesk_cloud"
+                  sequence="10"/>
 
-    <!-- Cloud Tickets Menu -->
-    <menuitem id="menu_cloud_tickets"
-              name="Cloud Tickets"
-              parent="menu_cloud_support_root"
-              action="odoo_website_helpdesk.action_ticket_helpdesk_cloud"
-              sequence="1"
-              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+        <!-- Assigned to Me -->
+        <menuitem id="menu_cloud_assigned_to_me"
+                  name="Assigned to Me"
+                  parent="menu_cloud_support_root"
+                  action="action_cloud_assigned_to_me"
+                  sequence="20"/>
 
-    <!-- Technical Support (Filtered) -->
-    <menuitem id="menu_cloud_technical"
-              name="Technical Issues"
-              parent="menu_cloud_support_root"
-              action="odoo_website_helpdesk.action_cloud_technical"
-              sequence="2"
-              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_manager"/>
+        <!-- Escalated to Me -->
+        <menuitem id="menu_cloud_escalated_to_me"
+                  name="Escalated to Me"
+                  parent="menu_cloud_support_root"
+                  action="action_cloud_escalated_to_me"
+                  sequence="30"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_cloud_engineer"/>
+
+        <!-- Technical Support -->
+        <menuitem id="menu_cloud_technical"
+                  name="Technical Support"
+                  parent="menu_cloud_support_root"
+                  action="action_cloud_technical"
+                  sequence="40"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_engineer"/>
+
+        <!-- Financial Support -->
+        <menuitem id="menu_cloud_financial"
+                  name="Financial Support"
+                  parent="menu_cloud_support_root"
+                  action="action_cloud_financial"
+                  sequence="50"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_finance"/>
+
+        <!-- Management Support -->
+        <menuitem id="menu_cloud_management"
+                  name="Management Support"
+                  parent="menu_cloud_support_root"
+                  action="action_cloud_management_server"
+                  sequence="60"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_manager"/>
+    </data>
 </odoo>

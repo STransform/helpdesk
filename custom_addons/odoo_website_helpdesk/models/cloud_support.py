@@ -1,6 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
-from datetime import datetime
+from datetime import datetime,timedelta
 import pytz
 
 class TicketHelpdeskCloud(models.Model):
@@ -68,8 +68,6 @@ class TicketHelpdeskCloud(models.Model):
     )
 
     project_name = fields.Char(string="Organization / Project Name")
-    # openstack_project_id = fields.Char(string="OpenStack Project (Tenant) ID")
-
     ticket_type = fields.Selection([
         ('incident', 'Incident (Service down or not working)'),
         ('service_request', 'Service Request (New resource / change)'),
@@ -241,10 +239,6 @@ class TicketHelpdeskCloud(models.Model):
                 and not ticket.escalated
             )
             ticket.can_escalate = (can_escalate_tech or can_escalate_fin) and not_resolved
-
-           
-            
-            # Check if user is a manager (simplified check: is_cloud_manager or has reports)
             is_manager = ticket.is_cloud_manager
 
             ticket.can_escalate_to_ceo = (
@@ -365,7 +359,44 @@ class TicketHelpdeskCloud(models.Model):
             'by_issue_type': by_issue_type,
             'by_severity': by_severity,
         }
+    @api.model
+    def action_print_dashboard_report(self, period, date_from=None, date_to=None, stage_id=False):
+        domain = []
+        if period == 'custom':
+            domain += [('create_date', '>=', date_from), ('create_date', '<=', date_to + ' 23:59:59')]
+        elif period != 'all':
+            days = int(period)
+            date_from_obj = fields.Date.today() - timedelta(days=days)
+            domain += [('create_date', '>=', date_from_obj)]
 
+        if stage_id:
+            domain += [('stage_id', '=', stage_id)]
+
+        ticket_ids = self.search(domain).ids
+
+        period_label = {
+            '7': 'Last 7 Days',
+            '30': 'Last 30 Days',
+            '90': 'Last 3 Months',
+            '365': 'Last Year',
+            'custom': f'{date_from} to {date_to}',
+            'all': 'All Time',
+        }.get(period, 'Selected Period')
+
+        return {
+            'type': 'ir.actions.report',
+            'report_name': 'odoo_website_helpdesk.report_ticket_helpdesk_cloud_template',
+            'model': 'ticket.helpdesk.cloud',
+            'report_type': 'qweb-pdf',
+            'context': {
+                'report_data': {
+                    'ticket_ids': ticket_ids,
+                    'date_from': date_from,
+                    'date_to': date_to or fields.Date.today(),
+                    'period_label': period_label,
+                }
+            }
+        }
     def _empty_dashboard_data(self):
         empty_chart = {'labels': ['No Data'], 'datasets': [{'data': [1], 'label': 'Tickets'}]}
         return {
