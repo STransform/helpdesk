@@ -10,7 +10,7 @@ const actionRegistry = registry.category("actions");
 const { onWillStart, useState } = owl;
 
 export class HelpdeskDashboard extends Component {
-    static template = "helpdesk.Dashboard";
+    static template = "helpdesk.dashboard";
     static components = { ChartRenderer, Card };
 
     setup() {

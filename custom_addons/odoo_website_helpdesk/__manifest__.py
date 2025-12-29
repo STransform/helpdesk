@@ -30,8 +30,8 @@
         'data/ticket_stage_data.xml',
         'data/website_form_whitelist.xml',
         'views/helpdesk_dashboard_action.xml',
-        'views/cloud_report_action.xml',
-        'views/cloud_dashboard_action.xml',
+        
+        
         'views/helpdesk_category_views.xml',
         'views/helpdesk_tag_views.xml',
         'views/helpdesk_type_views.xml',
@@ -48,15 +48,20 @@
         'views/website_faq.xml',
         'views/helpdesk_location_view.xml',
         'views/kit_type_view.xml',
+         'views/cloud_support_views.xml',
         'views/helpdesk_menu_views.xml',
-        'views/cloud_dashboard_menu.xml',
+        'views/cloud_dashboard_action.xml',
+        'views/cloud_report_action.xml',
+         'views/cloud_dashboard_menu.xml',
+        'views/cloud_menu_views.xml',
+        
         'views/consent_form_type_views.xml',
         'views/assign_cities_wizard_views.xml',
         'views/portal_my_tickets.xml',
         'views/faq_views.xml',
         'views/website_templates.xml',
         'views/helpdesk_selection.xml',
-        'views/cloud_support_views.xml',
+        
         'views/website_cloud_form.xml',
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',

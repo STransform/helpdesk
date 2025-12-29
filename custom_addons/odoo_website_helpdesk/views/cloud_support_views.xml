@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+     <record id="action_cloud_assign_wizard" model="ir.actions.act_window">
+        <field name="name">Assign Ticket</field>
+        <field name="res_model">cloud.assign.ticket.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ticket_id': active_id}</field>
+    </record>
 
+     <record id="action_cloud_escalate_wizard" model="ir.actions.act_window">
+        <field name="name">Escalate to Manager</field>
+        <field name="res_model">cloud.escalate.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_ticket_id': active_id}</field>
+    </record>
+
+      <record id="action_cloud_escalate_to_ceo_wizard" model="ir.actions.act_window">
+            <field name="name">Escalate to CEO</field>
+            <field name="res_model">cloud.escalate.to.ceo.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{'default_ticket_id': active_id}</field>
+        </record>
     <!-- Cloud Ticket List View -->
   <record id="view_ticket_helpdesk_cloud_list" model="ir.ui.view">
         <field name="name">ticket.helpdesk.cloud.list</field>
@@ -205,27 +227,9 @@
         </field>
     </record>
 
-    <record id="action_cloud_assign_wizard" model="ir.actions.act_window">
-        <field name="name">Assign Ticket</field>
-        <field name="res_model">cloud.assign.ticket.wizard</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
-        <field name="context">{'default_ticket_id': active_id}</field>
-    </record>
-    <record id="action_cloud_escalate_wizard" model="ir.actions.act_window">
-        <field name="name">Escalate to Manager</field>
-        <field name="res_model">cloud.escalate.wizard</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
-        <field name="context">{'default_ticket_id': active_id}</field>
-    </record>
-      <record id="action_cloud_escalate_to_ceo_wizard" model="ir.actions.act_window">
-            <field name="name">Escalate to CEO</field>
-            <field name="res_model">cloud.escalate.to.ceo.wizard</field>
-            <field name="view_mode">form</field>
-            <field name="target">new</field>
-            <field name="context">{'default_ticket_id': active_id}</field>
-        </record>
+
+   
+    
     <!-- Cloud Ticket Kanban View -->
 <record id="view_ticket_helpdesk_cloud_kanban" model="ir.ui.view">
     <field name="name">ticket.helpdesk.cloud.kanban</field>

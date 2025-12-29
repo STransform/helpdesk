@@ -10,7 +10,7 @@ class TicketHelpdeskCloud(models.Model):
     """
     _name = 'ticket.helpdesk.cloud'
     _description = 'Cloud Services Support Ticket'
-    _inherit = ['ticket.helpdesk']
+    _inherit = ['ticket.helpdesk','mail.thread', 'mail.activity.mixin']
 
     # --- Cloud Specific Fields ---
     issue_type = fields.Selection([
