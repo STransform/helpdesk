@@ -6,17 +6,17 @@ from datetime import datetime
 
 class CloudHelpdeskController(http.Controller):
 
-    @http.route('/helpdesk/select_type', type='http', auth='public', website=True)
+    @http.route('/helpdesk/select_type', type='http', auth='user', website=True)
     def select_type(self, **kw):
         return request.render("odoo_website_helpdesk.support_type_selection", {})
 
-    @http.route('/helpdesk/cloud', type='http', auth='public', website=True)
+    @http.route('/helpdesk/cloud', type='http', auth='user', website=True)
     def cloud_form(self, **kw):
         return request.render("odoo_website_helpdesk.cloud_ticket_form", {
             'user_id': request.env.user
         })
 
-    @http.route('/helpdesk/cloud_submit', type='http', auth='public', website=True, methods=['POST'], csrf=True)
+    @http.route('/helpdesk/cloud_submit', type='http', auth='user', website=True, methods=['POST'], csrf=True)
     def cloud_submit(self, **post):
         # Use raw form data (MultiDict) for proper multi-value handling
         form = request.httprequest.form

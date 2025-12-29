@@ -66,7 +66,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
         return prefill
 
-    @http.route('/helpdesk_ticket', type='http', auth='public', website=True, sitemap=True)
+    @http.route('/helpdesk_ticket', type='http', auth='user', website=True, sitemap=True)
     def helpdesk_ticket_page(self, **kw):
         # Dispatcher Logic based on Signup Selection
         if not request.env.user._is_public():
