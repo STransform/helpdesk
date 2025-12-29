@@ -52,7 +52,7 @@
         'views/helpdesk_menu_views.xml',
         'views/cloud_dashboard_action.xml',
         'views/cloud_report_action.xml',
-         'views/cloud_dashboard_menu.xml',
+        'views/cloud_dashboard_menu.xml',
         'views/cloud_menu_views.xml',
         
         'views/consent_form_type_views.xml',
