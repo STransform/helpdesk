@@ -56,7 +56,7 @@
                                                     <option value="low">Low</option>
                                                     <option value="medium" selected="selected">Medium</option>
                                                     <option value="high">High</option>
-                                                    <option value="critical">Critical (Service Down)</option>
+                                                    <!-- <option value="critical">Critical (Service Down)</option> -->
                                                 </select>
                                             </div>
                                         </div>

@@ -68,11 +68,6 @@ class TicketHelpdeskCloud(models.Model):
     )
 
     project_name = fields.Char(string="Organization / Project Name")
-    ticket_type = fields.Selection([
-        ('incident', 'Incident (Service down or not working)'),
-        ('service_request', 'Service Request (New resource / change)'),
-        ('renewal', 'Renewal Services'),
-    ], string="Ticket Type", required=True)
 
     # Technical-specific fields
     affected_component = fields.Selection([
@@ -314,33 +309,85 @@ class TicketHelpdeskCloud(models.Model):
             ticket.resolved_date = tracking.create_date if tracking else False
     
     @api.model
-    def get_cloud_portal_dashboard_data(self):
+    def get_cloud_portal_dashboard_data(self, filter_issue_type='all'):
         self = self.sudo()
+        user = self.env.user
 
+        # Portal customer: only their own tickets
         domain = []
-        if self.env.user.has_group('base.group_portal') and not self.env.user.has_group('base.group_user'):
-            partner = self.env.user.partner_id
+        if user.has_group('base.group_portal') and not user.has_group('base.group_user'):
+            partner = user.partner_id
             if not partner:
                 return self._empty_dashboard_data()
             domain = [('customer_id', '=', partner.id)]
+            filter_issue_type = 'all'  # No filter for portal
 
-        # Counts
+        # Internal users: role-based base domain
+        else:
+            is_engineer = user.has_group('odoo_website_helpdesk.helpdesk_cloud_engineer')
+            is_finance = user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
+            is_manager = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
+                        user.has_group('odoo_website_helpdesk.helpdesk_ceo')
+
+            if is_engineer and not (is_finance or is_manager):
+                domain = [('issue_type', '=', 'technical')]
+                filter_issue_type = 'technical'
+            elif is_finance and not is_manager:
+                domain = [('issue_type', '=', 'financial')]
+                filter_issue_type = 'financial'
+            else:
+                # Manager/CEO: apply filter if not 'all'
+                if filter_issue_type != 'all':
+                    domain = [('issue_type', '=', filter_issue_type)]
+
+        # Apply filter if not already forced by role
+        if filter_issue_type != 'all' and not any(d for d in domain if d[0] == 'issue_type'):
+            domain += [('issue_type', '=', filter_issue_type)]
+
+        # Counts (always based on current domain)
         total = self.search_count(domain)
         in_progress = self.search_count(domain + [('stage_id.name', '=', 'In Progress')])
         resolved = self.search_count(domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
         pending = total - in_progress - resolved
 
-        # By Issue Type (used for both Pie and Bar)
-        issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
-        by_issue_type = {
-            'labels': [x['issue_type'] or 'Unknown' for x in issue_data],
-            'datasets': [{
-                'data': [x['issue_type_count'] for x in issue_data],
-                'label': 'Tickets'
-            }]
-        }
+        # Determine dashboard mode
+        dashboard_mode = 'portal'
+        if user.has_group('base.group_user'):
+            if is_engineer and not (is_finance or is_manager):
+                dashboard_mode = 'engineer'
+            elif is_finance and not is_manager:
+                dashboard_mode = 'finance'
+            elif is_manager:
+                dashboard_mode = 'manager'
 
-        # By Severity (for Line chart)
+        # Decide what to show in Pie/Bar charts
+        is_filtered_by_one_type = (dashboard_mode == 'manager' and filter_issue_type != 'all') or \
+                                dashboard_mode in ['engineer', 'finance']
+
+        if is_filtered_by_one_type:
+            # Show by Stage: Total, In Progress, Resolved
+            stage_labels = ['Total', 'In Progress', 'Resolved']
+            stage_data = [total, in_progress, resolved]
+
+            by_issue_type = {
+                'labels': stage_labels,
+                'datasets': [{
+                    'label': 'Tickets',
+                    'data': stage_data
+                }]
+            }
+        else:
+            # Show by Issue Type (only when "All" is selected for manager, or portal)
+            issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
+            by_issue_type = {
+                'labels': [x['issue_type'] or 'Unknown' for x in issue_data],
+                'datasets': [{
+                    'data': [x['issue_type_count'] for x in issue_data],
+                    'label': 'Tickets'
+                }]
+            }
+
+        # Severity chart (same for everyone)
         severity_data = self.read_group(domain, ['severity'], ['severity'])
         severity_labels = [(x['severity'] or 'normal').title() for x in severity_data]
         by_severity = {
@@ -356,8 +403,15 @@ class TicketHelpdeskCloud(models.Model):
             'in_progress': in_progress,
             'resolved': resolved,
             'pending': pending,
-            'by_issue_type': by_issue_type,
-            'by_severity': by_severity,
+            'by_issue_type': by_issue_type or self._empty_chart(),
+            'by_severity': by_severity or self._empty_chart(),
+            'dashboard_mode': dashboard_mode,
+            'current_filter': filter_issue_type,
+        }
+    def _empty_chart(self):
+        return {
+            'labels': ['No Data'],
+            'datasets': [{'data': [1], 'label': 'Tickets'}]
         }
     @api.model
     def action_print_dashboard_report(self, period, date_from=None, date_to=None, stage_id=False):

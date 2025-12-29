@@ -18,7 +18,6 @@ export class CloudPortalDashboard extends Component {
             total_tickets: 0,
             in_progress: 0,
             resolved: 0,
-            // pending: 0,
 
             show_pie: true,
             show_bar: true,
@@ -26,6 +25,9 @@ export class CloudPortalDashboard extends Component {
 
             by_issue_type: { labels: [], datasets: [] },
             by_severity: { labels: [], datasets: [] },
+
+            dashboard_mode: 'portal',
+            filter_issue_type: 'all',
 
             error: null,
         });
@@ -43,23 +45,35 @@ export class CloudPortalDashboard extends Component {
             const result = await this.orm.call(
                 "ticket.helpdesk.cloud",
                 "get_cloud_portal_dashboard_data",
-                []
+                [this.state.filter_issue_type]
             );
 
             this.state.total_tickets = result.total || 0;
             this.state.in_progress = result.in_progress || 0;
             this.state.resolved = result.resolved || 0;
-            // this.state.pending = result.pending || 0;
 
-            // Issue Type: used for both Pie and Bar
+            this.state.dashboard_mode = result.dashboard_mode || 'portal';
+            this.state.filter_issue_type = result.current_filter || 'all';
+
             this.state.by_issue_type = this.applyColors(result.by_issue_type || {}, 'pie');
-
-            // Severity: used for Line chart
             this.state.by_severity = this.applyColors(result.by_severity || {}, 'line');
 
         } catch (e) {
             console.error("Cloud Dashboard load error:", e);
             this.state.error = "Failed to load dashboard data. Please refresh the page.";
+        }
+    }
+
+    async onFilterChange(ev) {
+        this.state.filter_issue_type = ev.target.value;
+        await this.loadDashboardData();
+    }
+
+    onChartTypeChange = () => {
+        const active = [this.state.show_pie, this.state.show_bar, this.state.show_line]
+            .filter(Boolean).length;
+        if (active === 0) {
+            this.state.show_pie = true;
         }
     }
 
@@ -71,15 +85,12 @@ export class CloudPortalDashboard extends Component {
                     data: [1],
                     label: "Tickets",
                     backgroundColor: '#e9ecef',
-                    borderColor: '#ced4da',
-                    borderWidth: 2
                 }]
             };
         }
 
         const dataset = config.datasets[0] || { data: [], label: 'Tickets' };
         const count = config.labels.length;
-
         const baseColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
         let backgroundColor = [];
@@ -91,7 +102,6 @@ export class CloudPortalDashboard extends Component {
             borderColor.push(color);
         }
 
-        // Special styling for Line chart
         if (chartType === 'line') {
             backgroundColor = 'rgba(59, 130, 246, 0.15)';
             borderColor = '#3b82f6';
@@ -116,47 +126,68 @@ export class CloudPortalDashboard extends Component {
         };
     }
 
-    onChartTypeChange() {
-        const active = [this.state.show_pie, this.state.show_bar, this.state.show_line]
-            .filter(Boolean).length;
-        if (active === 0) {
-            this.state.show_pie = true; // Always keep at least one chart visible
+    // CRITICAL FIX: Get correct base domain based on ROLE
+    _getBaseDomain = () => {
+        let domain = [];
+
+        // Portal user: only their tickets
+        if (this.state.dashboard_mode === 'portal') {
+            domain.push(["customer_id", "=", this.env.services.user.partnerId]);
         }
+
+        // Engineer: only technical
+        else if (this.state.dashboard_mode === 'engineer') {
+            domain.push(["issue_type", "=", "technical"]);
+        }
+
+        // Finance: only financial
+        else if (this.state.dashboard_mode === 'finance') {
+            domain.push(["issue_type", "=", "financial"]);
+        }
+
+        // Manager: only apply filter if not 'all'
+        else if (this.state.dashboard_mode === 'manager') {
+            if (this.state.filter_issue_type !== 'all') {
+                domain.push(["issue_type", "=", this.state.filter_issue_type]);
+            }
+            // If 'all', show everything → no domain
+        }
+
+        return domain;
     }
 
-    createNewTicket() {
-        window.location.href = "/helpdesk/cloud";
-    }
+    _openTicketView = (title, extraDomain = []) => {
+        let domain = this._getBaseDomain();
+        if (extraDomain.length > 0) {
+            domain = domain.concat(extraDomain);
+        }
 
-    viewAllTickets() {
         this.actionService.doAction({
             type: "ir.actions.act_window",
-            name: "My Cloud Tickets",
+            name: title,
             res_model: "ticket.helpdesk.cloud",
-            domain: [["customer_id", "=", this.env.services.user.partnerId]],
+            domain: domain,
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
+            view_mode: "kanban,list,form",
             target: "current",
         });
     }
 
-    viewInProgress() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "In Progress Tickets",
-            res_model: "ticket.helpdesk.cloud",
-            domain: [["customer_id", "=", this.env.services.user.partnerId], ["stage_id.name", "=", "In Progress"]],
-            target: "current",
-        });
+    // Card clicks - now respect role-based filtering
+    viewAllTickets = () => {
+        this._openTicketView("My Tickets");
     }
 
-    viewResolved() {
-        this.actionService.doAction({
-            type: "ir.actions.act_window",
-            name: "Resolved Tickets",
-            res_model: "ticket.helpdesk.cloud",
-            domain: [["customer_id", "=", this.env.services.user.partnerId], ["stage_id.name", "in", ["Done", "Closed"]]],
-            target: "current",
-        });
+    viewInProgress = () => {
+        this._openTicketView("In Progress Tickets", [["stage_id.name", "=", "In Progress"]]);
+    }
+
+    viewResolved = () => {
+        this._openTicketView("Resolved Tickets", [["stage_id.name", "in", ["Done", "Closed"]]]);
+    }
+
+    createNewTicket = () => {
+        window.location.href = "/helpdesk/cloud";
     }
 }
 
