@@ -71,6 +71,7 @@
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
         'report/cloud_ticket_report_template.xml',
+        'report/software_ticket_report_template.xml',
         'views/helpdesk_ticket_form_prefill.xml',
         'views/escalated_tickets_view.xml',
         'views/res_users_views.xml',
