@@ -91,12 +91,12 @@
 
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <label class="form-label">Your Company</label>
                                                     <input type="text" class="form-control" name="company_name" 
                                                            t-att-value="company_name or request.env.user.partner_id.company_id.name" />
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <label class="form-label">Developer <span class="text-danger">*</span></label>
                                                     <select class="form-select" name="project_type" required="required">
                                                         <option value="" disabled="disabled" selected="selected">Select Developer...</option>
@@ -104,10 +104,18 @@
                                                         <option value="outsourced" t-att-selected="project_type == 'outsourced'">Other</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <label class="form-label">Modules</label>
                                                     <input type="text" class="form-control" name="project_module_names" 
                                                            t-att-value="project_module_names" placeholder="e.g. Sales, Inventory"/>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <label class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
+                                                    <select class="form-select" name="severity" required="required">
+                                                        <option value="low">Low</option>
+                                                        <option value="medium" selected="selected">Medium</option>
+                                                        <option value="high">High</option>
+                                                    </select>
                                                 </div>
                                             </div>
                                         </div>
