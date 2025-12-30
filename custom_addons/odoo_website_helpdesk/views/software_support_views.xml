@@ -84,7 +84,7 @@
                 <field name="can_assign_dev"/>
                 <field name="assigned_badge_visible"/>
                 <field name="color"/>
-
+                <field name="issue_fixed_software_visible"/>
                 <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
 
                 <templates>
@@ -165,6 +165,22 @@
                                             <i class="fa fa-check-circle me-1"/> Mark Resolved
                                         </button>
                                     </t>
+                                </div>
+                                <!-- Issue Resolved Toggle in Kanban -->
+                                <div class="d-flex align-items-center mb-3" t-if="record.issue_fixed_software_visible.raw_value">
+                                    <div class="form-check form-switch position-relative">
+                                        <button type="object" name="toggle_issue_fixed_software"
+                                                class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
+                                                style="cursor:pointer; z-index:10;"
+                                                t-att-id="'issue_fixed_btn_' + record.id"/>
+                                        <input type="checkbox" class="form-check-input"
+                                            t-att-checked="record.issue_fixed.raw_value === 'yes'"
+                                            disabled="disabled" style="pointer-events:none; transform:scale(1.4);"/>
+                                        <span class="form-check-label fw-medium text-primary ms-3"
+                                            style="cursor:pointer; user-select:none; z-index:11;">
+                                            Issue Resolved?
+                                        </span>
+                                    </div>
                                 </div>
 
                                 <!-- Status Badges -->

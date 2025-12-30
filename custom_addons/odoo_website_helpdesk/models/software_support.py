@@ -29,7 +29,12 @@ class TicketHelpdeskSoftware(models.Model):
     
     can_assign_scrum = fields.Boolean(compute='_compute_action_visibility')
     can_assign_dev = fields.Boolean(compute='_compute_action_visibility')
-    
+    # Visibility flag for the Issue Fixed toggle in Kanban
+    issue_fixed_software_visible = fields.Boolean(
+        string="Issue Fixed Visible (Software)",
+        compute='_compute_issue_fixed_software_visible',
+        store=False
+             )
     assigned_badge_visible = fields.Boolean(compute='_compute_assigned_badge_visible')
     software_project_id = fields.Many2one(
         'project.project',
@@ -89,6 +94,47 @@ class TicketHelpdeskSoftware(models.Model):
                 not rec.developer_id and
                 is_in_progress
             )
+    @api.depends('stage_id.name', 'developer_id', 'issue_fixed')
+    def _compute_issue_fixed_software_visible(self):
+        developer_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_developer', raise_if_not_found=False)
+        is_developer = developer_group and self.env.user in developer_group.users
+
+        for ticket in self:
+            not_draft = ticket.stage_id and ticket.stage_id.name != 'Draft'
+            in_progress = ticket.stage_id and ticket.stage_id.name == 'In Progress'
+            not_already_resolved = ticket.issue_fixed != 'yes'
+
+            ticket.issue_fixed_software_visible = (
+                is_developer and
+                not_draft and
+                in_progress and
+                not_already_resolved
+            )
+    
+    def toggle_issue_fixed_software(self):
+        """Toggle called from Kanban card – only developers can use it"""
+        self.ensure_one()
+
+        developer_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_developer')
+        if not (developer_group and self.env.user in developer_group.users):
+            raise ValidationError(_("Only Developers can mark a ticket as resolved."))
+
+        done_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False)
+        if not done_stage:
+            # Fallback to any closing stage
+            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+
+        if self.issue_fixed == 'yes':
+            # Allow toggling back (optional – remove if you don't want this)
+            self.write({'issue_fixed': 'no', 'stage_id': self.env.ref('odoo_website_helpdesk.stage_progress').id})
+        else:
+            self.write({
+                'issue_fixed': 'yes',
+                'stage_id': done_stage.id if done_stage else False,
+            })
+
+        # Reuse existing notification logic
+        self._send_resolution_notification()
     
     @api.depends()  # No dependencies needed
     def _compute_software_project(self):
