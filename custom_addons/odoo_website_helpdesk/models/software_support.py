@@ -294,29 +294,28 @@ class SoftwareAssignScrumWizard(models.TransientModel):
     _description = 'Assign Scrum Master'
 
     ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
-    scrum_master_id = fields.Many2one('res.users', string='Scrum Master', required=True, domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_software_scrum_master').id)])
+    scrum_master_id = fields.Many2one(
+        'res.users',
+        string='Scrum Master',
+        required=True,
+        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_software_scrum_master').id)]
+    )
     reason = fields.Text(string='Reason')
 
     def action_assign(self):
         self.ensure_one()
-        
         ticket = self.ticket_id
-        
-        # If task exists, UNLINK it first (safe with cascade)
-        if ticket.project_task_id:
-            # Use unlink instead of delete to trigger proper cleanup
-            ticket.project_task_id.unlink()
-        
-        # Update assignment
+
         ticket.write({
-            'developer_id': self.developer_id.id,
-            'assigned_user_id': self.developer_id.id,
+            'scrum_master_id': self.scrum_master_id.id,
             'reason': self.reason,
         })
-        
-        # Create NEW task
-        ticket._create_task_for_developer(self.developer_id.id)
-        
+
+        # Move to In Progress if still in Draft
+        in_progress = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
+        if in_progress and ticket.stage_id.name == 'Draft':
+            ticket.stage_id = in_progress.id
+
         return {'type': 'ir.actions.act_window_close'}
 
 
@@ -325,17 +324,31 @@ class SoftwareAssignDeveloperWizard(models.TransientModel):
     _description = 'Assign Developer'
 
     ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
-    developer_id = fields.Many2one('res.users', string='Developer', required=True, domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_software_developer').id)])
+    developer_id = fields.Many2one(
+        'res.users',
+        string='Developer',
+        required=True,
+        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_software_developer').id)]
+    )
     reason = fields.Text(string='Reason')
 
     def action_assign(self):
         self.ensure_one()
-        self.ticket_id.write({
+        ticket = self.ticket_id
+
+        # Optional: Remove old task if exists
+        if ticket.project_task_id:
+            ticket.project_task_id.unlink()
+
+        ticket.write({
             'developer_id': self.developer_id.id,
-            'assigned_user_id': self.developer_id.id, # Common field
-            'reason': self.reason
+            'assigned_user_id': self.developer_id.id,
+            'reason': self.reason,
         })
-        self.ticket_id._create_task_for_developer(self.developer_id.id)
+
+        # Create task for the developer
+        ticket._create_task_for_developer(self.developer_id.id)
+
         return {'type': 'ir.actions.act_window_close'}
 
 class ProjectTask(models.Model):
