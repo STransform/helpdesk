@@ -93,7 +93,9 @@
                                             </tr>
                                         </t>
                                         <t t-if="!state.report_tickets.length">
-                                            <tr><td colspan="7" class="text-center text-muted py-4">No tickets found</td></tr>
+                                            <tr>
+                                                <td colspan="7" class="text-center text-muted py-4">No tickets found</td>
+                                            </tr>
                                         </t>
                                     </tbody>
                                 </table>
