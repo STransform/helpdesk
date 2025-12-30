@@ -15,5 +15,7 @@ from . import kit_type
 from . import account_move
 from . import support_ticket
 from . import website_menu
+from . import res_users_inherit
 from . import consent_form_type
+from . import software_support
 from . import cloud_support

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Actions (unchanged) -->
+        <record id="action_ticket_helpdesk_software" model="ir.actions.act_window">
+            <field name="name">Software Support Tickets</field>
+            <field name="res_model">ticket.helpdesk.software</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="help" type="html">
+              <p class="o_view_nocontent_smiling_face">
+                Create a new Software Support Ticket
+              </p>
+            </field>
+        </record>
+
+        <record id="action_ticket_helpdesk_software_assigned" model="ir.actions.act_window">
+            <field name="name">Assigned to Me</field>
+            <field name="res_model">ticket.helpdesk.software</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">['|', ('scrum_master_id', '=', uid), ('developer_id', '=', uid)]</field>
+            <field name="context">{'search_default_my_tickets': 1}</field>
+        </record>
+
+        <!-- First root menu: Software Support (for tickets only) -->
+        <menuitem id="menu_helpdesk_software_root"
+                  name="Software Support"
+                  parent="odoo_website_helpdesk.menu_helpdesk"
+                  sequence="30"/>
+
+        <menuitem id="menu_helpdesk_software_all_tickets"
+                  name="All Tickets"
+                  parent="menu_helpdesk_software_root"
+                  action="action_ticket_helpdesk_software"
+                  sequence="10"/>
+
+        <menuitem id="menu_helpdesk_software_assigned"
+                  name="Assigned to Me"
+                  parent="menu_helpdesk_software_root"
+                  action="action_ticket_helpdesk_software_assigned"
+                  sequence="20"/>
+
+        <!-- Second separate root menu: Software Dashboard -->
+        <menuitem id="menu_helpdesk_software_dashboard_root"
+                  name="Software Dashboard"
+                  parent="odoo_website_helpdesk.menu_helpdesk"
+                  sequence="40"/>
+
+        <menuitem id="menu_helpdesk_software_dashboard"
+                  name="Dashboard"
+                  parent="menu_helpdesk_software_dashboard_root"
+                  action="odoo_website_helpdesk.action_software_portal_dashboard"
+                  sequence="10"/>
+
+        <menuitem id="menu_helpdesk_software_reports"
+                  name="Reports"
+                  parent="menu_helpdesk_software_dashboard_root"
+                  action="odoo_website_helpdesk.action_software_helpdesk_report_client"
+                  sequence="20"/>
+    </data>
+</odoo>

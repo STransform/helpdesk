@@ -103,10 +103,29 @@
                                                 <select name="support_type" class="form-select form-select-lg" required="">
                                                     <option value="nid">NID Support</option>
                                                     <option value="cloud">Cloud Services</option>
-                                                    <option value="software">Software</option>
-                                                   
+                                                    <option value="software">Software Support</option>
                                                 </select>
                                             </div>
+                                        </div>
+
+                                        <!-- Software Specific Fields (Hidden by default) -->
+                                        <div class="col-lg-4 software-field d-none">
+                                            <label class="form-label fw-semibold">Company Name</label>
+                                            <input type="text" name="company_name" class="form-control" placeholder="Your Company Name"/>
+                                        </div>
+
+                                        <div class="col-lg-4 software-field d-none">
+                                            <label class="form-label fw-semibold">Project Type</label>
+                                            <select name="project_type" class="form-select">
+                                                <option value="">-- Select Project Type --</option>
+                                                <option value="in_house">In-House Project</option>
+                                                <option value="outsourced">Outsourced Project</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="col-lg-4 software-field d-none">
+                                            <label class="form-label fw-semibold">Project / Module Names</label>
+                                            <input type="text" name="project_module_names" class="form-control" placeholder="e.g. ERP, Website, CRM"/>
                                         </div>
 
                                         <!-- AnyDesk -->

@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form View -->
+    <record id="view_ticket_helpdesk_software_form" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.software.form</field>
+        <field name="model">ticket.helpdesk.software</field>
+        <field name="arch" type="xml">
+            <form string="Software Support Ticket">
+                <header>
+                    <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
+                    
+                    <!-- Functionality Buttons -->
+                    <button name="action_assign_scrum_wizard" string="Assign Scrum Master" type="object" class="oe_highlight"
+                            invisible="not can_assign_scrum"/>
+                            
+                    <button name="action_assign_developer_wizard" string="Assign Developer" type="object" class="oe_highlight"
+                            invisible="not can_assign_dev"/>
+                            
+                     <button name="action_mark_resolved" string="Mark Resolved" type="object" class="oe_highlight"
+                            invisible="not is_developer or issue_fixed == 'yes'"/>
+                </header>
+                <sheet>
+                     <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Customer Information">
+                            <field name="customer_id" readonly="1"/>
+                            <field name="customer_name" readonly="1"/>
+                            <field name="email" readonly="1"/>
+                            <field name="phone" readonly="1"/>
+                        </group>
+                        <group string="Project Information">
+                            <field name="project_type" readonly="stage_id_name != 'Draft'"/>
+                            <field name="company_name" invisible="project_type != 'outsourced'"/>
+                            <field name="project_module_names"/>
+                            <field name="project_task_id" invisible="not project_task_id"/>
+                        </group>
+                    </group>
+                     <group string="Assignment">
+                        <field name="scrum_master_id" readonly="1"/>
+                        <field name="developer_id" readonly="1"/>
+                    </group>
+                    <group>
+                         <field name="subject"/>
+                         <field name="description"/>
+                    </group>
+                    
+                    <!-- Hidden fields for logic -->
+                    <field name="stage_id_name" invisible="1"/>
+                    <field name="issue_fixed" invisible="1"/>
+                    <field name="can_assign_scrum" invisible="1"/>
+                    <field name="can_assign_dev" invisible="1"/>
+                    <field name="is_developer" invisible="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Kanban View -->
+    <record id="view_ticket_helpdesk_software_kanban" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.software.kanban</field>
+        <field name="model">ticket.helpdesk.software</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="stage_id" class="o_kanban_small_column" records_draggable="0">
+                <field name="stage_id"/>
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="priority"/>
+                <field name="assigned_badge_visible"/>
+                <field name="customer_name"/>
+                <field name="issue_fixed"/>
+                <templates>
+                    <t t-name="kanban-box">
+                         <div t-attf-class="oe_kanban_global_click">
+                            <div class="o_kanban_record_top">
+                                <strong class="o_kanban_record_title"><field name="name"/></strong>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <span class="text-muted"><field name="subject"/></span>
+                                <div><field name="customer_name"/></div>
+                            </div>
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                     <span t-if="record.assigned_badge_visible.raw_value" class="badge text-bg-info">Assigned</span>
+                                     <span t-if="record.issue_fixed.raw_value == 'yes'" class="badge text-bg-success">Resolved</span>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <field name="priority" widget="priority"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Tree View -->
+    <record id="view_ticket_helpdesk_software_tree" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.software.tree</field>
+        <field name="model">ticket.helpdesk.software</field>
+        <field name="arch" type="xml">
+            <list string="Software Tickets">
+                <field name="name"/>
+                <field name="create_date"/>
+                <field name="customer_name"/>
+                <field name="subject"/>
+                <field name="project_type"/>
+                <field name="scrum_master_id"/>
+                <field name="developer_id"/>
+                <field name="stage_id"/>
+                <field name="issue_fixed"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_ticket_helpdesk_software_search" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.software.search</field>
+        <field name="model">ticket.helpdesk.software</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="subject"/>
+                <field name="customer_name"/>
+                <field name="project_type"/>
+                <separator/>
+                <filter string="In-House" name="in_house" domain="[('project_type', '=', 'in_house')]"/>
+                <filter string="Outsourced" name="outsourced" domain="[('project_type', '=', 'outsourced')]"/>
+                <separator/>
+                <filter string="My Tickets" name="my_tickets" domain="['|', ('scrum_master_id', '=', uid), ('developer_id', '=', uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter name="group_stage" string="Stage" context="{'group_by':'stage_id'}"/>
+                    <filter name="group_project_type" string="Project Type" context="{'group_by':'project_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Wizard Views -->
+    <record id="view_software_assign_scrum_wizard_form" model="ir.ui.view">
+        <field name="name">software.assign.scrum.wizard.form</field>
+        <field name="model">software.assign.scrum.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="scrum_master_id"/>
+                    <field name="reason"/>
+                </group>
+                <footer>
+                    <button name="action_assign" string="Assign" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_software_assign_developer_wizard_form" model="ir.ui.view">
+        <field name="name">software.assign.developer.wizard.form</field>
+        <field name="model">software.assign.developer.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="developer_id"/>
+                    <field name="reason"/>
+                </group>
+                <footer>
+                    <button name="action_assign" string="Assign" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

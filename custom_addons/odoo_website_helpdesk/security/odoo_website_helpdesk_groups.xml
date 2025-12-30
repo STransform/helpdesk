@@ -64,6 +64,22 @@
         <field name="name">Finance Dept Manager</field>
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_cloud_finance'))]"/>
     </record>
+
+    <!-- Software Support Groups -->
+    <record id="odoo_website_helpdesk.helpdesk_software_manager" model="res.groups">
+        <field name="name">Software Project Manager</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record>
+
+    <record id="odoo_website_helpdesk.helpdesk_software_scrum_master" model="res.groups">
+        <field name="name">Scrum Master</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record>
+
+    <record id="odoo_website_helpdesk.helpdesk_software_developer" model="res.groups">
+        <field name="name">Software Developer</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record>
     
 
   <!-- Grant READ access to ticket.stage for Cloud Managers -->
