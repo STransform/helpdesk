@@ -75,7 +75,8 @@ class HelpdeskWebsiteForm(WebsiteForm):
             if partner.support_type == 'cloud':
                 _logger.info("REDIRECT DEBUG: Redirecting to /helpdesk/cloud")
                 return request.redirect('/helpdesk/cloud')
-            # Add other redirections here (software, hardware) when implemented
+            elif partner.support_type == 'software':
+                return request.redirect('/helpdesk/software')
         
         prefill = self._get_prefill_values()  # Call once
         

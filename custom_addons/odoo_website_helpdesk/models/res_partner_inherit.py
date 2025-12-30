@@ -11,9 +11,18 @@ class ResPartner(models.Model):
     phone=fields.Char(string='Phone', help='Contact Number')
     kit_type_id = fields.Many2one('ticket.kit.type', string='Kit Type')
     
+    # Software Support Fields
+    company_name = fields.Char(string='Company Name')
+    project_type = fields.Selection([
+        ('in_house', 'In-House Project'),
+        ('outsourced', 'Outsourced Project')
+    ], string='Project Type')
+    project_module_names = fields.Char(string='Project / Module Names')
+
     support_type = fields.Selection([
         ('nid', 'NID Support'),
         ('cloud', 'Cloud Services'),
+        ('software', 'Software Support'),
         ('software', 'Software Support'),
         ('hardware', 'Hardware Support'),
     ], string='Support Type', default='nid', help="Selected support service type for this user.")

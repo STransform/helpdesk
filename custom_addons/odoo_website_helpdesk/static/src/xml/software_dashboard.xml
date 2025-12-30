@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="odoo_website_helpdesk.SoftwareDashboard" owl="1">
+        <div class="container-fluid vh-100 overflow-auto bg-light">
+
+            <!-- Header -->
+            <div class="row py-5 px-4 bg-white shadow-sm mx-2 mt-3 rounded-4">
+                <div class="col-12">
+                    <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-4">
+
+                        <!-- Left: Title + Icon -->
+                        <div class="d-flex align-items-center gap-4">
+                            <i class="fas fa-laptop-code text-purple fa-4x" style="color: #6610f2;"/>
+                            <div>
+                                <h1 class="fw-bold mb-1" style="color: #6610f2;">
+                                    <t t-if="state.dashboard_mode === 'manager'">Software Management Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'scrum_master'">Scrum Master Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'developer'">Developer Dashboard</t>
+                                    <t t-else="">My Software Support</t>
+                                </h1>
+                                <p class="text-muted mb-0 fs-5">Overview of software projects and support tickets</p>
+                            </div>
+                        </div>
+
+                        <!-- Right: Filter -->
+                        <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-end gap-4 w-100 w-lg-auto">
+
+                            <!-- Filter Dropdown (Only for Manager) -->
+                            <t t-if="state.dashboard_mode === 'manager'">
+                                <div class="flex-grow-1 flex-lg-grow-0" style="min-width: 280px; max-width: 360px;">
+                                    <select class="form-select form-select-lg shadow-sm" 
+                                            t-model="state.filter_project_type" 
+                                            t-on-change="onFilterChange">
+                                        <option value="all">All Projects</option>
+                                        <option value="in_house">In-House Projects</option>
+                                        <option value="outsourced">Outsourced Projects</option>
+                                    </select>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metric Cards -->
+            <div class="row g-4 py-5 px-4">
+                <div class="col-12 col-md-4">
+                    <Card name="'Total Tickets'"
+                          value="state.total_tickets"
+                          iconClass="'fas fa-ticket-alt fa-2x'"
+                          onClick="() => viewAllTickets()"
+                          color="'text-primary'"/>
+                </div>
+                <div class="col-12 col-md-4">
+                    <Card name="'In Progress'"
+                          value="state.in_progress"
+                          iconClass="'fas fa-spinner fa-2x'"
+                          onClick="() => viewInProgress()"
+                          color="'text-warning'"/>
+                </div>
+                <div class="col-12 col-md-4">
+                    <Card name="'Resolved'"
+                          value="state.resolved"
+                          iconClass="'fas fa-check-circle fa-2x'"
+                          onClick="() => viewResolved()"
+                          color="'text-success'"/>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="px-4 pb-5">
+
+                <!-- Pie Chart: By Project Type -->
+                <t t-if="state.show_pie">
+                    <div class="row mb-5">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient text-white py-4 rounded-top-4" style="background-color: #6610f2;">
+                                    <h5 class="mb-0 fw-bold fs-4">Tickets by Project Type</h5>
+                                </div>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container mx-auto" style="height: 420px; max-width: 600px;">
+                                        <ChartRenderer type="'pie'" config="state.by_project_type"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+                <!-- Bar Chart: By Stage -->
+                <t t-if="state.show_bar">
+                    <div class="row mb-5">
+                        <div class="col-12">
+                            <div class="card shadow-lg border-0 h-100 rounded-4">
+                                <div class="card-header bg-gradient text-white py-4 rounded-top-4" style="background-color: #fd7e14;">
+                                    <h5 class="mb-0 fw-bold fs-4">Tickets by Stage</h5>
+                                </div>
+                                <div class="card-body p-5 bg-white">
+                                    <div class="chart-container" style="height: 420px;">
+                                        <ChartRenderer type="'bar'" config="state.by_stage"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+
+            </div>
+
+            <!-- Error Message -->
+            <t t-if="state.error">
+                <div class="alert alert-danger mx-5 mb-5 rounded-4 shadow" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Error:</strong> <t t-esc="state.error"/>
+                </div>
+            </t>
+
+            <!-- Create New Ticket Button (Portal only) -->
+            <t t-if="state.dashboard_mode === 'portal'">
+                <div class="text-center pb-5">
+                    <button class="btn btn-primary btn-lg px-5" t-on-click="createNewTicket">
+                        <i class="fas fa-plus me-2"></i> Create New Ticket
+                    </button>
+                </div>
+            </t>
+
+        </div>
+    </t>
+</templates>
