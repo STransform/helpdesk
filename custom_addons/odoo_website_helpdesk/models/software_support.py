@@ -1,7 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 from datetime import datetime, timedelta
-from odoo.exceptions import ValidationError
 
 class TicketHelpdeskSoftware(models.Model):
     _name = 'ticket.helpdesk.software'
@@ -21,7 +20,7 @@ class TicketHelpdeskSoftware(models.Model):
     scrum_master_id = fields.Many2one('res.users', string='Scrum Master', tracking=True)
     developer_id = fields.Many2one('res.users', string='Developer', tracking=True)
     quantity = fields.Integer(string='Quantity', required=False, default=1)
-    project_task_id = fields.Many2one('project.task', string='Related Task', readonly=True)
+    project_task_id = fields.Many2one('project.task', string='Related Task', ondelete='set null', readonly=True)
     
     # Visibility / Access Flags
     is_pm_manager = fields.Boolean(compute='_compute_is_pm_manager')
@@ -32,7 +31,13 @@ class TicketHelpdeskSoftware(models.Model):
     can_assign_dev = fields.Boolean(compute='_compute_action_visibility')
     
     assigned_badge_visible = fields.Boolean(compute='_compute_assigned_badge_visible')
-
+    software_project_id = fields.Many2one(
+        'project.project',
+        string='Software Support Project',
+        compute='_compute_software_project',
+        store=False  # No need to store, computed on the fly
+    )
+    
     @api.model
     def create(self, vals):
         if 'stage_id' not in vals:
@@ -69,11 +74,6 @@ class TicketHelpdeskSoftware(models.Model):
             is_draft = rec.stage_id.name == 'Draft'
             is_in_progress = rec.stage_id.name == 'In Progress'
             
-            # PM assigns Scrum Master (In House only?)
-            # Requirement 4.1: PM moves from Draft -> In Progress, then Assigned Scrum Master.
-            # So Action Assign Scrum is visible when In Progress + In House + No Scrum Master + is_pm_manager?
-            # Or Draft -> In Progress is manual, then button appears.
-            
             rec.can_assign_scrum = (
                 rec.is_pm_manager and 
                 rec.project_type == 'in_house' and 
@@ -89,7 +89,20 @@ class TicketHelpdeskSoftware(models.Model):
                 not rec.developer_id and
                 is_in_progress
             )
-
+    
+    @api.depends()  # No dependencies needed
+    def _compute_software_project(self):
+        project = self.env['project.project'].search([('name', '=', 'Software Support')], limit=1)
+        if not project:
+            # Create it automatically if doesn't exist
+            project = self.env['project.project'].create({
+                'name': 'Software Support',
+                'privacy_visibility': 'employees',  
+                'allow_timesheets': True, 
+            })
+        for rec in self:
+            rec.software_project_id = project.id
+        
     @api.depends('developer_id', 'stage_id.name')
     def _compute_assigned_badge_visible(self):
         for rec in self:
@@ -118,21 +131,20 @@ class TicketHelpdeskSoftware(models.Model):
         }
 
     def _create_task_for_developer(self, developer_id):
-        # Auto create project task
-        # Using advanced_project_management_system fields if necessary
-        # Assuming project_id is set on ticket (inherited) or we pick a default
+        # Use the dedicated software project
+        project = self.software_project_id
         
-        project = self.project_id
+        # Fallback safety (should never happen now)
         if not project:
-            # Fallback or error? Let's try to find a default 'Software Support' project or pick one
-            project = self.env['project.project'].search([('name', 'ilike', 'Support')], limit=1)
-            
+            raise ValidationError(_("Software Support project not found and could not be created. Contact administrator."))
+
         vals = {
-            'name': f"Fix: {self.name} - {self.subject}",
-            'project_id': project.id if project else False,
-            'user_ids': [(4, developer_id)],
-            'description': self.description,
-            'partner_id': self.customer_id.id,
+            'name': f"Fix: {self.name} - {self.subject or 'Software Issue'}",
+            'project_id': project.id,
+            'user_ids': [(6, 0, [developer_id])],  # Clear and set only this developer
+            'description': self.description or '',
+            'partner_id': self.customer_id.id if self.customer_id else False,
+            'ticket_id': self.id,  # Back-link
         }
         task = self.env['project.task'].create(vals)
         self.write({'project_task_id': task.id})
@@ -287,15 +299,24 @@ class SoftwareAssignScrumWizard(models.TransientModel):
 
     def action_assign(self):
         self.ensure_one()
-        self.ticket_id.write({
-            'scrum_master_id': self.scrum_master_id.id,
-            'reason': self.reason
+        
+        ticket = self.ticket_id
+        
+        # If task exists, UNLINK it first (safe with cascade)
+        if ticket.project_task_id:
+            # Use unlink instead of delete to trigger proper cleanup
+            ticket.project_task_id.unlink()
+        
+        # Update assignment
+        ticket.write({
+            'developer_id': self.developer_id.id,
+            'assigned_user_id': self.developer_id.id,
+            'reason': self.reason,
         })
-        # Move to In Progress if not already?
-        in_progress = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
-        if in_progress and self.ticket_id.stage_id != in_progress:
-            self.ticket_id.write({'stage_id': in_progress.id})
-            
+        
+        # Create NEW task
+        ticket._create_task_for_developer(self.developer_id.id)
+        
         return {'type': 'ir.actions.act_window_close'}
 
 
@@ -317,3 +338,13 @@ class SoftwareAssignDeveloperWizard(models.TransientModel):
         self.ticket_id._create_task_for_developer(self.developer_id.id)
         return {'type': 'ir.actions.act_window_close'}
 
+class ProjectTask(models.Model):
+    _inherit = 'project.task'
+
+    ticket_id = fields.Many2one(
+        'ticket.helpdesk.software',
+        string='Software Support Ticket',
+        ondelete='cascade',  # CRITICAL: CASCADE deletes task when ticket deleted
+        readonly=True,
+        index=True
+    )

@@ -32,3 +32,4 @@ from . import project_task_checklist_info
 from . import project_task_checklist_template
 from . import project_task_type
 from . import res_config_settings
+from . import project_task_extension

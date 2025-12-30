@@ -8,7 +8,7 @@
     'author': "Simon Temesgen",
     'website': "https://www.malkaa.com",
     'depends': [
-        'website', 'base', 'project', 'portal','sale_project', 'hr_timesheet',
+        'website', 'base', 'project','advanced_project_management_system', 'portal','sale_project', 'hr_timesheet',
         'custom_notification', 'mail', 'contacts', 'auth_signup', 'web_login_styles'
     ],
 
