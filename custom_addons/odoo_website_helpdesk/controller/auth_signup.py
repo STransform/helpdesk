@@ -23,9 +23,17 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
                             user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance') or \
                             user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager')
 
-        # Internal cloud staff → redirect to Cloud Dashboard in backend
+        # 1a. Internal cloud staff → redirect to Cloud Dashboard in backend
         if is_cloud_internal:
             return '/web#action=odoo_website_helpdesk.action_cloud_portal_dashboard'
+
+        # 1b. Internal software staff → redirect to Software Dashboard in backend
+        is_software_internal = user.has_group('odoo_website_helpdesk.helpdesk_software_manager') or \
+                               user.has_group('odoo_website_helpdesk.helpdesk_software_scrum_master') or \
+                               user.has_group('odoo_website_helpdesk.helpdesk_software_developer')
+
+        if is_software_internal:
+            return '/web#action=odoo_website_helpdesk.action_software_portal_dashboard'
 
         # External portal cloud customers → go to My Tickets
         partner = user.partner_id
@@ -68,6 +76,9 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
                 'any_desk_address': kw.get('any_desk_address'),
                 'kit_type_id': kw.get('kit_type_id') and int(kw.get('kit_type_id') or 0) or False,
                 'support_type': kw.get('support_type'),
+                'company_name': kw.get('company_name'),
+                'project_type': kw.get('project_type'),
+                'project_module_names': kw.get('project_module_names'),
             })
             super(AuthSignupHomeInherit, self)._signup_with_values(token, values)
 
@@ -112,6 +123,9 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
             'kit_number': 'kit_number',
             'any_desk_address': 'any_desk_address',
             'kit_type_id': 'kit_type_id',
+            'company_name': 'company_name',
+            'project_type': 'project_type',
+            'project_module_names': 'project_module_names',
         }
 
         for form_key, partner_field in field_mapping.items():

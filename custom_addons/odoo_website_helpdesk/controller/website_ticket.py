@@ -19,6 +19,10 @@ class CloudAwareCustomerPortal(CustomerPortal):
             if user.has_group('base.group_user'):
                 return request.redirect('/web')
             # Cloud Portal Users stay on /my/home (or we could redirect to /my/tickets)
+            
+        if partner and partner.support_type == 'software':
+             if user.has_group('base.group_user'):
+                return request.redirect('/web')
 
         # For non-cloud users, show normal portal home
         return super(CloudAwareCustomerPortal, self).home(**kw)
@@ -26,9 +30,12 @@ class CloudAwareCustomerPortal(CustomerPortal):
     # Keep your optimized /my/tickets routes (with cloud support)
     def _get_ticket_model(self):
         partner = request.env.user.partner_id
-        return (request.env['ticket.helpdesk.cloud'].sudo()
-                if partner.support_type == 'cloud'
-                else request.env['ticket.helpdesk'].sudo())
+        if partner.support_type == 'cloud':
+            return request.env['ticket.helpdesk.cloud'].sudo()
+        elif partner.support_type == 'software':
+            return request.env['ticket.helpdesk.software'].sudo()
+        else:
+            return request.env['ticket.helpdesk'].sudo()
 
     def _get_tickets_domain(self):
         return [('customer_id', '=', request.env.user.partner_id.id)]

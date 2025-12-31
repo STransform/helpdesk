@@ -8,7 +8,7 @@
     'author': "Simon Temesgen",
     'website': "https://www.malkaa.com",
     'depends': [
-        'website', 'base', 'project', 'portal','sale_project', 'hr_timesheet',
+        'website', 'base', 'project','advanced_project_management_system', 'portal','sale_project', 'hr_timesheet',
         'custom_notification', 'mail', 'contacts', 'auth_signup', 'web_login_styles'
     ],
 
@@ -54,6 +54,11 @@
         'views/cloud_report_action.xml',
         'views/cloud_dashboard_menu.xml',
         'views/cloud_menu_views.xml',
+        'views/software_support_views.xml',
+        'views/software_dashboard_action.xml',
+        'views/software_report_action.xml',
+        'views/software_menu_views.xml',
+        'views/software_website_templates.xml',
         
         'views/consent_form_type_views.xml',
         'views/assign_cities_wizard_views.xml',
@@ -66,6 +71,7 @@
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
         'report/cloud_ticket_report_template.xml',
+        'report/software_ticket_report_template.xml',
         'views/helpdesk_ticket_form_prefill.xml',
         'views/escalated_tickets_view.xml',
         'views/res_users_views.xml',
@@ -93,10 +99,14 @@
             '/odoo_website_helpdesk/static/src/js/kanban_issue_fixed.js',
              '/odoo_website_helpdesk/static/src/js/helpdesk_report.js',
              '/odoo_website_helpdesk/static/src/js/cloud_helpdesk_report.js',
+             '/odoo_website_helpdesk/static/src/js/software_dashboard.js',
+             '/odoo_website_helpdesk/static/src/js/software_report.js',
              '/odoo_website_helpdesk/static/src/xml/cloud_report.xml',
             '/odoo_website_helpdesk/static/src/xml/helpdesk_report.xml',
             '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
             '/odoo_website_helpdesk/static/src/xml/cloud_dashboard.xml',
+            '/odoo_website_helpdesk/static/src/xml/software_dashboard.xml',
+            '/odoo_website_helpdesk/static/src/xml/software_report.xml',
             '/odoo_website_helpdesk/static/src/xml/card.xml',
             '/odoo_website_helpdesk/static/src/xml/chart_renderer.xml',
             '/odoo_website_helpdesk/static/src/css/helpdesk.css',

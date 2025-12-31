@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <!-- Client Action for Software Ticket Report Dashboard (OWL Component) -->
+        <record id="action_software_helpdesk_report_client" model="ir.actions.client">
+            <field name="name">Software Ticket Report</field>
+            <field name="tag">software_helpdesk.report</field>
+            <field name="res_model">ticket.helpdesk.software</field>
+            <field name="params" eval="{}"/>
+        </record>
+
+    </data>
+</odoo>
