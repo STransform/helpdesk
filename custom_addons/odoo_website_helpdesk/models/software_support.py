@@ -63,7 +63,20 @@ class TicketHelpdeskSoftware(models.Model):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.software') or _('New')
             
         return super(TicketHelpdeskSoftware, self).create(vals)
+    def _send_custom_notification(self, user_ids, title, message):
+        """Send custom bell notification to specific users"""
+        if not user_ids:
+            return
 
+        for user in user_ids:
+            self.env['custom.notification'].sudo().create({
+                'title': title,
+                'message': message,
+                'user_id': user.id,
+                'action_model': self._name,
+                'action_res_id': self.id,
+            })
+    
     @api.depends_context('uid')
     def _compute_is_pm_manager(self):
         group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
@@ -294,7 +307,100 @@ class TicketHelpdeskSoftware(models.Model):
                 'action_model': self._name,
                 'action_res_id': self.id,
             })
+    
+    def _send_scrum_assignment_notification(self, old_scrum_id=None):
+        """Notify when Scrum Master is assigned"""
+        new_scrum = self.scrum_master_id
+        if not new_scrum:
+            return
 
+        title = _("Software Ticket: Assigned as Scrum Master")
+        message = _(
+            "You have been assigned as Scrum Master for ticket {ticket_name}.\n"
+            "Subject: {subject}\n"
+            "Project Type: {project_type}\n"
+            "Assigned by: {assigner}"
+        ).format(
+            ticket_name=self.name,
+            subject=self.subject or "No subject",
+            project_type=dict(self._fields['project_type'].selection).get(self.project_type, '').title(),
+            assigner=self.env.user.name,
+        )
+
+        self._send_custom_notification([new_scrum], title, message)
+
+        # Optional: notify previous Scrum Master if reassigned
+        if old_scrum_id and old_scrum_id != new_scrum.id:
+            old_scrum = self.env['res.users'].browse(old_scrum_id)
+            if old_scrum.exists():
+                title_old = _("Software Ticket: Reassigned")
+                message_old = _(
+                    "Ticket {ticket_name} has been reassigned.\n"
+                    "You are no longer the Scrum Master. New Scrum Master: {new_scrum}"
+                ).format(
+                    ticket_name=self.name,
+                    new_scrum=new_scrum.name,
+                )
+                self._send_custom_notification([old_scrum], title_old, message_old)
+    
+    def _send_developer_assignment_notification(self, old_dev_id=None):
+        """Notify when Developer is assigned"""
+        new_dev = self.developer_id
+        if not new_dev:
+            return
+
+        title = _("Software Ticket: Assigned to You as Developer")
+        message = _(
+            "You have been assigned to resolve ticket {ticket_name}.\n"
+            "Subject: {subject}\n"
+            "Project Type: {project_type}\n"
+            "Scrum Master: {scrum}\n"
+            "Assigned by: {assigner}"
+        ).format(
+            ticket_name=self.name,
+            subject=self.subject or "No subject",
+            project_type=dict(self._fields['project_type'].selection).get(self.project_type, '').title(),
+            scrum=self.scrum_master_id.name if self.scrum_master_id else "Not assigned",
+            assigner=self.env.user.name,
+        )
+
+        self._send_custom_notification([new_dev], title, message)
+
+        # Optional: notify previous developer
+        if old_dev_id and old_dev_id != new_dev.id:
+            old_dev = self.env['res.users'].browse(old_dev_id)
+            if old_dev.exists():
+                title_old = _("Software Ticket: Reassigned")
+                message_old = _(
+                    "Ticket {ticket_name} has been reassigned.\n"
+                    "You are no longer the assigned developer. New developer: {new_dev}"
+                ).format(
+                    ticket_name=self.name,
+                    new_dev=new_dev.name,
+                )
+                self._send_custom_notification([old_dev], title_old, message_old)
+    
+    def write(self, vals):
+        # Track old values before write
+        old_scrum = {ticket.id: ticket.scrum_master_id.id for ticket in self}
+        old_dev = {ticket.id: ticket.developer_id.id for ticket in self}
+
+        result = super(TicketHelpdeskSoftware, self).write(vals)
+
+        # Send notifications only if fields changed
+        if 'scrum_master_id' in vals:
+            for ticket in self:
+                old_id = old_scrum.get(ticket.id)
+                if (old_id or False) != (ticket.scrum_master_id.id or False):
+                    ticket._send_scrum_assignment_notification(old_id)
+
+        if 'developer_id' in vals:
+            for ticket in self:
+                old_id = old_dev.get(ticket.id)
+                if (old_id or False) != (ticket.developer_id.id or False):
+                    ticket._send_developer_assignment_notification(old_id)
+
+        return result
     @api.model
     def get_software_portal_dashboard_data(self, filter_project_type=None):
         domain = []
@@ -462,6 +568,7 @@ class SoftwareAssignDeveloperWizard(models.TransientModel):
         ticket._create_task_for_developer(self.developer_id.id)
 
         return {'type': 'ir.actions.act_window_close'}
+    
 
 class ProjectTask(models.Model):
     _inherit = 'project.task'

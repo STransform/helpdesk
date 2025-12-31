@@ -218,7 +218,7 @@
                                     </t>
                                     <t t-if="record.project_type.raw_value === 'outsourced' and record.has_pm_reply.raw_value">
                                         <span class="badge bg-success text-white px-3 py-1 fw-bold">
-                                            <i class="fa fa-envelope-open-text me-1"/> Email Responded
+                                            <i class="fa fa-envelope-open-text me-1"/> Email responded!
                                         </span>
                                     </t>
                                     <t t-if="record.can_reply_outsourced.raw_value">
