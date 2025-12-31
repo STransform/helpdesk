@@ -418,14 +418,14 @@ class TicketHelpdeskSoftware(models.Model):
             dashboard_mode = 'developer'
             domain = [('developer_id', '=', user.id)]
         else:
-            # Fallback: no access or portal → return empty
+            # Fallback: no access
             return {
                 'total': 0, 'in_progress': 0, 'resolved': 0,
                 'dashboard_mode': 'portal',
                 'current_filter': 'all',
                 'by_stage': {'labels': [], 'datasets': []},
                 'by_project_type': {'labels': [], 'datasets': []},
-                'by_severity': {'labels': [], 'datasets': []},
+                'by_severity': {'labels': ['Low', 'Medium', 'High'], 'datasets': [{'data': [0, 0, 0], 'label': 'Tickets'}]},
             }
 
         # Apply project type filter only for Manager
@@ -438,24 +438,28 @@ class TicketHelpdeskSoftware(models.Model):
         in_progress = len(tickets.filtered(lambda t: t.stage_id.name == 'In Progress'))
         resolved = len(tickets.filtered(lambda t: t.stage_id.name in ('Done', 'Closed')))
 
-        # By Stage (always computed)
+        # By Stage
         by_stage = {}
         for t in tickets:
             stage = t.stage_id.name or 'No Stage'
             by_stage[stage] = by_stage.get(stage, 0) + 1
 
-        # By Project Type (only used by Manager)
+        # By Project Type (for Manager Pie)
         by_project_type = {}
         for t in tickets:
             p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
             by_project_type[p_type] = by_project_type.get(p_type, 0) + 1
 
-        # By Severity (for Line Chart)
-        by_severity = {}
+        # By Severity - Fixed: Always show Low, Medium, High with correct counts
+        by_severity = {'Low': 0, 'Medium': 0, 'High': 0}
         for t in tickets:
-            sev = t.severity or 'normal'
-            sev_label = dict(self.env['ticket.helpdesk']._fields['severity'].selection).get(sev, sev.title())
-            by_severity[sev_label] = by_severity.get(sev_label, 0) + 1
+            sev = t.severity or 'normal'  # default if not set
+            if sev == 'low':
+                by_severity['Low'] += 1
+            elif sev == 'high':
+                by_severity['High'] += 1
+            else:  # 'normal' or anything else
+                by_severity['Medium'] += 1
 
         return {
             'total': total_tickets,
@@ -474,8 +478,8 @@ class TicketHelpdeskSoftware(models.Model):
                 'datasets': [{'data': list(by_project_type.values()), 'label': 'Tickets'}]
             },
             'by_severity': {
-                'labels': list(by_severity.keys()),
-                'datasets': [{'data': list(by_severity.values()), 'label': 'Tickets'}]
+                'labels': ['Low', 'Medium', 'High'],
+                'datasets': [{'data': [by_severity['Low'], by_severity['Medium'], by_severity['High']], 'label': 'Tickets by Severity'}]
             },
         }
 
