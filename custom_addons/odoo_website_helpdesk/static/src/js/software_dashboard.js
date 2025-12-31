@@ -21,18 +21,21 @@ export class SoftwarePortalDashboard extends Component {
 
             show_pie: true,
             show_bar: true,
+            show_line: true,
 
-            by_project_type: { labels: [], datasets: [] },
             by_stage: { labels: [], datasets: [] },
+            by_project_type: { labels: [], datasets: [] },
+            by_severity: { labels: [], datasets: [] },
 
-            dashboard_mode: 'portal',
+            dashboard_mode: 'manager',
             filter_project_type: 'all',
 
             error: null,
         });
 
         this.orm = useService("orm");
-        this.actionService = useService("action");
+        this.action = useService("action");
+        // Removed: this.user = useService("user"); ← This was causing the crash
 
         onWillStart(async () => {
             await this.loadDashboardData();
@@ -47,19 +50,20 @@ export class SoftwarePortalDashboard extends Component {
                 [this.state.filter_project_type]
             );
 
-            this.state.total_tickets = result.total || 0;
-            this.state.in_progress = result.in_progress || 0;
-            this.state.resolved = result.resolved || 0;
+            Object.assign(this.state, {
+                total_tickets: result.total || 0,
+                in_progress: result.in_progress || 0,
+                resolved: result.resolved || 0,
+                dashboard_mode: result.dashboard_mode || 'manager',
+                filter_project_type: result.current_filter || 'all',
 
-            this.state.dashboard_mode = result.dashboard_mode || 'portal';
-            this.state.filter_project_type = result.current_filter || 'all';
-
-            this.state.by_project_type = this.applyColors(result.by_project_type || {}, 'pie');
-            this.state.by_stage = this.applyColors(result.by_stage || {}, 'bar');
-
+                by_stage: this.applyColors(result.by_stage || {}, 'pie'),
+                by_project_type: this.applyColors(result.by_project_type || {}, 'pie'),
+                by_severity: this.applyColors(result.by_severity || {}, 'line'),
+            });
         } catch (e) {
-            console.error("Software Dashboard load error:", e);
-            this.state.error = "Failed to load dashboard data. Please refresh the page.";
+            console.error("Software Dashboard error:", e);
+            this.state.error = "Failed to load dashboard data.";
         }
     }
 
@@ -68,95 +72,86 @@ export class SoftwarePortalDashboard extends Component {
         await this.loadDashboardData();
     }
 
-    onChartTypeChange = () => {
-        // Simple toggle logic if needed, currently both shown by default
+    onChartTypeChange() {
+        const active = [this.state.show_pie, this.state.show_bar, this.state.show_line]
+            .filter(Boolean).length;
+        if (active === 0) this.state.show_pie = true;
     }
 
     applyColors(config, chartType = 'pie') {
-        if (!config || !Array.isArray(config.labels) || config.labels.length === 0) {
-            return {
-                labels: ["No Data Available"],
-                datasets: [{
-                    data: [1],
-                    label: "Tickets",
-                    backgroundColor: '#e9ecef',
-                }]
-            };
+        if (!config || config.labels.length === 0) {
+            return { labels: ["No Data"], datasets: [{ data: [1], backgroundColor: '#e9ecef' }] };
         }
 
-        const dataset = config.datasets[0] || { data: [], label: 'Tickets' };
-        const count = config.labels.length;
-        const baseColors = ['#6610f2', '#fd7e14', '#20c997', '#e83e8c', '#0d6efd', '#ffc107'];
+        const dataset = config.datasets[0];
+        const colors = ['#4361ee', '#7209b7', '#f72585', '#4cc9f0', '#06d6a0', '#ffd60a'];
 
-        let backgroundColor = [];
-        let borderColor = [];
-
-        for (let i = 0; i < count; i++) {
-            const color = baseColors[i % baseColors.length];
-            backgroundColor.push(chartType === 'bar' ? color + 'cc' : color);
-            borderColor.push(color);
+        let bg = [];
+        for (let i = 0; i < config.labels.length; i++) {
+            const color = colors[i % colors.length];
+            bg.push(chartType === 'bar' ? color + 'cc' : color);
         }
 
-        dataset.backgroundColor = backgroundColor;
-        dataset.borderColor = borderColor;
-        dataset.borderWidth = 1;
+        if (chartType === 'line') {
+            dataset.backgroundColor = 'rgba(67, 97, 238, 0.15)';
+            dataset.borderColor = '#4361ee';
+            dataset.fill = true;
+            dataset.tension = 0.4;
+            dataset.pointRadius = 6;
+            dataset.pointHoverRadius = 9;
+            dataset.pointBackgroundColor = '#4361ee';
+            dataset.pointBorderColor = '#fff';
+            dataset.pointBorderWidth = 3;
+            dataset.borderWidth = 4;
+        } else {
+            dataset.backgroundColor = bg;
+            dataset.borderColor = bg.map(c => c.replace('cc', ''));
+            dataset.borderWidth = 2;
+        }
 
-        return {
-            labels: config.labels,
-            datasets: [dataset]
-        };
+        return { labels: config.labels, datasets: [dataset] };
     }
 
-    _getBaseDomain = () => {
-        let domain = [];
+    _getBaseDomain() {
+        const mode = this.state.dashboard_mode;
+        const userId = this.env.userId;  // ← This is always available in client actions
 
-        if (this.state.dashboard_mode === 'portal') {
-            domain.push(["customer_id", "=", this.env.services.user.partnerId]);
+        if (!userId) {
+            console.warn("No user ID available");
+            return [];
         }
-        else if (this.state.dashboard_mode === 'developer') {
-            domain.push(["developer_id", "=", this.env.services.user.userId]); // Using userId from session context usually
+
+        if (mode === 'developer') {
+            return [["developer_id", "=", userId]];
         }
-        else if (this.state.dashboard_mode === 'scrum_master') {
-            domain.push(["scrum_master_id", "=", this.env.services.user.userId]);
+        if (mode === 'scrum_master') {
+            return [["scrum_master_id", "=", userId]];
         }
-        else if (this.state.dashboard_mode === 'manager') {
+        if (mode === 'manager') {
             if (this.state.filter_project_type !== 'all') {
-                domain.push(["project_type", "=", this.state.filter_project_type]);
+                return [["project_type", "=", this.state.filter_project_type]];
             }
+            return [];
         }
-        return domain;
+        return [];
     }
 
-    _openTicketView = (title, extraDomain = []) => {
-        // We rely on backend action for base domain usually, or construct it here
-        // Ideally we should use the same action ID but modify domain in context
-
-        this.actionService.doAction({
+    _openTicketView(title, extra = []) {
+        const domain = this._getBaseDomain().concat(extra);
+        this.action.doAction({
             type: "ir.actions.act_window",
             name: title,
             res_model: "ticket.helpdesk.software",
-            domain: this._getBaseDomain().concat(extraDomain),
+            domain,
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
         });
     }
 
-    viewAllTickets = () => {
-        this._openTicketView("All Software Tickets");
-    }
-
-    viewInProgress = () => {
-        this._openTicketView("In Progress Tickets", [["stage_id.name", "=", "In Progress"]]);
-    }
-
-    viewResolved = () => {
-        this._openTicketView("Resolved Tickets", [["stage_id.name", "in", ["Done", "Closed"]]]);
-    }
-
-    createNewTicket = () => {
-        window.location.href = "/helpdesk/software";
-    }
+    viewAllTickets = () => this._openTicketView("All Tickets");
+    viewInProgress = () => this._openTicketView("In Progress", [["stage_id.name", "=", "In Progress"]]);
+    viewResolved = () => this._openTicketView("Resolved", [["stage_id.name", "in", ["Done", "Closed"]]]);
 }
 
 actionRegistry.add("software.portal.dashboard", SoftwarePortalDashboard);

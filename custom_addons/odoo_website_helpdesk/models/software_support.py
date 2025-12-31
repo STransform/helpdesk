@@ -408,66 +408,75 @@ class TicketHelpdeskSoftware(models.Model):
         domain = []
         user = self.env.user
         
-        # Dashboard Mode Logic
-        dashboard_mode = 'portal'
+        # Determine dashboard mode (NO PORTAL)
         if user.has_group('odoo_website_helpdesk.helpdesk_software_manager'):
-            dashboard_mode = 'manager' # Can see all, filter by project type
+            dashboard_mode = 'manager'
         elif user.has_group('odoo_website_helpdesk.helpdesk_software_scrum_master'):
-            dashboard_mode = 'scrum_master' 
-            # Reverting to "Assigned to Scrum Master" logic.
+            dashboard_mode = 'scrum_master'
             domain = [('scrum_master_id', '=', user.id)]
-
         elif user.has_group('odoo_website_helpdesk.helpdesk_software_developer'):
-            dashboard_mode = 'developer' # Assigned to me
-        
-        # Apply Filters
-        if dashboard_mode == 'portal':
-             domain = [('customer_id', '=', user.partner_id.id)]
-        elif dashboard_mode == 'developer':
-             domain = [('developer_id', '=', user.id)]
-        # scrum_master handled above
+            dashboard_mode = 'developer'
+            domain = [('developer_id', '=', user.id)]
+        else:
+            # Fallback: no access or portal → return empty
+            return {
+                'total': 0, 'in_progress': 0, 'resolved': 0,
+                'dashboard_mode': 'portal',
+                'current_filter': 'all',
+                'by_stage': {'labels': [], 'datasets': []},
+                'by_project_type': {'labels': [], 'datasets': []},
+                'by_severity': {'labels': [], 'datasets': []},
+            }
 
-        elif dashboard_mode == 'manager':
-            if filter_project_type and filter_project_type != 'all':
-                domain.append(('project_type', '=', filter_project_type))
+        # Apply project type filter only for Manager
+        if dashboard_mode == 'manager' and filter_project_type and filter_project_type != 'all':
+            domain.append(('project_type', '=', filter_project_type))
 
         tickets = self.search(domain)
         
-        # Metrics
         total_tickets = len(tickets)
         in_progress = len(tickets.filtered(lambda t: t.stage_id.name == 'In Progress'))
-        resolved = len(tickets.filtered(lambda t: t.stage_id.name == 'Done')) # Assuming 'Done' is resolved
-        closed = len(tickets.filtered(lambda t: t.stage_id.name == 'Closed'))
+        resolved = len(tickets.filtered(lambda t: t.stage_id.name in ('Done', 'Closed')))
 
-        # Charts Data
-        # 1. By Project Type (Pie)
-        by_project_type = {}
-        for t in tickets:
-            p_type = dict(self._fields['project_type'].selection).get(t.project_type) or 'Unknown'
-            by_project_type[p_type] = by_project_type.get(p_type, 0) + 1
-            
-        # 2. By Stage (Bar)
+        # By Stage (always computed)
         by_stage = {}
         for t in tickets:
-            stage = t.stage_id.name or 'Undefined'
+            stage = t.stage_id.name or 'No Stage'
             by_stage[stage] = by_stage.get(stage, 0) + 1
+
+        # By Project Type (only used by Manager)
+        by_project_type = {}
+        for t in tickets:
+            p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
+            by_project_type[p_type] = by_project_type.get(p_type, 0) + 1
+
+        # By Severity (for Line Chart)
+        by_severity = {}
+        for t in tickets:
+            sev = t.severity or 'normal'
+            sev_label = dict(self.env['ticket.helpdesk']._fields['severity'].selection).get(sev, sev.title())
+            by_severity[sev_label] = by_severity.get(sev_label, 0) + 1
 
         return {
             'total': total_tickets,
             'in_progress': in_progress,
-            'resolved': resolved + closed, 
+            'resolved': resolved,
             
             'dashboard_mode': dashboard_mode,
-            'current_filter': filter_project_type,
+            'current_filter': filter_project_type or 'all',
             
-            'by_project_type': {
-                'labels': list(by_project_type.keys()),
-                'datasets': [{'data': list(by_project_type.values())}]
-            },
             'by_stage': {
                 'labels': list(by_stage.keys()),
-                'datasets': [{'data': list(by_stage.values())}]
-            }
+                'datasets': [{'data': list(by_stage.values()), 'label': 'Tickets'}]
+            },
+            'by_project_type': {
+                'labels': list(by_project_type.keys()),
+                'datasets': [{'data': list(by_project_type.values()), 'label': 'Tickets'}]
+            },
+            'by_severity': {
+                'labels': list(by_severity.keys()),
+                'datasets': [{'data': list(by_severity.values()), 'label': 'Tickets'}]
+            },
         }
 
     @api.model
