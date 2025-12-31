@@ -42,6 +42,15 @@ class TicketHelpdeskSoftware(models.Model):
         compute='_compute_software_project',
         store=False  # No need to store, computed on the fly
     )
+    can_reply_outsourced = fields.Boolean(
+        compute='_compute_can_reply_outsourced',
+        string="Can Reply (Outsourced)"
+    )
+    has_pm_reply = fields.Boolean(
+        string="Has PM Reply",
+        compute='_compute_has_pm_reply',
+        store=True  # Important: store it so it's available in Kanban without lag
+    )
     
     @api.model
     def create(self, vals):
@@ -203,12 +212,69 @@ class TicketHelpdeskSoftware(models.Model):
         self.write({'stage_id': resolved_stage.id, 'issue_fixed': 'yes'})
         self._send_resolution_notification()
 
-    def action_reply_outsourced(self):
-        # PM reply functionality (standard chatter, but maybe specific action?)
-        # User says "PM responds using Reply button... Reply is sent via Email"
-        # This is standard Odoo chatter.
-        pass
+    def action_reply_to_ticket(self):
+        """Open composer to reply by email to the customer (for outsourced tickets)"""
+        self.ensure_one()
+        
+        if not self.email or not self.customer_id:
+            raise ValidationError(_("Cannot send email: customer email is missing."))
+        
+        # Build context with defaults – this is the Odoo 18 standard way
+        composer_context = {
+            'default_model': self._name,               # 'ticket.helpdesk.software'
+            'default_res_ids': [self.id],               # Link to current ticket
+            'default_composition_mode': 'comment',     # Post as comment (appears in chatter + sends email)
+            'default_partner_ids': [(4, self.customer_id.id)],  # Pre-add customer as recipient
+            'default_subject': f"Re: {self.name} - {self.subject or ''}",
+            'default_email_from': self.env.user.email or self.env.company.email,
+            'mark_so_as_sent': True,                   # Optional: marks related records if needed
+        }
+        
+        return {
+            'name': _('Reply to Ticket'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'mail.compose.message',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': composer_context,
+        }
+    @api.depends('project_type', 'stage_id.name')
+    def _compute_can_reply_outsourced(self):
+        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
+        is_pm = pm_group and self.env.user in pm_group.users
+        
+        for rec in self:
+            rec.can_reply_outsourced = (
+                is_pm and
+                rec.project_type == 'outsourced' and
+                rec.stage_id and rec.stage_id.name not in ('Done', 'Closed', 'Cancelled')
+            )
+    
+    @api.depends('message_ids.author_id', 'message_ids.subtype_id', 'project_type')
+    def _compute_has_pm_reply(self):
+        # Get PM group users
+        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
+        if not pm_group:
+            for rec in self:
+                rec.has_pm_reply = False
+            return
 
+        pm_user_ids = pm_group.users.ids
+
+        # Fetch messages that are comments (not system notes) from PMs
+        for ticket in self:
+            if ticket.project_type != 'outsourced':
+                ticket.has_pm_reply = False
+                continue
+
+            has_reply = ticket.message_ids.filtered(
+                lambda m: m.author_id
+                and m.author_id.id in pm_user_ids
+                and m.subtype_id == self.env.ref('mail.mt_comment')
+            )
+            ticket.has_pm_reply = bool(has_reply)
+    
+    
     def _send_resolution_notification(self):
         # Notify Scrum Master and PM
         users_to_notify = self.env['res.users']

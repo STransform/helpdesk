@@ -99,8 +99,8 @@
                                                 <div class="col-md-3">
                                                     <label class="form-label">Developer <span class="text-danger">*</span></label>
                                                     <select class="form-select" name="project_type" required="required">
-                                                        <option value="" disabled="disabled" selected="selected">Select Developer...</option>
-                                                        <option value="in_house" t-att-selected="project_type == 'in_house'">OTech</option>
+                                                        <option value="" disabled="disabled" selected="selected">--Select Developer--</option>
+                                                        <option value="in_house" t-att-selected="project_type == 'in_house'">OTech Engineering</option>
                                                         <option value="outsourced" t-att-selected="project_type == 'outsourced'">Other</option>
                                                     </select>
                                                 </div>

@@ -18,6 +18,11 @@
                             
                      <button name="action_mark_resolved" string="Mark Resolved" type="object" class="oe_highlight"
                             invisible="not is_developer or issue_fixed == 'yes'"/>
+                    <button name="action_reply_to_ticket"
+                            string="Reply"
+                            type="object"
+                            class="btn-primary oe_highlight"
+                            invisible="not can_reply_outsourced"/>
                 </header>
                 <sheet>
                      <div class="oe_title">
@@ -36,6 +41,7 @@
                             <field name="project_module_names"/>
                             <field name="severity" widget="priority"/>
                             <field name="project_task_id" invisible="not project_task_id"/>
+                            <field name="can_reply_outsourced" invisible="1"/>
                         </group>
                     </group>
                      <group string="Assignment">
@@ -84,6 +90,8 @@
                 <field name="can_assign_dev"/>
                 <field name="assigned_badge_visible"/>
                 <field name="color"/>
+                <field name="can_reply_outsourced"/>
+                <field name="has_pm_reply"/>
                 <field name="issue_fixed_software_visible"/>
                 <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
 
@@ -207,6 +215,18 @@
                                         <span class="badge bg-success text-white px-3 py-1 fw-bold">
                                             <i class="fa fa-check-double me-1"/> Resolved
                                         </span>
+                                    </t>
+                                    <t t-if="record.project_type.raw_value === 'outsourced' and record.has_pm_reply.raw_value">
+                                        <span class="badge bg-success text-white px-3 py-1 fw-bold">
+                                            <i class="fa fa-envelope-open-text me-1"/> Email Responded
+                                        </span>
+                                    </t>
+                                    <t t-if="record.can_reply_outsourced.raw_value">
+                                        <button name="action_reply_to_ticket"
+                                                type="object"
+                                                class="btn btn-sm btn-outline-info rounded-pill">
+                                            <i class="fa fa-reply me-1"/> Reply
+                                        </button>
                                     </t>
                                 </div>
                             </div>
