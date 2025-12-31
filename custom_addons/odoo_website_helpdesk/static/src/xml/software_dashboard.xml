@@ -12,8 +12,8 @@
                             <div>
                                 <h1 class="fw-bold mb-1" style="color: #4361ee;">
                                     <t t-if="state.dashboard_mode === 'manager'">Software Management Dashboard</t>
-                                    <t t-elif="state.dashboard_mode === 'scrum_master'">My Scrum Master Dashboard</t>
-                                    <t t-elif="state.dashboard_mode === 'developer'">My Developer Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'scrum_master'">Scrum Master Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'developer'">Developer Dashboard</t>
                                 </h1>
                                 <p class="text-muted mb-0 fs-5">Real-time support ticket analytics</p>
                             </div>
@@ -63,7 +63,7 @@
                         <div class="col-12">
                             <div class="card shadow-lg border-0 rounded-4">
                                 <div class="card-header bg-gradient text-white py-4" style="background-color: #4361ee;">
-                                    <h5 class="mb-0 fw-bold fs-4">
+                                    <h5 class="mb-0 fw-bold text-white fs-4">
                                         <t t-if="state.dashboard_mode === 'manager'">Tickets by Project Type</t>
                                         <t t-else="">Tickets by Stage</t>
                                     </h5>
@@ -86,7 +86,7 @@
                         <div class="col-12">
                             <div class="card shadow-lg border-0 rounded-4">
                                 <div class="card-header bg-gradient text-white py-4" style="background-color: #7209b7;">
-                                    <h5 class="mb-0 fw-bold fs-4">Tickets by Stage</h5>
+                                    <h5 class="mb-0 fw-bold text-white fs-4">Tickets by Stage</h5>
                                 </div>
                                 <div class="card-body p-5 bg-white">
                                     <div class="chart-container" style="height: 420px;">
@@ -104,7 +104,7 @@
                         <div class="col-12">
                             <div class="card shadow-lg border-0 rounded-4">
                                 <div class="card-header bg-gradient text-white py-4" style="background-color: #f72585;">
-                                    <h5 class="mb-0 fw-bold fs-4">Tickets by Severity</h5>
+                                    <h5 class="mb-0 fw-bold text-white fs-4">Tickets by Severity</h5>
                                 </div>
                                 <div class="card-body p-5 bg-white">
                                     <div class="chart-container" style="height: 420px;">
