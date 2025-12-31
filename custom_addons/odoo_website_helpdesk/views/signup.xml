@@ -108,20 +108,11 @@
                                             </div>
                                         </div>
 
-                                        <!-- Software Specific Fields (Hidden by default) -->
-                                        <div class="col-lg-4 software-field d-none">
-                                            <label class="form-label fw-semibold">Company Name</label>
-                                            <input type="text" name="company_name" class="form-control" placeholder="Your Company Name"/>
+                                        <!-- Single Company Name Field (used for both Cloud and Software) -->
+                                        <div class="col-lg-4 company-field d-none">
+                                            <label class="form-label fw-semibold">Company Name <span class="text-danger">*</span></label>
+                                            <input type="text" name="company_name" class="form-control" placeholder="e.g. ABC Corporation"/>
                                         </div>
-
-                                        <!-- <div class="col-lg-4 software-field d-none">
-                                            <label class="form-label fw-semibold">Developer</label>
-                                            <select name="project_type" class="form-select">
-                                                <option value="">Select Developer </option>
-                                                <option value="in_house">OTech Engineering</option>
-                                                <option value="outsourced">Other</option>
-                                            </select>
-                                        </div> -->
 
                                         <div class="col-lg-4 software-field d-none">
                                             <label class="form-label fw-semibold">Project / Module Names</label>

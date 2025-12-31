@@ -43,28 +43,13 @@
                         <div class="col-12 col-xl-12">
                             
                             <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
-                                
-                                <div class="card-header bg-white py-3 px-4 border-bottom">
-                                    <div class="d-flex align-items-center justify-content-center">
-                                        <div class="d-flex align-items-center">
-                                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" 
-                                                 style="width: 42px; height: 42px; min-width: 42px;">
-                                                <i class="fa fa-life-ring fs-5"></i>
-                                            </div>
-                                            <div>
-                                                <h4 class="m-0 fw-bold fs-5 text-dark">Software Support Ticket</h4>
-                                                <p class="m-0 text-muted small" style="font-size: 0.85rem;">
-                                                    Technical Assistance &amp; Bug Reporting
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <!-- <div class="d-none d-sm-block">
-                                            <a href="/help" class="text-primary text-decoration-none small fw-bold">
-                                                <i class="fa fa-question-circle me-1"></i>Help Center
-                                            </a>
-                                        </div> -->
-                                    </div>
+                                <div class="card-header bg-dark text-white text-center py-4">
+                                    <h3 class="mb-0 fw-bold">
+                                        <i class="fa fa-bug me-3"></i>Software Support Ticket
+                                    </h3>
+                                    <p class="mb-0 mt-2 opacity-90">Please provide accurate details for faster resolution</p>
                                 </div>
+
                                 <div class="card-body p-4 bg-white">
                                     <form action="/helpdesk/software_submit" method="post" enctype="multipart/form-data" id="software_ticket_form">
                                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
@@ -124,7 +109,7 @@
                                             <div class="row g-3">
                                                 <div class="col-12">
                                                     <label class="form-label">Subject <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control fw-bold" name="subject" required="required" 
+                                                    <input type="text" class="form-control " name="subject" required="required" 
                                                            placeholder="Brief summary of the issue"/>
                                                 </div>
                                                 <div class="col-12">
