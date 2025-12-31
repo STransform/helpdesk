@@ -87,7 +87,7 @@ class TicketHelpdeskSoftware(models.Model):
     def _compute_is_scrum_master(self):
         group = self.env.ref('odoo_website_helpdesk.helpdesk_software_scrum_master', raise_if_not_found=False)
         for rec in self:
-            rec.is_scrum_master = group and self.env.user in group.users or rec.is_pm_manager # PM implies rights? Usually no, but for testing. Kept strict.
+            rec.is_scrum_master = group and self.env.user in group.users
 
     @api.depends_context('uid')
     def _compute_is_developer(self):
@@ -101,18 +101,20 @@ class TicketHelpdeskSoftware(models.Model):
             is_draft = rec.stage_id.name == 'Draft'
             is_in_progress = rec.stage_id.name == 'In Progress'
             
+            # Only PM can assign Scrum Master (in Draft or In Progress, in-house, no Scrum yet)
             rec.can_assign_scrum = (
                 rec.is_pm_manager and 
                 rec.project_type == 'in_house' and 
                 not rec.scrum_master_id and
-                (is_draft or is_in_progress) # Allow in draft too to move it along? User saying "PM moves... then clicks Assign".
+                (is_draft or is_in_progress)
             )
             
-            # Scrum Master assigns Developer
+            # ONLY Scrum Master can assign Developer (not PM!)
+            # Requires: in-house, has Scrum Master, no Developer yet, in In Progress
             rec.can_assign_dev = (
-                (rec.is_scrum_master or rec.is_pm_manager) and
+                rec.is_scrum_master and                    # Only Scrum Master
                 rec.project_type == 'in_house' and
-                rec.scrum_master_id and 
+                rec.scrum_master_id and                    # A Scrum Master must be assigned
                 not rec.developer_id and
                 is_in_progress
             )

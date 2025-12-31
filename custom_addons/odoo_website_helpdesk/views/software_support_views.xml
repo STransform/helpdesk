@@ -193,21 +193,16 @@
 
                                 <!-- Status Badges -->
                                 <div class="d-flex flex-wrap gap-2">
-                                    <t t-if="record.assigned_badge_visible.raw_value">
-                                        <span class="badge bg-secondary-subtle text-secondary px-3 py-1">
-                                            <i class="fa fa-user-check me-1"/> Assigned
-                                        </span>
-                                    </t>
 
                                     <t t-if="record.scrum_master_id.raw_value">
                                         <span class="badge bg-info-subtle text-info px-3 py-1">
-                                            <i class="fa fa-crown me-1"/> Scrum: <field name="scrum_master_id"/>
+                                            <i class="fa fa-crown me-1"/> Assigned to: <field name="scrum_master_id"/>
                                         </span>
                                     </t>
 
                                     <t t-if="record.developer_id.raw_value">
                                         <span class="badge bg-success-subtle text-success px-3 py-1">
-                                            <i class="fa fa-code me-1"/> Dev: <field name="developer_id"/>
+                                            <i class="fa fa-code me-1"/> Assigned to: <field name="developer_id"/>
                                         </span>
                                     </t>
 
