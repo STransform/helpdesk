@@ -12,9 +12,15 @@ class CloudHelpdeskController(http.Controller):
 
     @http.route('/helpdesk/cloud', type='http', auth='user', website=True)
     def cloud_form(self, **kw):
-        return request.render("odoo_website_helpdesk.cloud_ticket_form", {
-            'user_id': request.env.user
-        })
+        user = request.env.user
+        partner = user.partner_id
+
+        values = {
+            'user_id': user,
+            'partner': partner,
+            'company_name': partner.company_name or '',  # This is the key line
+        }
+        return request.render("odoo_website_helpdesk.cloud_ticket_form", values)
 
     @http.route('/helpdesk/cloud_submit', type='http', auth='user', website=True, methods=['POST'], csrf=True)
     def cloud_submit(self, **post):

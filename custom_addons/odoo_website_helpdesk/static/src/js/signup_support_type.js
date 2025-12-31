@@ -14,25 +14,36 @@ publicWidget.registry.SignupSupportType = publicWidget.Widget.extend({
     },
 
     _onSupportTypeChange: function () {
-        var supportType = this.$('select[name="support_type"]').val();
-        var $nidFields = this.$('.nid-field');
-        var $softwareFields = this.$('.software-field');
+    var supportType = this.$('select[name="support_type"]').val();
+    var $nidFields = this.$('.nid-field');
+    var $softwareFields = this.$('.software-field');
+    var $cloudFields = this.$('.cloud-field');
+    var $companyField = this.$('.company-field');  // Single company field
 
-        // Reset all first
-        $nidFields.addClass('d-none');
-        $nidFields.find('input, select').prop('required', false);
-        $softwareFields.addClass('d-none');
-        $softwareFields.find('input, select').prop('required', false);
+    // Reset all
+    $nidFields.addClass('d-none');
+    $nidFields.find('input, select').prop('required', false);
+    $softwareFields.addClass('d-none');
+    $softwareFields.find('input, select').prop('required', false);
+    $cloudFields.addClass('d-none');
+    $cloudFields.find('input, select').prop('required', false);
+    $companyField.addClass('d-none');
+    $companyField.find('input').prop('required', false);
 
-        if (supportType === 'nid') {
-            $nidFields.removeClass('d-none');
-            // Restore required attribute for Location
-            this.$('select[name="location_id"]').prop('required', true);
-        } else if (supportType === 'software') {
-            $softwareFields.removeClass('d-none');
-            // Make Software fields required if needed
-            this.$('select[name="project_type"]').prop('required', true);
-            this.$('input[name="company_name"]').prop('required', true);
-        }
-    },
+    if (supportType === 'nid') {
+        $nidFields.removeClass('d-none');
+        this.$('select[name="location_id"]').prop('required', true);
+    } 
+    else if (supportType === 'software') {
+        $softwareFields.removeClass('d-none');
+        $companyField.removeClass('d-none');
+        this.$('select[name="project_type"]').prop('required', true);
+        this.$('input[name="company_name"]').prop('required', true);
+    }
+    else if (supportType === 'cloud') {
+        $cloudFields.removeClass('d-none');
+        $companyField.removeClass('d-none');  // Show the same field for Cloud
+        this.$('input[name="company_name"]').prop('required', true);
+    }
+},
 });

@@ -16,10 +16,6 @@
                                 <span t-esc="context.get('report_data', {}).get('date_to')"/>
                                 (<span t-esc="context.get('report_data', {}).get('period_label')"/>)
                             </p>
-                            <p style="font-style:italic; color:#7f8c8d;">
-                                Generated on:
-                                <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%Y-%m-%d %H:%M')"/>
-                            </p>
                         </div>
 
                         <!-- Tickets Table -->
@@ -61,10 +57,6 @@
                                 </t>
                             </tbody>
                         </table>
-
-                        <div style="margin-top:40px; text-align:center; font-size:11px; color:#777;">
-                            <p>Helpdesk Dashboard – automatically generated report</p>
-                        </div>
                     </div>
                 </t>
             </t>

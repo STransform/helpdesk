@@ -18,6 +18,11 @@
                             
                      <button name="action_mark_resolved" string="Mark Resolved" type="object" class="oe_highlight"
                             invisible="not is_developer or issue_fixed == 'yes'"/>
+                    <button name="action_reply_to_ticket"
+                            string="Reply"
+                            type="object"
+                            class="btn-primary oe_highlight"
+                            invisible="not can_reply_outsourced"/>
                 </header>
                 <sheet>
                      <div class="oe_title">
@@ -36,6 +41,7 @@
                             <field name="project_module_names"/>
                             <field name="severity" widget="priority"/>
                             <field name="project_task_id" invisible="not project_task_id"/>
+                            <field name="can_reply_outsourced" invisible="1"/>
                         </group>
                     </group>
                      <group string="Assignment">
@@ -84,7 +90,9 @@
                 <field name="can_assign_dev"/>
                 <field name="assigned_badge_visible"/>
                 <field name="color"/>
-
+                <field name="can_reply_outsourced"/>
+                <field name="has_pm_reply"/>
+                <field name="issue_fixed_software_visible"/>
                 <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
 
                 <templates>
@@ -166,24 +174,35 @@
                                         </button>
                                     </t>
                                 </div>
+                                <!-- Issue Resolved Toggle in Kanban -->
+                                <div class="d-flex align-items-center mb-3" t-if="record.issue_fixed_software_visible.raw_value">
+                                    <div class="form-check form-switch position-relative">
+                                        <button type="object" name="toggle_issue_fixed_software"
+                                                class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
+                                                style="cursor:pointer; z-index:10;"
+                                                t-att-id="'issue_fixed_btn_' + record.id"/>
+                                        <input type="checkbox" class="form-check-input"
+                                            t-att-checked="record.issue_fixed.raw_value === 'yes'"
+                                            disabled="disabled" style="pointer-events:none; transform:scale(1.4);"/>
+                                        <span class="form-check-label fw-medium text-primary ms-3"
+                                            style="cursor:pointer; user-select:none; z-index:11;">
+                                            Issue Resolved?
+                                        </span>
+                                    </div>
+                                </div>
 
                                 <!-- Status Badges -->
                                 <div class="d-flex flex-wrap gap-2">
-                                    <t t-if="record.assigned_badge_visible.raw_value">
-                                        <span class="badge bg-secondary-subtle text-secondary px-3 py-1">
-                                            <i class="fa fa-user-check me-1"/> Assigned
-                                        </span>
-                                    </t>
 
                                     <t t-if="record.scrum_master_id.raw_value">
                                         <span class="badge bg-info-subtle text-info px-3 py-1">
-                                            <i class="fa fa-crown me-1"/> Scrum: <field name="scrum_master_id"/>
+                                            <i class="fa fa-crown me-1"/> Assigned to: <field name="scrum_master_id"/>
                                         </span>
                                     </t>
 
                                     <t t-if="record.developer_id.raw_value">
                                         <span class="badge bg-success-subtle text-success px-3 py-1">
-                                            <i class="fa fa-code me-1"/> Dev: <field name="developer_id"/>
+                                            <i class="fa fa-code me-1"/> Assigned to: <field name="developer_id"/>
                                         </span>
                                     </t>
 
@@ -191,6 +210,18 @@
                                         <span class="badge bg-success text-white px-3 py-1 fw-bold">
                                             <i class="fa fa-check-double me-1"/> Resolved
                                         </span>
+                                    </t>
+                                    <t t-if="record.project_type.raw_value === 'outsourced' and record.has_pm_reply.raw_value">
+                                        <span class="badge bg-success text-white px-3 py-1 fw-bold">
+                                            <i class="fa fa-envelope-open-text me-1"/> Email responded!
+                                        </span>
+                                    </t>
+                                    <t t-if="record.can_reply_outsourced.raw_value">
+                                        <button name="action_reply_to_ticket"
+                                                type="object"
+                                                class="btn btn-sm btn-outline-info rounded-pill">
+                                            <i class="fa fa-reply me-1"/> Reply
+                                        </button>
                                     </t>
                                 </div>
                             </div>

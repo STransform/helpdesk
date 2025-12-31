@@ -43,28 +43,13 @@
                         <div class="col-12 col-xl-12">
                             
                             <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
-                                
-                                <div class="card-header bg-white py-3 px-4 border-bottom">
-                                    <div class="d-flex align-items-center justify-content-center">
-                                        <div class="d-flex align-items-center">
-                                            <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center me-3" 
-                                                 style="width: 42px; height: 42px; min-width: 42px;">
-                                                <i class="fa fa-life-ring fs-5"></i>
-                                            </div>
-                                            <div>
-                                                <h4 class="m-0 fw-bold fs-5 text-dark">Software Support Ticket</h4>
-                                                <p class="m-0 text-muted small" style="font-size: 0.85rem;">
-                                                    Technical Assistance &amp; Bug Reporting
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <!-- <div class="d-none d-sm-block">
-                                            <a href="/help" class="text-primary text-decoration-none small fw-bold">
-                                                <i class="fa fa-question-circle me-1"></i>Help Center
-                                            </a>
-                                        </div> -->
-                                    </div>
+                                <div class="card-header bg-dark text-white text-center py-4">
+                                    <h3 class="mb-0 fw-bold">
+                                        <i class="fa fa-bug me-3"></i>Software Support Ticket
+                                    </h3>
+                                    <p class="mb-0 mt-2 opacity-90">Please provide accurate details for faster resolution</p>
                                 </div>
+
                                 <div class="card-body p-4 bg-white">
                                     <form action="/helpdesk/software_submit" method="post" enctype="multipart/form-data" id="software_ticket_form">
                                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
@@ -99,8 +84,8 @@
                                                 <div class="col-md-3">
                                                     <label class="form-label">Developer <span class="text-danger">*</span></label>
                                                     <select class="form-select" name="project_type" required="required">
-                                                        <option value="" disabled="disabled" selected="selected">Select Developer...</option>
-                                                        <option value="in_house" t-att-selected="project_type == 'in_house'">OTech</option>
+                                                        <option value="" disabled="disabled" selected="selected">--Select Developer--</option>
+                                                        <option value="in_house" t-att-selected="project_type == 'in_house'">OTech Engineering</option>
                                                         <option value="outsourced" t-att-selected="project_type == 'outsourced'">Other</option>
                                                     </select>
                                                 </div>
@@ -124,7 +109,7 @@
                                             <div class="row g-3">
                                                 <div class="col-12">
                                                     <label class="form-label">Subject <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control fw-bold" name="subject" required="required" 
+                                                    <input type="text" class="form-control " name="subject" required="required" 
                                                            placeholder="Brief summary of the issue"/>
                                                 </div>
                                                 <div class="col-12">
@@ -157,29 +142,33 @@
     </template>
 
     <template id="software_ticket_submitted" name="Software Ticket Submitted">
-        <t t-call="website.layout">
-            <div class="d-flex align-items-center justify-content-center min-vh-100 bg-light">
-                <div class="container">
-                    <div class="row justify-content-center">
-                        <div class="col-12 col-md-8 col-lg-6">
-                            <div class="card border-0 shadow-lg rounded-4 p-5 text-center">
-                                <div class="mb-3">
-                                    <i class="fa fa-check-circle text-success" style="font-size: 4rem;"></i>
-                                </div>
-                                <h3 class="fw-bold mb-2 text-dark">Ticket Submitted!</h3>
-                                <p class="text-muted mb-4">
-                                    Reference: <strong class="text-dark" t-esc="ticket_id"/>
-                                </p>
-                                <div>
-                                    <a href="/my/tickets" class="btn btn-dark rounded-pill px-4">View Ticket</a>
-                                    <a href="/" class="btn btn-link text-decoration-none text-muted ms-2">Home</a>
-                                </div>
+    <t t-call="website.layout">
+        <div class="d-flex align-items-center justify-content-center min-vh-100 bg-light">
+            <div class="container py-5">
+                <div class="row justify-content-center">
+                    <div class="col-12 col-md-8 col-lg-6">
+                        <div class="card border-0 shadow-lg rounded-4 p-5 text-center">
+                            <div class="mb-4">
+                                <i class="fa fa-check-circle text-success" style="font-size: 5rem;"></i>
+                            </div>
+                            <h2 class="fw-bold mb-3">Ticket Submitted Successfully!</h2>
+                            <p class="text-muted mb-4 fs-5">
+                                Reference: <strong class="text-dark" t-esc="ticket_id"/>
+                            </p>
+                            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
+                                <a href="/my/tickets" class="btn btn-dark rounded-pill px-5 py-3 fw-semibold">
+                                    View My Tickets
+                                </a>
+                                <a href="/" class="btn btn-outline-dark rounded-pill px-5 py-3 fw-semibold">
+                                    Back to Home
+                                </a>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </t>
-    </template>
+        </div>
+    </t>
+</template>
 
 </odoo>
