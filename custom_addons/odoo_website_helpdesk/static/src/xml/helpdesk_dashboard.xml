@@ -263,14 +263,14 @@
                               value="state.technical_in_progress_tickets"
                               iconClass="'fas fa-spinner'"
                               onClick="() => viewTechnicalInProgressTickets()"
-                              color="'text-warning'"/>
+                              color="'text-danger'"/>
                     </div>
                     <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Technical Issues Resolved'"
                               value="state.technical_resolved_tickets"
                               iconClass="'fas fa-check-circle'"
                               onClick="() => viewTechnicalResolvedTickets()"
-                              color="'text-success'"/>
+                              color="'text-primary'"/>
                     </div>
                      <div class="col-12 col-sm-6 col-md-3">
                         <Card name="'Escalated Issues'"
