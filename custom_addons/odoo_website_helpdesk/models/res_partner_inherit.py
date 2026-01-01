@@ -18,7 +18,7 @@ class ResPartner(models.Model):
         ('outsourced', 'Outsourced Project')
     ], string='Project Type')
     project_module_names = fields.Char(string='Project / Module Names')
-
+    tenant_id = fields.Char(string='Project ID')
     support_type = fields.Selection([
         ('nid', 'NID Support'),
         ('cloud', 'Cloud Services'),

@@ -77,6 +77,7 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
                 'kit_type_id': kw.get('kit_type_id') and int(kw.get('kit_type_id') or 0) or False,
                 'support_type': kw.get('support_type'),
                 'company_name': kw.get('company_name'),
+                'tenant_id':kw.get('tenant_id'),
                 'project_type': kw.get('project_type'),
                 'project_module_names': kw.get('project_module_names'),
             })
@@ -105,10 +106,6 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
             return response
 
         support_type = kw.get('support_type') or request.params.get('support_type')
-
-        _logger.info("SIGNUP SUCCESS: User %s (ID: %s), Partner ID: %s", user.name, user.id, partner.id)
-        _logger.info("Submitted support_type: %s | Current: %s", support_type, partner.support_type)
-
         # Prepare values to write
         write_vals = {}
 
@@ -125,6 +122,7 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
             'kit_type_id': 'kit_type_id',
             'company_name': 'company_name',
             'project_type': 'project_type',
+            'tenant_id': 'tenant_id',
             'project_module_names': 'project_module_names',
         }
 
@@ -161,6 +159,7 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
             'customer_name': partner.name or '',
             'email_from': partner.email or '',
             'phone': partner.phone or '',
+            'tenant_id': partner.tenant_id or '',
         }
 
         return response

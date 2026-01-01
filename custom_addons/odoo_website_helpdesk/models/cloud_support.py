@@ -68,7 +68,7 @@ class TicketHelpdeskCloud(models.Model):
     )
 
     project_name = fields.Char(string="Organization / Project Name")
-
+    tenant_id= fields.Char(string="Project ID")
     # Technical-specific fields
     affected_component = fields.Selection([
         ('vm', 'Virtual Machine / Instance'),

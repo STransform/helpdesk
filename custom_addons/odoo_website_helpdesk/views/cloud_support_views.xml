@@ -109,6 +109,8 @@
                             <field name="customer_name"/>
                             <field name="email"/>
                             <field name="phone"/>
+                            <field name="project_name"/>
+                            <field name="tenant_id" string="Project ID"/>
                             <field name="issue_type" />
                             <field name="priority" widget="priority"/>
                         </group>

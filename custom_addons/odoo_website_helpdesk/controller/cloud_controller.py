@@ -18,7 +18,12 @@ class CloudHelpdeskController(http.Controller):
         values = {
             'user_id': user,
             'partner': partner,
-            'company_name': partner.company_name or '',  # This is the key line
+            'customer_name': partner.name or '',
+            'email': partner.email or '',
+            'phone': partner.phone or '',
+            'company_name': partner.company_name or '',
+            'project_name': partner.company_name or '',  # ←company_name as fallback
+            'tenant_id': partner.tenant_id or '',      
         }
         return request.render("odoo_website_helpdesk.cloud_ticket_form", values)
 
@@ -39,6 +44,7 @@ class CloudHelpdeskController(http.Controller):
             'issue_type': issue_type,
             'severity': form.get('severity') or 'medium',
             'project_name': form.get('project_name'),
+            'tenant_id': form.get('tenant_id'),
         }
 
         # Handle description based on issue type

@@ -81,12 +81,22 @@
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Organization/Project Name</label>
+                                                    <label class="form-label">Organization Name</label>
                                                    <input type="text" 
                                                             class="form-control" 
                                                             name="project_name"
-                                                            t-att-value="company_name or request.env.user.partner_id.company_name or ''"
-                                                            placeholder="e.g. ABC Corporation"/>
+                                                            t-att-value="project_name"
+                                                            placeholder="e.g. OTech Engineer"/>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label">Project ID <span class="text-danger">*</span></label>
+                                                    <input type="text" 
+                                                        class="form-control" 
+                                                        name="tenant_id"
+                                                        required="required"
+                                                        t-att-value="tenant_id"
+                                                        placeholder="e.g. tenant-abcd1234"/>
+                                                    <!-- <small class="text-muted">Your cloud project or tenant identifier</small> -->
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label class="form-label">Issue Type <span class="text-danger">*</span></label>

@@ -117,6 +117,11 @@
                                                         <label class="form-label">Company Name <span class="text-danger">*</span></label>
                                                         <input type="text" name="company_name" class="form-control" placeholder="e.g. OTech Engineering"/>
                                                     </div>
+                                                    <div class="col-md-4 cloud-field d-none">
+                                                        <label class="form-label">Project ID <span class="text-danger">*</span></label>
+                                                        <input type="text" name="tenant_id" class="form-control" required="required"
+                                                            placeholder="e.g. tenant-abcd1234"/>
+                                                    </div>
                                                     <div class="col-md-4 software-field d-none">
                                                         <label class="form-label">Project / Module Names</label>
                                                         <input type="text" name="project_module_names" class="form-control" placeholder="e.g. ERP, Website, CRM"/>
