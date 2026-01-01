@@ -82,22 +82,15 @@
                           value="state.in_progress"
                           iconClass="'fas fa-spinner fa-2x'"
                           onClick="() => viewInProgress()"
-                          color="'text-warning'"/>
+                          color="'text-primary'"/>
                 </div>
                 <div class="col-12 col-md-6 col-lg-4">
                     <Card name="'Resolved'"
                           value="state.resolved"
                           iconClass="'fas fa-check-circle fa-2x'"
                           onClick="() => viewResolved()"
-                          color="'text-success'"/>
+                          color="'text-danger'"/>
                 </div>
-                <!-- <div class="col-12 col-md-6 col-lg-3">
-                    <Card name="'Pending'"
-                          value="state.pending"
-                          iconClass="'fas fa-clock fa-2x'"
-                          onClick="() => viewPending()"
-                          color="'text-secondary'"/>
-                </div> -->
             </div>
 
             <!-- Charts Section -->
@@ -108,8 +101,8 @@
                     <div class="row mb-5">
                         <div class="col-12">
                             <div class="card shadow-lg border-0 h-100 rounded-4">
-                                <div class="card-header bg-gradient bg-primary text-white py-4 rounded-top-4">
-                                    <h5 class="mb-0 fw-bold fs-4">
+                                <div class="card-header bg-gradient bg-dark text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4 text-white">
                                         <t t-if="state.dashboard_mode === 'engineer' or state.dashboard_mode === 'finance' or (state.dashboard_mode === 'manager' and state.filter_issue_type !== 'all')">
                                             Tickets by Status
                                         </t>
@@ -133,8 +126,8 @@
                     <div class="row mb-5">
                         <div class="col-12">
                             <div class="card shadow-lg border-0 h-100 rounded-4">
-                                <div class="card-header bg-gradient bg-success text-white py-4 rounded-top-4">
-                                    <h5 class="mb-0 fw-bold fs-4">
+                                <div class="card-header bg-gradient bg-dark text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4 text-white">
                                         <t t-if="state.dashboard_mode === 'engineer' or state.dashboard_mode === 'finance' or (state.dashboard_mode === 'manager' and state.filter_issue_type !== 'all')">
                                             Tickets by Status (Bar View)
                                         </t>
@@ -158,8 +151,8 @@
                     <div class="row mb-5">
                         <div class="col-12">
                             <div class="card shadow-lg border-0 h-100 rounded-4">
-                                <div class="card-header bg-gradient bg-info text-white py-4 rounded-top-4">
-                                    <h5 class="mb-0 fw-bold fs-4">Ticket Volume by Severity Level</h5>
+                                <div class="card-header bg-gradient bg-dark text-white py-4 rounded-top-4">
+                                    <h5 class="mb-0 fw-bold fs-4 text-white">Ticket Volume by Severity Level</h5>
                                 </div>
                                 <div class="card-body p-5 bg-white">
                                     <div class="chart-container" style="height: 420px;">

@@ -39,8 +39,9 @@
                             <field name="project_type" readonly="stage_id_name != 'Draft'"/>
                             <field name="company_name" invisible="project_type != 'outsourced'"/>
                             <field name="project_module_names"/>
-                            <field name="severity" widget="priority"/>
-                            <field name="project_task_id" invisible="not project_task_id"/>
+                            <field name="severity" widget="selection_badge" 
+                              options="{'classes': {'low': 'bg-success', 'medium': 'bg-warning', 'high': 'bg-danger'}}"/>
+                               <field name="project_task_id" invisible="not project_task_id"/>
                             <field name="can_reply_outsourced" invisible="1"/>
                         </group>
                     </group>

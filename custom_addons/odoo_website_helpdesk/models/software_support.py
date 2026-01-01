@@ -54,15 +54,55 @@ class TicketHelpdeskSoftware(models.Model):
     
     @api.model
     def create(self, vals):
+        # Set Draft stage if not provided
         if 'stage_id' not in vals:
             draft_stage = self.env.ref('odoo_website_helpdesk.stage_draft', raise_if_not_found=False)
             if draft_stage:
                 vals['stage_id'] = draft_stage.id
-        # Sequence
+
+        # Generate sequence
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.software') or _('New')
-            
-        return super(TicketHelpdeskSoftware, self).create(vals)
+
+        # Create the ticket
+        ticket = super(TicketHelpdeskSoftware, self).create(vals)
+
+        # Auto-assign to PM (your previous fix)
+        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
+        if pm_group and pm_group.users and not ticket.assigned_user_id:
+            pm_user = pm_group.users[0]  # or implement round-robin later
+            ticket.with_context(auto_assign_on_create=True).write({
+                'assigned_user_id': pm_user.id,
+            })
+
+        # Send notification to ALL Project Managers on creation
+        ticket._send_creation_notification()
+
+        return ticket
+    
+    def _send_creation_notification(self):
+        """Notify all Software Project Managers when a new ticket is created"""
+        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
+        if not pm_group or not pm_group.users:
+            return
+
+        title = _("New Software Support Ticket Created")
+        message = _(
+            "A new software support ticket has been submitted.\n"
+            "Ticket: {ticket_name}\n"
+            "Subject: {subject}\n"
+            "Customer: {customer}\n"
+            "Project Type: {project_type}\n\n"
+            "Please review and assign a Scrum Master if needed."
+        ).format(
+            ticket_name=self.name,
+            subject=self.subject or "No subject",
+            customer=self.customer_name or "Unknown",
+            project_type=dict(self._fields['project_type'].selection).get(self.project_type, '').title(),
+        )
+
+        self._send_custom_notification(pm_group.users, title, message)
+        
     def _send_custom_notification(self, user_ids, title, message):
         """Send custom bell notification to specific users"""
         if not user_ids:
@@ -76,7 +116,7 @@ class TicketHelpdeskSoftware(models.Model):
                 'action_model': self._name,
                 'action_res_id': self.id,
             })
-    
+
     @api.depends_context('uid')
     def _compute_is_pm_manager(self):
         group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
@@ -234,15 +274,15 @@ class TicketHelpdeskSoftware(models.Model):
         if not self.email or not self.customer_id:
             raise ValidationError(_("Cannot send email: customer email is missing."))
         
-        # Build context with defaults – this is the Odoo 18 standard way
+        # Build context with defaults 
         composer_context = {
             'default_model': self._name,               # 'ticket.helpdesk.software'
             'default_res_ids': [self.id],               # Link to current ticket
-            'default_composition_mode': 'comment',     # Post as comment (appears in chatter + sends email)
+            'default_composition_mode': 'comment', 
             'default_partner_ids': [(4, self.customer_id.id)],  # Pre-add customer as recipient
             'default_subject': f"Re: {self.name} - {self.subject or ''}",
             'default_email_from': self.env.user.email or self.env.company.email,
-            'mark_so_as_sent': True,                   # Optional: marks related records if needed
+            'mark_so_as_sent': True, 
         }
         
         return {
@@ -335,9 +375,9 @@ class TicketHelpdeskSoftware(models.Model):
         if old_scrum_id and old_scrum_id != new_scrum.id:
             old_scrum = self.env['res.users'].browse(old_scrum_id)
             if old_scrum.exists():
-                title_old = _("Software Ticket: Reassigned")
+                title_old = _("Software Ticket: Aassigned")
                 message_old = _(
-                    "Ticket {ticket_name} has been reassigned.\n"
+                    "Ticket {ticket_name} has been assigned.\n"
                     "You are no longer the Scrum Master. New Scrum Master: {new_scrum}"
                 ).format(
                     ticket_name=self.name,
@@ -372,9 +412,9 @@ class TicketHelpdeskSoftware(models.Model):
         if old_dev_id and old_dev_id != new_dev.id:
             old_dev = self.env['res.users'].browse(old_dev_id)
             if old_dev.exists():
-                title_old = _("Software Ticket: Reassigned")
+                title_old = _("Software Ticket: Assigned")
                 message_old = _(
-                    "Ticket {ticket_name} has been reassigned.\n"
+                    "Ticket {ticket_name} has been assigned.\n"
                     "You are no longer the assigned developer. New developer: {new_dev}"
                 ).format(
                     ticket_name=self.name,
@@ -408,7 +448,7 @@ class TicketHelpdeskSoftware(models.Model):
         domain = []
         user = self.env.user
         
-        # Determine dashboard mode (NO PORTAL)
+        # Determine dashboard mode
         if user.has_group('odoo_website_helpdesk.helpdesk_software_manager'):
             dashboard_mode = 'manager'
         elif user.has_group('odoo_website_helpdesk.helpdesk_software_scrum_master'):
@@ -428,6 +468,10 @@ class TicketHelpdeskSoftware(models.Model):
                 'by_severity': {'labels': ['Low', 'Medium', 'High'], 'datasets': [{'data': [0, 0, 0], 'label': 'Tickets'}]},
             }
 
+        # CRITICAL FIX: Force in-house only for Scrum Master and Developer
+        if dashboard_mode in ('scrum_master', 'developer'):
+            domain += [('project_type', '=', 'in_house')]
+
         # Apply project type filter only for Manager
         if dashboard_mode == 'manager' and filter_project_type and filter_project_type != 'all':
             domain.append(('project_type', '=', filter_project_type))
@@ -444,21 +488,21 @@ class TicketHelpdeskSoftware(models.Model):
             stage = t.stage_id.name or 'No Stage'
             by_stage[stage] = by_stage.get(stage, 0) + 1
 
-        # By Project Type (for Manager Pie)
+        # By Project Type (only relevant for Manager)
         by_project_type = {}
         for t in tickets:
             p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
             by_project_type[p_type] = by_project_type.get(p_type, 0) + 1
 
-        # By Severity - Fixed: Always show Low, Medium, High with correct counts
+        # By Severity
         by_severity = {'Low': 0, 'Medium': 0, 'High': 0}
         for t in tickets:
-            sev = t.severity or 'normal'  # default if not set
+            sev = t.severity or 'normal'
             if sev == 'low':
                 by_severity['Low'] += 1
             elif sev == 'high':
                 by_severity['High'] += 1
-            else:  # 'normal' or anything else
+            else:
                 by_severity['Medium'] += 1
 
         return {
