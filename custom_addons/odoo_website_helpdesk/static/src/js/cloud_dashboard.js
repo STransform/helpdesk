@@ -77,54 +77,77 @@ export class CloudPortalDashboard extends Component {
         }
     }
 
-    applyColors(config, chartType = 'pie') {
-        if (!config || !Array.isArray(config.labels) || config.labels.length === 0) {
-            return {
-                labels: ["No Data Available"],
-                datasets: [{
-                    data: [1],
-                    label: "Tickets",
-                    backgroundColor: '#e9ecef',
-                }]
-            };
-        }
+  applyColors(config, chartType = 'pie') {
+    if (!config || !Array.isArray(config.labels) || config.labels.length === 0) {
+        return {
+            labels: ["No Data Available"],
+            datasets: [{
+                data: [1],
+                label: "Tickets",
+                backgroundColor: '#e9ecef',
+            }]
+        };
+    }
 
-        const dataset = config.datasets[0] || { data: [], label: 'Tickets' };
-        const count = config.labels.length;
-        const baseColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
+    const dataset = config.datasets[0] || { data: [], label: 'Tickets' };
+    const count = config.labels.length;
 
-        let backgroundColor = [];
-        let borderColor = [];
+    let backgroundColor = [];
+
+    if (chartType === 'pie') {
+        // PIE CHART: Keep exactly Black → Red → White (as you confirmed it's OK)
+        const pieColors = ['#000000', '#dc3545', '#484646ff']; // Black, Red, White
 
         for (let i = 0; i < count; i++) {
-            const color = baseColors[i % baseColors.length];
-            backgroundColor.push(chartType === 'bar' ? color + 'cc' : color);
-            borderColor.push(color);
+            backgroundColor.push(pieColors[i % 3]);
         }
 
-        if (chartType === 'line') {
-            backgroundColor = 'rgba(59, 130, 246, 0.15)';
-            borderColor = '#3b82f6';
-            dataset.fill = true;
-            dataset.tension = 0.4;
-            dataset.pointRadius = 6;
-            dataset.pointHoverRadius = 9;
-            dataset.pointBackgroundColor = '#3b82f6';
-            dataset.pointBorderColor = '#ffffff';
-            dataset.pointBorderWidth = 3;
-            dataset.borderWidth = 4;
-        } else {
-            dataset.borderWidth = 2;
+        dataset.borderWidth = 0; // No borders
+    } 
+    else if (chartType === 'bar') {
+        // BAR CHART: Black → Red → Solid Black for Resolved
+        const baseBarColors = ['#000000', '#dc3545', '#000000']; // Black, Red, Black
+
+        for (let i = 0; i < count; i++) {
+            const color = baseBarColors[i % 3];
+
+            // Make the Resolved bar (3rd position) FULL solid black — no transparency
+            if (i % 3 === 2) {
+                backgroundColor.push('#000000'); // Solid black
+            } else {
+                backgroundColor.push(color + 'cc'); // 80% opacity for first two bars
+            }
         }
 
+        dataset.borderWidth = 0; // No borders
+    } 
+    else if (chartType === 'line') {
+        backgroundColor = 'rgba(59, 130, 246, 0.15)';
         dataset.backgroundColor = backgroundColor;
-        dataset.borderColor = borderColor;
-
+        dataset.borderColor = '#18191bff';
+        dataset.fill = true;
+        dataset.tension = 0.4;
+        dataset.pointRadius = 6;
+        dataset.pointHoverRadius = 9;
+        dataset.pointBackgroundColor = '#3b82f6';
+        dataset.pointBorderColor = '#ffffff';
+        dataset.pointBorderWidth = 3;
+        dataset.borderWidth = 4;
         return {
             labels: config.labels,
             datasets: [dataset]
         };
     }
+
+    dataset.backgroundColor = backgroundColor;
+    dataset.borderWidth = 0;
+    dataset.borderColor = []; // Ensure no border color
+
+    return {
+        labels: config.labels,
+        datasets: [dataset]
+    };
+}
 
     // CRITICAL FIX: Get correct base domain based on ROLE
     _getBaseDomain = () => {
