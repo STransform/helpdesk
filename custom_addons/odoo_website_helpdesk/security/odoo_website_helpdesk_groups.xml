@@ -67,17 +67,17 @@
 
     <!-- Software Support Groups -->
     <record id="odoo_website_helpdesk.helpdesk_software_manager" model="res.groups">
-        <field name="name">Software Project Manager</field>
+        <field name="name">PM Project Manager</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
 
     <record id="odoo_website_helpdesk.helpdesk_software_scrum_master" model="res.groups">
-        <field name="name">Scrum Master</field>
+        <field name="name">Project Manager</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
 
     <record id="odoo_website_helpdesk.helpdesk_software_developer" model="res.groups">
-        <field name="name">Software Developer</field>
+        <field name="name">Development team</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
     
