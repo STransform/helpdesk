@@ -84,7 +84,7 @@ export class SoftwarePortalDashboard extends Component {
         }
 
         const dataset = config.datasets[0];
-        const colors = ['#4361ee', '#7209b7', '#f72585', '#4cc9f0', '#06d6a0', '#ffd60a'];
+        const colors = ['#dc3545', '#3c4454', '#dc3545', '#4cc9f0', '#06d6a0', '#ffd60a'];
 
         let bg = [];
         for (let i = 0; i < config.labels.length; i++) {
@@ -94,7 +94,7 @@ export class SoftwarePortalDashboard extends Component {
 
         if (chartType === 'line') {
             dataset.backgroundColor = 'rgba(67, 97, 238, 0.15)';
-            dataset.borderColor = '#4361ee';
+            dataset.borderColor = '#dc3545';
             dataset.fill = true;
             dataset.tension = 0.4;
             dataset.pointRadius = 6;
@@ -113,28 +113,35 @@ export class SoftwarePortalDashboard extends Component {
     }
 
     _getBaseDomain() {
-        const mode = this.state.dashboard_mode;
-        const userId = this.env.userId;  // ← This is always available in client actions
+    const mode = this.state.dashboard_mode;
+    const userId = this.env.userId;
 
-        if (!userId) {
-            console.warn("No user ID available");
-            return [];
-        }
-
-        if (mode === 'developer') {
-            return [["developer_id", "=", userId]];
-        }
-        if (mode === 'scrum_master') {
-            return [["scrum_master_id", "=", userId]];
-        }
-        if (mode === 'manager') {
-            if (this.state.filter_project_type !== 'all') {
-                return [["project_type", "=", this.state.filter_project_type]];
-            }
-            return [];
-        }
+    if (!userId) {
+        console.warn("User ID not available in env");
         return [];
     }
+
+    const domain = [];
+
+    // Scrum Master: only his assigned in-house tickets
+    if (mode === 'scrum_master') {
+        domain.push(["scrum_master_id", "=", userId]);
+        domain.push(["project_type", "=", "in_house"]);
+    } 
+    // Developer: only his assigned in-house tickets
+    else if (mode === 'developer') {
+        domain.push(["developer_id", "=", userId]);
+        domain.push(["project_type", "=", "in_house"]);
+    } 
+    // Manager: optional project_type filter
+    else if (mode === 'manager') {
+        if (this.state.filter_project_type && this.state.filter_project_type !== 'all') {
+            domain.push(["project_type", "=", this.state.filter_project_type]);
+        }
+    }
+
+    return domain;
+}
 
     _openTicketView(title, extra = []) {
         const domain = this._getBaseDomain().concat(extra);
