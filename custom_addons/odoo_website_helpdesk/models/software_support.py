@@ -54,15 +54,55 @@ class TicketHelpdeskSoftware(models.Model):
     
     @api.model
     def create(self, vals):
+        # Set Draft stage if not provided
         if 'stage_id' not in vals:
             draft_stage = self.env.ref('odoo_website_helpdesk.stage_draft', raise_if_not_found=False)
             if draft_stage:
                 vals['stage_id'] = draft_stage.id
-        # Sequence
+
+        # Generate sequence
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.software') or _('New')
-            
-        return super(TicketHelpdeskSoftware, self).create(vals)
+
+        # Create the ticket
+        ticket = super(TicketHelpdeskSoftware, self).create(vals)
+
+        # Auto-assign to PM (your previous fix)
+        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
+        if pm_group and pm_group.users and not ticket.assigned_user_id:
+            pm_user = pm_group.users[0]  # or implement round-robin later
+            ticket.with_context(auto_assign_on_create=True).write({
+                'assigned_user_id': pm_user.id,
+            })
+
+        # Send notification to ALL Project Managers on creation
+        ticket._send_creation_notification()
+
+        return ticket
+    
+    def _send_creation_notification(self):
+        """Notify all Software Project Managers when a new ticket is created"""
+        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
+        if not pm_group or not pm_group.users:
+            return
+
+        title = _("New Software Support Ticket Created")
+        message = _(
+            "A new software support ticket has been submitted.\n"
+            "Ticket: {ticket_name}\n"
+            "Subject: {subject}\n"
+            "Customer: {customer}\n"
+            "Project Type: {project_type}\n\n"
+            "Please review and assign a Scrum Master if needed."
+        ).format(
+            ticket_name=self.name,
+            subject=self.subject or "No subject",
+            customer=self.customer_name or "Unknown",
+            project_type=dict(self._fields['project_type'].selection).get(self.project_type, '').title(),
+        )
+
+        self._send_custom_notification(pm_group.users, title, message)
+        
     def _send_custom_notification(self, user_ids, title, message):
         """Send custom bell notification to specific users"""
         if not user_ids:
@@ -76,7 +116,7 @@ class TicketHelpdeskSoftware(models.Model):
                 'action_model': self._name,
                 'action_res_id': self.id,
             })
-    
+
     @api.depends_context('uid')
     def _compute_is_pm_manager(self):
         group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
