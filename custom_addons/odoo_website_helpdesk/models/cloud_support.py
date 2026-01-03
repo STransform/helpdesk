@@ -113,9 +113,10 @@ class TicketHelpdeskCloud(models.Model):
                 assigned_user = engineer_group.users[0]
 
         elif issue_type == 'financial':
-            finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
-            if finance_group and finance_group.users:
-                assigned_user = finance_group.users[0]
+            # ROUTING FIX: Financial issues go to Cloud Manager first
+            manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+            if manager_group and manager_group.users:
+                assigned_user = manager_group.users[0]
 
         elif issue_type == 'management':
             manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
@@ -238,6 +239,14 @@ class TicketHelpdeskCloud(models.Model):
                     and not_resolved
                     and not ticket.formally_assigned  # Hide after manual assign
                 )
+            elif ticket.issue_type == 'financial':
+                # Manager can assign financial tickets to Finance Team
+                ticket.can_assign = (
+                    in_progress
+                    and ticket.is_cloud_manager
+                    and not_resolved
+                    # Manager can re-assign if needed, or stick to same logic
+                )
 
             # Escalate to Manager logic
             can_escalate_tech = (
@@ -273,8 +282,12 @@ class TicketHelpdeskCloud(models.Model):
         cloud_engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
         is_cloud_engineer = cloud_engineer_group and self.env.user in cloud_engineer_group.users
 
+        # Check for CEO
+        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
+        is_ceo = ceo_group and self.env.user in ceo_group.users
+
         for ticket in self:
-            is_draft = ticket.stage_id and ticket.stage_id.name == 'Draft'
+            is_draft = ticket.stage_id and ticket.stage_id.name == 'Inbox'
             is_assignee = ticket.assigned_user_id and ticket.assigned_user_id.id == self.env.uid
             
             # Check if current user is the department manager of the assignee
@@ -284,14 +297,15 @@ class TicketHelpdeskCloud(models.Model):
                 if assignee_employee.parent_id and assignee_employee.parent_id.user_id:
                     is_manager_of_assignee = assignee_employee.parent_id.user_id.id == self.env.uid
 
-            # Visible if NOT Draft AND (Assignee OR Engineer OR Manager OR Finance)
+            # Visible if NOT Draft AND (Assignee OR Engineer OR Manager OR Finance OR CEO)
             # For Finance tickets, allows Finance officers.
             is_relevant_user = (
                 is_assignee or 
                 is_cloud_engineer or 
                 is_manager_of_assignee or 
                 ticket.is_cloud_finance or 
-                ticket.is_cloud_manager
+                ticket.is_cloud_manager or
+                is_ceo
             )
 
             ticket.issue_fixed_cloud_visible = (
@@ -334,7 +348,10 @@ class TicketHelpdeskCloud(models.Model):
         self = self.sudo()
         user = self.env.user
 
-        # Portal customer: only their own tickets
+        # Initialize flags
+        is_engineer = False
+        is_finance = False
+        is_manager = False
         domain = []
         if user.has_group('base.group_portal') and not user.has_group('base.group_user'):
             partner = user.partner_id
@@ -347,8 +364,9 @@ class TicketHelpdeskCloud(models.Model):
         else:
             is_engineer = user.has_group('odoo_website_helpdesk.helpdesk_cloud_engineer')
             is_finance = user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
+            # Manager includes CEO for dashboard purposes
             is_manager = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
-                        user.has_group('odoo_website_helpdesk.helpdesk_ceo')
+                         user.has_group('odoo_website_helpdesk.helpdesk_ceo')
 
             if is_engineer and not (is_finance or is_manager):
                 domain = [('issue_type', '=', 'technical')]
@@ -438,7 +456,7 @@ class TicketHelpdeskCloud(models.Model):
     def action_print_dashboard_report(self, period, date_from=None, date_to=None, stage_id=False):
         domain = []
         if period == 'custom':
-            domain += [('create_date', '>=', date_from), ('create_date', '<=', date_to + ' 23:59:59')]
+            domain += [('create_date', '>=', date_from), ('create_date', '<=', str(date_to) + ' 23:59:59')]
         elif period != 'all':
             days = int(period)
             date_from_obj = fields.Date.today() - timedelta(days=days)
@@ -642,6 +660,34 @@ class CloudAssignTicketWizard(models.TransientModel):
     ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True)
     assigned_user_id = fields.Many2one('res.users', string="Assign To", required=True)
     reason = fields.Text(string="Reason")
+    
+    # Filter users based on issue type
+    available_user_ids = fields.Many2many('res.users', compute='_compute_available_users')
+
+    @api.depends('ticket_id')
+    def _compute_available_users(self):
+        for wizard in self:
+            issue_type = wizard.ticket_id.issue_type
+            domain = []
+            if issue_type == 'financial':
+                 group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+                 domain = [('id', 'in', group.users.ids)] if group else []
+            elif issue_type == 'technical':
+                 group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
+                 domain = [('id', 'in', group.users.ids)] if group else []
+            # For management or others, maybe allow all internal users or cloud managers?
+            # Let's default to Cloud Managers + current type group if not specified
+            else:
+                 group_eng = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
+                 group_fin = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+                 group_mgr = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+                 ids = []
+                 if group_eng: ids += group_eng.users.ids
+                 if group_fin: ids += group_fin.users.ids
+                 if group_mgr: ids += group_mgr.users.ids
+                 domain = [('id', 'in', list(set(ids)))]
+            
+            wizard.available_user_ids = self.env['res.users'].search(domain)
 
     def action_assign_ticket(self):
         self.ensure_one()

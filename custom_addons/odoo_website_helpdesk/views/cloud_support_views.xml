@@ -1,151 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-     <record id="action_cloud_assign_wizard" model="ir.actions.act_window">
-        <field name="name">Assign Ticket</field>
-        <field name="res_model">cloud.assign.ticket.wizard</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
-        <field name="context">{'default_ticket_id': active_id}</field>
-    </record>
+    <data noupdate="1">
 
-     <record id="action_cloud_escalate_wizard" model="ir.actions.act_window">
-        <field name="name">Escalate to Manager</field>
-        <field name="res_model">cloud.escalate.wizard</field>
-        <field name="view_mode">form</field>
-        <field name="target">new</field>
-        <field name="context">{'default_ticket_id': active_id}</field>
-    </record>
+        <!-- ====================== WIZARD ACTIONS ====================== -->
+        <record id="action_cloud_assign_wizard" model="ir.actions.act_window">
+            <field name="name">Assign Ticket</field>
+            <field name="res_model">cloud.assign.ticket.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{'default_ticket_id': active_id}</field>
+        </record>
 
-      <record id="action_cloud_escalate_to_ceo_wizard" model="ir.actions.act_window">
+        <record id="action_cloud_escalate_wizard" model="ir.actions.act_window">
+            <field name="name">Escalate to Manager</field>
+            <field name="res_model">cloud.escalate.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+            <field name="context">{'default_ticket_id': active_id}</field>
+        </record>
+
+        <record id="action_cloud_escalate_to_ceo_wizard" model="ir.actions.act_window">
             <field name="name">Escalate to CEO</field>
             <field name="res_model">cloud.escalate.to.ceo.wizard</field>
             <field name="view_mode">form</field>
             <field name="target">new</field>
             <field name="context">{'default_ticket_id': active_id}</field>
         </record>
-    <!-- Cloud Ticket List View -->
-  <record id="view_ticket_helpdesk_cloud_list" model="ir.ui.view">
-        <field name="name">ticket.helpdesk.cloud.list</field>
-        <field name="model">ticket.helpdesk.cloud</field>
-        <field name="arch" type="xml">
-            <list string="Cloud Tickets" decoration-danger="issue_type=='technical'" decoration-info="issue_type=='financial'">
-                <field name="name"/>
-                <field name="issue_type"/>
-                <field name="customer_name"/>
-                <field name="subject"/>
-                <field name="stage_id"/>
-                <field name="user_id"/>
-                <field name="create_date"/>
-            </list>
-        </field>
-    </record>
 
-    <!-- Cloud Ticket Form View -->
-  <record id="view_ticket_helpdesk_cloud_form" model="ir.ui.view">
-        <field name="name">ticket.helpdesk.cloud.form</field>
-        <field name="model">ticket.helpdesk.cloud</field>
-        <field name="arch" type="xml">
-            <form string="Cloud Support Ticket">
-                <header>
-                    <!-- Assign Button - opens wizard -->
-                    <button name="%(odoo_website_helpdesk.action_cloud_assign_wizard)d"
-                            type="action"
-                            string="Assign"
-                            class="btn-primary"
-                            invisible="not can_assign"/>
+        <!-- ====================== CLOUD TICKET LIST VIEW ====================== -->
+        <record id="view_ticket_helpdesk_cloud_list" model="ir.ui.view">
+            <field name="name">ticket.helpdesk.cloud.list</field>
+            <field name="model">ticket.helpdesk.cloud</field>
+            <field name="arch" type="xml">
+                <list string="Cloud Tickets" decoration-danger="issue_type=='technical'" decoration-info="issue_type=='financial'">
+                    <field name="name"/>
+                    <field name="issue_type"/>
+                    <field name="customer_name"/>
+                    <field name="subject"/>
+                    <field name="stage_id"/>
+                    <field name="user_id"/>
+                    <field name="create_date"/>
+                </list>
+            </field>
+        </record>
 
-                    <!-- Escalate to Manager - opens wizard -->
-                    <button name="%(odoo_website_helpdesk.action_cloud_escalate_wizard)d"
-                            type="action"
-                            string="Escalate to Manager"
-                            class="btn-secondary"
-                            invisible="not can_escalate"/>
+        <!-- ====================== CLOUD TICKET FORM VIEW ====================== -->
+        <record id="view_ticket_helpdesk_cloud_form" model="ir.ui.view">
+            <field name="name">ticket.helpdesk.cloud.form</field>
+            <field name="model">ticket.helpdesk.cloud</field>
+            <field name="arch" type="xml">
+                <form string="Cloud Support Ticket">
+                    <header>
+                        <button name="%(odoo_website_helpdesk.action_cloud_assign_wizard)d"
+                                type="action"
+                                string="Assign"
+                                class="btn-primary"
+                                invisible="not can_assign"/>
 
-                    <!-- Escalate to CEO - opens wizard -->
-                    <button name="%(odoo_website_helpdesk.action_cloud_escalate_to_ceo_wizard)d"
-                            type="action"
-                            string="Escalate to CEO"
-                            class="btn-success"
-                            invisible="not can_escalate_to_ceo"/>
+                        <button name="%(odoo_website_helpdesk.action_cloud_escalate_wizard)d"
+                                type="action"
+                                string="Escalate to Manager"
+                                class="btn-secondary"
+                                invisible="not can_escalate"/>
 
-                    <!-- Mark Resolved -->
-                    <button name="toggle_issue_fixed"
-                            type="object"
-                            string="Mark Resolved"
-                            class="btn-success"
-                            invisible="not issue_fixed_cloud_visible or issue_fixed == 'yes'"/>
+                        <button name="%(odoo_website_helpdesk.action_cloud_escalate_to_ceo_wizard)d"
+                                type="action"
+                                string="Escalate to CEO"
+                                class="btn-success"
+                                invisible="not can_escalate_to_ceo"/>
 
-                    <field name="stage_id" widget="statusbar" options="{'clickable': True}"/>
-                </header>
-                <sheet>
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name" readonly="1"/>
-                        </h1>
-                        <label for="subject" class="oe_edit_only"/>
-                        <h2>
-                            <field name="subject" placeholder="Ticket Subject..." required="1"/>
-                        </h2>
-                    </div>
+                        <button name="toggle_issue_fixed"
+                                type="object"
+                                string="Mark Resolved"
+                                class="btn-success"
+                                invisible="not issue_fixed_cloud_visible or issue_fixed == 'yes'"/>
 
-                    <!-- Big Beautiful Toggle Switch -->
-                    <div class="o_row my-4">
-                        <div class="d-flex align-items-center justify-content-start">
-                            <label for="is_issue_fixed_bool" class="o_form_label fw-bold me-4"
-                                style="font-size: 1.4rem; color: #2c3e50; min-width: 200px;">
-                                Is the Issue Resolved?
-                            </label>
-                            <field name="is_issue_fixed_bool"
-                                widget="boolean_toggle"
-                                class="o_field_boolean_toggle"
-                                options="{'terminology': {'true': 'Yes, Fixed', 'false': 'Not Fixed Yet'}}"
-                                style="transform: scale(1.6); transform-origin: left center;" />
+                        <field name="stage_id" widget="statusbar" options="{'clickable': True}"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" readonly="1"/>
+                            </h1>
+                            <label for="subject" class="oe_edit_only"/>
+                            <h2>
+                                <field name="subject" placeholder="Ticket Subject..." required="1"/>
+                            </h2>
                         </div>
-                    </div>
 
-                    <group>
-                        <group name="left_group">
-                            <field name="customer_id"/>
-                            <field name="customer_name"/>
-                            <field name="email"/>
-                            <field name="phone"/>
-                            <field name="project_name"/>
-                            <field name="tenant_id" string="Project ID"/>
-                            <field name="issue_type" />
-                            <field name="priority" widget="priority"/>
-                        </group>
-                        <group name="right_group">
-                            <field name="assigned_user_id"/>
-                            <field name="team_id" invisible="1"/>
-                            <field name="create_date" readonly="1"/>
-                            <field name="severity" widget="selection"/>
-                        </group>
-                    </group>
+                        <div class="o_row my-4">
+                            <div class="d-flex align-items-center justify-content-start">
+                                <label for="is_issue_fixed_bool" class="o_form_label fw-bold me-4"
+                                    style="font-size: 1.4rem; color: #2c3e50; min-width: 200px;">
+                                    Is the Issue Resolved?
+                                </label>
+                                <field name="is_issue_fixed_bool"
+                                    widget="boolean_toggle"
+                                    class="o_field_boolean_toggle"
+                                    options="{'terminology': {'true': 'Yes, Fixed', 'false': 'Not Fixed Yet'}}"
+                                    style="transform: scale(1.6); transform-origin: left center;" />
+                            </div>
+                        </div>
 
-                    <notebook>
-                        <page string="Issue Description">
-                            <field name="description" placeholder="Describe the cloud service issue in detail..."/>
-                        </page>
-
-                        <page string="Resolution" invisible="issue_fixed != 'yes'">
-                            <group>
-                                <field name="resolution" placeholder="Explain how the issue was resolved..."/>
-                                <field name="resolved_by" readonly="1"/>
-                                <field name="resolved_date" readonly="1"/>
+                        <group>
+                            <group name="left_group">
+                                <field name="customer_id"/>
+                                <field name="customer_name"/>
+                                <field name="email"/>
+                                <field name="phone"/>
+                                <field name="issue_type" />
+                                <field name="priority" widget="priority"/>
                             </group>
-                        </page>
-
-                        <page string="Extra Info">
-                            <group>
-                                <!-- <field name="quantity"/> -->
-                                <field name="attachment_ids" widget="many2many_binary"/>
+                            <group name="right_group">
+                                <field name="assigned_user_id"/>
+                                <field name="team_id" invisible="1"/>
+                                <field name="create_date" readonly="1"/>
+                                <field name="severity" widget="selection"/>
                             </group>
-                        </page>
+                        </group>
+
+                        <notebook>
+                            <page string="Issue Description">
+                                <field name="description" placeholder="Describe the cloud service issue in detail..."/>
+                            </page>
+
+                            <page string="Resolution" invisible="issue_fixed != 'yes'">
+                                <group>
+                                    <field name="resolution" placeholder="Explain how the issue was resolved..."/>
+                                    <field name="resolved_by" readonly="1"/>
+                                    <field name="resolved_date" readonly="1"/>
+                                </group>
+                            </page>
+
+                            <page string="Extra Info">
+                                <group>
+                                    <field name="attachment_ids" widget="many2many_binary"/>
+                                </group>
+                            </page>
+
                             <page string="Technical Details" invisible="issue_type != 'technical'">
                                 <group>
                                     <field name="affected_component"/>
                                     <field name="instance_ids"/>
-                                    <!-- <field name="error_logs"/> -->
                                     <field name="issue_time"/>
                                 </group>
                             </page>
@@ -160,346 +156,338 @@
 
                             <page string="Management Details" invisible="issue_type != 'management'">
                                 <group>
-                                   
                                     <field name="management_reason"/>
                                 </group>
                             </page>
-                    </notebook>
-                     <chatter />
-                </sheet>
-                <!-- <div class="o_chatter_position_normal">
-                    <field name="message_ids" widget="mail_thread"/>
-                </div> -->
-            </form>
-        </field>
-    </record>
-    <!-- Wizard Views -->
-    <record id="view_cloud_assign_ticket_wizard_form" model="ir.ui.view">
-        <field name="name">cloud.assign.ticket.wizard.form</field>
-        <field name="model">cloud.assign.ticket.wizard</field>
-        <field name="arch" type="xml">
-            <form string="Assign Ticket">
-                <group>
-                    <field name="assigned_user_id" options="{'no_create': True}"/>
-                    <field name="reason" placeholder="Why are you assigning this user?"/>
-                </group>
-                <footer>
-                    <button name="action_assign_ticket" string="Assign" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
-                </footer>
-            </form>
-        </field>
-    </record>
+                        </notebook>
+                        <chatter />
+                    </sheet>
+                </form>
+            </field>
+        </record>
 
-    <record id="view_cloud_escalate_wizard_form" model="ir.ui.view">
-        <field name="name">cloud.escalate.wizard.form</field>
-        <field name="model">cloud.escalate.wizard</field>
-        <field name="arch" type="xml">
-            <form string="Escalate to Manager">
-                 <div class="alert alert-info">
-                    This ticket will be escalated to your Department Manager.
-                </div>
-                <group>
-                    <field name="reason" placeholder="Reason for escalation..."/>
-                </group>
-                <footer>
-                    <button name="action_escalate" string="Escalate" type="object" class="btn-danger"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
-                </footer>
-            </form>
-        </field>
-    </record>
+        <!-- ====================== CLOUD TICKET KANBAN VIEW ====================== -->
+        <record id="view_ticket_helpdesk_cloud_kanban" model="ir.ui.view">
+            <field name="name">ticket.helpdesk.cloud.kanban</field>
+            <field name="model">ticket.helpdesk.cloud</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="stage_id"
+                        class="o_kanban_small_column"
+                        quick_create="false"
+                        default_order="priority desc, create_date desc">
 
-    <record id="view_cloud_escalate_to_ceo_wizard_form" model="ir.ui.view">
-        <field name="name">cloud.escalate.to.ceo.wizard.form</field>
-        <field name="model">cloud.escalate.to.ceo.wizard</field>
-        <field name="arch" type="xml">
-            <form string="Escalate to CEO">
-                 <div class="alert alert-warning">
-                    This ticket will be escalated directly to the CEO. Please ensure this is necessary.
-                </div>
-                <group>
-                    <field name="reason" placeholder="Reason for escalation to CEO..."/>
-                </group>
-                <footer>
-                    <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="btn-danger"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
-                </footer>
-            </form>
-        </field>
-    </record>
+                    <field name="id"/>
+                    <field name="name"/>
+                    <field name="subject"/>
+                    <field name="customer_id"/>
+                    <field name="customer_name"/>
+                    <field name="priority"/>
+                    <field name="issue_type"/>
+                    <field name="assigned_user_id"/>
+                    <field name="stage_id"/>
+                    <field name="severity"/>
+                    <field name="issue_fixed"/>
+                    <field name="issue_fixed_cloud_visible"/>
+                    <field name="is_issue_fixed_bool"/>
+                    <field name="color"/>
+                    <field name="can_assign"/>
+                    <field name="can_escalate"/>
+                    <field name="escalated"/>
+                    <field name="assigned_badge_visible"/>
+                    <field name="escalated_to_ceo"/>
+                    <field name="can_escalate_to_ceo"/>
+                    <field name="escalated_badge_visible"/>
+                    <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
 
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_card oe_kanban_global_click shadow-sm"
+                                 style="border-radius:10px; min-height:140px; position:relative; overflow:hidden; border-left: 4px solid #4361ee;">
 
-   
-    
-    <!-- Cloud Ticket Kanban View -->
-<record id="view_ticket_helpdesk_cloud_kanban" model="ir.ui.view">
-    <field name="name">ticket.helpdesk.cloud.kanban</field>
-    <field name="model">ticket.helpdesk.cloud</field>
-    <field name="arch" type="xml">
-        <kanban default_group_by="stage_id"
-                class="o_kanban_small_column"
-                quick_create="false"
-                default_order="priority desc, create_date desc">
+                                <div class="position-absolute top-0 end-0 p-2">
+                                    <t t-if="record.severity.raw_value == 'high'">
+                                        <i class="fa fa-exclamation-triangle text-danger fa-lg" title="High Severity"/>
+                                    </t>
+                                    <t t-elif="record.severity.raw_value == 'medium'">
+                                        <i class="fa fa-exclamation-circle text-warning fa-lg" title="Medium Severity"/>
+                                    </t>
+                                    <t t-else="">
+                                        <i class="fa fa-check-circle text-success fa-lg" title="Low Severity"/>
+                                    </t>
+                                </div>
 
-            <field name="id"/>
-            <field name="name"/>
-            <field name="subject"/>
-            <field name="customer_id"/>
-            <field name="customer_name"/>
-            <field name="priority"/>
-            <field name="issue_type"/>
-            <field name="assigned_user_id"/>
-            <field name="stage_id"/>
-            <field name="severity"/>
-            <field name="issue_fixed"/>
-            <field name="issue_fixed_cloud_visible"/>
-            <field name="is_issue_fixed_bool"/>
-            <field name="color"/>
-            <field name="can_assign"/>
-            <field name="can_escalate"/>
-            <field name="escalated"/>
-            <field name="assigned_badge_visible"/>
-            <field name="escalated_to_ceo"/>
-            <field name="can_escalate_to_ceo"/>
-            <field name="escalated_badge_visible"/>
-            <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
+                                <div class="oe_kanban_content p-3">
+                                    <div class="o_kanban_record_title mb-2">
+                                        <strong class="text-primary"><field name="name"/></strong>
+                                    </div>
 
-            <templates>
-                <t t-name="card">
-                    <div class="oe_kanban_card oe_kanban_global_click shadow-sm"
-                         style="border-radius:10px; min-height:140px; position:relative; overflow:hidden; border-left: 4px solid #4361ee;">
+                                    <div class="text-muted small mb-1"><span class="text-muted small me-1">Name:</span><field name="customer_name"/></div>
 
-                        <!-- Severity Indicator -->
-                        <div class="position-absolute top-0 end-0 p-2">
-                            <t t-if="record.severity.raw_value == 'high'">
-                                <i class="fa fa-exclamation-triangle text-danger fa-lg" title="High Severity"/>
-                            </t>
-                            <t t-elif="record.severity.raw_value == 'medium'">
-                                <i class="fa fa-exclamation-circle text-warning fa-lg" title="Medium Severity"/>
-                            </t>
-                            <t t-else="">
-                                <i class="fa fa-check-circle text-success fa-lg" title="Low Severity"/>
-                            </t>
-                        </div>
+                                    <div class="mb-2">
+                                        <t t-if="record.issue_type.value">
+                                            <span class="text-muted small me-1">Issue:</span>
+                                            <span class="badge rounded-pill px-3 py-1 fw-semibold"
+                                                t-attf-class="
+                                                    #{record.issue_type.raw_value === 'technical' and 'bg-danger-subtle text-danger'}
+                                                    #{record.issue_type.raw_value === 'financial' and 'bg-warning-subtle text-warning'}
+                                                    #{record.issue_type.raw_value === 'management' and 'bg-info-subtle text-info'}
+                                                ">
+                                                <i class="fa fa-tag me-1"/>
+                                                <field name="issue_type"/>
+                                            </span>
+                                        </t>
+                                    </div>
 
-                        <div class="oe_kanban_content p-3">
-                            <div class="o_kanban_record_title mb-2">
-                                 
-                                <strong class="text-primary"><field name="name"/></strong>
-                            </div>
-                             
-                            <div class="text-muted small mb-1"><span class="text-muted small me-1">Name:</span><field name="customer_name"/></div>
+                                    <div class="text-muted small mb-3">
+                                        <t t-if="record.subject.value">
+                                            <span class="text-muted small me-1">Subject:</span>
+                                            <field name="subject" options="{'no_open': True}"/>
+                                        </t>
+                                    </div>
 
-                            <div class="mb-2">
-                                <t t-if="record.issue_type.value">
-                                    <span class="text-muted small me-1">Issue:</span>
-                                    <span class="badge rounded-pill px-3 py-1 fw-semibold"
-                                        t-attf-class="
-                                            #{record.issue_type.raw_value === 'technical' and 'bg-danger-subtle text-danger'}
-                                            #{record.issue_type.raw_value === 'financial' and 'bg-warning-subtle text-warning'}
-                                            #{record.issue_type.raw_value === 'management' and 'bg-info-subtle text-info'}
-                                        ">
-                                        <i class="fa fa-tag me-1"/>
-                                        <field name="issue_type"/>
-                                    </span>
-                                </t>
-                                <!-- <t t-if="record.cloud_service_type.value">
-                                    <span class="badge badge-secondary ms-1"><field name="cloud_service_type"/></span>
-                                </t> -->
-                            </div>
+                                    <div class="d-flex align-items-center mb-3" t-if="record.issue_fixed_cloud_visible.raw_value">
+                                        <div class="form-check form-switch position-relative">
+                                            <button type="object" name="toggle_issue_fixed"
+                                                    class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
+                                                    style="cursor:pointer; z-index:10;"
+                                                    t-att-id="'issue_fixed_btn_' + record.id"/>
+                                            <input type="checkbox" class="form-check-input"
+                                                   t-att-checked="record.issue_fixed.raw_value === 'yes'"
+                                                   disabled="disabled" style="pointer-events:none; transform:scale(1.4);"/>
+                                            <span class="form-check-label fw-medium text-primary ms-3"
+                                                  style="cursor:pointer; user-select:none; z-index:11;">
+                                                Issue Resolved?
+                                            </span>
+                                        </div>
+                                    </div>
 
-                            <div class="text-muted small mb-3">
-                                <t t-if="record.subject.value">
-                                     <span class="text-muted small me-1">Subject:</span>
-                                    <field name="subject" options="{'no_open': True}"/>
-                                </t>
-                            </div>
+                                    <div class="d-flex flex-wrap gap-1 mt-3">
+                                        <t t-if="record.can_assign.raw_value">
+                                            <button name="%(odoo_website_helpdesk.action_cloud_assign_wizard)d"
+                                                    type="action"
+                                                    class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                <i class="fa fa-user-plus me-1"/> Assign
+                                            </button>
+                                        </t>
 
-                            <!-- Issue Resolved Toggle -->
-                            <div class="d-flex align-items-center mb-3" t-if="record.issue_fixed_cloud_visible.raw_value">
-                                <div class="form-check form-switch position-relative">
-                                    <button type="object" name="toggle_issue_fixed"
-                                            class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
-                                            style="cursor:pointer; z-index:10;"
-                                            t-att-id="'issue_fixed_btn_' + record.id"/>
-                                    <input type="checkbox" class="form-check-input"
-                                           t-att-checked="record.issue_fixed.raw_value === 'yes'"
-                                           disabled="disabled" style="pointer-events:none; transform:scale(1.4);"/>
-                                    <span class="form-check-label fw-medium text-primary ms-3"
-                                          style="cursor:pointer; user-select:none; z-index:11;">
-                                        Issue Resolved?
-                                    </span>
+                                        <t t-if="record.can_escalate.raw_value">
+                                            <button name="%(odoo_website_helpdesk.action_cloud_escalate_wizard)d"
+                                                    type="action"
+                                                    class="btn btn-sm btn-outline-warning rounded-pill px-3">
+                                                <i class="fa fa-level-up-alt me-1"/>Manager
+                                            </button>
+                                        </t>
+
+                                        <t t-if="record.can_escalate_to_ceo.raw_value">
+                                            <button name="%(odoo_website_helpdesk.action_cloud_escalate_to_ceo_wizard)d"
+                                                    type="action"
+                                                    class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                                <i class="fa fa-level-up me-1"/> CEO
+                                            </button>
+                                        </t>
+                                    </div>
+
+                                    <div class="d-flex flex-wrap gap-1 mt-2">
+                                        <t t-if="record.assigned_badge_visible.raw_value">
+                                            <span class="badge rounded-pill bg-secondary-subtle text-secondary px-3">
+                                                <i class="fa fa-user-check me-1"/> Assigned
+                                            </span>
+                                        </t>
+
+                                        <t t-if="record.escalated_badge_visible.raw_value">
+                                            <span class="badge rounded-pill bg-warning-subtle text-warning px-3 fw-semibold">
+                                                <i class="fa fa-arrow-up me-1"/> Manager
+                                            </span>
+                                        </t>
+
+                                        <t t-if="record.escalated_to_ceo.raw_value">
+                                            <span class="badge rounded-pill bg-warning-subtle text-danger px-3 fw-semibold">
+                                                <i class="fa fa-arrow-up me-1"/> CEO
+                                            </span>
+                                        </t>
+
+                                        <t t-if="record.issue_fixed.raw_value == 'yes'">
+                                            <span class="badge rounded-pill bg-success-subtle text-success px-3 fw-semibold">
+                                                <i class="fa fa-check-circle me-1"/> Resolved
+                                            </span>
+                                        </t>
+                                    </div>
+                                </div>
+
+                                <div class="o_kanban_record_bottom">
+                                    <div class="oe_kanban_bottom_right">
+                                        <field name="assigned_user_id" widget="many2one_avatar_user"/>
+                                    </div>
                                 </div>
                             </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
 
-                            <!-- <div class="d-flex flex-wrap gap-1 mt-2">
-                                <t t-if="record.issue_fixed.raw_value === 'yes'">
-                                    <span class="badge bg-success">Issue Resolved</span>
-                                </t>
-                            </div> -->
+        <!-- ====================== WIZARD FORM VIEWS ====================== -->
+        <record id="view_cloud_assign_ticket_wizard_form" model="ir.ui.view">
+            <field name="name">cloud.assign.ticket.wizard.form</field>
+            <field name="model">cloud.assign.ticket.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Assign Ticket">
+                    <group>
+                        <field name="ticket_id" invisible="1"/>
+                        <field name="available_user_ids" invisible="1"/>
+                        <field name="assigned_user_id" options="{'no_create': True}" domain="[('id', 'in', available_user_ids)]"/>
+                        <field name="reason" placeholder="Why are you assigning this user?"/>
+                    </group>
+                    <footer>
+                        <button name="action_assign_ticket" string="Assign" type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
 
-                            <!-- Action Buttons -->
-                            <div class="d-flex flex-wrap gap-1 mt-3">
-
-                                <t t-if="record.can_assign.raw_value">
-                                    <button name="%(odoo_website_helpdesk.action_cloud_assign_wizard)d"
-                                            type="action"
-                                            class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                        <i class="fa fa-user-plus me-1"/> Assign
-                                    </button>
-                                </t>
-
-                                <t t-if="record.can_escalate.raw_value">
-                                    <button name="%(odoo_website_helpdesk.action_cloud_escalate_wizard)d"
-                                            type="action"
-                                            class="btn btn-sm btn-outline-warning rounded-pill px-3">
-                                        <i class="fa fa-level-up-alt me-1"/>Manager
-                                    </button>
-                                </t>
-
-                                 <t t-if="record.can_escalate_to_ceo.raw_value">
-                                    <button name="%(odoo_website_helpdesk.action_cloud_escalate_to_ceo_wizard)d"
-                                            type="action"
-                                            class="btn btn-sm btn-outline-danger rounded-pill px-3">
-                                        <i class="fa fa-level-up me-1"/> CEO
-                                    </button>
-                                </t>
-                            </div>
-
-                            <!-- Status Badges (only one block) -->
-                           <!-- Status Badges -->
-                            <div class="d-flex flex-wrap gap-1 mt-2">
-
-                                <t t-if="record.assigned_badge_visible.raw_value">
-                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary px-3">
-                                        <i class="fa fa-user-check me-1"/> Assigned
-                                    </span>
-                                </t>
-
-                                <t t-if="record.escalated_badge_visible.raw_value">
-                                    <span class="badge rounded-pill bg-warning-subtle text-warning px-3 fw-semibold">
-                                        <i class="fa fa-arrow-up me-1"/> Manager
-                                    </span>
-                                </t>
-
-                                <t t-if="record.escalated_to_ceo.raw_value">
-                                    <span class="badge rounded-pill bg-warning-subtle text-danger px-3 fw-semibold">
-                                        <i class="fa fa-arrow-up me-1"/> CEO
-                                    </span>
-                                </t>
-
-                                <t t-if="record.issue_fixed.raw_value == 'yes'">
-                                    <span class="badge rounded-pill bg-success-subtle text-success px-3 fw-semibold">
-                                        <i class="fa fa-check-circle me-1"/> Resolved
-                                    </span>
-                                </t>
-
-                            </div>
-
-                        </div>
-
-                        <div class="o_kanban_record_bottom">
-                            <!-- <div class="oe_kanban_bottom_left">
-                                <field name="priority" widget="priority"/>
-                            </div> -->
-                            <div class="oe_kanban_bottom_right">
-                                <field name="assigned_user_id" widget="many2one_avatar_user"/>
-                            </div>
-                        </div>
+        <record id="view_cloud_escalate_wizard_form" model="ir.ui.view">
+            <field name="name">cloud.escalate.wizard.form</field>
+            <field name="model">cloud.escalate.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Escalate to Manager">
+                    <div class="alert alert-info">
+                        This ticket will be escalated to your Department Manager.
                     </div>
-                </t>
-            </templates>
-        </kanban>
-    </field>
-</record>
+                    <group>
+                        <field name="reason" placeholder="Reason for escalation..."/>
+                    </group>
+                    <footer>
+                        <button name="action_escalate" string="Escalate" type="object" class="btn-danger"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
 
-    <!-- Cloud Support Root Menu -->
-    <menuitem id="menu_helpdesk_cloud_root" 
-              name="Cloud Support" 
-              parent="odoo_website_helpdesk.menu_helpdesk" 
-              sequence="20"
-              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_cloud_finance"/>
+        <record id="view_cloud_escalate_to_ceo_wizard_form" model="ir.ui.view">
+            <field name="name">cloud.escalate.to.ceo.wizard.form</field>
+            <field name="model">cloud.escalate.to.ceo.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Escalate to CEO">
+                    <div class="alert alert-warning">
+                        This ticket will be escalated directly to the CEO. Please ensure this is necessary.
+                    </div>
+                    <group>
+                        <field name="reason" placeholder="Reason for escalation to CEO..."/>
+                    </group>
+                    <footer>
+                        <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="btn-danger"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
 
-    <!-- ACTION: All Cloud Tickets (defined BEFORE menuitem) -->
-    <record id="action_ticket_helpdesk_cloud" model="ir.actions.act_window">
-        <field name="name">Cloud Support Tickets</field>
-        <field name="res_model">ticket.helpdesk.cloud</field>
-        <field name="view_mode">kanban,list,form</field>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">
-                Create a new Cloud Support Ticket
-            </p>
-        </field>
-    </record>
+        <!-- ====================== CLOUD SUPPORT MENUS ====================== -->
+       <menuitem id="menu_helpdesk_cloud_root"
+          name="Cloud Support"
+          sequence="90"
+          groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_cloud_finance"/>
 
-    <!-- MENU: All Tickets -->
-    <menuitem id="menu_helpdesk_cloud_tickets" 
-              name="All Tickets" 
-              parent="menu_helpdesk_cloud_root" 
-              action="action_ticket_helpdesk_cloud" 
-              sequence="10"/>
+        <record id="action_ticket_helpdesk_cloud" model="ir.actions.act_window">
+            <field name="name">Cloud Support Tickets</field>
+            <field name="res_model">ticket.helpdesk.cloud</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create a new Cloud Support Ticket
+                </p>
+            </field>
+        </record>
 
-    <!-- Technical Support Action -->
-    <record id="action_cloud_technical" model="ir.actions.act_window">
-        <field name="name">Technical Support</field>
-        <field name="res_model">ticket.helpdesk.cloud</field>
-        <field name="view_mode">kanban,list,form</field>
-        <field name="domain">[('issue_type', '=', 'technical')]</field>
-        <field name="context">{'default_issue_type': 'technical'}</field>
-    </record>
+        <menuitem id="menu_helpdesk_cloud_tickets"
+                  name="All Tickets"
+                  parent="menu_helpdesk_cloud_root"
+                  action="action_ticket_helpdesk_cloud"
+                  sequence="10"/>
 
-    <menuitem id="menu_cloud_technical"
-              name="Technical Support"
-              parent="menu_helpdesk_cloud_root"
-              action="action_cloud_technical"
-              sequence="15"
-              groups="odoo_website_helpdesk.helpdesk_cloud_engineer"/>
+        <record id="action_cloud_technical" model="ir.actions.act_window">
+            <field name="name">Technical Support</field>
+            <field name="res_model">ticket.helpdesk.cloud</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('issue_type', '=', 'technical')]</field>
+            <field name="context">{'default_issue_type': 'technical'}</field>
+        </record>
 
-            <!-- Financial Support Action -->
+        <menuitem id="menu_cloud_technical"
+                  name="Technical Support"
+                  parent="menu_helpdesk_cloud_root"
+                  action="action_cloud_technical"
+                  sequence="40"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_engineer"/>
+
         <record id="action_cloud_financial" model="ir.actions.act_window">
-                <field name="name">Financial Support</field>
-                <field name="res_model">ticket.helpdesk.cloud</field>
-                <field name="view_mode">kanban,list,form</field>
-                <field name="domain">[('issue_type', '=', 'financial')]</field>
-                <field name="context">{'default_issue_type': 'financial'}</field>
-            </record>
-      
-    <menuitem id="menu_cloud_financial"
-              name="Financial Support"
-              parent="menu_helpdesk_cloud_root"
-              action="action_cloud_financial"
-              sequence="20"
-              groups="odoo_website_helpdesk.helpdesk_cloud_finance"/>
+            <field name="name">Financial Support</field>
+            <field name="res_model">ticket.helpdesk.cloud</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('issue_type', '=', 'financial')]</field>
+            <field name="context">{'default_issue_type': 'financial'}</field>
+        </record>
 
-    <!-- Assigned to Me Server Action -->
-    <record id="action_cloud_assigned_to_me" model="ir.actions.act_window">
-        <field name="name">Assigned to Me</field>
-        <field name="res_model">ticket.helpdesk.cloud</field>
-        <field name="view_mode">kanban,list,form</field>
-        <field name="domain">[('assigned_user_id', '=', uid)]</field>
-        <field name="context">{}</field>
-    </record>
+        <menuitem id="menu_cloud_financial"
+                  name="Financial Support"
+                  parent="menu_helpdesk_cloud_root"
+                  action="action_cloud_financial"
+                  sequence="50"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_finance"/>
 
-    <menuitem id="menu_cloud_assigned_to_me"
-              name="Assigned to Me"
-              parent="menu_helpdesk_cloud_root"
-              action="action_cloud_assigned_to_me"
-              sequence="25"/>
+        <record id="action_cloud_assigned_to_me" model="ir.actions.act_window">
+            <field name="name">Assigned to Me</field>
+            <field name="res_model">ticket.helpdesk.cloud</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('assigned_user_id', '=', uid)]</field>
+            <field name="context">{}</field>
+        </record>
 
-    <!-- Management Support Server Action -->
-  <record id="action_cloud_management_server" model="ir.actions.server">
-    <field name="name">Management Support</field>
-    <field name="model_id" ref="model_ticket_helpdesk_cloud"/>
-    <field name="state">code</field>
-    <field name="code"><![CDATA[
-# For Cloud Managers: show ALL management issue tickets (assigned or unassigned)
-# For regular users: fallback to old behavior (their own + reports) — optional
+        <menuitem id="menu_cloud_assigned_to_me"
+                  name="Assigned to Me"
+                  parent="menu_helpdesk_cloud_root"
+                  action="action_cloud_assigned_to_me"
+                  sequence="20"/>
 
+        <record id="action_cloud_escalated_to_me" model="ir.actions.server">
+            <field name="name">Escalated to Me</field>
+            <field name="model_id" ref="model_ticket_helpdesk_cloud"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[
+domain = [
+    '|',
+    '&', ('escalated', '=', True), ('assigned_user_id', '=', uid),
+    '&', ('escalated_to_ceo', '=', True), ('assigned_user_id', '=', uid)
+]
+
+action = {
+    'type': 'ir.actions.act_window',
+    'res_model': 'ticket.helpdesk.cloud',
+    'view_mode': 'kanban,list,form',
+    'domain': domain,
+    'name': 'Escalated to Me',
+    'target': 'current',
+}
+action]]></field>
+        </record>
+
+        <menuitem id="menu_cloud_escalated_to_me"
+                  name="Escalated to Me"
+                  parent="menu_helpdesk_cloud_root"
+                  action="action_cloud_escalated_to_me"
+                  sequence="30"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_cloud_engineer"/>
+
+        <record id="action_cloud_management_server" model="ir.actions.server">
+            <field name="name">Management Support</field>
+            <field name="model_id" ref="model_ticket_helpdesk_cloud"/>
+            <field name="state">code</field>
+            <field name="code"><![CDATA[
 if env.user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager'):
     domain = [('issue_type', '=', 'management')]
 else:
-    # Fallback for non-managers (if any user somehow accesses this)
     managed_emp_ids = env.user.employee_id.child_ids.ids
     managed_user_ids = env['res.users'].search([('employee_id', 'in', managed_emp_ids)]).ids if managed_emp_ids else []
     if not managed_user_ids:
@@ -519,46 +507,32 @@ action = {
     'target': 'current',
 }
 action]]></field>
-</record>
+        </record>
 
-    <!-- Escalated to Me Action (Server Action) -->
-<record id="action_cloud_escalated_to_me" model="ir.actions.server">
-    <field name="name">Escalated to Me</field>
-    <field name="model_id" ref="model_ticket_helpdesk_cloud"/>
-    <field name="state">code</field>
-    <field name="code"><![CDATA[
-# Tickets escalated to current user (either as direct manager or via CEO escalation)
-domain = [
-    '|',
-    '&', ('escalated', '=', True), ('assigned_user_id', '=', uid),
-    '&', ('escalated_to_ceo', '=', True), ('assigned_user_id', '=', uid)
-]
+        <menuitem id="menu_cloud_management"
+                  name="Management Support"
+                  parent="menu_helpdesk_cloud_root"
+                  action="action_cloud_management_server"
+                  sequence="60"
+                  groups="odoo_website_helpdesk.helpdesk_cloud_manager"/>
 
-action = {
-    'type': 'ir.actions.act_window',
-    'res_model': 'ticket.helpdesk.cloud',
-    'view_mode': 'kanban,list,form',
-    'domain': domain,
-    'name': 'Escalated to Me',
-    'target': 'current',
-}
-action]]></field>
-</record>
+        <!-- ====================== CLOUD DASHBOARD MENUS ====================== -->
+        <menuitem id="cloud_dashboard_menu_root"
+          name="Cloud Dashboard"
+          sequence="95"
+          groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_cloud_finance"/>
 
-<!-- Menu Item: Escalated to Me -->
-<menuitem id="menu_cloud_escalated_to_me"
-          name="Escalated to Me"
-          parent="menu_helpdesk_cloud_root"
-          action="action_cloud_escalated_to_me"
-          sequence="26"
-          groups="odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_cloud_engineer"/>
+        <menuitem id="menu_cloud_dashboard"
+                  name="Cloud Dashboard"
+                  parent="cloud_dashboard_menu_root"
+                  action="odoo_website_helpdesk.action_cloud_portal_dashboard"
+                  sequence="10"/>
 
+        <menuitem id="menu_cloud_report"
+                  name="Cloud Report"
+                  parent="cloud_dashboard_menu_root"
+                  action="odoo_website_helpdesk.action_cloud_ticket_report"
+                  sequence="20"/>
 
-    <menuitem id="menu_cloud_management"
-          name="Management Support"
-          parent="menu_helpdesk_cloud_root"
-          action="action_cloud_management_server"
-          sequence="30"
-          groups="odoo_website_helpdesk.helpdesk_cloud_manager"/>
-              
+    </data>
 </odoo>

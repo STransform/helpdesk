@@ -25,7 +25,8 @@
         <menuitem id="menu_helpdesk_software_root"
                   name="Software Support"
                   parent="odoo_website_helpdesk.menu_helpdesk"
-                  sequence="30"/>
+                  sequence="30"
+                  groups="odoo_website_helpdesk.helpdesk_software_manager,odoo_website_helpdesk.helpdesk_software_scrum_master,odoo_website_helpdesk.helpdesk_software_developer,base.group_system"/>
 
         <menuitem id="menu_helpdesk_software_all_tickets"
                   name="All Tickets"
@@ -43,7 +44,8 @@
         <menuitem id="menu_helpdesk_software_dashboard_root"
                   name="Software Dashboard"
                   parent="odoo_website_helpdesk.menu_helpdesk"
-                  sequence="40"/>
+                  sequence="40"
+                  groups="odoo_website_helpdesk.helpdesk_software_manager,odoo_website_helpdesk.helpdesk_software_scrum_master,odoo_website_helpdesk.helpdesk_software_developer,base.group_system"/>
 
         <menuitem id="menu_helpdesk_software_dashboard"
                   name="Dashboard"

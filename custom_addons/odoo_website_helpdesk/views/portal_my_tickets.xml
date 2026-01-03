@@ -94,10 +94,21 @@
                                                          else 'bg-secondary')"></div>
 
                                                     <td class="ps-4 py-3">
-                                                        <a t-att-href="'/my/tickets/' + str(ticket.id)"
-                                                           class="text-decoration-none text-primary fw-semibold">
-                                                            <t t-esc="ticket.name"/>
-                                                        </a>
+                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">
+                                                            <a t-att-href="'/my/tickets/cloud/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
+                                                                <t t-esc="ticket.name"/>
+                                                            </a>
+                                                        </t>
+                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'">
+                                                            <a t-att-href="'/my/tickets/software/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
+                                                                <t t-esc="ticket.name"/>
+                                                            </a>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <a t-att-href="'/my/tickets/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
+                                                                <t t-esc="ticket.name"/>
+                                                            </a>
+                                                        </t>
                                                     </td>
 
                                                     <td>
@@ -154,10 +165,21 @@
                                                     </td>
 
                                                     <td class="text-center">
-                                                        <a t-att-href="'/my/tickets/' + str(ticket.id)"
-                                                           class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                                            <i class="fa fa-arrow-right"></i>
-                                                        </a>
+                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">
+                                                            <a t-att-href="'/my/tickets/cloud/' + str(ticket.id)" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                                <i class="fa fa-arrow-right"></i>
+                                                            </a>
+                                                        </t>
+                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'">
+                                                            <a t-att-href="'/my/tickets/software/' + str(ticket.id)" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                                <i class="fa fa-arrow-right"></i>
+                                                            </a>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <a t-att-href="'/my/tickets/' + str(ticket.id)" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                                <i class="fa fa-arrow-right"></i>
+                                                            </a>
+                                                        </t>
                                                     </td>
                                                 </tr>
                                             </t>

@@ -59,7 +59,6 @@ class CloudHelpdeskController(http.Controller):
 
         # Conditional fields - TECHNICAL
         if issue_type == 'technical':
-            # Fix 1: affected_component is TEXT field (not Many2many), just store the string value
             vals.update({
                 'affected_component': form.get('affected_component') or False,  # e.g., "vm", "storage"
                 'instance_ids': form.get('instance_ids'),
@@ -67,7 +66,7 @@ class CloudHelpdeskController(http.Controller):
                 'issue_time': False,  # Will be set below
             })
             
-            # Fix 2: Convert datetime-local format "2025-12-28T12:28" → Odoo "2025-12-28 12:28:00"
+            # Fix 2: Convert datetime-local format 
             issue_time_raw = form.get('issue_time')
             if issue_time_raw:
                 try:

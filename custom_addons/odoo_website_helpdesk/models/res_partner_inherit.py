@@ -23,6 +23,5 @@ class ResPartner(models.Model):
         ('nid', 'NID Support'),
         ('cloud', 'Cloud Services'),
         ('software', 'Software Support'),
-        ('software', 'Software Support'),
         ('hardware', 'Hardware Support'),
-    ], string='Support Type', default='nid', help="Selected support service type for this user.")
+    ], string='Support Type', help="Selected support service type for this user.")

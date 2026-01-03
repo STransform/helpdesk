@@ -68,15 +68,15 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
     @http.route('/helpdesk_ticket', type='http', auth='user', website=True, sitemap=True)
     def helpdesk_ticket_page(self, **kw):
-        # Dispatcher Logic based on Signup Selection
-        if not request.env.user._is_public():
-            partner = request.env.user.partner_id
-            _logger.info(f"REDIRECT DEBUG: User {request.env.user.name}, Partner support_type: {partner.support_type}")
-            if partner.support_type == 'cloud':
-                _logger.info("REDIRECT DEBUG: Redirecting to /helpdesk/cloud")
-                return request.redirect('/helpdesk/cloud')
-            elif partner.support_type == 'software':
-                return request.redirect('/helpdesk/software')
+        # Dispatcher Logic based on Signup Selection - REMOVED to allow all support types
+        # if not request.env.user._is_public():
+        #     partner = request.env.user.partner_id
+        #     _logger.info(f"REDIRECT DEBUG: User {request.env.user.name}, Partner support_type: {partner.support_type}")
+        #     if partner.support_type == 'cloud':
+        #         _logger.info("REDIRECT DEBUG: Redirecting to /helpdesk/cloud")
+        #         return request.redirect('/helpdesk/cloud')
+        #     elif partner.support_type == 'software':
+        #         return request.redirect('/helpdesk/software')
         
         prefill = self._get_prefill_values()  # Call once
         

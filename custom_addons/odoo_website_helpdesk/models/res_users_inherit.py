@@ -15,8 +15,11 @@ class ResUsers(models.Model):
            user.has_group('odoo_website_helpdesk.helpdesk_software_developer'):
             return '/web#action=odoo_website_helpdesk.action_software_portal_dashboard'
 
-        # 2. Cloud Support Redirection (Existing logic if not already handled elsewhere)
-        # Assuming Cloud logic is elsewhere or we can add it here if needed
-        # if user.has_group('odoo_website_helpdesk.helpdesk_cloud_engineer'): ...
+        # 2. Cloud Support Redirection
+        if user.has_group('odoo_website_helpdesk.helpdesk_cloud_engineer') or \
+           user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance') or \
+           user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
+           user.has_group('odoo_website_helpdesk.helpdesk_ceo'):
+            return '/web#action=odoo_website_helpdesk.action_cloud_portal_dashboard'
         
         return super(ResUsers, self)._login_redirect(uid, redirect)

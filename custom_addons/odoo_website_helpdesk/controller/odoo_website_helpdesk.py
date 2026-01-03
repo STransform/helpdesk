@@ -13,19 +13,14 @@ class HelpDeskDashboard(http.Controller):
     @http.route(['/helpdesk_dashboard'], type='json', auth="public")
     def helpdesk_dashboard(self):
         """Return counts + IDs for Draft, In Progress, Canceled, Done, Closed."""
-        # ---- stages we really need ------------------------------------------------
         stage_names = ['Draft', 'In Progress', 'Canceled', 'Done', 'Closed']
         stage_ids = {
             name: request.env['ticket.stage'].search([('name', '=', name)], limit=1).id
             for name in stage_names
         }
-
-        # ---- helper ---------------------------------------------------------------
         def get_ticket_data(stage_id_list):
             tickets = request.env["ticket.helpdesk"].search([('stage_id', 'in', stage_id_list)])
             return len(tickets), tickets.ids
-
-        # ---- build the dict -------------------------------------------------------
         dashboard_values = {
             # New = Draft only (Inbox removed)
             'new': get_ticket_data([stage_ids['Draft']])[0],
