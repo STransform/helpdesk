@@ -613,6 +613,29 @@ class TicketHelpdeskCloud(models.Model):
                 ticket._send_escalation_notification('odoo_website_helpdesk.helpdesk_ceo', reason=ticket.reason)
 
         return res
+    def action_escalate(self):
+        """Open the escalate to manager wizard."""
+        self.ensure_one()
+        return {
+            'name': _('Escalate to Manager'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'cloud.escalate.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id},
+        }
+
+    def action_escalate_to_ceo(self):
+        """Open the escalate to CEO wizard."""
+        self.ensure_one()
+        return {
+            'name': _('Escalate to CEO'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'cloud.escalate.to.ceo.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id},
+        }
     
     def toggle_issue_fixed(self):
         """Allow Finance users to resolve escalated financial cloud tickets without validation error"""

@@ -1,23 +1,35 @@
-# -*- coding: utf-8 -*- 
+# -*- coding: utf-8 -*-
 {
     'name': "Website Helpdesk Management",
-    'version': '18.0.1.0.19',
+    'version': '18.0.1.0.21',  # Updated version
     'category': 'Website',
-    'summary': """The website allows creation of tickets and submitted to supervisors and finally technical support team ,logistic,finance ,and manager will handle it.""",
-    'description': """Website Helpdesk Management for Odoo 18""",
+    'summary': "Website Helpdesk Management with Cloud and Software Support",
+    'description': """Website Helpdesk Management for Odoo 18 - Full Cloud & Software Support""",
     'author': "Simon Temesgen",
     'website': "https://www.malkaa.com",
+    'license': 'LGPL-3',
     'depends': [
-        'website', 'base', 'project','advanced_project_management_system', 'portal','sale_project', 'hr_timesheet',
-        'custom_notification', 'mail', 'contacts', 'auth_signup', 'web_login_styles'
+        'website',
+        'base',
+        'project',
+        'advanced_project_management_system',
+        'portal',
+        'sale_project',
+        'hr_timesheet',
+        'custom_notification',
+        'mail',
+        'contacts',
+        'auth_signup',
+        'web_login_styles'
     ],
 
-
     'data': [
-       
-        'security/odoo_website_helpdesk_groups.xml',  
-        'security/ir.model.access.csv',                 
-        'security/odoo_website_helpdesk_security.xml',    
+        # Security
+        'security/odoo_website_helpdesk_groups.xml',
+        'security/ir.model.access.csv',
+        'security/odoo_website_helpdesk_security.xml',
+
+        # Data
         'data/helpdesk_category_data.xml',
         'data/helpdesk_replay_template_data.xml',
         'data/helpdesk_type_data.xml',
@@ -29,9 +41,10 @@
         'data/cloud_data.xml',
         'data/ticket_stage_data.xml',
         'data/website_form_whitelist.xml',
+
+        # Views & Actions
         'views/helpdesk_dashboard_action.xml',
-        
-        
+
         'views/helpdesk_category_views.xml',
         'views/helpdesk_tag_views.xml',
         'views/helpdesk_type_views.xml',
@@ -48,33 +61,35 @@
         'views/website_faq.xml',
         'views/helpdesk_location_view.xml',
         'views/kit_type_view.xml',
-
         'views/helpdesk_menu_views.xml',
-        'views/cloud_menu_views.xml',
-        'views/cloud_dashboard_action.xml',
-        'views/cloud_report_action.xml',
-        'views/cloud_support_views.xml',
-        
-        
-        # 'views/cloud_dashboard_menu.xml',
-        'views/software_menu_views.xml',
-        'views/software_support_views.xml',
+
+        # Software Support
         'views/software_dashboard_action.xml',
         'views/software_report_action.xml',
+        'views/software_menu_views.xml',
+        'views/software_support_views.xml',
         'views/software_website_templates.xml',
-        
+
+        # Cloud Support
+        'views/cloud_actions.xml',
+        'views/cloud_menus.xml',
+        'views/cloud_views.xml',
+        'views/cloud_website_templates.xml',
+
+        # Other
         'views/consent_form_type_views.xml',
         'views/assign_cities_wizard_views.xml',
         'views/portal_my_tickets.xml',
         'views/faq_views.xml',
         'views/website_templates.xml',
         'views/helpdesk_selection.xml',
-        
-        'views/website_cloud_form.xml',
+
+        # Reports (QWeb PDF Reports)
         'report/helpdesk_ticket_report_template.xml',
         'report/report_helpdesk_ticket.xml',
         'report/cloud_ticket_report_template.xml',
         'report/software_ticket_report_template.xml',
+
         'views/helpdesk_ticket_form_prefill.xml',
         'views/escalated_tickets_view.xml',
         'views/res_users_views.xml',
@@ -94,34 +109,44 @@
             '/odoo_website_helpdesk/static/src/js/signup_support_type.js',
         ],
 
-        'web.assets_backend': [
-            '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',
-            '/odoo_website_helpdesk/static/src/js/cloud_dashboard.js',
+      'web.assets_backend': [
+            # Core Components
             '/odoo_website_helpdesk/static/src/js/card.js',
-            '/odoo_website_helpdesk/static/src/js/chart_renderer.js',
-            '/odoo_website_helpdesk/static/src/js/kanban_issue_fixed.js',
-             '/odoo_website_helpdesk/static/src/js/helpdesk_report.js',
-             '/odoo_website_helpdesk/static/src/js/cloud_helpdesk_report.js',
-             '/odoo_website_helpdesk/static/src/js/software_dashboard.js',
-             '/odoo_website_helpdesk/static/src/js/software_report.js',
-             '/odoo_website_helpdesk/static/src/xml/cloud_report.xml',
-            '/odoo_website_helpdesk/static/src/xml/helpdesk_report.xml',
-            '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
-            '/odoo_website_helpdesk/static/src/xml/cloud_dashboard.xml',
-            '/odoo_website_helpdesk/static/src/xml/software_dashboard.xml',
-            '/odoo_website_helpdesk/static/src/xml/software_report.xml',
             '/odoo_website_helpdesk/static/src/xml/card.xml',
+
+            '/odoo_website_helpdesk/static/src/js/chart_renderer.js',
             '/odoo_website_helpdesk/static/src/xml/chart_renderer.xml',
+
+            # === OLD HELP DESK DASHBOARD (you want to keep it) ===
+            '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',
+            '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
+
+            # === MODERN DASHBOARDS ===
+            '/odoo_website_helpdesk/static/src/js/software_dashboard.js',
+            '/odoo_website_helpdesk/static/src/js/cloud_dashboard.js',
+            '/odoo_website_helpdesk/static/src/xml/software_dashboard.xml',
+            '/odoo_website_helpdesk/static/src/xml/cloud_dashboard.xml',
+
+            # Reports
+            '/odoo_website_helpdesk/static/src/js/software_report.js',
+            '/odoo_website_helpdesk/static/src/js/cloud_helpdesk_report.js',
+            '/odoo_website_helpdesk/static/src/xml/software_report.xml',
+            '/odoo_website_helpdesk/static/src/xml/cloud_report.xml',
+
+            # Optional old report
+            '/odoo_website_helpdesk/static/src/js/helpdesk_report.js',
+
+            '/odoo_website_helpdesk/static/src/js/kanban_issue_fixed.js',
+
             '/odoo_website_helpdesk/static/src/css/helpdesk.css',
+
             'https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js',
-            'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js',
             'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css',
             'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',
         ],
     },
 
     'images': ['static/description/banner.jpg'],
-    'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,
     'application': False,
