@@ -18,6 +18,7 @@ export class CloudPortalDashboard extends Component {
             total: 0,
             in_progress: 0,
             resolved: 0,
+            pending: 0,
 
             show_pie: true,
             show_bar: true,
@@ -53,6 +54,7 @@ export class CloudPortalDashboard extends Component {
                 total: result.total || 0,
                 in_progress: result.in_progress || 0,
                 resolved: result.resolved || 0,
+                pending: result.pending || 0,
                 dashboard_mode: result.dashboard_mode || 'manager',
                 current_filter: result.current_filter || 'all',
 
@@ -146,6 +148,7 @@ export class CloudPortalDashboard extends Component {
     }
 
     viewAllTickets = () => this._openTicketView("All Cloud Tickets");
+    viewPending = () => this._openTicketView("Pending", [["stage_id.name", "in", ["Inbox", "Draft"]]]);
     viewInProgress = () => this._openTicketView("In Progress", [["stage_id.name", "=", "In Progress"]]);
     viewResolved = () => this._openTicketView("Resolved", [["stage_id.name", "in", ["Done", "Closed"]]]);
 }

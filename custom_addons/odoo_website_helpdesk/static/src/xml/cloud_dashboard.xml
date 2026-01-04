@@ -53,13 +53,16 @@
 
             <!-- Metric Cards -->
             <div class="row g-4 py-5 px-4">
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md-3">
                     <Card name="'Total Tickets'" value="state.total" iconClass="'fas fa-ticket-alt fa-2x'" onClick="() => viewAllTickets()" color="'text-primary'"/>
                 </div>
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md-3">
+                    <Card name="'Pending'" value="state.pending" iconClass="'fas fa-inbox fa-2x'" onClick="() => viewPending()" color="'text-info'"/>
+                </div>
+                <div class="col-12 col-md-3">
                     <Card name="'In Progress'" value="state.in_progress" iconClass="'fas fa-spinner fa-2x'" onClick="() => viewInProgress()" color="'text-warning'"/>
                 </div>
-                <div class="col-12 col-md-4">
+                <div class="col-12 col-md-3">
                     <Card name="'Resolved'" value="state.resolved" iconClass="'fas fa-check-circle fa-2x'" onClick="() => viewResolved()" color="'text-success'"/>
                 </div>
             </div>

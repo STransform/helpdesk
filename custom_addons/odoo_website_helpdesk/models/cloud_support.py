@@ -348,104 +348,106 @@ class TicketHelpdeskCloud(models.Model):
         self = self.sudo()
         user = self.env.user
 
-        # Initialize flags
-        is_engineer = False
-        is_finance = False
-        is_manager = False
+        # Base domain
         domain = []
+        dashboard_mode = 'portal'
+
         if user.has_group('base.group_portal') and not user.has_group('base.group_user'):
             partner = user.partner_id
             if not partner:
                 return self._empty_dashboard_data()
             domain = [('customer_id', '=', partner.id)]
-            filter_issue_type = 'all'  # No filter for portal
-
-        # Internal users: role-based base domain
         else:
             is_engineer = user.has_group('odoo_website_helpdesk.helpdesk_cloud_engineer')
             is_finance = user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
-            # Manager includes CEO for dashboard purposes
             is_manager = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
-                         user.has_group('odoo_website_helpdesk.helpdesk_ceo')
+                        user.has_group('odoo_website_helpdesk.helpdesk_ceo')
 
             if is_engineer and not (is_finance or is_manager):
                 domain = [('issue_type', '=', 'technical')]
-                filter_issue_type = 'technical'
-            elif is_finance and not is_manager:
-                domain = [('issue_type', '=', 'financial')]
-                filter_issue_type = 'financial'
-            else:
-                # Manager/CEO: apply filter if not 'all'
-                if filter_issue_type != 'all':
-                    domain = [('issue_type', '=', filter_issue_type)]
-
-        # Apply filter if not already forced by role
-        if filter_issue_type != 'all' and not any(d for d in domain if d[0] == 'issue_type'):
-            domain += [('issue_type', '=', filter_issue_type)]
-
-        # Counts (always based on current domain)
-        total = self.search_count(domain)
-        in_progress = self.search_count(domain + [('stage_id.name', '=', 'In Progress')])
-        resolved = self.search_count(domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
-        pending = total - in_progress - resolved
-
-        # Determine dashboard mode
-        dashboard_mode = 'portal'
-        if user.has_group('base.group_user'):
-            if is_engineer and not (is_finance or is_manager):
                 dashboard_mode = 'engineer'
             elif is_finance and not is_manager:
+                domain = [('issue_type', '=', 'financial')]
                 dashboard_mode = 'finance'
             elif is_manager:
                 dashboard_mode = 'manager'
 
-        # Decide what to show in Pie/Bar charts
-        is_filtered_by_one_type = (dashboard_mode == 'manager' and filter_issue_type != 'all') or \
-                                dashboard_mode in ['engineer', 'finance']
+        # Apply filter for manager
+        if dashboard_mode == 'manager' and filter_issue_type != 'all':
+            domain.append(('issue_type', '=', filter_issue_type))
 
-        if is_filtered_by_one_type:
-            # Show by Stage: Total, In Progress, Resolved
-            stage_labels = ['Total', 'In Progress', 'Resolved']
-            stage_data = [total, in_progress, resolved]
+        # === Get all stage counts ===
+        stage_data = self.read_group(domain, ['stage_id'], ['stage_id'])
+        stage_map = {}
+        for item in stage_data:
+            stage_name = item['stage_id'][1] if item['stage_id'] else 'Unknown'
+            stage_map[stage_name] = item['stage_id_count']
 
+        # === Calculate counts ===
+        total = sum(stage_map.values())
+        pending = stage_map.get('Inbox', 0) + stage_map.get('Draft', 0)
+        in_progress = stage_map.get('In Progress', 0)
+        resolved = stage_map.get('Done', 0) + stage_map.get('Closed', 0)
+
+        # === Bar Chart: Tickets by Stage (Inbox, In Progress, Done, Closed) ===
+        by_stage = {
+            'labels': ['Inbox', 'In Progress', 'Done', 'Closed'],
+            'datasets': [{
+                'label': 'Tickets',
+                'data': [
+                    stage_map.get('Inbox', 0),
+                    stage_map.get('In Progress', 0),
+                    stage_map.get('Done', 0),
+                    stage_map.get('Closed', 0),
+                ],
+                'backgroundColor': ['#ff6b6b', '#ffd60a', '#4cc9f0', '#06d6a0']
+            }]
+        }
+
+        # === Pie Chart: By Issue Type (only for Manager + "All") or fallback to stage ===
+        if dashboard_mode == 'manager' and filter_issue_type == 'all':
+            issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
             by_issue_type = {
-                'labels': stage_labels,
+                'labels': [d.get('issue_type', 'Unknown') or 'Unknown' for d in issue_data],
                 'datasets': [{
                     'label': 'Tickets',
-                    'data': stage_data
+                    'data': [d['issue_type_count'] for d in issue_data],
+                    'backgroundColor': ['#4361ee', '#ff6b6b', '#ffd60a']
                 }]
             }
         else:
-            # Show by Issue Type (only when "All" is selected for manager, or portal)
-            issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
-            by_issue_type = {
-                'labels': [x['issue_type'] or 'Unknown' for x in issue_data],
-                'datasets': [{
-                    'data': [x['issue_type_count'] for x in issue_data],
-                    'label': 'Tickets'
-                }]
-            }
+            by_issue_type = by_stage  # Fallback
 
-        # Severity chart (same for everyone)
+        # === Line Chart: By Severity ===
         severity_data = self.read_group(domain, ['severity'], ['severity'])
-        severity_labels = [(x['severity'] or 'normal').title() for x in severity_data]
+        severity_labels = []
+        severity_counts = []
+        for item in severity_data:
+            label = (item['severity'] or 'normal').title()
+            severity_labels.append(label)
+            severity_counts.append(item['severity_count'])
+
         by_severity = {
-            'labels': severity_labels,
+            'labels': severity_labels or ['Normal'],
             'datasets': [{
-                'data': [x['severity_count'] for x in severity_data],
-                'label': 'Tickets by Severity'
+                'label': 'Tickets',
+                'data': severity_counts or [0],
+                'backgroundColor': 'rgba(67, 97, 238, 0.15)',
+                'borderColor': '#4361ee',
+                'fill': True
             }]
         }
 
         return {
             'total': total,
+            'pending': pending,                    # ← NOW RETURNED!
             'in_progress': in_progress,
             'resolved': resolved,
-            'pending': pending,
-            'by_issue_type': by_issue_type or self._empty_chart(),
-            'by_severity': by_severity or self._empty_chart(),
             'dashboard_mode': dashboard_mode,
             'current_filter': filter_issue_type,
+            'by_stage': by_stage,                  # ← Correct Bar Chart: Inbox → In Progress → Done → Closed
+            'by_issue_type': by_issue_type,
+            'by_severity': by_severity,
         }
     def _empty_chart(self):
         return {
