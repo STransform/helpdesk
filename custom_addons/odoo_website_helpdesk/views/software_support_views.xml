@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Form View -->
-    <record id="view_ticket_helpdesk_software_form" model="ir.ui.view">
+    <record id="view_ticket_helpdesk_software_form"  model="ir.ui.view">
         <field name="name">ticket.helpdesk.software.form</field>
         <field name="model">ticket.helpdesk.software</field>
         <field name="arch" type="xml">
-            <form string="Software Support Ticket">
+            <form string="Software Support Ticket" create="false">
                 <header>
                     <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
                     
@@ -73,6 +73,7 @@
             <kanban default_group_by="stage_id"
                     class="o_kanban_small_column"
                     quick_create="false"
+                    create="false"
                     records_draggable="1"
                     default_order="priority desc, create_date desc">
 
