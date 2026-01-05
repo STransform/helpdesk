@@ -113,14 +113,26 @@
                                         <div class="section-card p-3 mb-4">
                                             <div class="row g-3">
                                            <!-- Conditional fields will be shown/hidden by JS (cloud_ticket_form.js) -->
-                                                <div class="col-4 technical-fields d-none">
+                                               <div class="col-4 technical-fields d-none">
                                                     <label class="form-label">Affected Component</label>
                                                     <select class="form-select" name="affected_component">
-                                                        <option value="">-- Select --</option>
-                                                        <option value="vm">Virtual Machine / Instance</option>
-                                                        <option value="storage">Storage</option>
-                                                        <option value="network">Networking</option>
-                                                        <option value="other">Other</option>
+                                                        
+                                                        <option value="vm"
+                                                                t-att-selected="request.params.get('affected_component') == 'vm' or (not request.params.get('affected_component') and True) or None">
+                                                            Virtual Machine / Instance
+                                                        </option>
+                                                        <option value="storage"
+                                                                t-att-selected="request.params.get('affected_component') == 'storage' or None">
+                                                            Storage
+                                                        </option>
+                                                        <option value="network"
+                                                                t-att-selected="request.params.get('affected_component') == 'network' or None">
+                                                            Networking
+                                                        </option>
+                                                        <option value="other"
+                                                                t-att-selected="request.params.get('affected_component') == 'other' or None">
+                                                            Other
+                                                        </option>
                                                     </select>
                                                 </div>
                                                 <div class="col-4 technical-fields d-none">

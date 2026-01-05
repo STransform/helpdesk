@@ -85,7 +85,7 @@ class TicketHelpdeskCloud(models.Model):
         ('storage', 'Storage'),
         ('network', 'Networking (VPC, Router, Floating IP)'),
         ('other', 'Other'),
-    ], string="Affected Component(s)")
+    ], string="Affected Component(s)", default='vm')
     instance_ids = fields.Char(string="VM / Instance ID(s)")
     error_logs = fields.Text(string="Error Messages / Logs")
     issue_time = fields.Datetime(string="Time of Issue Occurrence")
@@ -888,14 +888,3 @@ class CloudEscalateToCeoWizard(models.TransientModel):
 
         return {'type': 'ir.actions.act_window_close'}
 
-
-class CloudAffectedComponent(models.Model):
-    _name = 'cloud.affected.component'
-    _description = 'Cloud Affected Components'
-
-    name = fields.Char(string="Component", required=True)
-    code = fields.Char(string="Code")  # e.g., vm, storage, network
-
-    _sql_constraints = [
-        ('name_uniq', 'unique (name)', 'Component name must be unique!')
-    ]
