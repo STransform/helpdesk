@@ -12,12 +12,9 @@ export class ChartRenderer extends Component {
         this.chartRef = useRef('chart');
         this.chartInstance = null;
 
+        // Load Chart.js from CDN (reliable and always works)
         onWillStart(async () => {
-            try {
-                await loadJS('/odoo_website_helpdesk/static/lib/chart.min.js');
-            } catch (error) {
-                console.error("Error loading Chart.js", error);
-            }
+            await loadJS("https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js");
         });
 
         onMounted(() => this.renderChart());
@@ -31,15 +28,16 @@ export class ChartRenderer extends Component {
     }
 
     renderChart() {
-        let config = this.props.config || { labels: [], datasets: [] };
+        if (!this.chartRef.el) return;
 
-        config = JSON.parse(JSON.stringify(config));
+        let config = this.props.config || { labels: [], datasets: [] };
+        config = JSON.parse(JSON.stringify(config)); // Deep copy
 
         const title = this.props.title || "Chart";
+
+        // Check if there's actual data
         const hasLabels = Array.isArray(config.labels) && config.labels.length > 0;
-        const hasData = Array.isArray(config.datasets) && config.datasets.some(ds =>
-            Array.isArray(ds.data) && ds.data.length > 0
-        );
+        const hasData = config.datasets && config.datasets.some(ds => Array.isArray(ds.data) && ds.data.length > 0);
 
         if (!hasLabels || !hasData) {
             this.chartRef.el.innerHTML = `
@@ -49,26 +47,30 @@ export class ChartRenderer extends Component {
             `;
             return;
         }
-        const normalizedDatasets = config.datasets.map((ds, i) => ({
+
+        // Normalize datasets
+        const normalizedDatasets = (config.datasets || []).map((ds, i) => ({
             label: ds.label || `Series ${i + 1}`,
-            data: Array.isArray(ds.data) ? ds.data : [],
-            backgroundColor: ds.backgroundColor || '#36A2EB',
-            borderColor: ds.borderColor || '#36A2EB',
+            data: ds.data || [],
+            backgroundColor: ds.backgroundColor || '#4361ee',
+            borderColor: ds.borderColor || '#4361ee',
             borderWidth: ds.borderWidth ?? 2,
             fill: ds.fill ?? false,
-            tension: ds.tension ?? 0.1,
-            pointRadius: ds.pointRadius ?? 4,
-            pointHoverRadius: ds.pointHoverRadius ?? 6,
+            tension: ds.tension ?? 0.4,
+            pointRadius: 6,
+            pointHoverRadius: 9,
         }));
 
         const safeConfig = {
             labels: config.labels,
             datasets: normalizedDatasets
         };
+
+        // Destroy old chart
         if (this.chartInstance) {
             this.chartInstance.destroy();
-            this.chartInstance = null;
         }
+
         try {
             this.chartInstance = new Chart(this.chartRef.el, {
                 type: this.props.type,
@@ -77,48 +79,22 @@ export class ChartRenderer extends Component {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { position: 'bottom', labels: { font: { size: 12 }, usePointStyle: true, padding: 15 } },
+                        legend: { position: 'bottom' },
                         title: {
                             display: true,
                             text: title,
                             font: { size: 16, weight: 'bold' },
-                            padding: { top: 10, bottom: 20 },
                             color: '#333'
-                        },
-                        tooltip: {
-                            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.raw}` }
                         }
                     },
-                    scales: (this.props.type === 'bar' || this.props.type === 'line') ? {
-                        x: {
-                            title: (() => {
-                                const text = title.includes('Officer') ? 'Officers' :
-                                    title.includes('Location') ? 'Locations' :
-                                        title.includes('Stage') ? 'Stage' :
-                                            title.includes('Created') ? 'Status' : '';
-                                return { display: !!text, text: text, font: { size: 14 } };
-                            })(),
-                            ticks: { autoSkip: false, maxRotation: 45, minRotation: 0, font: { size: 12 }, padding: 10 },
-                            grid: { display: false }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            title: { display: true, text: 'Tickets', font: { size: 14 } },
-                            ticks: { stepSize: 1, font: { size: 12 }, callback: (value) => Number.isInteger(value) ? value : null },
-                            grid: { color: '#e9ecef' }
-                        }
-                    } : {},
-                    elements: {
-                        line: { tension: 0.1, borderWidth: 2, pointRadius: 4, pointHoverRadius: 6 }
-                    },
-                    animation: { duration: 800, easing: 'easeOutQuart' }
+                    animation: { duration: 800 }
                 }
             });
         } catch (error) {
-            console.error(`Error rendering ${title} chart:`, error);
+            console.error("Chart rendering error:", error);
             this.chartRef.el.innerHTML = `
                 <div class="d-flex align-items-center justify-content-center h-100 text-danger">
-                    <em>Error rendering chart</em>
+                    <em>Error loading chart</em>
                 </div>
             `;
         }

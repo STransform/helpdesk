@@ -9,41 +9,51 @@ publicWidget.registry.SignupSupportType = publicWidget.Widget.extend({
     },
 
     start: function () {
+        // Run once on page load
         this._onSupportTypeChange();
         return this._super.apply(this, arguments);
     },
 
     _onSupportTypeChange: function () {
-    var supportType = this.$('select[name="support_type"]').val();
-    var $nidFields = this.$('.nid-field');
-    var $softwareFields = this.$('.software-field');
-    var $cloudFields = this.$('.cloud-field');
-    var $companyField = this.$('.company-field');  // Single company field
+        const supportType = this.$('select[name="support_type"]').val();
 
-    // Reset all
-    $nidFields.addClass('d-none');
-    $nidFields.find('input, select').prop('required', false);
-    $softwareFields.addClass('d-none');
-    $softwareFields.find('input, select').prop('required', false);
-    $cloudFields.addClass('d-none');
-    $cloudFields.find('input, select').prop('required', false);
-    $companyField.addClass('d-none');
-    $companyField.find('input').prop('required', false);
+        // Get all field groups
+        const $nidFields       = this.$('.nid-field');
+        const $softwareFields  = this.$('.software-field');
+        const $cloudFields     = this.$('.cloud-field');
+        const $companyField    = this.$('.company-field');
 
-    if (supportType === 'nid') {
-        $nidFields.removeClass('d-none');
-        this.$('select[name="location_id"]').prop('required', true);
-    } 
-    else if (supportType === 'software') {
-        $softwareFields.removeClass('d-none');
-        $companyField.removeClass('d-none');
-        this.$('select[name="project_type"]').prop('required', true);
-        this.$('input[name="company_name"]').prop('required', true);
-    }
-    else if (supportType === 'cloud') {
-        $cloudFields.removeClass('d-none');
-        $companyField.removeClass('d-none');  // Show the same field for Cloud
-        this.$('input[name="company_name"]').prop('required', true);
-    }
-},
+        // Hide everything first
+        $nidFields.addClass('d-none');
+        $softwareFields.addClass('d-none');
+        $cloudFields.addClass('d-none');
+        $companyField.addClass('d-none');
+
+        // Reset required flags
+        this.$('input, select', '.nid-field, .software-field, .cloud-field, .company-field')
+            .prop('required', false);
+
+        // Now show based on selection
+        if (supportType === 'nid') {
+            $nidFields.removeClass('d-none');
+            // Required NID fields
+            this.$('select[name="location_id"]').prop('required', true);
+            this.$('input[name="username"]').prop('required', true);
+            this.$('select[name="kit_type_id"]').prop('required', true);
+        }
+        else if (supportType === 'software') {
+            $companyField.removeClass('d-none');
+            $softwareFields.removeClass('d-none');
+
+            this.$('input[name="company_name"]').prop('required', true);
+            this.$('input[name="project_module_names"]').prop('required', true);
+        }
+        else if (supportType === 'cloud') {
+            $companyField.removeClass('d-none');
+            $cloudFields.removeClass('d-none');
+
+            this.$('input[name="company_name"]').prop('required', true);
+            this.$('input[name="tenant_id"]').prop('required', true);
+        }
+    },
 });

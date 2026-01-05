@@ -18,7 +18,12 @@ class CloudHelpdeskController(http.Controller):
         values = {
             'user_id': user,
             'partner': partner,
-            'company_name': partner.company_name or '',  # This is the key line
+            'customer_name': partner.name or '',
+            'email': partner.email or '',
+            'phone': partner.phone or '',
+            'company_name': partner.company_name or '',
+            'project_name': partner.company_name or '',  # ←company_name as fallback
+            'tenant_id': partner.tenant_id or '',      
         }
         return request.render("odoo_website_helpdesk.cloud_ticket_form", values)
 
@@ -39,6 +44,7 @@ class CloudHelpdeskController(http.Controller):
             'issue_type': issue_type,
             'severity': form.get('severity') or 'medium',
             'project_name': form.get('project_name'),
+            'tenant_id': form.get('tenant_id'),
         }
 
         # Handle description based on issue type
@@ -53,7 +59,6 @@ class CloudHelpdeskController(http.Controller):
 
         # Conditional fields - TECHNICAL
         if issue_type == 'technical':
-            # Fix 1: affected_component is TEXT field (not Many2many), just store the string value
             vals.update({
                 'affected_component': form.get('affected_component') or False,  # e.g., "vm", "storage"
                 'instance_ids': form.get('instance_ids'),
@@ -61,7 +66,7 @@ class CloudHelpdeskController(http.Controller):
                 'issue_time': False,  # Will be set below
             })
             
-            # Fix 2: Convert datetime-local format "2025-12-28T12:28" → Odoo "2025-12-28 12:28:00"
+            # Fix 2: Convert datetime-local format 
             issue_time_raw = form.get('issue_time')
             if issue_time_raw:
                 try:

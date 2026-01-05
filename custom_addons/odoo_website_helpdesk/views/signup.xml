@@ -84,46 +84,6 @@
                                                 </div>
                                             </div>
 
-                                            <!-- Account & Support Details Section -->
-                                            <div class="section-card p-3 mb-3">
-                                                <div class="row g-3">
-                                                    <div class="col-md-4 nid-field">
-                                                        <label class="form-label"><t t-esc="ui.get('label_username')"/> <span class="text-danger">*</span></label>
-                                                        <input type="text" name="username" class="form-control" t-att-placeholder="ph.get('username')"/>
-                                                    </div>
-                                                    <div class="col-md-4 nid-field">
-                                                        <label class="form-label"><t t-esc="ui.get('label_bank')"/></label>
-                                                        <input type="text" name="bank_account" class="form-control" t-att-placeholder="ph.get('bank_account')"/>
-                                                    </div>
-                                                    <!-- Location is now NID-only -->
-                                                    <div class="col-md-4 nid-field">
-                                                        <label class="form-label"><t t-esc="ui.get('label_location')"/> <span class="text-danger">*</span></label>
-                                                        <select name="location_id" class="form-select" required="">
-                                                            <option value=""><t t-esc="ph.get('location')"/></option>
-                                                            <t t-foreach="locations" t-as="loc">
-                                                                <option t-att-value="loc.id"><t t-esc="loc.name"/></option>
-                                                            </t>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4">
-                                                        <label class="form-label">Service Type <span class="text-danger">*</span></label>
-                                                        <select name="support_type" class="form-select" required="">
-                                                            <option value="nid">NID Support</option>
-                                                            <option value="cloud">Cloud Services</option>
-                                                            <option value="software">Software Support</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4 company-field d-none">
-                                                        <label class="form-label">Company Name <span class="text-danger">*</span></label>
-                                                        <input type="text" name="company_name" class="form-control" placeholder="e.g. OTech Engineering"/>
-                                                    </div>
-                                                    <div class="col-md-4 software-field d-none">
-                                                        <label class="form-label">Project / Module Names</label>
-                                                        <input type="text" name="project_module_names" class="form-control" placeholder="e.g. ERP, Website, CRM"/>
-                                                    </div>
-                                                </div>
-                                            </div>
-
                                             <!-- Password Section -->
                                             <div class="section-card p-3 mb-3">
                                                 <div class="row g-3">
@@ -136,30 +96,6 @@
                                                         <label class="form-label"><t t-esc="ui.get('label_confirm')"/> <span class="text-danger">*</span></label>
                                                         <input type="password" name="confirm_password" class="form-control" required=""
                                                                t-att-placeholder="ph.get('confirm_password')"/>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <!-- NID Specific Fields Section -->
-                                            <div class="section-card p-3 mb-4">
-                                                <div class="row g-3">
-                                                    <div class="col-md-4 nid-field">
-                                                        <label class="form-label"><t t-esc="ui.get('label_anydesk')"/></label>
-                                                        <input type="text" name="any_desk_address" class="form-control"
-                                                               t-att-placeholder="ph.get('anydesk')"/>
-                                                    </div>
-                                                    <div class="col-md-4 nid-field">
-                                                        <label class="form-label"><t t-esc="ui.get('label_kit')"/></label>
-                                                        <input type="text" name="kit_number" class="form-control" t-att-placeholder="ph.get('kit_number')"/>
-                                                    </div>
-                                                    <div class="col-md-4 nid-field">
-                                                        <label class="form-label"><t t-esc="ui.get('label_kit_type')"/> <span class="text-danger">*</span></label>
-                                                        <select name="kit_type_id" class="form-select">
-                                                            <option value="">--<t t-esc="ph.get('kit_type')"/>--</option>
-                                                            <t t-foreach="kit_types" t-as="kt">
-                                                                <option t-att-value="kt.id"><t t-esc="kt.name"/></option>
-                                                            </t>
-                                                        </select>
                                                     </div>
                                                 </div>
                                             </div>

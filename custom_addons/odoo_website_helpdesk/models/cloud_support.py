@@ -61,21 +61,31 @@ class TicketHelpdeskCloud(models.Model):
         compute='_compute_assigned_badge_visible',
         store=False
     )
-    escalated_badge_visible = fields.Boolean(
-        string="Show Escalated Badge",
-        compute='_compute_escalated_badge_visible',
+    # escalated_badge_visible = fields.Boolean(
+    #     string="Show Escalated Badge",
+    #     compute='_compute_escalated_badge_visible',
+    #     store=False
+    # )
+    escalated_manager_badge_visible = fields.Boolean(
+        string="Show Escalated to Manager Badge",
+        compute='_compute_escalated_badges',
+        store=False
+    )
+    escalated_ceo_badge_visible = fields.Boolean(
+        string="Show Escalated to CEO Badge",
+        compute='_compute_escalated_badges',
         store=False
     )
 
     project_name = fields.Char(string="Organization / Project Name")
-
+    tenant_id= fields.Char(string="Project ID")
     # Technical-specific fields
     affected_component = fields.Selection([
         ('vm', 'Virtual Machine / Instance'),
         ('storage', 'Storage'),
         ('network', 'Networking (VPC, Router, Floating IP)'),
         ('other', 'Other'),
-    ], string="Affected Component(s)")
+    ], string="Affected Component(s)", default='vm')
     instance_ids = fields.Char(string="VM / Instance ID(s)")
     error_logs = fields.Text(string="Error Messages / Logs")
     issue_time = fields.Datetime(string="Time of Issue Occurrence")
@@ -113,9 +123,10 @@ class TicketHelpdeskCloud(models.Model):
                 assigned_user = engineer_group.users[0]
 
         elif issue_type == 'financial':
-            finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
-            if finance_group and finance_group.users:
-                assigned_user = finance_group.users[0]
+            # ROUTING FIX: Financial issues go to Cloud Manager first
+            manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+            if manager_group and manager_group.users:
+                assigned_user = manager_group.users[0]
 
         elif issue_type == 'management':
             manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
@@ -131,37 +142,36 @@ class TicketHelpdeskCloud(models.Model):
 
         return ticket
     
-    def action_assign_to_me(self):
-        """Allow Cloud Engineers/Officers to pick up the ticket."""
-        self.ensure_one()
-        progress_stage = self.env.ref('odoo_website_helpdesk.stage_progress')
-        self.write({
-            'assigned_user_id': self.env.user.id,
-            'stage_id': progress_stage.id if progress_stage else False,
-            'formally_assigned': True,  # This triggers badge + hides Assign button
-        })
-    
-    @api.depends('assigned_user_id', 'issue_type', 'stage_id.name', 'formally_assigned')
+    @api.depends('assigned_user_id', 'stage_id.name', 'formally_assigned', 'escalated', 'escalated_to_ceo')
     def _compute_assigned_badge_visible(self):
         for ticket in self:
             in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
             ticket.assigned_badge_visible = (
                 in_progress
                 and bool(ticket.assigned_user_id)
-                and ticket.issue_type == 'technical'
-                and ticket.formally_assigned == True  # Only if manually assigned
+                and ticket.formally_assigned
                 and not ticket.escalated
                 and not ticket.escalated_to_ceo
-                )
-    
-    @api.depends('escalated', 'escalated_to_ceo', 'stage_id.name')
-    def _compute_escalated_badge_visible(self):
-        for ticket in self:
-            in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
-            ticket.escalated_badge_visible = (
-                in_progress and (ticket.escalated or ticket.escalated_to_ceo)
             )
     
+    # @api.depends('escalated', 'escalated_to_ceo', 'stage_id.name')
+    # def _compute_escalated_badge_visible(self):
+    #     for ticket in self:
+    #         in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
+    #         ticket.escalated_badge_visible = (
+    #             in_progress and (ticket.escalated or ticket.escalated_to_ceo)
+    #         )
+    @api.depends('escalated', 'escalated_to_ceo', 'stage_id.name')
+    def _compute_escalated_badges(self):
+        for ticket in self:
+            in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
+
+            ticket.escalated_manager_badge_visible = (
+                in_progress and ticket.escalated and not ticket.escalated_to_ceo
+            )
+            ticket.escalated_ceo_badge_visible = (
+                in_progress and ticket.escalated_to_ceo
+            )
     @api.depends_context('uid')
     def _compute_is_cloud_engineer(self):
         engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer')
@@ -214,52 +224,88 @@ class TicketHelpdeskCloud(models.Model):
             'context': {'default_ticket_id': self.id}
         }
 
-    @api.depends('stage_id.name', 'issue_type', 'assigned_user_id', 'issue_fixed', 'is_cloud_engineer', 
+    def action_mark_resolved(self):
+        """Mark ticket as resolved - available in form header for authorized users"""
+        self.ensure_one()
+
+        # Find Done stage
+        done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
+        if not done_stage:
+            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+
+        if not done_stage:
+            raise ValidationError(_("No 'Done' or closing stage configured."))
+
+        # Set issue_fixed to yes and move to Done stage
+        self.write({
+            'issue_fixed': 'yes',
+            'stage_id': done_stage.id,
+        })
+
+        # Send resolution notification
+        self._send_resolution_notification()
+
+        # Optional: post a message in chatter
+        self.message_post(
+            body=_("Ticket marked as resolved by %s") % self.env.user.name,
+            subject=_("Resolved")
+        )
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'reload',
+        }  # Forces form refresh so button disappears instantly
+        
+    @api.depends('stage_id.name', 'issue_type', 'assigned_user_id', 'issue_fixed', 'is_cloud_engineer',
              'is_assignee', 'is_cloud_finance', 'is_cloud_manager', 'escalated', 'escalated_to_ceo', 'formally_assigned')
     def _compute_action_visibility(self):
         for ticket in self:
             in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
             not_resolved = ticket.issue_fixed != 'yes'
 
-            # Default values
+            # Default: hide all
             ticket.can_assign = False
             ticket.can_escalate = False
             ticket.can_escalate_to_ceo = False
 
             if ticket.issue_type == 'technical':
-                # Assign button visible ONLY if:
-                # - In Progress
-                # - Not resolved
-                # - Cloud Engineer viewing
-                # - AND NOT yet formally/manually assigned
+                # Engineers can assign (only if not already formally assigned)
                 ticket.can_assign = (
                     in_progress
                     and ticket.is_cloud_engineer
                     and not_resolved
-                    and not ticket.formally_assigned  # Hide after manual assign
+                    and not ticket.formally_assigned
+                )
+                # Assignee (engineer) can escalate to manager
+                ticket.can_escalate = (
+                    in_progress
+                    and ticket.is_assignee
+                    and not ticket.escalated
+                    and not_resolved
                 )
 
-            # Escalate to Manager logic
-            can_escalate_tech = (
-                ticket.issue_type == 'technical'
-                and in_progress
-                and ticket.is_assignee
-                and not ticket.escalated
-            )
-            can_escalate_fin = (
-                ticket.issue_type == 'financial'
-                and in_progress
-                and ticket.is_cloud_finance
-                and not ticket.escalated
-            )
-            ticket.can_escalate = (can_escalate_tech or can_escalate_fin) and not_resolved
+            elif ticket.issue_type == 'financial':
+                # Only Cloud Manager can assign to Finance team
+                ticket.can_assign = (
+                    in_progress
+                    and ticket.is_cloud_manager
+                    and not_resolved
+                    and not ticket.formally_assigned  # Hide after assigned
+                )
+                # No escalation allowed for financial tickets
+                ticket.can_escalate = False
 
-            # Escalate to CEO
-            is_manager = ticket.is_cloud_manager
+            elif ticket.issue_type == 'management':
+                # No assign button at all
+                ticket.can_assign = False
+                # No escalate to manager (already with manager)
+                ticket.can_escalate = False
+
+            # Escalate to CEO: Only Cloud Manager, for management or already escalated tickets
             ticket.can_escalate_to_ceo = (
                 (ticket.issue_type == 'management' or ticket.escalated)
                 and in_progress
-                and is_manager
+                and ticket.is_cloud_manager
                 and not ticket.escalated_to_ceo
                 and not_resolved
             )
@@ -273,8 +319,12 @@ class TicketHelpdeskCloud(models.Model):
         cloud_engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
         is_cloud_engineer = cloud_engineer_group and self.env.user in cloud_engineer_group.users
 
+        # Check for CEO
+        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
+        is_ceo = ceo_group and self.env.user in ceo_group.users
+
         for ticket in self:
-            is_draft = ticket.stage_id and ticket.stage_id.name == 'Draft'
+            is_draft = ticket.stage_id and ticket.stage_id.name == 'Inbox'
             is_assignee = ticket.assigned_user_id and ticket.assigned_user_id.id == self.env.uid
             
             # Check if current user is the department manager of the assignee
@@ -284,14 +334,15 @@ class TicketHelpdeskCloud(models.Model):
                 if assignee_employee.parent_id and assignee_employee.parent_id.user_id:
                     is_manager_of_assignee = assignee_employee.parent_id.user_id.id == self.env.uid
 
-            # Visible if NOT Draft AND (Assignee OR Engineer OR Manager OR Finance)
+            # Visible if NOT Draft AND (Assignee OR Engineer OR Manager OR Finance OR CEO)
             # For Finance tickets, allows Finance officers.
             is_relevant_user = (
                 is_assignee or 
                 is_cloud_engineer or 
                 is_manager_of_assignee or 
                 ticket.is_cloud_finance or 
-                ticket.is_cloud_manager
+                ticket.is_cloud_manager or
+                is_ceo
             )
 
             ticket.issue_fixed_cloud_visible = (
@@ -334,16 +385,15 @@ class TicketHelpdeskCloud(models.Model):
         self = self.sudo()
         user = self.env.user
 
-        # Portal customer: only their own tickets
+        # Base domain
         domain = []
+        dashboard_mode = 'portal'
+
         if user.has_group('base.group_portal') and not user.has_group('base.group_user'):
             partner = user.partner_id
             if not partner:
                 return self._empty_dashboard_data()
             domain = [('customer_id', '=', partner.id)]
-            filter_issue_type = 'all'  # No filter for portal
-
-        # Internal users: role-based base domain
         else:
             is_engineer = user.has_group('odoo_website_helpdesk.helpdesk_cloud_engineer')
             is_finance = user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
@@ -352,82 +402,90 @@ class TicketHelpdeskCloud(models.Model):
 
             if is_engineer and not (is_finance or is_manager):
                 domain = [('issue_type', '=', 'technical')]
-                filter_issue_type = 'technical'
-            elif is_finance and not is_manager:
-                domain = [('issue_type', '=', 'financial')]
-                filter_issue_type = 'financial'
-            else:
-                # Manager/CEO: apply filter if not 'all'
-                if filter_issue_type != 'all':
-                    domain = [('issue_type', '=', filter_issue_type)]
-
-        # Apply filter if not already forced by role
-        if filter_issue_type != 'all' and not any(d for d in domain if d[0] == 'issue_type'):
-            domain += [('issue_type', '=', filter_issue_type)]
-
-        # Counts (always based on current domain)
-        total = self.search_count(domain)
-        in_progress = self.search_count(domain + [('stage_id.name', '=', 'In Progress')])
-        resolved = self.search_count(domain + [('stage_id.name', 'in', ['Done', 'Closed'])])
-        pending = total - in_progress - resolved
-
-        # Determine dashboard mode
-        dashboard_mode = 'portal'
-        if user.has_group('base.group_user'):
-            if is_engineer and not (is_finance or is_manager):
                 dashboard_mode = 'engineer'
             elif is_finance and not is_manager:
+                domain = [('issue_type', '=', 'financial')]
                 dashboard_mode = 'finance'
             elif is_manager:
                 dashboard_mode = 'manager'
 
-        # Decide what to show in Pie/Bar charts
-        is_filtered_by_one_type = (dashboard_mode == 'manager' and filter_issue_type != 'all') or \
-                                dashboard_mode in ['engineer', 'finance']
+        # Apply filter for manager
+        if dashboard_mode == 'manager' and filter_issue_type != 'all':
+            domain.append(('issue_type', '=', filter_issue_type))
 
-        if is_filtered_by_one_type:
-            # Show by Stage: Total, In Progress, Resolved
-            stage_labels = ['Total', 'In Progress', 'Resolved']
-            stage_data = [total, in_progress, resolved]
+        # === Get all stage counts ===
+        stage_data = self.read_group(domain, ['stage_id'], ['stage_id'])
+        stage_map = {}
+        for item in stage_data:
+            stage_name = item['stage_id'][1] if item['stage_id'] else 'Unknown'
+            stage_map[stage_name] = item['stage_id_count']
 
+        # === Calculate counts ===
+        total = sum(stage_map.values())
+        pending = stage_map.get('Inbox', 0) + stage_map.get('Draft', 0)
+        in_progress = stage_map.get('In Progress', 0)
+        resolved = stage_map.get('Done', 0) + stage_map.get('Closed', 0)
+
+        # === Bar Chart: Tickets by Stage (Inbox, In Progress, Done, Closed) ===
+        by_stage = {
+            'labels': ['Inbox', 'In Progress', 'Done', 'Closed'],
+            'datasets': [{
+                'label': 'Tickets',
+                'data': [
+                    stage_map.get('Inbox', 0),
+                    stage_map.get('In Progress', 0),
+                    stage_map.get('Done', 0),
+                    stage_map.get('Closed', 0),
+                ],
+                'backgroundColor': ['#ff6b6b', '#ffd60a', '#4cc9f0', '#06d6a0']
+            }]
+        }
+
+        # === Pie Chart: By Issue Type (only for Manager + "All") or fallback to stage ===
+        if dashboard_mode == 'manager' and filter_issue_type == 'all':
+            issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
             by_issue_type = {
-                'labels': stage_labels,
+                'labels': [d.get('issue_type', 'Unknown') or 'Unknown' for d in issue_data],
                 'datasets': [{
                     'label': 'Tickets',
-                    'data': stage_data
+                    'data': [d['issue_type_count'] for d in issue_data],
+                    'backgroundColor': ['#4361ee', '#ff6b6b', '#ffd60a']
                 }]
             }
         else:
-            # Show by Issue Type (only when "All" is selected for manager, or portal)
-            issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
-            by_issue_type = {
-                'labels': [x['issue_type'] or 'Unknown' for x in issue_data],
-                'datasets': [{
-                    'data': [x['issue_type_count'] for x in issue_data],
-                    'label': 'Tickets'
-                }]
-            }
+            by_issue_type = by_stage  # Fallback
 
-        # Severity chart (same for everyone)
+        # === Line Chart: By Severity ===
         severity_data = self.read_group(domain, ['severity'], ['severity'])
-        severity_labels = [(x['severity'] or 'normal').title() for x in severity_data]
+        severity_labels = []
+        severity_counts = []
+        for item in severity_data:
+            label = (item['severity'] or 'normal').title()
+            severity_labels.append(label)
+            severity_counts.append(item['severity_count'])
+
         by_severity = {
-            'labels': severity_labels,
+            'labels': severity_labels or ['Normal'],
             'datasets': [{
-                'data': [x['severity_count'] for x in severity_data],
-                'label': 'Tickets by Severity'
+                'label': 'Tickets',
+                'data': severity_counts or [0],
+                'backgroundColor': 'rgba(67, 97, 238, 0.15)',
+                'borderColor': '#4361ee',
+                'fill': True
             }]
         }
 
         return {
             'total': total,
+            'pending': pending,                    
             'in_progress': in_progress,
             'resolved': resolved,
-            'pending': pending,
-            'by_issue_type': by_issue_type or self._empty_chart(),
-            'by_severity': by_severity or self._empty_chart(),
             'dashboard_mode': dashboard_mode,
             'current_filter': filter_issue_type,
+            'by_stage': by_stage,                  # ← Correct Bar Chart: Inbox → In Progress → Done → Closed
+            'by_issue_type': by_issue_type,
+            'by_severity': by_severity,
+            'dashboard_domain': domain,# for redirecting to the respective user tickets when click on cards
         }
     def _empty_chart(self):
         return {
@@ -438,7 +496,7 @@ class TicketHelpdeskCloud(models.Model):
     def action_print_dashboard_report(self, period, date_from=None, date_to=None, stage_id=False):
         domain = []
         if period == 'custom':
-            domain += [('create_date', '>=', date_from), ('create_date', '<=', date_to + ' 23:59:59')]
+            domain += [('create_date', '>=', date_from), ('create_date', '<=', str(date_to) + ' 23:59:59')]
         elif period != 'all':
             days = int(period)
             date_from_obj = fields.Date.today() - timedelta(days=days)
@@ -595,6 +653,29 @@ class TicketHelpdeskCloud(models.Model):
                 ticket._send_escalation_notification('odoo_website_helpdesk.helpdesk_ceo', reason=ticket.reason)
 
         return res
+    def action_escalate(self):
+        """Open the escalate to manager wizard."""
+        self.ensure_one()
+        return {
+            'name': _('Escalate to Manager'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'cloud.escalate.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id},
+        }
+
+    def action_escalate_to_ceo(self):
+        """Open the escalate to CEO wizard."""
+        self.ensure_one()
+        return {
+            'name': _('Escalate to CEO'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'cloud.escalate.to.ceo.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id},
+        }
     
     def toggle_issue_fixed(self):
         """Allow Finance users to resolve escalated financial cloud tickets without validation error"""
@@ -639,75 +720,161 @@ class CloudAssignTicketWizard(models.TransientModel):
     _name = 'cloud.assign.ticket.wizard'
     _description = 'Assign Cloud Ticket'
 
-    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True)
-    assigned_user_id = fields.Many2one('res.users', string="Assign To", required=True)
+    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True, ondelete='cascade')
+    assigned_user_id = fields.Many2one(
+        'res.users',
+        string="Assign To",
+        required=True,
+    )
     reason = fields.Text(string="Reason")
+
+    @api.depends('ticket_id.issue_type')
+    def _compute_assigned_user_id_domain(self):
+        for wizard in self:
+            domain = []
+            issue_type = wizard.ticket_id.issue_type
+            if issue_type == 'technical':
+                group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
+            elif issue_type == 'financial':
+                group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+            else:  # management or fallback
+                eng = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
+                fin = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+                mgr = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+                users = (eng.users if eng else self.env['res.users']) | \
+                        (fin.users if fin else self.env['res.users']) | \
+                        (mgr.users if mgr else self.env['res.users'])
+                wizard.assigned_user_id = False
+                wizard.domain_assigned_user_id = [('id', 'in', users.ids)]
+                return
+
+            if group and group.users:
+                domain = [('id', 'in', group.users.ids)]
+            wizard.domain_assigned_user_id = domain
+
+    domain_assigned_user_id = fields.Binary(compute='_compute_assigned_user_id_domain')
 
     def action_assign_ticket(self):
         self.ensure_one()
-        vals = {
+        ticket = self.ticket_id
+
+        # Move to In Progress if still in Inbox/Draft
+        progress_stage = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
+        if progress_stage and ticket.stage_id.name in ('Inbox', 'Draft'):
+            ticket.stage_id = progress_stage.id
+
+        # Capture old assignee before write
+        old_assignee_id = ticket.assigned_user_id.id if ticket.assigned_user_id else None
+
+        # Perform the assignment
+        ticket.write({
             'assigned_user_id': self.assigned_user_id.id,
-            'reason': self.reason or False,
             'formally_assigned': True,
-        }
-        self.ticket_id.write(vals)
+            'reason': self.reason or False,
+        })
+
+        # === SEND NOTIFICATION MANUALLY (Most Reliable) ===
+        if old_assignee_id != self.assigned_user_id.id:
+            ticket._send_assignment_notification(old_assignee_id)
+
+        # Force reload so buttons/badges update instantly
         return {'type': 'ir.actions.act_window_close'}
 
 class CloudEscalateWizard(models.TransientModel):
     _name = 'cloud.escalate.wizard'
     _description = 'Escalate Cloud Ticket to Manager'
 
-    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True)
-    reason = fields.Text(required=True)
+    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True, ondelete='cascade')
+    manager_id = fields.Many2one(
+        'res.users',
+        string="Escalate to Manager",
+        required=True,
+        domain="[('groups_id', 'in', manager_group_id)]"
+    )
+    reason = fields.Text(string="Reason for Escalation", required=True)
+
+    manager_group_id = fields.Many2one('res.groups', compute='_compute_manager_group_id')
+
+    @api.depends('ticket_id')
+    def _compute_manager_group_id(self):
+        group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+        for wizard in self:
+            wizard.manager_group_id = group.id if group else False
 
     def action_escalate(self):
         self.ensure_one()
-        if not self.env.user.employee_id.parent_id:
-            raise ValidationError("You don't have a manager defined.")
-        manager = self.env.user.employee_id.parent_id.user_id
-        if not manager:
-            raise ValidationError("Your manager has no linked user.")
+        ticket = self.ticket_id
 
-        self.ticket_id.with_context(from_escalation=True).write({
-            'assigned_user_id': manager.id,
+        if not self.manager_id:
+            raise ValidationError(_("Please select a manager to escalate to."))
+
+        old_assignee_id = ticket.assigned_user_id.id if ticket.assigned_user_id else None
+
+        # Move to In Progress if needed
+        progress_stage = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
+        if progress_stage and ticket.stage_id.name in ('Inbox', 'Draft'):
+            ticket.stage_id = progress_stage.id
+
+        ticket.with_context(from_escalation=True).write({
+            'assigned_user_id': self.manager_id.id,
             'escalated': True,
             'escalated_by': self.env.user.id,
             'reason': self.reason,
+            'formally_assigned': True,
         })
+
+        # Notify new assignee (manager)
+        if old_assignee_id != self.manager_id.id:
+            ticket._send_assignment_notification(old_assignee_id)
+
         return {'type': 'ir.actions.act_window_close'}
 
 class CloudEscalateToCeoWizard(models.TransientModel):
     _name = 'cloud.escalate.to.ceo.wizard'
     _description = 'Escalate Cloud Ticket to CEO'
 
-    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True)
-    reason = fields.Text(required=True)
+    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True, ondelete='cascade')
+    ceo_id = fields.Many2one(
+        'res.users',
+        string="Escalate to CEO",
+        required=True,
+        domain="[('groups_id', 'in', ceo_group_id)]"
+    )
+    reason = fields.Text(string="Reason for Escalation to CEO", required=True)
+
+    ceo_group_id = fields.Many2one('res.groups', compute='_compute_ceo_group_id')
+
+    @api.depends('ticket_id')
+    def _compute_ceo_group_id(self):
+        group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
+        if not group:
+            group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+        for wizard in self:
+            wizard.ceo_group_id = group.id if group else False
 
     def action_escalate_to_ceo(self):
         self.ensure_one()
-        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
-        if not ceo_group:
-            ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager')
-        
-        ceo = ceo_group.users[:1] if ceo_group and ceo_group.users else False
-        if not ceo:
-            raise ValidationError("No CEO defined.")
+        ticket = self.ticket_id
 
-        self.ticket_id.with_context(from_escalation=True).write({
-            'assigned_user_id': ceo[0].id,
+        if not self.ceo_id:
+            raise ValidationError(_("Please select a CEO to escalate to."))
+
+        old_assignee_id = ticket.assigned_user_id.id if ticket.assigned_user_id else None
+
+        progress_stage = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
+        if progress_stage and ticket.stage_id.name in ('Inbox', 'Draft'):
+            ticket.stage_id = progress_stage.id
+
+        ticket.with_context(from_escalation=True).write({
+            'assigned_user_id': self.ceo_id.id,
             'escalated_to_ceo': True,
+            'escalated_by': self.env.user.id,
             'reason': self.reason,
+            'formally_assigned': True,
         })
+
+        if old_assignee_id != self.ceo_id.id:
+            ticket._send_assignment_notification(old_assignee_id)
+
         return {'type': 'ir.actions.act_window_close'}
 
-
-class CloudAffectedComponent(models.Model):
-    _name = 'cloud.affected.component'
-    _description = 'Cloud Affected Components'
-
-    name = fields.Char(string="Component", required=True)
-    code = fields.Char(string="Code")  # e.g., vm, storage, network
-
-    _sql_constraints = [
-        ('name_uniq', 'unique (name)', 'Component name must be unique!')
-    ]

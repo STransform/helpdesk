@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<odoo>
-    <record id="action_cloud_portal_dashboard" model="ir.actions.client">
-        <field name="name">My Cloud Dashboard</field>
-        <field name="tag">cloud.portal.dashboard</field>
-    </record>
-</odoo>

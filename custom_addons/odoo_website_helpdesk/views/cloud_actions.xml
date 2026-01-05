@@ -1,0 +1,51 @@
+<odoo>
+    <record id="action_ticket_helpdesk_cloud" model="ir.actions.act_window">
+        <field name="name">Cloud Support Tickets</field>
+        <field name="res_model">ticket.helpdesk.cloud</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="help" type="html">
+          <p class="o_view_nocontent_smiling_face">
+            Create a new Cloud Support Ticket
+          </p>
+        </field>
+    </record>
+    <record id="action_ticket_cloud_assigned" model="ir.actions.act_window">
+        <field name="name">Assigned to Me</field>
+        <field name="res_model">ticket.helpdesk.cloud</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('assigned_user_id', '=', uid)]</field>
+    </record>
+    <record id="action_ticket_cloud_escalated" model="ir.actions.act_window">
+        <field name="name">Escalated to Me</field>
+        <field name="res_model">ticket.helpdesk.cloud</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">['|', ('escalated', '=', True), ('escalated_to_ceo', '=', True), ('assigned_user_id', '=', uid)]</field>
+    </record>
+    <record id="action_ticket_cloud_technical" model="ir.actions.act_window">
+        <field name="name">Technical Support</field>
+        <field name="res_model">ticket.helpdesk.cloud</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('issue_type', '=', 'technical')]</field>
+    </record>
+    <record id="action_ticket_cloud_financial" model="ir.actions.act_window">
+        <field name="name">Financial Support</field>
+        <field name="res_model">ticket.helpdesk.cloud</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('issue_type', '=', 'financial')]</field>
+    </record>
+    <record id="action_ticket_cloud_management" model="ir.actions.act_window">
+        <field name="name">Management Support</field>
+        <field name="res_model">ticket.helpdesk.cloud</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('issue_type', '=', 'management')]</field>
+    </record>
+    <record id="action_cloud_portal_dashboard" model="ir.actions.client">
+        <field name="name">Cloud Dashboard</field>
+        <field name="tag">cloud.portal.dashboard</field>
+    </record>
+    <record id="action_cloud_helpdesk_report_client" model="ir.actions.client">
+        <field name="name">Cloud Ticket Report</field>
+        <field name="tag">cloud_helpdesk.report</field>
+        <field name="res_model">ticket.helpdesk.cloud</field>
+    </record>
+</odoo>

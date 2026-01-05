@@ -1,10 +1,32 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
+
+    <!-- Website / Portal Menus -->
     <record id="menu_helpdesk_create_ticket" model="website.menu">
         <field name="name">Create Ticket</field>
-        <field name="url">/helpdesk_ticket</field>
-        <!-- <field name="parent_id" ref="website.main_menu"/> -->
+        <field name="url">#</field>
         <field name="sequence">55</field>
+    </record>
+
+    <record id="menu_helpdesk_create_ticket_nid" model="website.menu">
+        <field name="name">NID Support</field>
+        <field name="url">/helpdesk_ticket</field>
+        <field name="parent_id" ref="odoo_website_helpdesk.menu_helpdesk_create_ticket"/>
+        <field name="sequence">1</field>
+    </record>
+
+    <record id="menu_helpdesk_create_ticket_cloud" model="website.menu">
+        <field name="name">Cloud Support</field>
+        <field name="url">/helpdesk/cloud</field>
+        <field name="parent_id" ref="odoo_website_helpdesk.menu_helpdesk_create_ticket"/>
+        <field name="sequence">2</field>
+    </record>
+
+    <record id="menu_helpdesk_create_ticket_software" model="website.menu">
+        <field name="name">Software Support</field>
+        <field name="url">/helpdesk/software</field>
+        <field name="parent_id" ref="odoo_website_helpdesk.menu_helpdesk_create_ticket"/>
+        <field name="sequence">3</field>
     </record>
 
     <record id="portal_menu_my_tickets" model="website.menu">
@@ -14,15 +36,15 @@
         <field name="sequence" eval="56"/>
     </record>
 
-
-    <!-- ==== BACKEND HELP DESK MENU==== -->
+    <!-- ==== BACKEND HELP DESK MENU ==== -->
     <menuitem id="menu_helpdesk" name="Helpdesk"
               web_icon="odoo_website_helpdesk,static/description/icon.png"
               sequence="1"/>
 
-    <!-- Tickets Submenu -->
+    <!-- Main Tickets submenu (defined early so others can reference it) -->
     <menuitem id="helpdesk_management" parent="menu_helpdesk" name="Tickets"
-              action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="2"/>
+              action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="2"
+              groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_ceo,odoo_website_helpdesk.helpdesk_finance_officer,odoo_website_helpdesk.helpdesk_logistics_personnel,base.group_system"/>
 
     <!-- Create Ticket URL Action -->
     <record id="action_create_ticket_url" model="ir.actions.act_url">
@@ -31,7 +53,7 @@
         <field name="target">self</field>
     </record>
 
-    <!-- Create Ticket Menu -->
+    <!-- Create Ticket Menu (direct under Helpdesk) -->
     <menuitem id="menu_helpdesk_create_ticket_backend"
               name="Create Logistic Ticket"
               parent="menu_helpdesk"
@@ -39,7 +61,7 @@
               sequence="3"
               groups="odoo_website_helpdesk.helpdesk_user"/>
 
-    <!-- ==== LOGISTICS TICKETS ACTION & MENU ==== -->
+    <!-- ==== LOGISTICS TICKETS ==== -->
     <record id="action_helpdesk_logistics_tickets" model="ir.actions.act_window">
         <field name="name">Logistic Ticket</field>
         <field name="res_model">ticket.helpdesk</field>
@@ -52,21 +74,21 @@
         </field>
     </record>
 
+    <!-- Now uses the local helpdesk_management instead of the external one -->
     <menuitem id="menu_helpdesk_logistics_tickets"
               name="Logistics Ticket"
-              parent="odoo_website_helpdesk.helpdesk_management"
+              parent="helpdesk_management"
               action="action_helpdesk_logistics_tickets"
               groups="odoo_website_helpdesk.helpdesk_logistics_personnel"
               sequence="5"/>
 
-    <!-- My Tickets -->
+    <!-- Submenus under Tickets -->
     <menuitem id="helpdesk_tickets_my" parent="helpdesk_management"
               name="Assigned To Me"
-              action="odoo_website_helpdesk.ticket_helpdesk_action_my" sequence="1"
+              action="odoo_website_helpdesk.ticket_helpdesk_action_my"
+              sequence="1"
               groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader"/>
-              
 
-    <!-- Assigned Cities -->
     <menuitem id="helpdesk_tickets_assigned_cities"
               name="Assigned Cities"
               parent="helpdesk_management"
@@ -74,20 +96,18 @@
               sequence="2"
               groups="odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_team_leader"/>
 
-    <!-- All Tickets -->
-    <menuitem id="helpdesk_tickets" 
+    <menuitem id="helpdesk_tickets"
               parent="helpdesk_management"
               name="All Tickets"
-              action="odoo_website_helpdesk.ticket_helpdesk_action" sequence="3"
+              action="odoo_website_helpdesk.ticket_helpdesk_action"
+              sequence="3"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <!-- ==== CONFIGURATION ==== -->
     <menuitem id="menu_helpdesk_configuration" name="Configuration"
-              sequence="50" parent="menu_helpdesk"
+              parent="menu_helpdesk"
+              sequence="50"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,base.group_system"/>
-
-              
-
 
     <menuitem id="menu_helpdesk_team_config" name="Helpdesk Team"
               action="odoo_website_helpdesk.action_helpdesk_team"
@@ -119,7 +139,6 @@
               sequence="8"
               action="odoo_website_helpdesk.action_ticket_kit_type"/>
 
-
     <!-- ==== DASHBOARD ==== -->
     <menuitem id="menu_helpdesk_dashboard"
               name="Dashboard"
@@ -138,11 +157,10 @@
               name="Report"
               parent="menu_helpdesk_dashboard"
               action="helpdesk_report_action"
-              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"
-              sequence="20"/>
+              sequence="20"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
-
-    <!-- ==== FINANCE TICKETS ACTION & MENU ==== -->
+    <!-- ==== FINANCE TICKETS ==== -->
     <record id="ticket_helpdesk_action_finance" model="ir.actions.act_window">
         <field name="name">Finance Tickets</field>
         <field name="res_model">ticket.helpdesk</field>

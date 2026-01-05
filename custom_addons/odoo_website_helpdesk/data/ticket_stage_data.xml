@@ -6,7 +6,7 @@
         
         <record id="stage_draft" model="ticket.stage">
             <field name="sequence">10</field>
-            <field name="name">Draft</field>
+            <field name="name">Inbox</field>
         </record>
 
         <record id="stage_in_progress" model="ticket.stage">

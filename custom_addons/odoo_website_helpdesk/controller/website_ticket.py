@@ -27,31 +27,35 @@ class CloudAwareCustomerPortal(CustomerPortal):
         # For non-cloud users, show normal portal home
         return super(CloudAwareCustomerPortal, self).home(**kw)
 
-    # Keep your optimized /my/tickets routes (with cloud support)
-    def _get_ticket_model(self):
-        partner = request.env.user.partner_id
-        if partner.support_type == 'cloud':
-            return request.env['ticket.helpdesk.cloud'].sudo()
-        elif partner.support_type == 'software':
-            return request.env['ticket.helpdesk.software'].sudo()
-        else:
-            return request.env['ticket.helpdesk'].sudo()
+    # Combined fetch for all ticket types
+    def _fetch_all_tickets(self, partner):
+        Tickets = request.env['ticket.helpdesk'].sudo()
+        Cloud = request.env['ticket.helpdesk.cloud'].sudo()
+        Software = request.env['ticket.helpdesk.software'].sudo()
 
-    def _get_tickets_domain(self):
-        return [('customer_id', '=', request.env.user.partner_id.id)]
+        # Fetch all
+        t1 = Tickets.search([('customer_id', '=', partner.id)])
+        t2 = Cloud.search([('customer_id', '=', partner.id)])
+        t3 = Software.search([('customer_id', '=', partner.id)])
+
+        # Combine and sort by create_date desc
+        all_tickets = list(t1) + list(t2) + list(t3)
+        return sorted(all_tickets, key=lambda x: x.create_date or '', reverse=True)
 
     def _prepare_home_portal_values(self, counters):
         values = super()._prepare_home_portal_values(counters)
         if 'ticket_count' in counters:
-            values['ticket_count'] = self._get_ticket_model().search_count(self._get_tickets_domain())
+            partner = request.env.user.partner_id
+            tickets = self._fetch_all_tickets(partner)
+            values['ticket_count'] = len(tickets)
         return values
 
     @http.route(['/my/tickets', '/my/tickets/page/<int:page>'], type='http', auth="user", website=True)
     def portal_my_tickets(self, page=1, **kw):
-        ticket_obj = self._get_ticket_model()
-        domain = self._get_tickets_domain()
-
-        ticket_count = ticket_obj.search_count(domain)
+        partner = request.env.user.partner_id
+        all_tickets = self._fetch_all_tickets(partner)
+        
+        ticket_count = len(all_tickets)
         page_size = 10
         pager = request.website.pager(
             url='/my/tickets',
@@ -62,17 +66,9 @@ class CloudAwareCustomerPortal(CustomerPortal):
             url_args=kw,
         )
 
-        tickets = ticket_obj.search(
-            domain,
-            limit=page_size,
-            offset=(page - 1) * page_size,
-            order='create_date DESC'
-        )
-
-        if tickets:
-            tickets.mapped('stage_id.name')
-            tickets.mapped('assigned_user_id.name')
-            tickets.mapped('severity')
+        # Custom pagination on list
+        offset = (page - 1) * page_size
+        tickets = all_tickets[offset : offset + page_size]
 
         values = {
             'tickets': tickets,
@@ -82,21 +78,47 @@ class CloudAwareCustomerPortal(CustomerPortal):
         }
         return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
+    # NID Ticket Details
     @http.route(['/my/tickets/<int:ticket_id>'], type='http', auth="user", website=True)
     def portal_ticket_details(self, ticket_id, **kw):
         partner = request.env.user.partner_id
-        ticket_obj = self._get_ticket_model()
-
-        ticket = ticket_obj.browse(ticket_id)
+        ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
         if not ticket.exists() or ticket.customer_id != partner:
-            return request.redirect('/my/tickets')
+             return request.redirect('/my/tickets')
 
-        values = {
+        return request.render("odoo_website_helpdesk.portal_ticket_details", {
             'ticket': ticket,
             'details': ticket,
             'page_name': 'ticket',
-        }
-        return request.render("odoo_website_helpdesk.portal_ticket_details", values)
+        })
+
+    # Cloud Ticket Details
+    @http.route(['/my/tickets/cloud/<int:ticket_id>'], type='http', auth="user", website=True)
+    def portal_ticket_details_cloud(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
+        if not ticket.exists() or ticket.customer_id != partner:
+             return request.redirect('/my/tickets')
+
+        return request.render("odoo_website_helpdesk.portal_ticket_details", {
+            'ticket': ticket,
+            'details': ticket,
+            'page_name': 'ticket',
+        })
+
+    # Software Ticket Details
+    @http.route(['/my/tickets/software/<int:ticket_id>'], type='http', auth="user", website=True)
+    def portal_ticket_details_software(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
+        if not ticket.exists() or ticket.customer_id != partner:
+             return request.redirect('/my/tickets')
+
+        return request.render("odoo_website_helpdesk.portal_ticket_details", {
+            'ticket': ticket,
+            'details': ticket,
+            'page_name': 'ticket',
+        })
     @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
     def faq_page(self, search='', category_id=False, **kw):
         """Public FAQ page – search only, no categories, no sequence."""
