@@ -145,10 +145,7 @@
                                                     <input type="datetime-local" class="form-control" name="issue_time"/>
                                                 </div>
 
-                                                <div class="col-4 financial-description d-none">
-                                                    <label class="form-label">Billing Issue Description <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" name="billing_description" rows="5"></textarea>
-                                                </div>
+                                                
                                                 <div class="col-4 financial-fields d-none">
                                                     <label class="form-label">Invoice / Transaction ID</label>
                                                     <input type="text" class="form-control" name="invoice_id"/>
@@ -158,22 +155,26 @@
                                                     <input type="text" class="form-control" name="billing_period"/>
                                                 </div>
 
-                                                <div class="col-4 management-description d-none">
-                                                    <label class="form-label">Reason for Management Attention <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" name="management_reason" rows="5"></textarea>
-                                                </div>
-                                                  <div class="col-12">
+                                               
+                                                  <div class="col-4">
                                                     <label class="form-label">Subject <span class="text-danger">*</span></label>
                                                     <input type="text" class="form-control" name="subject" required="required"
                                                            placeholder="Brief summary of the issue"/>
                                                 </div>
-                                                <div class="col-12 description-field">
+                                                 <div class="col-4 management-description d-none">
+                                                    <label class="form-label">Reason for Management Attention <span class="text-danger">*</span></label>
+                                                    <textarea class="form-control" name="management_reason" rows="5"></textarea>
+                                                </div>
+                                                <div class="col-6 description-field">
                                                     <label class="form-label">Description <span class="text-danger">*</span></label>
                                                     <textarea class="form-control" name="description" rows="5" required="required"
                                                               placeholder="Provide detailed explanation of the issue..."></textarea>
                                                 </div>
-
-                                                <div class="col-12">
+                                                <div class="col-6 financial-description d-none">
+                                                    <label class="form-label">Billing Issue Description <span class="text-danger">*</span></label>
+                                                    <textarea class="form-control" name="billing_description" rows="5"></textarea>
+                                                </div>
+                                                <div class="col-4">
                                                     <label class="form-label">Attachments</label>
                                                     <input type="file" class="form-control" name="ticket_attachment" multiple="true"/>
                                                 </div>

@@ -142,16 +142,6 @@ class TicketHelpdeskCloud(models.Model):
 
         return ticket
     
-    def action_assign_to_me(self):
-        """Allow Cloud Engineers/Officers to pick up the ticket."""
-        self.ensure_one()
-        progress_stage = self.env.ref('odoo_website_helpdesk.stage_progress')
-        self.write({
-            'assigned_user_id': self.env.user.id,
-            'stage_id': progress_stage.id if progress_stage else False,
-            'formally_assigned': True,  # This triggers badge + hides Assign button
-        })
-    
     @api.depends('assigned_user_id', 'stage_id.name', 'formally_assigned', 'escalated', 'escalated_to_ceo')
     def _compute_assigned_badge_visible(self):
         for ticket in self:

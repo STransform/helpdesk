@@ -4,17 +4,19 @@
     <field name="name">ticket.helpdesk.cloud.form</field>
     <field name="model">ticket.helpdesk.cloud</field>
     <field name="arch" type="xml">
-        <form string="Cloud Support Ticket">
-            <header>
+        <form string="Cloud Support Ticket" create="false">
+           <header>
                 <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
-                <!-- <button name="action_assign_to_me" string="Assign to Me" type="object" class="oe_highlight"
-                        invisible="not can_assign"/> -->
+                
                 <button name="action_assign_ticket" string="Assign" type="object" class="oe_highlight"
                         invisible="not can_assign"/>
+                
                 <button name="action_escalate" string="Escalate to Manager" type="object" class="oe_highlight"
                         invisible="not can_escalate"/>
+                
                 <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="oe_highlight"
                         invisible="not can_escalate_to_ceo"/>
+                
                 <button name="action_mark_resolved"
                         string="Mark Resolved"
                         type="object"
@@ -145,7 +147,7 @@
     <field name="name">ticket.helpdesk.cloud.kanban</field>
     <field name="model">ticket.helpdesk.cloud</field>
     <field name="arch" type="xml">
-        <kanban default_group_by="stage_id" quick_create="false" records_draggable="1">
+        <kanban default_group_by="stage_id" quick_create="false" records_draggable="1" create="false">
             <field name="name"/>
             <field name="subject"/>
             <field name="customer_name"/>
