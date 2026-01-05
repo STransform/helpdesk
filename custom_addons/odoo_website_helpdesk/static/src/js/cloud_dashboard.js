@@ -1,7 +1,6 @@
 /** @odoo-module **/
 
 import { registry } from "@web/core/registry";
-import { useService } from "@web/core/utils/hooks";
 import { Component } from "@odoo/owl";
 import { ChartRenderer } from "./chart_renderer.js";
 import { Card } from "./card.js";
@@ -34,15 +33,15 @@ export class CloudPortalDashboard extends Component {
             error: null,
         });
 
-        this.orm = useService("orm");
-        this.action = useService("action");
+        this.orm = this.env.services.orm;
+        this.action = this.env.services.action;
 
         onWillStart(async () => {
             await this.loadDashboardData();
         });
     }
 
-    async loadDashboardData() {
+   async loadDashboardData() {
         try {
             const result = await this.orm.call(
                 "ticket.helpdesk.cloud",
@@ -57,6 +56,7 @@ export class CloudPortalDashboard extends Component {
                 pending: result.pending || 0,
                 dashboard_mode: result.dashboard_mode || 'manager',
                 current_filter: result.current_filter || 'all',
+                dashboard_domain: result.dashboard_domain || [],  // ← ADD THIS
 
                 by_stage: this.applyColors(result.by_stage || {}, 'pie'),
                 by_issue_type: this.applyColors(result.by_issue_type || {}, 'pie'),
@@ -115,9 +115,12 @@ export class CloudPortalDashboard extends Component {
 
     _getBaseDomain() {
         const mode = this.state.dashboard_mode;
-        const userId = this.env.user.userId;
+        const userId = this.env.userId;  
 
-        if (!userId) return [];
+        if (!userId) {
+            console.warn("User ID not available in env");
+            return [];
+        }
 
         const domain = [];
 
@@ -134,13 +137,20 @@ export class CloudPortalDashboard extends Component {
         return domain;
     }
 
-    _openTicketView(title, extra = []) {
-        const domain = this._getBaseDomain().concat(extra);
+  _openTicketView(title, stage_domain = []) {
+        // Use the exact same domain used for dashboard counts
+        let domain = [...(this.state.dashboard_domain || [])];
+
+        // Add stage filter if needed
+        if (stage_domain.length > 0) {
+            domain = domain.concat(stage_domain);
+        }
+
         this.action.doAction({
             type: "ir.actions.act_window",
             name: title,
             res_model: "ticket.helpdesk.cloud",
-            domain,
+            domain: domain,
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
@@ -148,9 +158,9 @@ export class CloudPortalDashboard extends Component {
     }
 
     viewAllTickets = () => this._openTicketView("All Cloud Tickets");
-    viewPending = () => this._openTicketView("Pending", [["stage_id.name", "in", ["Inbox", "Draft"]]]);
-    viewInProgress = () => this._openTicketView("In Progress", [["stage_id.name", "=", "In Progress"]]);
-    viewResolved = () => this._openTicketView("Resolved", [["stage_id.name", "in", ["Done", "Closed"]]]);
+    viewPending = () => this._openTicketView("Pending Tickets", [["stage_id.name", "in", ["Inbox", "Draft"]]]);
+    viewInProgress = () => this._openTicketView("In Progress Tickets", [["stage_id.name", "=", "In Progress"]]);
+    viewResolved = () => this._openTicketView("Resolved Tickets", [["stage_id.name", "in", ["Done", "Closed"]]])
 }
 
 actionRegistry.add("cloud.portal.dashboard", CloudPortalDashboard);

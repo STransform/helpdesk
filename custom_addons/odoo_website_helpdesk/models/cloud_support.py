@@ -495,6 +495,7 @@ class TicketHelpdeskCloud(models.Model):
             'by_stage': by_stage,                  # ← Correct Bar Chart: Inbox → In Progress → Done → Closed
             'by_issue_type': by_issue_type,
             'by_severity': by_severity,
+            'dashboard_domain': domain,# for redirecting to the respective user tickets when click on cards
         }
     def _empty_chart(self):
         return {
