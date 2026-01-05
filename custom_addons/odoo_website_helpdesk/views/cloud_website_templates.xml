@@ -77,17 +77,27 @@
                                         <!-- Project & Issue Type -->
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <label class="form-label">Organization / Project Name</label>
                                                     <input type="text" class="form-control" name="project_name"
                                                            t-att-value="partner.company_name or ''"/>
                                                 </div>
-                                                <div class="col-md-4">
+                                                <div class="col-md-3">
                                                     <label class="form-label">Project ID / Tenant ID</label>
                                                     <input type="text" class="form-control" name="tenant_id"
                                                            t-att-value="partner.tenant_id or ''"/>
                                                 </div>
-                                                <div class="col-md-4">
+                                                
+                                                <!-- Severity -->
+                                                 <div class="col-md-3">
+                                                            <label class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
+                                                            <select class="form-select" name="severity" required="required">
+                                                                <option value="low">Low</option>
+                                                                <option value="medium" selected="selected">Medium</option>
+                                                                <option value="high">High</option>
+                                                            </select>
+                                                </div>
+                                                <div class="col-md-3">
                                                     <label class="form-label fw-semibold">Issue Type <span class="text-danger">*</span></label>
                                                     <select class="form-select" name="issue_type" required="required">
                                                         <option value="" disabled="disabled" selected="selected">-- Select Issue Type --</option>
@@ -99,36 +109,11 @@
                                             </div>
                                         </div>
 
-                                        <!-- Severity -->
-                                        <div class="section-card p-3 mb-3">
-                                            <div class="row g-3">
-                                                <div class="col-md-12">
-                                                    <label class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
-                                                    <select class="form-select" name="severity" required="required">
-                                                        <option value="low">Low</option>
-                                                        <option value="medium" selected="selected">Medium</option>
-                                                        <option value="high">High</option>
-                                                    </select>
-                                                </div>
-                                            </div>
-                                        </div>
-
                                         <!-- Subject & Description -->
                                         <div class="section-card p-3 mb-4">
                                             <div class="row g-3">
-                                                <div class="col-12">
-                                                    <label class="form-label">Subject <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control" name="subject" required="required"
-                                                           placeholder="Brief summary of the issue"/>
-                                                </div>
-                                                <div class="col-12 description-field">
-                                                    <label class="form-label">Description <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" name="description" rows="5" required="required"
-                                                              placeholder="Provide detailed explanation of the issue..."></textarea>
-                                                </div>
-
-                                                <!-- Conditional fields will be shown/hidden by JS (cloud_ticket_form.js) -->
-                                                <div class="col-12 technical-fields d-none">
+                                           <!-- Conditional fields will be shown/hidden by JS (cloud_ticket_form.js) -->
+                                                <div class="col-4 technical-fields d-none">
                                                     <label class="form-label">Affected Component</label>
                                                     <select class="form-select" name="affected_component">
                                                         <option value="">-- Select --</option>
@@ -138,35 +123,42 @@
                                                         <option value="other">Other</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-12 technical-fields d-none">
+                                                <div class="col-4 technical-fields d-none">
                                                     <label class="form-label">VM / Instance ID(s)</label>
                                                     <input type="text" class="form-control" name="instance_ids"/>
                                                 </div>
-                                                <div class="col-12 technical-fields d-none">
-                                                    <label class="form-label">Error Messages / Logs</label>
-                                                    <textarea class="form-control" name="error_logs" rows="4"></textarea>
-                                                </div>
-                                                <div class="col-12 technical-fields d-none">
+                                               
+                                                <div class="col-4 technical-fields d-none">
                                                     <label class="form-label">Time of Issue Occurrence</label>
                                                     <input type="datetime-local" class="form-control" name="issue_time"/>
                                                 </div>
 
-                                                <div class="col-12 financial-description d-none">
+                                                <div class="col-4 financial-description d-none">
                                                     <label class="form-label">Billing Issue Description <span class="text-danger">*</span></label>
                                                     <textarea class="form-control" name="billing_description" rows="5"></textarea>
                                                 </div>
-                                                <div class="col-12 financial-fields d-none">
+                                                <div class="col-4 financial-fields d-none">
                                                     <label class="form-label">Invoice / Transaction ID</label>
                                                     <input type="text" class="form-control" name="invoice_id"/>
                                                 </div>
-                                                <div class="col-12 financial-fields d-none">
+                                                <div class="col-4 financial-fields d-none">
                                                     <label class="form-label">Billing Period</label>
                                                     <input type="text" class="form-control" name="billing_period"/>
                                                 </div>
 
-                                                <div class="col-12 management-description d-none">
+                                                <div class="col-4 management-description d-none">
                                                     <label class="form-label">Reason for Management Attention <span class="text-danger">*</span></label>
                                                     <textarea class="form-control" name="management_reason" rows="5"></textarea>
+                                                </div>
+                                                  <div class="col-12">
+                                                    <label class="form-label">Subject <span class="text-danger">*</span></label>
+                                                    <input type="text" class="form-control" name="subject" required="required"
+                                                           placeholder="Brief summary of the issue"/>
+                                                </div>
+                                                <div class="col-12 description-field">
+                                                    <label class="form-label">Description <span class="text-danger">*</span></label>
+                                                    <textarea class="form-control" name="description" rows="5" required="required"
+                                                              placeholder="Provide detailed explanation of the issue..."></textarea>
                                                 </div>
 
                                                 <div class="col-12">

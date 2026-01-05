@@ -7,14 +7,20 @@
         <form string="Cloud Support Ticket">
             <header>
                 <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
-                <button name="action_assign_to_me" string="Assign to Me" type="object" class="oe_highlight"
-                        invisible="not can_assign"/>
+                <!-- <button name="action_assign_to_me" string="Assign to Me" type="object" class="oe_highlight"
+                        invisible="not can_assign"/> -->
                 <button name="action_assign_ticket" string="Assign" type="object" class="oe_highlight"
                         invisible="not can_assign"/>
                 <button name="action_escalate" string="Escalate to Manager" type="object" class="oe_highlight"
                         invisible="not can_escalate"/>
                 <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="oe_highlight"
                         invisible="not can_escalate_to_ceo"/>
+                <button name="action_mark_resolved"
+                        string="Mark Resolved"
+                        type="object"
+                        class="oe_highlight btn-success"
+                        icon="fa-check-circle"
+                        invisible="(issue_fixed == 'yes') or (issue_fixed_cloud_visible == False)"/>
             </header>
             <sheet>
                 <div class="oe_title">
@@ -35,27 +41,32 @@
                                options="{'classes': {'low': 'bg-success', 'medium': 'bg-warning', 'high': 'bg-danger'}}"/>
                     </group>
                 </group>
-                <group string="Issue Details">
-                    <field name="subject"/>
-                    <field name="description"/>
-                    <!-- Technical fields - visible only when issue_type == 'technical' -->
-                    <field name="affected_component" invisible="issue_type != 'technical'"/>
-                    <field name="instance_ids" invisible="issue_type != 'technical'"/>
-                    <field name="error_logs" invisible="issue_type != 'technical'"/>
-                    <field name="issue_time" invisible="issue_type != 'technical'"/>
-                    <!-- Financial fields -->
-                    <field name="invoice_id" invisible="issue_type != 'financial'"/>
-                    <field name="billing_period" invisible="issue_type != 'financial'"/>
-                    <field name="billing_description" invisible="issue_type != 'financial'"/>
-                    <!-- Management fields -->
-                    <field name="management_reason" invisible="issue_type != 'management'"/>
+                <group> 
+                    <group string="Issue Details">
+                        <field name="subject"/>
+                        <field name="description"/>
+                        <!-- Technical fields - visible only when issue_type == 'technical' -->
+                        <field name="affected_component" invisible="issue_type != 'technical'"/>
+                        <field name="instance_ids" invisible="issue_type != 'technical'"/>
+                        <!-- <field name="error_logs" invisible="issue_type != 'technical'"/> -->
+                        <field name="issue_time" invisible="issue_type != 'technical'"/>
+                        <!-- Financial fields -->
+                        <field name="invoice_id" invisible="issue_type != 'financial'"/>
+                        <field name="billing_period" invisible="issue_type != 'financial'"/>
+                        <field name="billing_description" invisible="issue_type != 'financial'"/>
+                        <!-- Management fields -->
+                       <field name="management_reason" invisible="issue_type != 'management'"/>
+                    </group>
+                    
+                         <group string="Assignment and Escalation">
+                            <field name="assigned_user_id"/>
+                            <field name="escalated"/>
+                            <field name="escalated_to_ceo"/>
+                            <field name="escalated_by"/>
+                        </group>
+                
                 </group>
-                <group string="Assignment and Escalation">
-                    <field name="assigned_user_id"/>
-                    <field name="escalated"/>
-                    <field name="escalated_to_ceo"/>
-                    <field name="escalated_by"/>
-                </group>
+              
 
                 <!-- Hidden technical fields for visibility logic -->
                 <field name="stage_id_name" invisible="1"/>
@@ -68,17 +79,68 @@
                 <field name="is_cloud_finance" invisible="1"/>
                 <field name="is_cloud_manager" invisible="1"/>
                 <field name="assigned_badge_visible" invisible="1"/>
-                <field name="escalated_badge_visible" invisible="1"/>
+                <field name="escalated_manager_badge_visible" invisible="1"/>
+                <field name="escalated_ceo_badge_visible" invisible="1"/>
                 <field name="issue_fixed_cloud_visible" invisible="1"/>
             </sheet>
-            <div class="oe_chatter">
-                <field name="message_follower_ids"/>
-                <field name="activity_ids"/>
-                <field name="message_ids"/>
-            </div>
+           <chatter/>
         </form>
     </field>
 </record>
+<record id="view_cloud_assign_ticket_wizard_form" model="ir.ui.view">
+    <field name="name">cloud.assign.ticket.wizard.form</field>
+    <field name="model">cloud.assign.ticket.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Assign Cloud Ticket">
+            <group>
+                <field name="ticket_id" invisible="1"/>
+                <field name="assigned_user_id" domain="domain_assigned_user_id"/>
+                <field name="reason" placeholder="Optional reason for assignment..."/>
+            </group>
+            <footer>
+                <button name="action_assign_ticket" string="Assign" type="object" class="btn-primary"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+
+<record id="view_cloud_escalate_wizard_form" model="ir.ui.view">
+    <field name="name">cloud.escalate.wizard.form</field>
+    <field name="model">cloud.escalate.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Escalate to Cloud Manager">
+            <group>
+                <field name="ticket_id" invisible="1"/>
+                <field name="manager_id"/>
+                <field name="reason" placeholder="Explain why this needs manager attention..." required="1"/>
+            </group>
+            <footer>
+                <button name="action_escalate" string="Escalate" type="object" class="btn-warning"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+
+<record id="view_cloud_escalate_to_ceo_wizard_form" model="ir.ui.view">
+    <field name="name">cloud.escalate.to.ceo.wizard.form</field>
+    <field name="model">cloud.escalate.to.ceo.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Escalate to CEO">
+            <group>
+                <field name="ticket_id" invisible="1"/>
+                <field name="ceo_id"/>
+                <field name="reason" placeholder="Explain why this requires CEO attention..." required="1"/>
+            </group>
+            <footer>
+                <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="btn-danger"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+
 <record id="view_ticket_helpdesk_cloud_kanban" model="ir.ui.view">
     <field name="name">ticket.helpdesk.cloud.kanban</field>
     <field name="model">ticket.helpdesk.cloud</field>
@@ -96,7 +158,8 @@
             <field name="can_escalate"/>
             <field name="can_escalate_to_ceo"/>
             <field name="assigned_badge_visible"/>
-            <field name="escalated_badge_visible"/>
+            <field name="escalated_manager_badge_visible"/>
+            <field name="escalated_ceo_badge_visible"/>
             <field name="issue_fixed_cloud_visible"/>
             <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
             <templates>
@@ -156,14 +219,22 @@
                                 </div>
                             </div>
                             <div class="d-flex flex-wrap gap-2">
-                                <t t-if="record.assigned_badge_visible.raw_value">
+                               <t t-if="record.assigned_badge_visible.raw_value">
                                     <span class="badge bg-info-subtle text-info px-3 py-1">
-                                        <i class="fa fa-user-check me-1"/> Assigned
+                                        <i class="fa fa-user-check me-1"/> Assigned: <field name="assigned_user_id"/>
                                     </span>
                                 </t>
-                                <t t-if="record.escalated_badge_visible.raw_value">
+                                <!-- Escalated to Manager -->
+                                <t t-if="record.escalated_manager_badge_visible.raw_value">
                                     <span class="badge bg-warning-subtle text-warning px-3 py-1">
-                                        <i class="fa fa-exclamation me-1"/> Escalated
+                                        <i class="fa fa-exclamation me-1"/> Escalated: <field name="assigned_user_id"/>
+                                    </span>
+                                </t>
+
+                                <!-- Escalated to CEO -->
+                                <t t-if="record.escalated_ceo_badge_visible.raw_value">
+                                    <span class="badge bg-danger-subtle text-danger px-3 py-1 fw-bold">
+                                        <i class="fa fa-exclamation-triangle me-1"/> Escalated: <field name="assigned_user_id"/>
                                     </span>
                                 </t>
                             </div>
