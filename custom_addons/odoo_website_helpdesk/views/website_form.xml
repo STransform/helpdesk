@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <odoo>
+
     <!-- Helpdesk ticket menu -->
     <record id="website_helpdesk" model="website.menu">
         <field name="name">Helpdesk</field>
@@ -8,262 +9,325 @@
         <field name="sequence" type="int">55</field>
     </record>
 
-    <!-- Thank You Page -->
-    <record id="odoo_website_helpdesk.helpdesk_thanks" model="website.page">
-        <field name="name">Thanks (Helpdesk)</field>
-        <field name="type">qweb</field>
-        <field name="url">/helpdesk-thank-you</field>
-        <field name="website_indexed" eval="False" />
-        <field name="is_published">True</field>
-        <field name="key">odoo_website_helpdesk.helpdesk_thanks</field>
-        <field name="arch" type="xml">
-            <t name="Thanks (Helpdesk)" t-name="odoo_website_helpdesk.helpdesk_thanks">
-                <t t-call="website.layout">
-                    <div id="wrap" class="oe_structure oe_empty">
-                        <section class="s_text_block pt40 pb40 o_colored_level" data-snippet="s_text_block">
-                            <div class="container s_allow_columns">
-                                <div class="row">
-                                    <div class="col-lg-7 col-xl-6 mr-lg-auto">
-                                        <span class="d-block fa fa-4x fa-handshake-o mx-auto rounded-circle bg-primary" />
-                                        <br />
-                                        <h1 class="text-center">Thank You!</h1>
-                                        <div class="pb16 pt16 s_hr" data-snippet="s_hr" data-name="Separator">
-                                            <hr class="mx-auto border-top w-50 border-dark text-center" />
-                                        </div>
-                                        <h5 class="text-center">
-                                            <span class="fa fa-check-circle" />
-                                            <span>Your Ticket <a t-attf-href="/my/tickets/#{request.session.ticket_id}">
-                                                    <strong><t t-esc="request.session.ticket_number" /></strong>
-                                                </a> has been registered <b>successfully</b>
-                                            </span>
-                                        </h5>
-                                        <p class="text-center">We will get back to you shortly.</p>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <ul class="list-unstyled mb-0 pl-2">
-                                            <li class="mt-5">OTech Engineering and Technology Solutions PLC</li>
-                                            <li><i class="fa fa-map-marker fa-fw mr-2" /><span class="o_force_ltr">Beside Beteseb Academy School, Ayertena, Addis Ababa, Ethiopia</span></li>
-                                            <li><i class="fa fa-phone fa-fw mr-2" /><span class="o_force_ltr">0903350035</span></li>
-                                            <li><i class="fa fa-1x fa-fw fa-envelope mr-2" /><span>oets@otech.et</span></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </section>
-                    </div>
-                </t>
-            </t>
-        </field>
-    </record>
+    <!-- Thank You Page - Clean & Centered -->
+  <record id="odoo_website_helpdesk.helpdesk_thanks" model="website.page">
+    <field name="name">Thanks (Helpdesk)</field>
+    <field name="type">qweb</field>
+    <field name="url">/helpdesk-thank-you</field>
+    <field name="website_indexed" eval="False" />
+    <field name="is_published">True</field>
+    <field name="key">odoo_website_helpdesk.helpdesk_thanks</field>
+    <field name="arch" type="xml">
+        <t name="Thanks (Helpdesk)" t-name="odoo_website_helpdesk.helpdesk_thanks">
+            <t t-call="website.layout">
+                <style>
+                    .thanks-wrapper {
+                        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                        min-height: 90vh;
+                        display: flex;
+                        align-items: center;
+                    }
+                    .success-card {
+                        border: none;
+                        border-radius: 1.5rem;
+                        overflow: hidden;
+                    }
+                    .success-icon-animate {
+                        animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+                    }
+                    @keyframes scaleIn {
+                        from { transform: scale(0.5); opacity: 0; }
+                        to { transform: scale(1); opacity: 1; }
+                    }
+                    .ticket-badge {
+                        background: #e7f5ea;
+                        color: #198754;
+                        padding: 0.5rem 1rem;
+                        border-radius: 50px;
+                        font-weight: 600;
+                        text-decoration: none;
+                        transition: all 0.2s;
+                    }
+                    .ticket-badge:hover {
+                        background: #198754;
+                        color: #fff;
+                    }
+                    .contact-footer {
+                        background-color: #f8f9fa;
+                        border-top: 1px solid #eee;
+                    }
+                </style>
 
-    <!-- Helpdesk Ticket Form -->
-   <template id="ticket_form" name="Helpdesk Ticket">
-        <t t-call="website.layout">
-            <t t-set="contactus_form_values" t-value="{
-                'email_to': res_company.email,
-                'name': request.params.get('name', ''),
-                'phone': request.params.get('phone', ''),
-                'email_from': request.params.get('email_from', ''),
-                'subject': request.params.get('subject', ''),
-            }"/>
-            <span class="d-none" data-for="contactus_form" t-att-data-values="contactus_form_values"/>
+                <div class="thanks-wrapper">
+                    <div class="container">
+                        <div class="row justify-content-center">
+                            <div class="col-12 col-md-10 col-lg-7">
+                                <div class="card success-card shadow-lg">
+                                    <div class="card-body p-5 text-center">
+                                        <div class="mb-4 success-icon-animate">
+                                            <div class="display-1 text-dark">
+                                                <i class="fa fa-check-circle"></i>
+                                            </div>
+                                        </div>
 
-            <div id="wrap" class="bg-light">
-                <!-- Header -->
-                <section class="py-2 bg-primary text-white text-center">
-                    <div class="container-fluid px-4 px-md-5">
-                        <h1 class="display-5 fw-bold mb-3">Support Tickets</h1>
-                        <!-- <p class="lead mb-0 opacity-90">We're here to help you</p> -->
-                    </div>
-                </section>
-
-                <section class="py-2">
-                    <div class="container-fluid px-4 px-md-5">
-                        <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
-
-                            <form id="Ticket_form"
-                                  action="/website/form/"
-                                  method="post"
-                                  enctype="multipart/form-data"
-                                  class="o_mark_required s_website_form"
-                                  data-mark="*"
-                                  data-model_name="ticket.helpdesk"
-                                  data-success-mode="redirect"
-                                  data-success-page="/helpdesk-thank-you"
-                                  data-pre-fill="true">
-
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                                
-                                <!-- 2nd step,from controller web_form.py Hidden div for JS translations 
-                                 These <span> elements are hidden, but their text content contains the correct translated message
-                                 The DOM ends up containing real translated text like -->
-                                <div id="finance_error_messages" class="d-none">
-                                    <span id="err_msg_phone" t-esc="trans.get('phone_digits', 'Phone Number must be exactly 10 digits.')"/>
-                                    <span id="err_msg_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
-                                    <span id="err_msg_bank" t-esc="trans.get('bank_digits', 'Bank Account must be exactly 13 digits.')"/>
-                                    <span id="err_msg_reg" t-esc="trans.get('reg_digits', 'Registration Number must be exactly 29 digits.')"/>
-                                </div>
-                                <!-- 3 step is on js website_form_finance.js 
-                                 this JS reads the actual text from the hidden <span> in the DOM 
-                                 Falls back to _t() only if the span is missing or empty-->
-
-                                <!-- THIS IS THE ONLY REQUIRED STRUCTURE -->
-                                <div class="s_website_form_rows row g-4">
-
-                                    <!-- ROW 1: Name | Email | Phone -->
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Full Name <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" t-att-placeholder="ph.get('customer_name')"/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Email <span class="s_website_form_mark">*</span></label>
-                                            <input type="email" name="email_from" class="form-control s_website_form_input" data-fill-with="email" t-att-placeholder="ph.get('email')"/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Phone<span class="s_website_form_mark">*</span></label>
-                                            <input type="tel" name="phone" class="form-control s_website_form_input" t-att-placeholder="ph.get('phone')" t-att-value="prefill.get('phone') or ''"/>
-                                        </div>
-                                    </div>
-
-                                    <!-- ROW 2 -->
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Location <span class="s_website_form_mark">*</span></label>
-                                            <select name="location_id" class="form-select s_website_form_input" required="">
-                                                <option value="">-- <t t-esc="ph.get('location')"/> --</option>
-                                                <t t-foreach="locations or []" t-as="p">
-                                                    <option t-att-value="p.id" t-att-selected="str(p.id) == prefill.get('location_id')"><t t-esc="p.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Problem Type <span class="s_website_form_mark">*</span></label>
-                                            <select name="ticket_type_id" class="form-select s_website_form_input" required="">
-                                                <option value="">-- <t t-esc="ph.get('problem_type')"/> --</option>
-                                                <t t-foreach="types or []" t-as="p">
-                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Category <span class="s_website_form_mark">*</span></label>
-                                            <select name="category_id" id="ticket_category_select" class="form-select s_website_form_input" required="">
-                                                <option value="">-- <t t-esc="ph.get('category')"/> --</option>
-                                                <t t-foreach="request.env['helpdesk.category'].sudo().search([('website_published', '=', True)], order='name')" t-as="cat">
-                                                    <option t-att-value="cat.id"><t t-esc="cat.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Severity <span class="s_website_form_mark">*</span></label>
-                                            <select name="severity" class="form-select s_website_form_input" required="">
-                                                <option value="low">Low</option>
-                                                <option value="medium" selected="selected">Medium</option>
-                                                <option value="high">High</option>
-                                            </select>
-                                        </div>
-                                    </div>
-
-                                    <!-- Finance Specific Fields (Hidden by default) -->
-                                      <div class="col-lg-4 finance-field d-none">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Username <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="username" class="form-control s_website_form_input" t-att-placeholder="ph.get('username')"/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4 finance-field d-none">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Bank Account <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="bank_account" class="form-control s_website_form_input" t-att-placeholder="ph.get('bank_account')"/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4 finance-field d-none">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Registration Number <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="registration_number" class="form-control s_website_form_input" t-att-placeholder="ph.get('registration_number')"/>
-                                        </div>
-                                    </div>
-                                  
-
-                                   
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">AnyDesk Address <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="any_desk_address" class="form-control s_website_form_input"  t-att-placeholder="ph.get('anydesk')" required=""/>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Kit Number <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="kit_number"  class="form-control s_website_form_input" t-att-placeholder="ph.get('kit_number')"/>
-                                        </div>
-                                    </div>
-
-                                    <!-- ROW 4 -->
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Kit Type<span class="s_website_form_mark">*</span></label>
-                                            <select name="kit_type_id" class="form-select s_website_form_input">
-                                                <option value="">-- <t t-esc="ph.get('kit_type')"/> --</option>
-                                                <t t-foreach="kit_types or []" t-as="p">
-                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
-                                                </t>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field">
-                                            <label class="form-label fw-semibold">Attachments</label>
-                                            <input type="file" name="ticket_attachment" class="form-control" multiple=""/>
-                                            <!-- <small class="text-muted">Optional</small> -->
-                                        </div>
-                                    </div>
+                                        <h1 class="display-5 fw-bold text-dark mb-3">Request Received</h1>
+                                        <p class="lead text-muted mb-4">
+                                            Thank you! Your support ticket 
+                                            <a t-attf-href="/my/tickets/#{request.session.ticket_id}" class="ticket-badge mx-1 text-danger">
+                                                <i class="fa fa-tag me-1 small text-danger"></i>
+                                                <t t-esc="request.session.ticket_number"/>
+                                            </a> 
+                                            is now in our queue.
+                                        </p>
                                         
-                                    <div class="col-lg-4">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Subject <span class="s_website_form_mark">*</span></label>
-                                            <input type="text" name="subject" class="form-control s_website_form_input" required=""  t-att-placeholder="ph.get('subject')"/>
+                                        <div class="alert alert-info border-0 rounded-3 mb-5 py-3">
+                                            <i class="fa fa-info-circle me-2"></i>
+                                            Our technical team usually responds within <strong>2-4 business hours</strong>.
                                         </div>
-                                    </div>
-                                   
 
-                                   
-                                    <div class="col-12">
-                                        <div class="s_website_form_field s_website_form_required">
-                                            <label class="form-label fw-semibold">Description <span class="s_website_form_mark">*</span></label>
-                                            <textarea name="description" class="form-control s_website_form_input" rows="2" required="" t-att-placeholder="ph.get('description')"></textarea>
-                                        </div>
-                                    </div>
-                                  
-                                    <div class="col-12 text-center mt-2">
-                                        <div class="s_website_form_submit">
-                                            <a href="#" role="button" class="btn btn-primary btn-lg px-5 py-3 fw-bold s_website_form_send">
-                                                Submit
+                                        <div class="d-grid d-sm-flex gap-3 justify-content-center">
+                                            <a href="/my/tickets" class="btn btn-dark btn-lg rounded-pill px-5 py-3 shadow-sm btn-hover-lift">
+                                                <i class="fa fa-list-ul me-2 small"></i>My Tickets
                                             </a>
-                                            <span id="s_website_form_result"/>
+                                            <a href="/" class="btn btn-outline-secondary btn-lg rounded-pill px-5 py-3 btn-hover-lift">
+                                                Return Home
+                                            </a>
                                         </div>
                                     </div>
 
+                                    <div class="contact-footer p-4 text-center">
+                                        <h6 class="text-uppercase fw-bold small text-secondary mb-3">OTech Engineering &amp; Technology Solutions</h6>
+                                        <div class="row g-3 justify-content-center small text-muted">
+                                            <div class="col-auto">
+                                                <i class="fa fa-map-marker text-primary me-1"></i> Addis Ababa, Ethiopia
+                                            </div>
+                                            <div class="col-auto d-none d-sm-block text-light">|</div>
+                                            <div class="col-auto">
+                                                <i class="fa fa-phone text-primary me-1"></i> 0903350035
+                                            </div>
+                                            <div class="col-auto d-none d-sm-block text-light">|</div>
+                                            <div class="col-auto">
+                                                <i class="fa fa-envelope text-primary me-1"></i> oets@otech.et
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                            </form>
+                                
+                                <p class="text-center mt-4 text-muted small">
+                                    Need immediate help? Call us directly during business hours.
+                                </p>
+                            </div>
                         </div>
                     </div>
-                </section>
+                </div>
+            </t>
+        </t>
+    </field>
+</record>
+
+    <!-- Helpdesk Ticket Form - Optimized Width & Spacing -->
+    <template id="ticket_form" name="Helpdesk Ticket">
+        <t t-call="website.layout">
+            <style>
+                .form-label {
+                    font-size: 0.75rem;
+                    text-transform: uppercase;
+                    letter-spacing: 0.5px;
+                    color: #6c757d;
+                    font-weight: 700;
+                    margin-bottom: 0.3rem;
+                }
+                .section-card {
+                    background-color: #f8f9fa;
+                    border: 1px solid #e9ecef;
+                    border-radius: 0.6rem;
+                    transition: all 0.2s ease;
+                }
+                .section-card:hover {
+                    background-color: #fff;
+                    border-color: var(--bs-primary);
+                    box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+                }
+                .btn-hover-lift {
+                    transition: transform 0.2s ease, box-shadow 0.2s ease;
+                }
+                .btn-hover-lift:hover {
+                    transform: translateY(-3px);
+                    box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+                }
+            </style>
+
+            <div id="wrap" class="o_portal bg-100">
+                <div class="container-fluid py-5 px-4 px-md-5">
+                    <div class="row justify-content-center">
+                       
+                        <div class="col-12">
+                            <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
+                                <div class="card-header bg-dark text-white text-center py-5">
+                                    <h3 class="mb-0 fw-bold">
+                                        <i class="fa fa-ticket-alt fa-2x me-3"></i>Support Ticket
+                                    </h3>
+                                    <p class="mb-0 mt-3 opacity-90 lead">Please provide accurate details for faster resolution</p>
+                                </div>
+
+                                <div class="card-body p-4 p-md-5 bg-white">
+                                    <form id="Ticket_form"
+                                          action="/website/form/"
+                                          method="post"
+                                          enctype="multipart/form-data"
+                                          class="o_mark_required s_website_form"
+                                          data-mark="*"
+                                          data-model_name="ticket.helpdesk"
+                                          data-success-mode="redirect"
+                                          data-success-page="/helpdesk-thank-you"
+                                          data-pre-fill="true">
+
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                        <div id="finance_error_messages" class="d-none">
+                                            <span id="err_msg_phone" t-esc="trans.get('phone_digits', 'Phone Number must be exactly 10 digits.')"/>
+                                            <span id="err_msg_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
+                                            <span id="err_msg_bank" t-esc="trans.get('bank_digits', 'Bank Account must be exactly 13 digits.')"/>
+                                            <span id="err_msg_reg" t-esc="trans.get('reg_digits', 'Registration Number must be exactly 29 digits.')"/>
+                                        </div>
+
+                                        <div class="s_website_form_rows row g-4">
+                                            <!-- Personal Information -->
+                                            <div class="col-12">
+                                                <div class="section-card p-4">
+                                                    <div class="row g-4">
+                                                        <div class="col-lg-4">
+                                                            <label class="form-label">Full Name <span class="s_website_form_mark">*</span></label>
+                                                            <input type="text" name="customer_name" class="form-control s_website_form_input" required="" data-fill-with="name" t-att-placeholder="ph.get('customer_name')"/>
+                                                        </div>
+                                                        <div class="col-lg-4">
+                                                            <label class="form-label">Email <span class="s_website_form_mark">*</span></label>
+                                                            <input type="email" name="email_from" class="form-control s_website_form_input" data-fill-with="email" t-att-placeholder="ph.get('email')"/>
+                                                        </div>
+                                                        <div class="col-lg-4">
+                                                            <label class="form-label">Phone <span class="s_website_form_mark">*</span></label>
+                                                            <input type="tel" name="phone" class="form-control s_website_form_input" t-att-placeholder="ph.get('phone')" t-att-value="prefill.get('phone') or ''"/>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Ticket Details -->
+                                            <div class="col-12">
+                                                <div class="section-card p-4">
+                                                    <div class="row g-4">
+                                                        <div class="col-lg-3">
+                                                            <label class="form-label">Category <span class="s_website_form_mark">*</span></label>
+                                                            <select name="category_id" id="ticket_category_select" class="form-select s_website_form_input" required="">
+                                                                <option value="">-- <t t-esc="ph.get('category')"/> --</option>
+                                                                <t t-foreach="request.env['helpdesk.category'].sudo().search([('website_published', '=', True)], order='name')" t-as="cat">
+                                                                    <option t-att-value="cat.id"><t t-esc="cat.name"/></option>
+                                                                </t>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-lg-3">
+                                                            <label class="form-label">Location <span class="s_website_form_mark">*</span></label>
+                                                            <select name="location_id" class="form-select s_website_form_input" required="">
+                                                                <option value="">-- <t t-esc="ph.get('location')"/> --</option>
+                                                                <t t-foreach="locations or []" t-as="p">
+                                                                    <option t-att-value="p.id" t-att-selected="str(p.id) == prefill.get('location_id')"><t t-esc="p.name"/></option>
+                                                                </t>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-lg-3">
+                                                            <label class="form-label">Problem Type <span class="s_website_form_mark">*</span></label>
+                                                            <select name="ticket_type_id" class="form-select s_website_form_input" required="">
+                                                                <option value="">-- <t t-esc="ph.get('problem_type')"/> --</option>
+                                                                <t t-foreach="types or []" t-as="p">
+                                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                                </t>
+                                                            </select>
+                                                        </div>
+                                                        
+                                                        <div class="col-lg-3">
+                                                            <label class="form-label">Severity <span class="s_website_form_mark">*</span></label>
+                                                            <select name="severity" class="form-select s_website_form_input" required="">
+                                                                <option value="low">Low</option>
+                                                                <option value="medium" selected="selected">Medium</option>
+                                                                <option value="high">High</option>
+                                                            </select>
+                                                        </div>
+
+                                                        <!-- Finance Fields (hidden) -->
+                                                        <div class="col-lg-4 finance-field d-none">
+                                                            <label class="form-label">Username <span class="s_website_form_mark">*</span></label>
+                                                            <input type="text" name="username" class="form-control s_website_form_input" t-att-placeholder="ph.get('username')"/>
+                                                        </div>
+                                                        <div class="col-lg-4 finance-field d-none">
+                                                            <label class="form-label">Bank Account <span class="s_website_form_mark">*</span></label>
+                                                            <input type="text" name="bank_account" class="form-control s_website_form_input" t-att-placeholder="ph.get('bank_account')"/>
+                                                        </div>
+                                                        <div class="col-lg-4 finance-field d-none">
+                                                            <label class="form-label">Registration Number <span class="s_website_form_mark">*</span></label>
+                                                            <input type="text" name="registration_number" class="form-control s_website_form_input" t-att-placeholder="ph.get('registration_number')"/>
+                                                        </div>
+
+                                                        <div class="col-lg-4">
+                                                            <label class="form-label">AnyDesk Address <span class="s_website_form_mark">*</span></label>
+                                                            <input type="text" name="any_desk_address" class="form-control s_website_form_input" required="" t-att-placeholder="ph.get('anydesk')"/>
+                                                        </div>
+                                                        <div class="col-lg-4">
+                                                            <label class="form-label">Kit Number</label>
+                                                            <input type="text" name="kit_number" class="form-control s_website_form_input" t-att-placeholder="ph.get('kit_number')"/>
+                                                        </div>
+                                                        <div class="col-lg-4">
+                                                            <label class="form-label">Kit Type</label>
+                                                            <select name="kit_type_id" class="form-select s_website_form_input">
+                                                                <option value="">-- <t t-esc="ph.get('kit_type')"/> --</option>
+                                                                <t t-foreach="kit_types or []" t-as="p">
+                                                                    <option t-att-value="p.id"><t t-esc="p.name"/></option>
+                                                                </t>
+                                                            </select>
+                                                        </div>
+                                                        <div class="col-lg-6">
+                                                            <label class="form-label">Attachments</label>
+                                                            <input type="file" name="ticket_attachment" class="form-control" multiple=""/>
+                                                        </div>
+                                                        <div class="col-lg-6">
+                                                            <label class="form-label">Subject <span class="s_website_form_mark">*</span></label>
+                                                            <input type="text" name="subject" class="form-control s_website_form_input" required="" t-att-placeholder="ph.get('subject')"/>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Description -->
+                                            <div class="col-12">
+                                                <div class="section-card p-4">
+                                                    <div class="row g-4">
+                                                        <div class="col-12">
+                                                            <label class="form-label">Description <span class="s_website_form_mark">*</span></label>
+                                                            <textarea name="description" class="form-control s_website_form_input" rows="5" required="" t-att-placeholder="ph.get('description')"></textarea>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- Submit Button -->
+                                            <div class="col-12 text-center mt-5 s_website_form_submit">
+                                                <button type="submit" class="btn btn-dark px-5 py-3 fw-bold shadow-sm btn-hover-lift rounded-pill s_website_form_send">
+                                                    Submit Ticket
+                                                </button>
+                                                <span id="s_website_form_result" class="d-block mt-3"/>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </t>
     </template>
-    <!-- Supervisor Ticket Form -->
+
+   
+
+<!-- Supervisor Ticket Form -->
     <template id="supervisor_ticket_form" name="Supervisor Ticket">
         <t t-call="website.layout">
             <t t-set="contactus_form_values" t-value="{

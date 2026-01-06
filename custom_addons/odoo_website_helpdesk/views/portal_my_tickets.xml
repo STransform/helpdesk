@@ -199,7 +199,7 @@
                         <!-- Create Button -->
                         <div class="text-center mt-4">
                             <a href="/helpdesk_ticket"
-                               class="btn btn-success rounded-pill px-5 py-3 shadow-sm">
+                               class="btn btn-dark rounded-pill px-5 py-3 shadow-sm">
                                 <i class="fa fa-plus-circle me-2"></i> Create New Ticket
                             </a>
                         </div>
