@@ -513,6 +513,7 @@
 
                                     <div class="col-12 text-center mt-2">
                                         <div class="s_website_form_submit">
+                                            <a href="/" class="text-muted text-decoration-none small fw-bold">Cancel</a>
                                             <a href="#" role="button" class="btn btn-primary btn-lg px-5 py-3 fw-bold s_website_form_send">
                                                 Submit Ticket
                                             </a>

@@ -253,7 +253,7 @@ class CustomSignup(AuthSignupHome):
                 'bank_digits': 'የባንክ ሂሳብ በትክክል 13 አሃዝ መሆን አለበት',
             },
             'om_ET': {
-                'password_mismatch': 'Jecha darrii wal hin qabu',
+                'password_mismatch': 'Jecha darbiinsaa wal hin madaalu',
                 'phone_digits': 'Lakkoofsi bilbilaa dijiitii 10 qabaachuu qaba',
                 'phone_start': 'Lakkoofsi bilbilaa 0n eegaluu qaba',
                 'bank_digits': 'Lakkoofsi baankii dijiitii 13 qabaachuu qaba',
