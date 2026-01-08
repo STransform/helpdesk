@@ -41,7 +41,7 @@ export class CloudPortalDashboard extends Component {
         });
     }
 
-   async loadDashboardData() {
+    async loadDashboardData() {
         try {
             const result = await this.orm.call(
                 "ticket.helpdesk.cloud",
@@ -115,7 +115,7 @@ export class CloudPortalDashboard extends Component {
 
     _getBaseDomain() {
         const mode = this.state.dashboard_mode;
-        const userId = this.env.userId;  
+        const userId = this.env.userId;
 
         if (!userId) {
             console.warn("User ID not available in env");
@@ -137,7 +137,7 @@ export class CloudPortalDashboard extends Component {
         return domain;
     }
 
-  _openTicketView(title, stage_domain = []) {
+    _openTicketView(title, stage_domain = []) {
         // Use the exact same domain used for dashboard counts
         let domain = [...(this.state.dashboard_domain || [])];
 

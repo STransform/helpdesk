@@ -94,7 +94,7 @@ class TicketHelpdeskCloud(models.Model):
     invoice_id = fields.Char(string="Invoice / Transaction ID")
     billing_period = fields.Char(string="Billing Period")
     billing_description = fields.Text(string="Billing Issue Description")
-
+    
     # Management-specific fields
    
     management_reason = fields.Text(string="Reason for Management Attention")

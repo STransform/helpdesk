@@ -280,33 +280,23 @@ class TicketHelpdeskSoftware(models.Model):
         }
     
     def _send_assignment_notification(self, assigned_user, assignment_type):
-        """Send notification when ticket is assigned (robust version)"""
         self.ensure_one()
         if not assigned_user:
             return
-
-        # type_label = dict(self._fields['assignment_type'].selection).get(
-        #     assignment_type, assignment_type
-        # )
 
         title = _("Software Ticket: Assigned to You")
         message = _(
             "You have been assigned a software support ticket.\n"
             "Ticket: {ticket}\n"
             "Subject: {subject}\n"
-            "Assignment Type: {atype}\n"
             "Assigned by: {by}"
         ).format(
             ticket=self.name,
             subject=self.subject or _("No subject"),
-            # atype=type_label,
             by=self.env.user.name,
         )
 
-        # Use the helper method
-        self._send_custom_notification(
-            assigned_user, title, message
-        )
+        self._send_custom_notification(assigned_user, title, message)
 
 
     
