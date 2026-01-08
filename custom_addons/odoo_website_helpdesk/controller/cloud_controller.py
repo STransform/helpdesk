@@ -25,6 +25,8 @@ class CloudHelpdeskController(http.Controller):
             'project_name': partner.company_name or '',  # ←company_name as fallback
             'tenant_id': partner.tenant_id or '',      
         }
+        #To Add translations to route to pass translations
+        values.update(self._get_cloud_translations())
         return request.render("odoo_website_helpdesk.cloud_ticket_form", values)
 
     @http.route('/helpdesk/cloud_submit', type='http', auth='user', website=True, methods=['POST'], csrf=True)
@@ -132,3 +134,140 @@ class CloudHelpdeskController(http.Controller):
             'ticket': ticket,
             'ticket_id': ticket.name or ticket.id,
         })
+    # For localization of cloud ticket form
+    def _get_cloud_translations(self):
+        lang = request.env.context.get('lang', 'en_US')
+
+        # Placeholders (ph)
+        placeholders = {
+            'am_ET': {
+                'customer_name': 'ሙሉ ስምዎ',
+                'email': 'ኢሜይልዎ',
+                'phone': 'ስልክ ቁጥር',
+                'project_name': 'የድርጅት / ፕሮጀክት ስም',
+                'tenant_id': 'የፕሮጀክት መለያ / Tenant ID',
+                'subject': 'አጭር ማጠቃለያ',
+                'description': 'ችግርዎን በዝርዝር ይግለጹ...',
+                'billing_description': 'የክፍያ ችግር ዝርዝር መግለጫ',
+                'management_reason': 'ለማኔጅመንት ትኩረት ምክንያት',
+                'issue_time': 'ችግር የተከሰተበት ጊዜ',
+                'instance_ids': 'VM / Instance ID(ዎች)',
+                'invoice_id': 'ደረሰኝ / ግብይት ID',
+                'billing_period': 'የክፍያ ጊዜ',
+            },
+            'om_ET': {
+                'customer_name': 'Maqaa guutuu',
+                'email': 'Imeelii kee',
+                'phone': 'Lakkoofsa bilbilaa',
+                'project_name': 'Maqaa dhaabbataa / pirojektii',
+                'tenant_id': 'ID pirojektii / Tenant ID',
+                'subject': 'Mataduree gabaabaa',
+                'description': 'Rakkina kee guutummaatti ibsi...',
+                'billing_description': 'Ibsa rakkina kaffaltii',
+                'management_reason': 'Sababa manaajumantitti',
+                'issue_time': 'Yeroo rakkina uumame',
+                'instance_ids': 'ID Instansii / VM',
+                'invoice_id': 'ID Invooyisii / Galii',
+                'billing_period': 'Yeroo kaffaltii',
+            }
+        }.get(lang, {
+            'customer_name': 'Full Name',
+            'email': 'Email',
+            'phone': 'Phone Number',
+            'project_name': 'Organization / Project Name',
+            'tenant_id': 'Project ID / Tenant ID',
+            'subject': 'Brief Summary',
+            'description': 'Describe your issue in detail...',
+            'billing_description': 'Billing Issue Description',
+            'management_reason': 'Reason for Management Attention',
+            'issue_time': 'Time of Issue Occurrence',
+            'instance_ids': 'VM / Instance ID(s)',
+            'invoice_id': 'Invoice / Transaction ID',
+            'billing_period': 'Billing Period',
+        })
+
+        # UI Labels & Headers
+        ui_translations = {
+            'am_ET': {
+                'header_cloud': 'የክላውድ ድጋፍ ቲኬት',
+                'sub_cloud': 'የክላውድ አገልግሎት ችግርዎን ያስገቡ',
+                'label_name': 'ሙሉ ስም',
+                'label_email': 'ኢሜይል',
+                'label_phone': 'ስልክ ቁጥር',
+                'label_project_name': 'የድርጅት / ፕሮጀክት ስም',
+                'label_tenant_id': 'የፕሮጀክት መለያ / Tenant ID',
+                'label_issue_type': 'የችግር ዓይነት',
+                'label_severity': 'የችግሩ ከባድነት',
+                'label_attachments': 'አባሪዎች',
+                'label_subject': 'ርዕስ',
+                'label_description': 'መግለጫ',
+                'label_billing_description': 'የክፍያ ችግር መግለጫ',
+                'label_management_reason': 'ለማኔጅመንት ትኩረት ምክንያት',
+                'label_issue_time': 'ችግር የተከሰበት ጊዜ',
+                'btn_submit': 'ቲኬት ላክ',
+                'btn_cancel': 'ሰርዝ',
+            },
+            'om_ET': {
+                'header_cloud': 'Tikeetii Deggersa Kilaawudii',
+                'sub_cloud': 'Rakkoo servisii kilaawudii kee galchi',
+                'label_name': 'Maqaa Guutuu',
+                'label_email': 'Imeelii',
+                'label_phone': 'Lakkoofsa Bilbilaa',
+                'label_project_name': 'Maqaa Dhaabbata / Pirojektii',
+                'label_tenant_id': 'ID Pirojektii / Tenant ID',
+                'label_issue_type': 'Gosa Rakkinaa',
+                'label_severity': 'Hamma Rakkinaa',
+                'label_attachments': 'Ataachimentii',
+                'label_subject': 'Mataduree',
+                'label_description': 'Ibsa',
+                'label_billing_description': 'Ibsa Rakkina Kaffaltii',
+                'label_management_reason': 'Sababa Manaajumantii',
+                'label_issue_time': 'Yeroo Rakkina Uumame',
+                'btn_submit': 'Tikeetii Ergi',
+                'btn_cancel': 'Haqi',
+            }
+        }.get(lang, {
+            'header_cloud': 'Cloud Support Ticket',
+            'sub_cloud': 'Submit your cloud service issue for fast resolution',
+            'label_name': 'Full Name',
+            'label_email': 'Email',
+            'label_phone': 'Phone',
+            'label_project_name': 'Organization / Project Name',
+            'label_tenant_id': 'Project ID / Tenant ID',
+            'label_issue_type': 'Issue Type',
+            'label_severity': 'Severity',
+            'label_attachments': 'Attachments',
+            'label_subject': 'Subject',
+            'label_description': 'Description',
+            'label_billing_description': 'Billing Issue Description',
+            'label_management_reason': 'Reason for Management Attention',
+            'label_issue_time': 'Time of Issue Occurrence',
+            'btn_submit': 'Submit Ticket',
+            'btn_cancel': 'Cancel',
+        })
+        # Validation messages ( for JS)
+        trans = {
+            'am_ET': {
+                'phone_digits': 'ስልክ ቁጥር በትክክል 10 አሃዝ መሆን አለበት።',
+                'phone_start': 'ስልክ ቁጥር በ 0 መጀመር አለበት።',
+                'future_time': 'የችግር መከሰት ጊዜ ወደፊት ሊሆን አይችልም።',
+                'invalid_time': 'ልክ ያልሆነ የጊዜ ቅርጸት።',
+            },
+            'om_ET': {
+                'phone_digits': 'Lakkoofsi bilbilaa dijiitii 10 qabaachuu qaba.',
+                'phone_start': 'Lakkoofsi bilbilaa 0n eegaluu qaba.',
+                'future_time': 'Yeroo uumamu rakkinaa kan fuuldura hin taane.',
+                'invalid_time': 'Bifa yeroo sirrii hin taane.',
+            }
+        }.get(lang, {
+            'phone_digits': 'Phone Number must be exactly 10 digits.',
+            'phone_start': 'Phone Number must start with 0.',
+            'future_time': 'The time of issue occurrence cannot be set in the future.',
+            'invalid_time': 'Please enter a valid date and time.',
+        })
+
+        return {
+            'ph': placeholders,
+            'ui': ui_translations,
+            'trans': trans,
+        }
