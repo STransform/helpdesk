@@ -28,9 +28,9 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
             return '/web#action=odoo_website_helpdesk.action_cloud_portal_dashboard'
 
         # 1b. Internal software staff → redirect to Software Dashboard in backend
-        is_software_internal = user.has_group('odoo_website_helpdesk.helpdesk_software_manager') or \
-                               user.has_group('odoo_website_helpdesk.helpdesk_software_scrum_master') or \
-                               user.has_group('odoo_website_helpdesk.helpdesk_software_developer')
+        is_software_internal = user.has_group('odoo_website_helpdesk.helpdesk_support_team') or \
+                               user.has_group('odoo_website_helpdesk.helpdesk_subcontractor') or \
+                               user.has_group('odoo_website_helpdesk.helpdesk_change_management')
 
         if is_software_internal:
             return '/web#action=odoo_website_helpdesk.action_software_portal_dashboard'

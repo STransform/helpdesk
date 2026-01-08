@@ -68,6 +68,7 @@
         'views/software_report_action.xml',
         'views/software_menu_views.xml',
         'views/software_support_views.xml',
+        'views/software_wizard_views.xml',
         'views/software_website_templates.xml',
 
         # Cloud Support

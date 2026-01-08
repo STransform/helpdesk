@@ -11,9 +11,9 @@
                             <i class="fas fa-laptop-code fa-4x" style="color: #3c4454;"/>
                             <div>
                                 <h1 class="fw-bold mb-1" style="color: #3c4454;">
-                                    <t t-if="state.dashboard_mode === 'manager'">PM Manager Dashboard</t>
-                                    <t t-elif="state.dashboard_mode === 'scrum_master'">Project Manager Dashboard</t>
-                                    <t t-elif="state.dashboard_mode === 'developer'">Developer Dashboard</t>
+                                    <t t-if="state.dashboard_mode === 'manager'">Support Team Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'scrum_master'">Change Management Dashboard</t>
+                                    <t t-elif="state.dashboard_mode === 'developer'">Subcontractor Dashboard</t>
                                 </h1>
                                 <p class="text-muted mb-0 fs-5">Real-time support ticket analytics</p>
                             </div>

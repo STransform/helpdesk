@@ -85,44 +85,9 @@
         ]"/>
     </record>
 
-    <!-- Scrum Master: Can only see in-house tickets assigned to them as Scrum Master -->
-        <record id="rule_ticket_software_scrum_master" model="ir.rule">
-            <field name="name">Software Tickets: Scrum Master - Own In-House Tickets</field>
-            <field name="model_id" ref="model_ticket_helpdesk_software"/>
-            <field name="groups" eval="[(4, ref('odoo_website_helpdesk.helpdesk_software_scrum_master'))]"/>
-            <field name="domain_force">
-                [('project_type', '=', 'in_house'), ('scrum_master_id', '=', user.id)]
-            </field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
 
-        <!-- Developer: Can only see in-house tickets assigned to them as Developer -->
-        <record id="rule_ticket_software_developer" model="ir.rule">
-            <field name="name">Software Tickets: Developer - Own In-House Tickets</field>
-            <field name="model_id" ref="model_ticket_helpdesk_software"/>
-            <field name="groups" eval="[(4, ref('odoo_website_helpdesk.helpdesk_software_developer'))]"/>
-            <field name="domain_force">
-                [('project_type', '=', 'in_house'), ('developer_id', '=', user.id)]
-            </field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="False"/>
-            <field name="perm_unlink" eval="False"/>
-        </record>
 
-        <!-- PM Manager: Can see ALL tickets (in-house + outsourced) -->
-        <record id="rule_ticket_software_manager" model="ir.rule">
-            <field name="name">Software Tickets: Manager - All Tickets</field>
-            <field name="model_id" ref="model_ticket_helpdesk_software"/>
-            <field name="groups" eval="[(4, ref('odoo_website_helpdesk.helpdesk_software_manager'))]"/>
-            <field name="domain_force">[(1, '=', 1)]</field>
-            <field name="perm_read" eval="True"/>
-            <field name="perm_write" eval="True"/>
-            <field name="perm_create" eval="True"/>
-            <field name="perm_unlink" eval="True"/>
-        </record>
+
+
         
 </odoo>

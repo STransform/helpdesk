@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Generic Assign Wizard -->
+    <record id="view_software_assign_wizard_form" model="ir.ui.view">
+        <field name="name">software.assign.wizard.form</field>
+        <field name="model">software.assign.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="ticket_id" invisible="1"/>
+                    <field name="assignment_type" widget="radio"/>
+                    <field name="user_id"/>
+                    <field name="reason" placeholder="Enter reason for assignment..."/>
+                </group>
+                <footer>
+                    <button name="action_assign" string="Assign" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Escalate to Change Management Wizard -->
+    <record id="view_software_escalate_cm_wizard_form" model="ir.ui.view">
+        <field name="name">software.escalate.cm.wizard.form</field>
+        <field name="model">software.escalate.cm.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="ticket_id" invisible="1"/>
+                    <field name="cm_user_id"/>
+                    <field name="reason" placeholder="Enter reason for escalation..."/>
+                </group>
+                <footer>
+                    <button name="action_escalate" string="Escalate" type="object" class="btn-warning"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Escalate to CEO Wizard -->
+    <record id="view_software_escalate_ceo_wizard_form" model="ir.ui.view">
+        <field name="name">software.escalate.ceo.wizard.form</field>
+        <field name="model">software.escalate.ceo.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="ticket_id" invisible="1"/>
+                    <field name="ceo_user_id"/>
+                    <field name="reason" placeholder="Enter reason for escalation..."/>
+                </group>
+                <footer>
+                    <button name="action_escalate" string="Escalate to CEO" type="object" class="btn-danger"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

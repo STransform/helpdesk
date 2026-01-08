@@ -65,19 +65,19 @@
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_cloud_finance'))]"/>
     </record>
 
-    <!-- Software Support Groups -->
-    <record id="odoo_website_helpdesk.helpdesk_software_manager" model="res.groups">
-        <field name="name">PM Project Manager</field>
+    <!-- New Software Support Workflow Groups -->
+    <record id="odoo_website_helpdesk.helpdesk_support_team" model="res.groups">
+        <field name="name">Support Team</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
 
-    <record id="odoo_website_helpdesk.helpdesk_software_scrum_master" model="res.groups">
-        <field name="name">Project Manager</field>
+    <record id="odoo_website_helpdesk.helpdesk_subcontractor" model="res.groups">
+        <field name="name">Subcontractor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
 
-    <record id="odoo_website_helpdesk.helpdesk_software_developer" model="res.groups">
-        <field name="name">Development team</field>
+    <record id="odoo_website_helpdesk.helpdesk_change_management" model="res.groups">
+        <field name="name">Change Management Team</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
     
