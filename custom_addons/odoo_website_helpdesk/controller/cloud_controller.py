@@ -2,7 +2,6 @@
 from odoo import http
 from odoo.http import request
 import base64
-from datetime import datetime
 
 class CloudHelpdeskController(http.Controller):
 
@@ -22,22 +21,18 @@ class CloudHelpdeskController(http.Controller):
             'email': partner.email or '',
             'phone': partner.phone or '',
             'company_name': partner.company_name or '',
-            'project_name': partner.company_name or '',  # ←company_name as fallback
-            'tenant_id': partner.tenant_id or '',      
+            'project_name': partner.company_name or '',
+            'tenant_id': partner.tenant_id or '',
         }
-        #To Add translations to route to pass translations
         values.update(self._get_cloud_translations())
         return request.render("odoo_website_helpdesk.cloud_ticket_form", values)
 
     @http.route('/helpdesk/cloud_submit', type='http', auth='user', website=True, methods=['POST'], csrf=True)
     def cloud_submit(self, **post):
-        # Use raw form data (MultiDict) for proper multi-value handling
         form = request.httprequest.form
         files = request.httprequest.files
-        
         issue_type = form.get('issue_type')
 
-        # Base values
         vals = {
             'subject': form.get('subject'),
             'customer_name': form.get('customer_name'),
@@ -49,7 +44,6 @@ class CloudHelpdeskController(http.Controller):
             'tenant_id': form.get('tenant_id'),
         }
 
-        # Handle description based on issue type
         if issue_type == 'technical':
             vals['description'] = form.get('description')
         elif issue_type == 'financial':
@@ -59,37 +53,26 @@ class CloudHelpdeskController(http.Controller):
             vals['description'] = form.get('management_reason') or "Management/escalation issue submitted via website form."
             vals['management_reason'] = form.get('management_reason')
 
-        # Conditional fields - TECHNICAL
         if issue_type == 'technical':
             vals.update({
-                'affected_component': form.get('affected_component') or False,  # e.g., "vm", "storage"
+                'affected_component': form.get('affected_component') or False,
                 'instance_ids': form.get('instance_ids'),
                 'error_logs': form.get('error_logs'),
-                'issue_time': False,  # Will be set below
+                'issue_time': False,
             })
-            
-            # Fix 2: Convert datetime-local format 
             issue_time_raw = form.get('issue_time')
             if issue_time_raw:
                 try:
-                    # Replace T with space and add seconds
-                    issue_time_str = issue_time_raw.replace('T', ' ') + ':00'
-                    vals['issue_time'] = issue_time_str
+                    vals['issue_time'] = issue_time_raw.replace('T', ' ') + ':00'
                 except Exception:
-                    vals['issue_time'] = False
+                    pass
 
-        # Conditional fields - FINANCIAL
         elif issue_type == 'financial':
             vals.update({
                 'invoice_id': form.get('invoice_id'),
                 'billing_period': form.get('billing_period'),
             })
 
-        # Conditional fields - MANAGEMENT
-        elif issue_type == 'management':
-            pass  # No additional fields needed
-
-        # Partner logic
         if request.env.user._is_public():
             partner = request.env['res.partner'].sudo().search([('email', '=', vals['email'])], limit=1)
             if not partner:
@@ -104,13 +87,10 @@ class CloudHelpdeskController(http.Controller):
             vals['customer_id'] = request.env.user.partner_id.id
             vals['user_id'] = request.env.user.id
 
-        # Create ticket
         ticket = request.env['ticket.helpdesk.cloud'].sudo().create(vals)
 
-        # Handle attachments
         attachment_ids = []
-        attachments = files.getlist('ticket_attachment')
-        for file in attachments:
+        for file in files.getlist('ticket_attachment'):
             if file and file.filename:
                 try:
                     attachment = request.env['ir.attachment'].sudo().create({
@@ -123,22 +103,22 @@ class CloudHelpdeskController(http.Controller):
                     })
                     attachment_ids.append(attachment.id)
                 except Exception as e:
-                    # Log error but continue with other files
                     print(f"Failed to upload attachment {file.filename}: {e}")
 
         if attachment_ids:
             ticket.sudo().write({'attachment_ids': [(6, 0, attachment_ids)]})
 
-        # Render success page
+        # Pass ui translations to success page
+        translations = self._get_cloud_translations()
         return request.render("odoo_website_helpdesk.cloud_ticket_submitted", {
             'ticket': ticket,
             'ticket_id': ticket.name or ticket.id,
+            'ui': translations['ui'],
         })
-    # For localization of cloud ticket form
+
     def _get_cloud_translations(self):
         lang = request.env.context.get('lang', 'en_US')
 
-        # Placeholders (ph)
         placeholders = {
             'am_ET': {
                 'customer_name': 'ሙሉ ስምዎ',
@@ -186,7 +166,6 @@ class CloudHelpdeskController(http.Controller):
             'billing_period': 'Billing Period',
         })
 
-        # UI Labels & Headers
         ui_translations = {
             'am_ET': {
                 'header_cloud': 'የክላውድ ድጋፍ ቲኬት',
@@ -245,7 +224,42 @@ class CloudHelpdeskController(http.Controller):
             'btn_submit': 'Submit Ticket',
             'btn_cancel': 'Cancel',
         })
-        # Validation messages ( for JS)
+
+        # Success page translations
+        success_ui = {
+            'am_ET': {
+                'success_header_cloud': 'የክላውድ ጥያቄ ተቀባብሏል',
+                'success_thanks': 'ምስጋና!',
+                'success_cloud_message': 'የክላውድ ድጋፍ ቲኬትዎ',
+                'success_created': 'በተሳካ ሁኔታ ተፈጥሯል።',
+                'success_cloud_response': 'የእኛ ክላውድ መሐንዲሶች ጥያቄዎን ይገመግማሉ እና በ',
+                'success_urgent_cloud': 'ለከፍተኛ የሰርቨር ችግሮች፣ በቀጥታ በስልክ ያነጋግሩን።',
+                'btn_my_tickets': 'የእኔ ቲኬቶች',
+                'btn_return_home': 'ወደ መነሻ ተመለስ',
+            },
+            'om_ET': {
+                'success_header_cloud': 'Gaaffiin Kilaawudii Fudhatame',
+                'success_thanks': 'Galatoomi!',
+                'success_cloud_message': 'Tikeetii deeggarsa kilaawudii kee',
+                'success_created': 'Kan milkaa\'inaan uumame.',
+                'success_cloud_response': 'Injineraan kilaawudii keenya gaaffii kee ilaaluun',
+                'success_urgent_cloud': 'Rakkoo seerivera cimaa ta\'eef, bilbilaa guutuun nu qunnamaa.',
+                'btn_my_tickets': 'Tikkeetoota Kiyya',
+                'btn_return_home': 'Gara Manaatti Deebi\'i',
+            }
+        }.get(lang, {
+            'success_header_cloud': 'Cloud Request Received',
+            'success_thanks': 'Thank you!',
+            'success_cloud_message': 'Your cloud support ticket',
+            'success_created': 'has been successfully created.',
+            'success_cloud_response': 'Our cloud engineers will review your request and respond within',
+            'success_urgent_cloud': 'For critical server outages, please contact us directly via phone.',
+            'btn_my_tickets': 'My Tickets',
+            'btn_return_home': 'Return Home',
+        })
+
+        ui_translations.update(success_ui)
+
         trans = {
             'am_ET': {
                 'phone_digits': 'ስልክ ቁጥር በትክክል 10 አሃዝ መሆን አለበት።',
