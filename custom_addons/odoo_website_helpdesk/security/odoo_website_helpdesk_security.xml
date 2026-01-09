@@ -68,12 +68,6 @@
         <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="True"/>
     </record>
-    <record id="helpdesk_portal_user" model="res.groups">
-    <field name="name">Helpdesk Portal User</field>
-    <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
-    <field name="implied_ids" eval="[(4, ref('base.group_portal'))]"/>
-    <field name="comment">Gives access to My Tickets on the website</field>
-</record>
 
     <!-- Give Admin full Helpdesk access by default to admin user -->
     <record id="base.group_system" model="res.groups">

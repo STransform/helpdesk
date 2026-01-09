@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>  
 
-    <!-- Module category  -->
     <record id="module_category_helpdesk" model="ir.module.category">
         <field name="name">Helpdesk</field>
         <field name="description">Helpdesk Access Groups</field>
         <field name="sequence">20</field>
     </record>
 
-    <!-- === GROUPS with full external id === -->
     <record id="odoo_website_helpdesk.helpdesk_user" model="res.groups">
         <field name="name">Supervisor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
@@ -19,6 +17,7 @@
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
         <field name="implied_ids" eval="[(6, 0, [])]"/>
     </record>
+    
 
     <record id="odoo_website_helpdesk.helpdesk_manager" model="res.groups">
         <field name="name">NID Manager</field>
@@ -65,12 +64,12 @@
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_cloud_finance'))]"/>
     </record>
 
+
     <!-- New Software Support Workflow Groups -->
     <record id="odoo_website_helpdesk.helpdesk_support_team" model="res.groups">
         <field name="name">Support Team</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
-
     <record id="odoo_website_helpdesk.helpdesk_subcontractor" model="res.groups">
         <field name="name">Subcontractor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>

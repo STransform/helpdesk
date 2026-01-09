@@ -12,7 +12,7 @@ class TicketHelpdeskSoftware(models.Model):
     project_type = fields.Selection([
         ('in_house', 'In-House Project'),
         ('outsourced', 'Outsourced Project')
-    ], string='Project Type', required=True, default='in_house')
+    ], string='Project Type', default='in_house')
     project_module_names = fields.Char(string='Project / Module Names')
     stage_id_name = fields.Char(related='stage_id.name', string='Stage Name', readonly=True)
     

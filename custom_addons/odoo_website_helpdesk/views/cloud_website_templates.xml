@@ -159,12 +159,12 @@
                                                     <input type="text" class="form-control" name="instance_ids"
                                                            t-att-placeholder="ph.get('instance_ids', 'VM / Instance ID(s)')"/>
                                                 </div>
-                                                <div class="col-md-4 technical-fields d-none">
+                                                <!-- <div class="col-md-4 technical-fields d-none">
                                                     <label class="form-label">
                                                         <t t-esc="ui.get('label_issue_time', 'Time of Issue Occurrence')"/>
                                                     </label>
                                                     <input type="datetime-local" class="form-control" name="issue_time"/>
-                                                </div>
+                                                </div> -->
 
                                                 <!-- Financial Fields -->
                                                 <div class="col-md-6 financial-fields d-none">

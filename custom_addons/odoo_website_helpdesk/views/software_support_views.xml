@@ -37,8 +37,8 @@
                         </group>
                        
                         <group string="Project Information">
-                            <field name="project_type" readonly="stage_id_name != 'Draft'"/>
-                            <field name="company_name" invisible="project_type != 'outsourced'"/>
+                            <!-- <field name="project_type" readonly="stage_id_name != 'Draft'"/>
+                            <field name="company_name" invisible="project_type != 'outsourced'"/> -->
                             <field name="project_module_names"/>
                             <field name="severity" widget="selection_badge" 
                               options="{'classes': {'low': 'bg-success', 'medium': 'bg-warning', 'high': 'bg-danger'}}"/>
@@ -91,7 +91,7 @@
             <field name="name"/>
             <field name="subject"/>
             <field name="customer_name"/>
-            <field name="project_type"/>
+            <!-- <field name="project_type"/> -->
             <field name="stage_id"/>
             <field name="priority"/>
             <field name="severity"/>
@@ -127,14 +127,14 @@
                                     <i class="fa fa-check-circle text-dark fa-lg" title="Low Severity"/>
                                 </t>
                             </div>
-                            <div>
+                            <!-- <div>
                                 <t t-if="record.project_type.raw_value == 'in_house'">
                                     <span class="badge bg-dark text-white px-3 py-1">In-House</span>
                                 </t>
                                 <t t-elif="record.project_type.raw_value == 'outsourced'">
                                     <span class="badge bg-danger text-white px-3 py-1">Outsourced</span>
                                 </t>
-                            </div>
+                            </div> -->
                         </div>
 
                         <!-- Main Content -->
@@ -246,7 +246,7 @@
                 <field name="create_date"/>
                 <field name="customer_name"/>
                 <field name="subject"/>
-                <field name="project_type"/>
+                <!-- <field name="project_type"/> -->
                 <field name="stage_id"/>
                 <field name="issue_fixed"/>
             </list>
@@ -262,14 +262,9 @@
                 <field name="name"/>
                 <field name="subject"/>
                 <field name="customer_name"/>
-                <field name="project_type"/>
-                <separator/>
-                <filter string="In-House" name="in_house" domain="[('project_type', '=', 'in_house')]"/>
-                <filter string="Outsourced" name="outsourced" domain="[('project_type', '=', 'outsourced')]"/>
-                <separator/>
                 <group expand="0" string="Group By">
                     <filter name="group_stage" string="Stage" context="{'group_by':'stage_id'}"/>
-                    <filter name="group_project_type" string="Project Type" context="{'group_by':'project_type'}"/>
+                    <!-- <filter name="group_project_type" string="Project Type" context="{'group_by':'project_type'}"/> -->
                 </group>
             </search>
         </field>

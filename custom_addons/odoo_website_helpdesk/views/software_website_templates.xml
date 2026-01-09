@@ -86,25 +86,25 @@
                                         <!-- Project Info -->
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
-                                                <div class="col-md-3">
+                                                <div class="col-md-4">
                                                     <label class="form-label"><t t-esc="ui.get('label_company')"/></label>
                                                     <input type="text" class="form-control" name="company_name" 
                                                         t-att-value="company_name" t-att-placeholder="ph.get('company_name')"/>
                                                 </div>
-                                                <div class="col-md-3">
+                                                <!-- <div class="col-md-3">
                                                     <label class="form-label"><t t-esc="ui.get('label_developer')"/> <span class="text-danger">*</span></label>
                                                     <select class="form-select" name="project_type" required="">
-                                                        <option value="" disabled="" selected="">-- <t t-esc="ph.get('project_type')"/> --</option>
+                                                        <option value="" disabled="" selected=""><t t-esc="ph.get('project_type')"/> </option>
                                                         <option value="in_house">OTech Engineering</option>
                                                         <option value="outsourced">Other</option>
                                                     </select>
-                                                </div>
-                                                <div class="col-md-3">
+                                                </div> -->
+                                                <div class="col-md-4">
                                                     <label class="form-label"><t t-esc="ui.get('label_modules')"/></label>
                                                     <input type="text" class="form-control" name="project_module_names" 
                                                         t-att-value="project_module_names" t-att-placeholder="ph.get('project_module_names')"/>
                                                 </div>
-                                                <div class="col-md-3">
+                                                <div class="col-md-4">
                                                     <label class="form-label"><t t-esc="ui.get('label_severity')"/> <span class="text-danger">*</span></label>
                                                     <select class="form-select" name="severity" required="">
                                                         <option value="low">Low</option>
