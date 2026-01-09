@@ -285,5 +285,5 @@ class CloudHelpdeskController(http.Controller):
             'ui': ui_translations,
             'trans': trans,
         }
-    
-    
+
+

@@ -306,22 +306,17 @@ class TicketHelpdeskSoftware(models.Model):
         if not escalated_user:
             return
 
-        # level_label = dict(self._fields['escalation_level'].selection).get(
-        #     escalation_level, escalation_level
-        # )
-
-        title = _("Software Ticket: Escalated to You")
+        title = _("Software Ticket Escalated")
         message = _(
-            "A software support ticket has been escalated to you.\n"
-            "Ticket: {ticket}\n"
+            "Ticket **{ticket}** has been escalated to you.\n\n"
             "Subject: {subject}\n"
-            "Escalation Level: {level}\n"
-            "Escalated by: {by}"
+            "Escalated by: {by}\n"
+            "Reason: {reason}"
         ).format(
             ticket=self.name,
             subject=self.subject or _("No subject"),
-            # level=level_label,
             by=self.env.user.name,
+            reason=self.escalation_reason or _("Not provided")
         )
 
         self._send_custom_notification(escalated_user, title, message)

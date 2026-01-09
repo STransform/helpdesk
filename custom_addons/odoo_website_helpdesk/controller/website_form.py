@@ -199,6 +199,37 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
         return request.render('odoo_website_helpdesk.ticket_form', values)
 
+    @http.route('/rating/<string:model_name>/<int:ticket_id>', type='http', auth="public", website=True, sitemap=False)
+    def rating_page(self, model_name, ticket_id, **kw):
+        allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software']
+        if model_name not in allowed_models:
+             return request.redirect('/my/tickets')
+
+        TicketStub = request.env[model_name].sudo()
+        ticket = TicketStub.browse(ticket_id)
+        if not ticket.exists():
+             return request.redirect('/my/tickets')
+
+        return request.render('odoo_website_helpdesk.rating_form', {'ticket': ticket})
+
+    @http.route('/rating/<string:model_name>/<int:ticket_id>/submit', type='http', auth="public", website=True, csrf=True)
+    def submit_rating(self, model_name, ticket_id, **post):
+        allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software']
+        if model_name not in allowed_models:
+             return request.redirect('/my/tickets')
+
+        TicketStub = request.env[model_name].sudo()
+        ticket = TicketStub.browse(ticket_id)
+        if not ticket.exists():
+             return request.redirect('/my/tickets')
+
+        ticket.write({
+            'rating': post.get('rating'),
+            'rating_comment': post.get('message'),
+        })
+
+        return request.render('odoo_website_helpdesk.rating_thanks')
+
 class CustomSignup(AuthSignupHome):
 
     def _get_translations(self):

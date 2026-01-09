@@ -10,8 +10,9 @@
                 </h4>
                 <form style="display: flex;
                       justify-content: center;"
-                      t-attf-action="/rating/{{ticket}}/submit"
+                      t-attf-action="/rating/#{ticket._name}/#{ticket.id}/submit"
                       method="post">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="">
                         <div class="o_portal_chatter_header">
                             <div class="row o_website_rating_card_container justify-content-center">
@@ -128,7 +129,7 @@
                             </div>
                             <div class="col-lg-4">
                                 <ul class="list-unstyled mb-0 pl-2">
-                                    <li>My Company</li>
+                                    <li>OTech Eng</li>
                                     <li>
                                         <i class="fa fa-map-marker fa-fw mr-2"/>
                                         <span class="o_force_ltr">3575

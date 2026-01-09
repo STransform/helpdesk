@@ -20,6 +20,7 @@
 
                     <button name="action_mark_resolved" string="Mark Resolved" type="object" class="btn btn-success btn-sm"
                             invisible="not can_resolve"/>
+                    
                 </header>
                 <sheet>
                      <div class="oe_title">
@@ -158,27 +159,27 @@
                                 <i class="fa fa-user me-1"/> <field name="customer_name"/>
                             </div>
 
-                            <!-- Status Badges (unchanged - cloud colors) -->
+                            <!-- Status Badges  -->
                             <div class="d-flex flex-wrap gap-2 mb-3">
                                 <t t-if="record.formally_assigned.raw_value and record.assignment_type.raw_value != 'none' and record.escalation_level.raw_value == 'none'">
-                                    <span class="badge bg-info-subtle text-info px-3 py-1">
+                                    <span class="badge bg-dark-subtle text-white px-3 py-1">
                                         <i class="fa fa-user-check me-1"/> Assigned
                                     </span>
                                 </t>
 
                                 <t t-if="record.escalation_badge_visible.raw_value">
-                                    <span class="badge bg-warning-subtle text-warning px-3 py-1">
+                                    <span class="badge bg-dark-subtle text-white px-3 py-1">
                                         <i class="fa fa-arrow-up me-1"/> Escalated
                                     </span>
                                 </t>
                                 <t t-if="record.escalation_level.raw_value == 'ceo'">
-                                    <span class="badge bg-danger-subtle text-danger px-3 py-1">
+                                    <span class="badge bg-dark-subtle text-white px-3 py-1">
                                         <i class="fa fa-exclamation me-1"/> To CEO
                                     </span>
                                 </t>
 
                                 <t t-if="record.issue_fixed.raw_value == 'yes'">
-                                    <span class="badge bg-success text-white px-3 py-1">
+                                    <span class="badge bg-dark text-white px-3 py-1">
                                         <i class="fa fa-check-double me-1"/> Resolved
                                     </span>
                                 </t>
@@ -208,22 +209,22 @@
                             <div class="mt-auto d-flex flex-wrap gap-2">
                                 <t t-if="record.can_assign.raw_value">
                                     <button type="object" name="action_open_assign_wizard"
-                                            class="btn btn-sm btn-outline-primary rounded-pill">
+                                            class="btn btn-sm btn-outline-dark rounded-pill">
                                         <i class="fa fa-user-plus me-1"/> Assign
                                     </button>
                                 </t>
 
                                 <t t-if="record.can_escalate_cm.raw_value">
                                     <button type="object" name="action_open_escalate_cm_wizard"
-                                            class="btn btn-sm btn-outline-warning rounded-pill">
-                                        <i class="fa fa-arrow-up me-1"/> Escalate to CM
+                                            class="btn btn-sm btn-outline-dark rounded-pill">
+                                        <i class="fa fa-arrow-up me-1"/> CM
                                     </button>
                                 </t>
 
                                 <t t-if="record.can_escalate_ceo.raw_value">
                                     <button type="object" name="action_open_escalate_ceo_wizard"
-                                            class="btn btn-sm btn-outline-danger rounded-pill">
-                                        <i class="fa fa-exclamation-triangle me-1"/> Escalate to CEO
+                                            class="btn btn-sm btn-outline-dark rounded-pill">
+                                        <i class="fa fa-exclamation-triangle me-1"/> CEO
                                     </button>
                                 </t>
                             </div>

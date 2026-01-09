@@ -98,7 +98,6 @@ class TicketHelpdeskCloud(models.Model):
     # Management-specific fields
    
     management_reason = fields.Text(string="Reason for Management Attention")
-    
     @api.model
     def create(self, vals):
         # Set Draft stage

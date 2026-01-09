@@ -207,6 +207,15 @@ class TicketHelpDesk(models.Model):
         string='Customer Rating',
         default='0',
         readonly=True)
+    rating = fields.Selection([
+        ('0', 'Not Rated'),
+        ('1', '1 Star'),
+        ('2', '2 Stars'),
+        ('3', '3 Stars'),
+        ('4', '4 Stars'),
+        ('5', '5 Stars'),
+    ], string='Rating', default='0', tracking=True)
+    rating_comment = fields.Text(string="Rating Comment", tracking=True)
     review = fields.Char(
         string='Review',
         readonly=True,

@@ -149,6 +149,10 @@
                                     <field name="replied_date" />
                                 </group>
                             </group>
+                            <group string="Customer Satisfaction" invisible="rating == '0'">
+                                <field name="rating" widget="priority" readonly="1"/>
+                                <field name="rating_comment" readonly="1"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
@@ -182,6 +186,7 @@
                 <field name="customer_id" />
                 <field name="customer_name" />
                 <field name="subject" />
+                <field name="rating" widget="priority" optional="show"/>
                 <field name="stage_id" />
             </list>
         </field>
@@ -404,6 +409,7 @@
                 <field name="phone" />
                 <field name="start_date" />
                 <field name="project_id" />
+                <field name="rating" type="col"/>
             </pivot>
         </field>
     </record>
@@ -422,6 +428,7 @@
                 <field name="phone" />
                 <field name="start_date" />
                 <field name="project_id" />
+                <field name="rating" type="row"/>
             </graph>
         </field>
     </record>

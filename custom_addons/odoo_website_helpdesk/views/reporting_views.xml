@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_helpdesk_rating_pivot" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.rating.pivot</field>
+        <field name="model">helpdesk.rating.report</field>
+        <field name="arch" type="xml">
+            <pivot string="Satisfaction Analysis" disable_linking="True">
+                <field name="rating" type="row"/>
+                <field name="create_date" interval="month" type="col"/>
+                <field name="res_model" type="col"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_helpdesk_rating_graph" model="ir.ui.view">
+        <field name="name">ticket.helpdesk.rating.graph</field>
+        <field name="model">helpdesk.rating.report</field>
+        <field name="arch" type="xml">
+            <graph string="Satisfaction Analysis" type="bar">
+                <field name="rating" type="row"/>
+                <field name="create_date" interval="month" type="col"/>
+                <field name="res_model" type="col"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_helpdesk_rating_report" model="ir.actions.act_window">
+        <field name="name">Customer Satisfaction</field>
+        <field name="res_model">helpdesk.rating.report</field>
+        <field name="view_mode">graph,pivot</field>
+        <field name="view_id" ref="view_helpdesk_rating_graph"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No ratings yet!
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_helpdesk_rating"
+              name="Satisfaction Analysis"
+              parent="odoo_website_helpdesk.menu_helpdesk_dashboard"
+              action="action_helpdesk_rating_report"
+              sequence="30"
+              groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_ceo"/>
+</odoo>

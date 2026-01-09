@@ -19,3 +19,4 @@ from . import res_users_inherit
 from . import consent_form_type
 from . import software_support
 from . import cloud_support
+from . import helpdesk_rating_report

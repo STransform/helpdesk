@@ -81,3 +81,7 @@ access_software_escalate_ceo_wizard_admin,access.software.escalate.ceo.wizard.ad
 access_ticket_stage_support_team,access.ticket.stage.support_team,model_ticket_stage,odoo_website_helpdesk.helpdesk_support_team,1,1,1,1
 access_ticket_stage_subcontractor,access.ticket.stage.subcontractor,model_ticket_stage,odoo_website_helpdesk.helpdesk_subcontractor,1,0,0,0
 access_ticket_stage_change_mgmt,access.ticket.stage.change_mgmt,model_ticket_stage,odoo_website_helpdesk.helpdesk_change_management,1,1,1,1
+access_helpdesk_rating_report_user,access.helpdesk.rating.report.user,model_helpdesk_rating_report,odoo_website_helpdesk.helpdesk_user,1,0,0,0
+access_helpdesk_rating_report_manager,access.helpdesk.rating.report.manager,model_helpdesk_rating_report,odoo_website_helpdesk.helpdesk_manager,1,0,0,0
+access_helpdesk_rating_report_ceo,access.helpdesk.rating.report.ceo,model_helpdesk_rating_report,odoo_website_helpdesk.helpdesk_ceo,1,0,0,0
+access_helpdesk_rating_report_admin,access.helpdesk.rating.report.admin,model_helpdesk_rating_report,base.group_system,1,0,0,0
