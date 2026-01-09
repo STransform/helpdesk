@@ -1588,7 +1588,31 @@ class TicketHelpDesk(models.Model):
             result['issue_resolved_by_officer_line'] = off_chart
 
         return result
-  
+    def _get_rating_summary(self, domain):
+        """Shared method: use customer_rating for real customer feedback"""
+        tickets = self.search(domain)
+        rated_tickets = tickets.filtered(lambda t: t.customer_rating and t.customer_rating != '0')
+        
+        total_rated = len(rated_tickets)
+        if total_rated == 0:
+            return {
+                'average': 0.0,
+                'total_rated': 0,
+                'distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
+            }
+        
+        ratings = [int(r.customer_rating) for r in rated_tickets]
+        average = sum(ratings) / total_rated
+        
+        distribution = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
+        for r in ratings:
+            distribution[str(r)] += 1
+        
+        return {
+            'average': round(average, 1),
+            'total_rated': total_rated,
+            'distribution': distribution,
+        }
     @api.model
     def action_print_dashboard_report(self, period=None, date_from=None, date_to=None, stage_id=None):
         period = period or '30'

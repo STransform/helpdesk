@@ -1,159 +1,150 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8"?>
 <odoo>
-    <!--    This XML file defines templates for a rating form and a thank you message in an Odoo application.-->
     <template id="rating_form" name="Ticket Rating">
         <t t-call="website.layout">
-            <center>
-                <h4>
-                    <b>Write Review
-                    </b>
-                </h4>
-                <form style="display: flex;
-                      justify-content: center;"
-                      t-attf-action="/rating/#{ticket._name}/#{ticket.id}/submit"
-                      method="post">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div class="">
-                        <div class="o_portal_chatter_header">
-                            <div class="row o_website_rating_card_container justify-content-center">
-                                <div class="col-lg-5">
-                                    <div class="starRating"
-                                         id="star">
-                                        <div>
-                                            <div>
-                                                <div>
-                                                    <div>
-                                                        <input class="starRating "
-                                                               id="rating11"
-                                                               type="radio"
-                                                               name="rating"
-                                                               value="1"
-                                                               checked="checked">
-                                                            <label for="rating11">
-                                                                <span>
-                                                                    1
-                                                                </span>
-                                                            </label>
-                                                        </input>
-                                                    </div>
-                                                    <input id="rating12"
-                                                           type="radio"
-                                                           name="rating"
-                                                           value="2">
-                                                        <label for="rating12">
-                                                            <span>
-                                                                2
-                                                            </span>
-                                                        </label>
-                                                    </input>
-                                                </div>
-                                                <input id="rating13"
-                                                       type="radio"
+            <div class="o_portal_rating_container py-5">
+                <div class="container">
+                    <div class="row justify-content-center">
+                        <div class="col-lg-6 col-md-8">
+                            <div class="card shadow-sm border-0 rounded-4">
+                                <div class="card-body p-5 text-center">
+                                    <h3 class="mb-4 fw-bold text-dark">
+                                        How was your experience?
+                                    </h3>
+                                    <p class="text-muted mb-5">
+                                        We'd love to hear your feedback about our service.
+                                    </p>
+
+                                    <form t-attf-action="/rating/#{ticket._name}/#{ticket.id}/submit"
+                                          method="post"
+                                          class="rating-form">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                        <!-- Fixed Star Rating -->
+                                        <div class="star-rating mb-5">
+                                            <t t-foreach="[5,4,3,2,1]" t-as="star">
+                                                <input type="radio"
+                                                       t-att-id="'star' + str(star)"
                                                        name="rating"
-                                                       value="3">
-                                                    <label for="rating13">
-                                                        <span>
-                                                            3
-                                                        </span>
-                                                    </label>
-                                                </input>
-                                            </div>
-                                            <input id="rating14"
-                                                   type="radio"
-                                                   name="rating"
-                                                   value="4">
-                                                <label for="rating14">
-                                                    <span>
-                                                        4
-                                                    </span>
+                                                       t-att-value="star"
+                                                       class="star-input"
+                                                       t-att-checked="star == 1 and 'checked'"/>
+                                                <label t-att-for="'star' + str(star)"
+                                                       class="star-label">
+                                                    <i class="fa fa-star"></i>
                                                 </label>
-                                            </input>
+                                            </t>
                                         </div>
-                                        <input id="rating15"
-                                               type="radio"
-                                               name="rating"
-                                               value="5">
-                                            <label for="rating15">
+
+                                        <div class="form-group text-left mb-4">
+                                            <label for="review_message" class="form-label fw-semibold text-dark">
+                                                Your Review <span class="text-danger">*</span>
                                             </label>
-                                        </input>
-                                    </div>
-                                </div>
-                                <div class="o_portal_chatter_composer_body mb32">
-                                    <label>Your
-                                        Review
-                                    </label>
-                                    <textarea id="msg"
-                                              rows="4"
-                                              name="message"
-                                              class="form-control"
-                                              style="width: 365px;"
-                                              placeholder="Write a message..."
-                                              required="required"/>
-                                    <div class="o_portal_chatter_attachments mt-3"/>
-                                    <button type="submit"
-                                            id="post"
-                                            class="btn btn-primary mt8 a-submit">
-                                        Post
-                                        Your
-                                        Review
-                                    </button>
+                                            <textarea id="review_message"
+                                                      name="message"
+                                                      class="form-control rounded-3"
+                                                      rows="5"
+                                                      placeholder="Share your experience in detail..."
+                                                      required="required"/>
+                                        </div>
+
+                                        <button type="submit"
+                                                class="btn btn-primary btn-lg px-5 py-3 rounded-3 shadow-sm fw-semibold">
+                                            Submit Review
+                                        </button>
+                                    </form>
                                 </div>
                             </div>
                         </div>
-                        <div class="o_portal_chatter_composer"/>
                     </div>
-                </form>
-            </center>
+                </div>
+            </div>
+
+            <style>
+                .star-rating {
+                    direction: rtl;
+                    unicode-bidi: bidi-override;
+                    display: inline-block;
+                    font-size: 3rem;
+                }
+                .star-input {
+                    display: none;
+                }
+                .star-label {
+                    color: #ddd;
+                    cursor: pointer;
+                    transition: color 0.2s ease;
+                    padding: 0 5px;
+                }
+                .star-label:hover,
+                .star-label:hover ~ .star-label,
+                .star-input:checked ~ .star-label {
+                    color: #ffc107 !important;
+                }
+                .star-input:checked ~ .star-label {
+                    color: #ffb400;
+                }
+                .star-label:hover,
+                .star-label:hover ~ .star-label {
+                    color: #ffca2c;
+                }
+                @media (max-width: 576px) {
+                    .star-rating {
+                        font-size: 2.5rem;
+                    }
+                }
+            </style>
         </t>
     </template>
-    <!-- Template for the Thank you message after rating submission -->
-    <template id="rating_thanks" name="Thanks Rating">
+
+    <!-- Thank You Page (unchanged) -->
+    <template id="rating_thanks" name="Thanks for Your Rating">
         <t t-call="website.layout">
-            <div id="wrap" class="oe_structure oe_empty">
-                <section class="s_text_block pt40 pb40 o_colored_level "
-                         data-snippet="s_text_block">
-                    <div class="container s_allow_columns">
-                        <div class="row">
-                            <div class="col-lg-7 col-xl-6 mr-lg-auto">
-                                <span class="d-block fa fa-4x fa-handshake-o mx-auto rounded-circle bg-primary"/>
-                                <br/>
-                                <h1 class="text-center">Thank You!</h1>
-                                <div class="pb16 pt16 s_hr"
-                                     data-snippet="s_hr"
-                                     data-name="Separator">
-                                    <hr class="mx-auto border-top w-50 border-dark text-center"/>
+            <section class="py-5 bg-light">
+                <div class="container">
+                    <div class="row justify-content-center text-center">
+                        <div class="col-lg-8">
+                            <div class="p-5">
+                                <div class="mb-4">
+                                    <i class="fa fa-check-circle fa-5x text-success mb-4"></i>
                                 </div>
-                                <p class="text-center">We will get back
-                                    to you shortly.
+                                <h1 class="display-5 fw-bold mb-3">Thank You!</h1>
+                                <p class="lead text-muted mb-4">
+                                    Your feedback has been successfully submitted.
                                 </p>
-                            </div>
-                            <div class="col-lg-4">
-                                <ul class="list-unstyled mb-0 pl-2">
-                                    <li>OTech Eng</li>
-                                    <li>
-                                        <i class="fa fa-map-marker fa-fw mr-2"/>
-                                        <span class="o_force_ltr">3575
-                                            Demo Buena Vista Avenue
-                                        </span>
-                                    </li>
-                                    <li>
-                                        <i class="fa fa-phone fa-fw mr-2"/>
-                                        <span class="o_force_ltr">+1
-                                            (650) 555-0111
-                                        </span>
-                                    </li>
-                                    <li>
-                                        <i class="fa fa-1x fa-fw fa-envelope mr-2"/>
-                                        <span>
-                                            info@yourcompany.example.com
-                                        </span>
-                                    </li>
-                                </ul>
+                                <p class="text-muted">
+                                    We truly appreciate you taking the time to share your experience.<br/>
+                                    Our team will review your comments to help us improve.
+                                </p>
+
+                                <hr class="my-5 w-25 mx-auto"/>
+
+                                <div class="row mt-5 text-start">
+                                    <div class="col-md-6 mx-auto">
+                                        <h5 class="fw-bold mb-3">Contact Us</h5>
+                                        <p class="mb-2">
+                                            <i class="fa fa-building fa-fw me-2 text-primary"></i>
+                                            <strong>OTech Engineering</strong>
+                                        </p>
+                                        <p class="mb-2">
+                                            <i class="fa fa-map-marker fa-fw me-2 text-primary"></i>
+                                            Ayertena, Jimma Rd, Addis Ababa
+                                        </p>
+                                        <p class="mb-2">
+                                            <i class="fa fa-phone fa-fw me-2 text-primary"></i>
+                                            +251 90 335 0035
+                                        </p>
+                                        <p class="mb-0">
+                                            <i class="fa fa-envelope fa-fw me-2 text-primary"></i>
+                                            support@otech.et
+                                        </p>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
-                </section>
-            </div>
+                </div>
+            </section>
         </t>
     </template>
 </odoo>

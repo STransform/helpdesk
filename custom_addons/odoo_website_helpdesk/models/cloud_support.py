@@ -378,6 +378,34 @@ class TicketHelpdeskCloud(models.Model):
                 ('new_value_char', '=', 'Yes')
             ], order='id desc', limit=1)
             ticket.resolved_date = tracking.create_date if tracking else False
+    def _get_rating_summary(self, domain):
+        """Compute rating summary for given domain using rating field"""
+        tickets = self.search(domain)
+        
+        # Use rating field
+        rated_tickets = tickets.filtered(lambda t: t.rating and t.rating != '0')
+        
+        total_rated = len(rated_tickets)
+        if total_rated == 0:
+            return {
+                'average': 0.0,
+                'total_rated': 0,
+                'distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
+            }
+        
+        # Convert string ratings to int
+        ratings = [int(r.rating) for r in rated_tickets]
+        average = sum(ratings) / total_rated
+        
+        distribution = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
+        for r in ratings:
+            distribution[str(r)] += 1
+        
+        return {
+            'average': round(average, 1),
+            'total_rated': total_rated,
+            'distribution': distribution,
+        }
     
     @api.model
     def get_cloud_portal_dashboard_data(self, filter_issue_type='all'):
@@ -425,7 +453,7 @@ class TicketHelpdeskCloud(models.Model):
         in_progress = stage_map.get('In Progress', 0)
         resolved = stage_map.get('Done', 0) + stage_map.get('Closed', 0)
 
-        # === Bar Chart: Tickets by Stage (Inbox, In Progress, Done, Closed) ===
+        # === Bar Chart: Tickets by Stage ===
         by_stage = {
             'labels': ['Inbox', 'In Progress', 'Done', 'Closed'],
             'datasets': [{
@@ -440,7 +468,7 @@ class TicketHelpdeskCloud(models.Model):
             }]
         }
 
-        # === Pie Chart: By Issue Type (only for Manager + "All") or fallback to stage ===
+        # === Pie Chart: By Issue Type (only for Manager + "All") ===
         if dashboard_mode == 'manager' and filter_issue_type == 'all':
             issue_data = self.read_group(domain, ['issue_type'], ['issue_type'])
             by_issue_type = {
@@ -474,6 +502,9 @@ class TicketHelpdeskCloud(models.Model):
             }]
         }
 
+        # === NEW: Customer Rating Summary ===
+        rating_summary = self._get_rating_summary(domain)
+
         return {
             'total': total,
             'pending': pending,                    
@@ -481,10 +512,13 @@ class TicketHelpdeskCloud(models.Model):
             'resolved': resolved,
             'dashboard_mode': dashboard_mode,
             'current_filter': filter_issue_type,
-            'by_stage': by_stage,                  # ← Correct Bar Chart: Inbox → In Progress → Done → Closed
+            'by_stage': by_stage,
             'by_issue_type': by_issue_type,
             'by_severity': by_severity,
-            'dashboard_domain': domain,# for redirecting to the respective user tickets when click on cards
+            'dashboard_domain': domain,
+            'rating_average': rating_summary['average'],
+            'rating_total': rating_summary['total_rated'],
+            'rating_distribution': rating_summary['distribution'],
         }
     def _empty_chart(self):
         return {

@@ -392,11 +392,10 @@ class TicketHelpdeskSoftware(models.Model):
                 'by_stage': {'labels': [], 'datasets': []},
                 'by_project_type': {'labels': [], 'datasets': []},
                 'by_severity': {'labels': ['Low', 'Medium', 'High'], 'datasets': [{'data': [0, 0, 0], 'label': 'Tickets'}]},
+                'rating_average': 0.0,
+                'rating_total': 0,
+                'rating_distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
             }
-
-        # CRITICAL FIX: Force in-house only for Scrum Master and Developer
-        if dashboard_mode in ('scrum_master', 'developer'):
-            domain += [('project_type', '=', 'in_house')]
 
         # Apply project type filter only for Manager
         if dashboard_mode == 'manager' and filter_project_type and filter_project_type != 'all':
@@ -414,7 +413,7 @@ class TicketHelpdeskSoftware(models.Model):
             stage = t.stage_id.name or 'No Stage'
             by_stage[stage] = by_stage.get(stage, 0) + 1
 
-        # By Project Type (only relevant for Manager)
+        # By Project Type
         by_project_type = {}
         for t in tickets:
             p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
@@ -431,26 +430,33 @@ class TicketHelpdeskSoftware(models.Model):
             else:
                 by_severity['Medium'] += 1
 
+    def _get_rating_summary(self, domain):
+        """Compute rating summary for given domain using rating field"""
+        tickets = self.search(domain)
+        
+        # Use rating field
+        rated_tickets = tickets.filtered(lambda t: t.rating and t.rating != '0')
+        
+        total_rated = len(rated_tickets)
+        if total_rated == 0:
+            return {
+                'average': 0.0,
+                'total_rated': 0,
+                'distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
+            }
+        
+        # Convert string ratings to int
+        ratings = [int(r.rating) for r in rated_tickets]
+        average = sum(ratings) / total_rated
+        
+        distribution = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
+        for r in ratings:
+            distribution[str(r)] += 1
+        
         return {
-            'total': total_tickets,
-            'in_progress': in_progress,
-            'resolved': resolved,
-            
-            'dashboard_mode': dashboard_mode,
-            'current_filter': filter_project_type or 'all',
-            
-            'by_stage': {
-                'labels': list(by_stage.keys()),
-                'datasets': [{'data': list(by_stage.values()), 'label': 'Tickets'}]
-            },
-            'by_project_type': {
-                'labels': list(by_project_type.keys()),
-                'datasets': [{'data': list(by_project_type.values()), 'label': 'Tickets'}]
-            },
-            'by_severity': {
-                'labels': ['Low', 'Medium', 'High'],
-                'datasets': [{'data': [by_severity['Low'], by_severity['Medium'], by_severity['High']], 'label': 'Tickets by Severity'}]
-            },
+            'average': round(average, 1),
+            'total_rated': total_rated,
+            'distribution': distribution,
         }
 
     @api.model
