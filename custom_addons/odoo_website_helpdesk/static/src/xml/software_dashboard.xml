@@ -14,33 +14,25 @@
                                     <t t-if="state.dashboard_mode === 'manager'">Support Team Dashboard</t>
                                     <t t-elif="state.dashboard_mode === 'scrum_master'">Change Management Dashboard</t>
                                     <t t-elif="state.dashboard_mode === 'developer'">Subcontractor Dashboard</t>
+                                    <t t-else="">Software Support Dashboard</t>
                                 </h1>
                                 <p class="text-muted mb-0 fs-5">Real-time support ticket analytics</p>
                             </div>
                         </div>
 
-                        <div class="d-flex gap-4 align-items-center">
-                            <t t-if="state.dashboard_mode === 'manager'">
-                                <select class="form-select form-select-lg shadow-sm" t-model="state.filter_project_type" t-on-change="onFilterChange">
-                                    <option value="all">All Projects</option>
-                                    <option value="in_house">In-House</option>
-                                    <option value="outsourced">Outsourced</option>
-                                </select>
-                            </t>
-
-                            <div class="d-flex gap-3">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="pie" t-model="state.show_pie" t-on-change="onChartTypeChange"/>
-                                    <label class="form-check-label fw-semibold text-primary" for="pie">Pie</label>
-                                </div>
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="bar" t-model="state.show_bar" t-on-change="onChartTypeChange"/>
-                                    <label class="form-check-label fw-semibold text-success" for="bar">Bar</label>
-                                </div>
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="line" t-model="state.show_line" t-on-change="onChartTypeChange"/>
-                                    <label class="form-check-label fw-semibold text-info" for="line">Line</label>
-                                </div>
+                        <!-- Chart Type Toggles Only -->
+                        <div class="d-flex gap-3 align-items-center">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="pie" t-model="state.show_pie" t-on-change="onChartTypeChange"/>
+                                <label class="form-check-label fw-semibold text-primary" for="pie">Pie</label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="bar" t-model="state.show_bar" t-on-change="onChartTypeChange"/>
+                                <label class="form-check-label fw-semibold text-success" for="bar">Bar</label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="line" t-model="state.show_line" t-on-change="onChartTypeChange"/>
+                                <label class="form-check-label fw-semibold text-info" for="line">Line</label>
                             </div>
                         </div>
                     </div>
@@ -49,9 +41,18 @@
 
             <!-- Cards -->
             <div class="row g-4 py-5 px-4">
-                <div class="col-12 col-md-4"><Card name="'Total'" value="state.total_tickets" iconClass="'fas fa-ticket-alt fa-2x'" onClick="() => viewAllTickets()" color="'text-primary'"/></div>
-                <div class="col-12 col-md-4"><Card name="'In Progress'" value="state.in_progress" iconClass="'fas fa-spinner fa-2x'" onClick="() => viewInProgress()" color="'text-primary'"/></div>
-                <div class="col-12 col-md-4"><Card name="'Resolved'" value="state.resolved" iconClass="'fas fa-check-circle fa-2x'" onClick="() => viewResolved()" color="'text-danger'"/></div>
+                <div class="col-12 col-md-3">
+                    <Card name="'Total'" value="state.total_tickets" iconClass="'fas fa-ticket-alt fa-2x'" onClick="() => viewAllTickets()" color="'text-primary'"/>
+                </div>
+                <div class="col-12 col-md-3">
+                    <Card name="'Pending'" value="state.pending" iconClass="'fas fa-inbox fa-2x'" onClick="() => viewPending()" color="'text-info'"/>
+                </div>
+                <div class="col-12 col-md-3">
+                    <Card name="'In Progress'" value="state.in_progress" iconClass="'fas fa-spinner fa-2x'" onClick="() => viewInProgress()" color="'text-primary'"/>
+                </div>
+                <div class="col-12 col-md-3">
+                    <Card name="'Resolved'" value="state.resolved" iconClass="'fas fa-check-circle fa-2x'" onClick="() => viewResolved()" color="'text-danger'"/>
+                </div>
             </div>
 
             <!-- Charts -->
@@ -117,7 +118,8 @@
                 </t>
 
             </div>
-                <!-- Customer Satisfaction Rating -->
+
+            <!-- Customer Satisfaction Rating -->
             <div class="row mb-5 px-4">
                 <div class="col-12">
                     <div class="card shadow-lg border-0 rounded-4">

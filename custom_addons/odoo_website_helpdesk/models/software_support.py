@@ -376,48 +376,91 @@ class TicketHelpdeskSoftware(models.Model):
 
         return result
     @api.model
-    def get_software_portal_dashboard_data(self, filter_project_type=None):
-        domain = []
+    def get_software_portal_dashboard_data(self, filter_project_type='all'):
         user = self.env.user
-        
-        # Determine dashboard mode
+        domain = []
+
+        # Determine dashboard mode and base domain based on user groups
         if user.has_group('odoo_website_helpdesk.helpdesk_support_team'):
             dashboard_mode = 'manager'
+            # Manager sees all tickets, with optional project_type filter
+            if filter_project_type != 'all':
+                domain.append(('project_type', '=', filter_project_type))
+
+        elif user.has_group('odoo_website_helpdesk.helpdesk_change_management'):
+            dashboard_mode = 'scrum_master'
+            # Change Management sees only tickets escalated to them
+            domain += [
+                ('escalation_level', '=', 'change_management'),
+                ('escalated_to_cm_id', '=', user.id)
+            ]
+
+        elif user.has_group('odoo_website_helpdesk.helpdesk_subcontractor'):
+            dashboard_mode = 'developer'
+            # Subcontractors see only tickets assigned to them
+            domain += [
+                ('assignment_type', '=', 'subcontractor'),
+                ('assigned_to_subcontractor_id', '=', user.id)
+            ]
+
+        elif user.has_group('odoo_website_helpdesk.helpdesk_ceo'):
+            dashboard_mode = 'ceo'
+            # CEO sees escalated tickets
+            domain += [
+                ('escalation_level', '=', 'ceo'),
+                ('escalated_to_ceo_id', '=', user.id)
+            ]
+
         else:
-            # Fallback: no access
+            # Portal or no access
+            dashboard_mode = 'portal'
             return {
-                'total': 0, 'in_progress': 0, 'resolved': 0,
-                'dashboard_mode': 'portal',
-                'current_filter': 'all',
+                'total': 0,
+                'in_progress': 0,
+                'resolved': 0,
+                'pending': 0,  # ← Added
+                'dashboard_mode': dashboard_mode,
+                'current_filter': filter_project_type,
                 'by_stage': {'labels': [], 'datasets': []},
                 'by_project_type': {'labels': [], 'datasets': []},
-                'by_severity': {'labels': ['Low', 'Medium', 'High'], 'datasets': [{'data': [0, 0, 0], 'label': 'Tickets'}]},
+                'by_severity': {'labels': [], 'datasets': []},
                 'rating_average': 0.0,
                 'rating_total': 0,
                 'rating_distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
+                'dashboard_domain': [],  # ← Added
             }
 
-        # Apply project type filter only for Manager
-        if dashboard_mode == 'manager' and filter_project_type and filter_project_type != 'all':
-            domain.append(('project_type', '=', filter_project_type))
-
+        # Search tickets with the correct domain
         tickets = self.search(domain)
-        
+
+        # Counts
         total_tickets = len(tickets)
+        pending = len(tickets.filtered(lambda t: t.stage_id.name in ('Inbox', 'Draft')))  # ← NEW: Pending count
         in_progress = len(tickets.filtered(lambda t: t.stage_id.name == 'In Progress'))
         resolved = len(tickets.filtered(lambda t: t.stage_id.name in ('Done', 'Closed')))
 
         # By Stage
-        by_stage = {}
+        by_stage_dict = {}
         for t in tickets:
             stage = t.stage_id.name or 'No Stage'
-            by_stage[stage] = by_stage.get(stage, 0) + 1
+            by_stage_dict[stage] = by_stage_dict.get(stage, 0) + 1
 
-        # By Project Type
-        by_project_type = {}
-        for t in tickets:
-            p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
-            by_project_type[p_type] = by_project_type.get(p_type, 0) + 1
+        by_stage = {
+            'labels': list(by_stage_dict.keys()),
+            'datasets': [{'label': 'Tickets', 'data': list(by_stage_dict.values())}]
+        }
+
+        # By Project Type (only relevant for manager)
+        by_project_type = {'labels': [], 'datasets': [{'data': [], 'label': 'Tickets'}]}
+        if dashboard_mode == 'manager':
+            project_type_dict = {}
+            for t in tickets:
+                p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
+                project_type_dict[p_type] = project_type_dict.get(p_type, 0) + 1
+            by_project_type = {
+                'labels': list(project_type_dict.keys()),
+                'datasets': [{'label': 'Tickets', 'data': list(project_type_dict.values())}]
+            }
 
         # By Severity
         by_severity = {'Low': 0, 'Medium': 0, 'High': 0}
@@ -429,6 +472,33 @@ class TicketHelpdeskSoftware(models.Model):
                 by_severity['High'] += 1
             else:
                 by_severity['Medium'] += 1
+
+        by_severity_config = {
+            'labels': ['Low', 'Medium', 'High'],
+            'datasets': [{'label': 'Tickets', 'data': [by_severity['Low'], by_severity['Medium'], by_severity['High']]}]
+        }
+
+        # Rating Summary
+        rating_summary = self._get_rating_summary(domain)
+
+        return {
+            'total': total_tickets,
+            'pending': pending,  # ← NEW: Returned
+            'in_progress': in_progress,
+            'resolved': resolved,
+            'dashboard_mode': dashboard_mode,
+            'current_filter': filter_project_type,
+
+            'by_stage': by_stage,
+            'by_project_type': by_project_type,
+            'by_severity': by_severity_config,
+
+            'dashboard_domain': domain,  # ← Critical for correct clicks
+
+            'rating_average': rating_summary['average'],
+            'rating_total': rating_summary['total_rated'],
+            'rating_distribution': rating_summary['distribution'],
+        }
 
     def _get_rating_summary(self, domain):
         """Compute rating summary for given domain using rating field"""
