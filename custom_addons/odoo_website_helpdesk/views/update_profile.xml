@@ -2,141 +2,130 @@
 <odoo>
     <template id="update_profile_page" name="Update Profile">
         <t t-call="website.layout">
-            <t t-set="title">Update Profile</t>
+            <t t-set="title" t-value="ui.get('header_profile') or 'Update Profile'"/>
 
-            <div id="wrap" class="bg-light min-vh-100">
-                <section id="helpdesk_profile_header" class="py-4 bg-primary text-white text-center oe_structure">
-                    <div class="container-fluid px-4 px-md-5">
-                        <h3 class="display-5 fw-bold mb-3"><t t-esc="ui.get('header_profile')"/></h3>
-                        <p class="lead mb-0 opacity-90"><t t-esc="ui.get('sub_profile')"/></p>
-                    </div>
-                </section>
+            <div id="wrap" class="o_portal bg-100">
+                
+                <style>
+                    /* Matching the signup page exactly */
+                    .form-control:focus, .form-select:focus {
+                        box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
+                        border-color: var(--bs-primary);
+                    }
+                    .form-label {
+                        font-size: 0.75rem;
+                        text-transform: uppercase;
+                        letter-spacing: 0.5px;
+                        color: #6c757d;
+                        font-weight: 700;
+                        margin-bottom: 0.3rem;
+                    }
+                    .section-card {
+                        background-color: #f8f9fa;
+                        border: 1px solid #e9ecef;
+                        border-radius: 0.6rem;
+                        transition: all 0.2s ease;
+                    }
+                    .section-card:hover {
+                        background-color: #fff;
+                        border-color: var(--bs-primary);
+                        box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+                    }
+                    .btn-hover-lift {
+                        transition: transform 0.2s ease;
+                    }
+                    .btn-hover-lift:hover {
+                        transform: translateY(-2px);
+                    }
+                </style>
 
-                <section class="py-5">
-                    <div class="container-fluid px-4 px-md-5">
-                        <div class="bg-white rounded-3 shadow-sm border p-4 p-md-5">
-
-                            <!-- Success Message -->
-                            <!-- <t t-if="success">
-                                <div class="alert alert-success text-center mb-4">
-                                    <i class="fa fa-check-circle me-2"></i>
-                                    Your profile has been updated successfully!
+                <div class="container py-4">
+                    <div class="row justify-content-center">
+                        <div class="col-12 col-xl-12">
+                            
+                            <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
+                                <div class="card-header bg-dark text-white text-center py-4">
+                                    <h3 class="mb-0 fw-bold">
+                                        <i class="fa fa-user-edit me-3"></i>
+                                        <t t-esc="ui.get('header_profile')"/>
+                                    </h3>
+                                    <p class="mb-0 mt-2 opacity-90"><t t-esc="ui.get('sub_profile')"/></p>
                                 </div>
-                            </t> -->
 
-                            <!-- Error Message -->
-                            <t t-if="error">
-                                <div class="alert alert-danger text-center mb-4">
-                                    <strong>Error:</strong> <t t-esc="error"/>
+                                <div class="card-body p-4 bg-white">
+                                    <form action="/my/profile" method="post" class="o_mark_required" data-mark="*">
+                                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+
+                                        <!-- Error Message -->
+                                        <div t-if="error" class="mt-4 text-center">
+                                            <div class="alert alert-danger">
+                                                <strong>Error:</strong> <t t-esc="error"/>
+                                            </div>
+                                        </div>
+
+                                        <!-- Personal Information Section -->
+                                        <div class="section-card p-3 mb-3">
+                                            <div class="row g-3">
+                                                <div class="col-md-4">
+                                                    <label class="form-label"><t t-esc="ui.get('label_name')"/> <span class="text-danger">*</span></label>
+                                                    <input type="text" name="name" class="form-control" required=""
+                                                           t-att-value="partner.name or ''" t-att-placeholder="ph.get('name')"/>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label"><t t-esc="ui.get('label_email')"/> <span class="text-danger">*</span></label>
+                                                    <input type="email" name="email" class="form-control" required=""
+                                                           t-att-value="partner.email or ''" t-att-placeholder="ph.get('login')"/>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label"><t t-esc="ui.get('label_phone')"/> <span class="text-danger">*</span></label>
+                                                    <input type="text" name="phone" class="form-control"
+                                                           t-att-value="partner.phone or ''" t-att-placeholder="ph.get('phone')"/>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Password Section -->
+                                        <div class="section-card p-3 mb-3">
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label"><t t-esc="ui.get('label_password')"/></label>
+                                                    <input type="password" name="password" class="form-control" autocomplete="new-password"
+                                                           t-att-placeholder="ph.get('password')"/>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label"><t t-esc="ui.get('label_confirm')"/></label>
+                                                    <input type="password" name="confirm_password" class="form-control"
+                                                           t-att-placeholder="ph.get('confirm_password')"/>
+                                                </div>
+                                            </div>
+                                            <small class="text-muted d-block mt-2">
+                                                Leave blank if you don't want to change your password.
+                                            </small>
+                                        </div>
+
+                                        <!-- Submit & Back -->
+                                        <div class="d-flex justify-content-center align-items-center gap-3 pt-2">
+                                            <a href="/my" class="text-muted text-decoration-none small fw-bold">
+                                                <t t-esc="ui.get('btn_back')"/>
+                                            </a>
+                                            <button type="submit" class="btn btn-dark px-4 py-2 fw-bold shadow-sm btn-hover-lift rounded-pill">
+                                                <t t-esc="ui.get('btn_update')"/>
+                                            </button>
+                                        </div>
+
+                                        <!-- Footer text -->
+                                        <div class="text-center mt-4">
+                                            <p class="text-muted mb-0">
+                                                <t t-esc="ui.get('text_already')"/>
+                                                <a href="/web/login" class="fw-bold text-primary"><t t-esc="ui.get('link_signin')"/></a>
+                                            </p>
+                                        </div>
+                                    </form>
                                 </div>
-                            </t>
-
-                            <form action="/my/profile" method="post" class="row g-4">
-
-                                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-
-                                <div class="row g-4">
-
-                                    <!-- Full Name -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_name')"/></label>
-                                        <input type="text" name="name" class="form-control form-control-lg" t-att-value="partner.name" t-att-placeholder="ph.get('name')"/>
-                                    </div>
-
-                                    <!-- Email  -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_email')"/></label>
-                                        <input type="email" name="email" class="form-control form-control-lg" t-att-value="partner.email" t-att-placeholder="ph.get('email')" />
-                                    </div>
-                                    <!-- Change Password -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_password')"/></label>
-                                        <input type="password" name="password" class="form-control form-control-lg"
-                                            autocomplete="new-password" t-att-value="password" t-att-placeholder="ph.get('password')"/>
-                                    </div>
-
-                                    <div class="col-lg-4">
-                                         <label class="form-label fw-semibold"><t t-esc="ui.get('label_confirm')"/></label>
-                                        <input type="password" name="confirm_password" class="form-control form-control-lg"
-                                            autocomplete="new-password" t-att-value="confirm_password" t-att-placeholder="ph.get('confirm_password')"/>
-                                    </div>
-
-                                    <!-- Username (NID) -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_username')"/></label>
-                                        <input type="text" name="username" class="form-control form-control-lg"
-                                               t-att-value="partner.username or ''" t-att-placeholder="ph.get('username')"/>
-                                    </div>
-
-                                    <!-- Phone Number -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_phone')"/> <span class="text-danger">*</span></label>
-                                        <input type="text" name="phone" class="form-control form-control-lg"
-                                               t-att-value="partner.phone or ''" t-att-placeholder="ph.get('phone')"/>
-                                    </div>
-
-                                    <!-- Bank Account -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_bank')"/></label>
-                                        <input type="text" name="bank_account" class="form-control form-control-lg"
-                                               t-att-value="partner.bank_account or ''" t-att-placeholder="ph.get('bank_account')"/>
-                                    </div>
-
-                                    <!-- Location -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_location')"/> <span class="text-danger">*</span></label>
-                                        <select name="location_id" class="form-select form-select-lg" required="">
-                                            <option value="">-- <t t-esc="ph.get('location')"/> --</option>
-                                            <t t-foreach="locations" t-as="loc">
-                                                <option t-att-value="loc.id" t-att-selected="loc.id == partner.location_id.id">
-                                                    <t t-esc="loc.name"/>
-                                                </option>
-                                            </t>
-                                        </select>
-                                    </div>
-
-                                    <!-- AnyDesk Address -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_anydesk')"/></label>
-                                        <input type="text" name="any_desk_address" class="form-control form-control-lg"
-                                               t-att-value="partner.any_desk_address or ''" placeholder="123 456 789"/>
-                                    </div>
-
-                                    <!-- Kit Number -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_kit')"/></label>
-                                        <input type="text" name="kit_number" class="form-control form-control-lg"
-                                               t-att-value="partner.kit_number or ''"/>
-                                    </div>
-
-                                    <!-- Kit Type -->
-                                    <div class="col-lg-4">
-                                        <label class="form-label fw-semibold"><t t-esc="ui.get('label_kit_type')"/></label>
-                                        <select name="kit_type_id" class="form-select form-select-lg">
-                                            <option value="">-- <t t-esc="ph.get('kit_type')"/> --</option>
-                                            <t t-foreach="kit_types" t-as="kt">
-                                                <option t-att-value="kt.id" t-att-selected="kt.id == partner.kit_type_id.id">
-                                                    <t t-esc="kt.name"/>
-                                                </option>
-                                            </t>
-                                        </select>
-                                    </div>
-
-                                    <!-- Submit Button -->
-                                    <div class="col-12 text-center mt-5">
-                                        <button type="submit" class="btn btn-primary btn-lg px-5 py-3 fw-bold">
-                                            <t t-esc="ui.get('btn_update')"/>
-                                        </button>
-                                        <a href="/my" class="btn btn-outline-secondary btn-lg ms-3 px-5 py-3">
-                                            <t t-esc="ui.get('btn_back')"/>
-                                        </a>
-                                    </div>
-
-                                </div>
-                            </form>
+                            </div>
                         </div>
                     </div>
-                </section>
+                </div>
             </div>
         </t>
     </template>

@@ -8,7 +8,7 @@
         <field name="sequence">55</field>
     </record>
 
-    <record id="menu_helpdesk_create_ticket_nid" model="website.menu">
+       <record id="menu_helpdesk_create_ticket_nid" model="website.menu">
         <field name="name">NID Support</field>
         <field name="url">/helpdesk_ticket</field>
         <field name="parent_id" ref="odoo_website_helpdesk.menu_helpdesk_create_ticket"/>
@@ -29,6 +29,8 @@
         <field name="sequence">3</field>
     </record>
 
+
+
     <record id="portal_menu_my_tickets" model="website.menu">
         <field name="name">My Tickets</field>
         <field name="url">/my/tickets</field>
@@ -36,7 +38,7 @@
         <field name="sequence" eval="56"/>
     </record>
 
-    <!-- ==== BACKEND HELP DESK MENU ==== -->
+
     <menuitem id="menu_helpdesk" name="Helpdesk"
               web_icon="odoo_website_helpdesk,static/description/icon.png"
               sequence="1"/>
@@ -52,8 +54,6 @@
         <field name="url">/helpdesk_ticket</field>
         <field name="target">self</field>
     </record>
-
-    <!-- Create Ticket Menu (direct under Helpdesk) -->
     <menuitem id="menu_helpdesk_create_ticket_backend"
               name="Create Logistic Ticket"
               parent="menu_helpdesk"

@@ -62,12 +62,14 @@
         'views/helpdesk_location_view.xml',
         'views/kit_type_view.xml',
         'views/helpdesk_menu_views.xml',
+        'views/reporting_views.xml',
 
         # Software Support
         'views/software_dashboard_action.xml',
         'views/software_report_action.xml',
         'views/software_menu_views.xml',
         'views/software_support_views.xml',
+        'views/software_wizard_views.xml',
         'views/software_website_templates.xml',
 
         # Cloud Support
@@ -104,6 +106,8 @@
             '/odoo_website_helpdesk/static/src/js/website_form_finance.js',
             '/odoo_website_helpdesk/static/src/js/cloud_ticket_form.js',
             '/odoo_website_helpdesk/static/src/js/cloud_issue_time_validation.js',
+            '/odoo_website_helpdesk/static/src/js/cloud_ticket_validation.js',
+            '/odoo_website_helpdesk/static/src/js/software_ticket_validation.js',
             '/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
             '/odoo_website_helpdesk/static/src/js/signup_validation.js',
             '/odoo_website_helpdesk/static/src/js/signup_support_type.js',

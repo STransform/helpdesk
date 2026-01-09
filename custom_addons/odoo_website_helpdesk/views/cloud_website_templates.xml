@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <template id="cloud_ticket_form" name="Cloud Support Ticket Form">
+<template id="cloud_ticket_form" name="Cloud Support Ticket Form">
         <t t-call="website.layout">
             <div id="wrap" class="o_portal bg-100">
 
                 <style>
-                    /* Same styling as software */
                     .form-control:focus, .form-select:focus {
                         box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
                         border-color: var(--bs-primary);
@@ -38,15 +37,26 @@
                     }
                 </style>
 
+                <!-- Hidden translation messages for JS validation -->
+                <div class="d-none">
+                    <span id="err_phone_digits" t-esc="trans.get('phone_digits', 'Phone Number must be exactly 10 digits.')"/>
+                    <span id="err_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
+                    <span id="err_future_time" t-esc="trans.get('future_time', 'The time of issue occurrence cannot be set in the future.')"/>
+                    <span id="err_invalid_time" t-esc="trans.get('invalid_time', 'Please enter a valid date and time.')"/>
+                </div>
+
                 <div class="container py-4">
                     <div class="row justify-content-center">
                         <div class="col-12 col-xl-12">
                             <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
                                 <div class="card-header bg-primary text-white text-center py-4">
                                     <h3 class="mb-0 fw-bold">
-                                        <i class="fa fa-cloud me-3"></i>Cloud Support Ticket
+                                        <i class="fa fa-cloud me-3"></i>
+                                        <t t-esc="ui.get('header_cloud', 'Cloud Support Ticket')"/>
                                     </h3>
-                                    <p class="mb-0 mt-2 opacity-90">Submit your cloud service issue for fast resolution</p>
+                                    <p class="mb-0 mt-2 opacity-90">
+                                        <t t-esc="ui.get('sub_cloud', 'Submit your cloud service issue for fast resolution')"/>
+                                    </p>
                                 </div>
 
                                 <div class="card-body p-4 bg-white">
@@ -57,19 +67,28 @@
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Full Name</label>
-                                                    <input type="text" class="form-control" name="customer_name"
-                                                           t-att-value="partner.name or request.env.user.partner_id.name"/>
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_name', 'Full Name')"/>
+                                                    </label>
+                                                    <input type="text" class="form-control" name="customer_name" required=""
+                                                           t-att-value="partner.name or ''"
+                                                           t-att-placeholder="ph.get('customer_name', 'Full Name')"/>
                                                 </div>
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Email</label>
-                                                    <input type="email" class="form-control" name="email"
-                                                           t-att-value="partner.email or request.env.user.partner_id.email"/>
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_email', 'Email')"/>
+                                                    </label>
+                                                    <input type="email" class="form-control" name="email" required=""
+                                                           t-att-value="partner.email or ''"
+                                                           t-att-placeholder="ph.get('email', 'Email')"/>
                                                 </div>
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Phone</label>
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_phone', 'Phone')"/>
+                                                    </label>
                                                     <input type="tel" class="form-control" name="phone"
-                                                           t-att-value="partner.phone or request.env.user.partner_id.phone"/>
+                                                           t-att-value="partner.phone or ''"
+                                                           t-att-placeholder="ph.get('phone', 'Phone Number')"/>
                                                 </div>
                                             </div>
                                         </div>
@@ -77,30 +96,40 @@
                                         <!-- Project & Issue Type -->
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
-                                                <div class="col-md-3">
-                                                    <label class="form-label">Organization / Project Name</label>
+                                                <div class="col-md-4">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_project_name', 'Organization / Project Name')"/>
+                                                    </label>
                                                     <input type="text" class="form-control" name="project_name"
-                                                           t-att-value="partner.company_name or ''"/>
+                                                           t-att-value="partner.company_name or ''"
+                                                           t-att-placeholder="ph.get('project_name', 'Organization / Project Name')"/>
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <label class="form-label">Project ID / Tenant ID</label>
+                                                <div class="col-md-4">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_tenant_id', 'Project ID / Tenant ID')"/>
+                                                    </label>
                                                     <input type="text" class="form-control" name="tenant_id"
-                                                           t-att-value="partner.tenant_id or ''"/>
+                                                           t-att-value="partner.tenant_id or ''"
+                                                           t-att-placeholder="ph.get('tenant_id', 'Project ID / Tenant ID')"/>
                                                 </div>
-                                                
-                                                <!-- Severity -->
-                                                 <div class="col-md-3">
-                                                            <label class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
-                                                            <select class="form-select" name="severity" required="required">
-                                                                <option value="low">Low</option>
-                                                                <option value="medium" selected="selected">Medium</option>
-                                                                <option value="high">High</option>
-                                                            </select>
+                                                <div class="col-md-4">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_severity', 'Severity')"/> <span class="text-danger">*</span>
+                                                    </label>
+                                                    <select class="form-select" name="severity" required="">
+                                                        <option value="low">Low</option>
+                                                        <option value="medium" selected="">Medium</option>
+                                                        <option value="high">High</option>
+                                                    </select>
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <label class="form-label fw-semibold">Issue Type <span class="text-danger">*</span></label>
-                                                    <select class="form-select" name="issue_type" required="required">
-                                                        <option value="" disabled="disabled" selected="selected">-- Select Issue Type --</option>
+                                            </div>
+                                            <div class="row g-3 mt-2">
+                                                <div class="col-md-12">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_issue_type', 'Issue Type')"/> <span class="text-danger">*</span>
+                                                    </label>
+                                                    <select class="form-select" name="issue_type" required="">
+                                                        <option value="" disabled="" selected="">-- <t t-esc="ph.get('select_issue_type', 'Select Issue Type')"/> --</option>
                                                         <option value="technical">Technical Issue</option>
                                                         <option value="financial">Financial / Billing Issue</option>
                                                         <option value="management">Management / Escalation</option>
@@ -109,82 +138,100 @@
                                             </div>
                                         </div>
 
-                                        <!-- Subject & Description -->
+                                        <!-- Conditional Fields & Descriptions -->
                                         <div class="section-card p-3 mb-4">
-                                            <div class="row g-3">
-                                           <!-- Conditional fields will be shown/hidden by JS (cloud_ticket_form.js) -->
-                                               <div class="col-4 technical-fields d-none">
+                                            <div class="row g-4">
+
+                                                <!-- Technical Fields -->
+                                                <div class="col-md-4 technical-fields d-none">
                                                     <label class="form-label">Affected Component</label>
                                                     <select class="form-select" name="affected_component">
-                                                        
-                                                        <option value="vm"
-                                                                t-att-selected="request.params.get('affected_component') == 'vm' or (not request.params.get('affected_component') and True) or None">
-                                                            Virtual Machine / Instance
-                                                        </option>
-                                                        <option value="storage"
-                                                                t-att-selected="request.params.get('affected_component') == 'storage' or None">
-                                                            Storage
-                                                        </option>
-                                                        <option value="network"
-                                                                t-att-selected="request.params.get('affected_component') == 'network' or None">
-                                                            Networking
-                                                        </option>
-                                                        <option value="other"
-                                                                t-att-selected="request.params.get('affected_component') == 'other' or None">
-                                                            Other
-                                                        </option>
+                                                        <option value="vm">Virtual Machine / Instance</option>
+                                                        <option value="storage">Storage</option>
+                                                        <option value="network">Networking</option>
+                                                        <option value="other">Other</option>
                                                     </select>
                                                 </div>
-                                                <div class="col-4 technical-fields d-none">
-                                                    <label class="form-label">VM / Instance ID(s)</label>
-                                                    <input type="text" class="form-control" name="instance_ids"/>
+                                                <div class="col-md-4 technical-fields d-none">
+                                                    <label class="form-label">
+                                                        <t t-esc="ph.get('instance_ids', 'VM / Instance ID(s)')"/>
+                                                    </label>
+                                                    <input type="text" class="form-control" name="instance_ids"
+                                                           t-att-placeholder="ph.get('instance_ids', 'VM / Instance ID(s)')"/>
                                                 </div>
-                                               
-                                                <div class="col-4 technical-fields d-none">
-                                                    <label class="form-label">Time of Issue Occurrence</label>
+                                                <!-- <div class="col-md-4 technical-fields d-none">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_issue_time', 'Time of Issue Occurrence')"/>
+                                                    </label>
                                                     <input type="datetime-local" class="form-control" name="issue_time"/>
+                                                </div> -->
+
+                                                <!-- Financial Fields -->
+                                                <div class="col-md-6 financial-fields d-none">
+                                                    <label class="form-label">
+                                                        <t t-esc="ph.get('invoice_id', 'Invoice / Transaction ID')"/>
+                                                    </label>
+                                                    <input type="text" class="form-control" name="invoice_id"
+                                                           t-att-placeholder="ph.get('invoice_id')"/>
+                                                </div>
+                                                <div class="col-md-6 financial-fields d-none">
+                                                    <label class="form-label">
+                                                        <t t-esc="ph.get('billing_period', 'Billing Period')"/>
+                                                    </label>
+                                                    <input type="text" class="form-control" name="billing_period"
+                                                           t-att-placeholder="ph.get('billing_period')"/>
                                                 </div>
 
-                                                
-                                                <div class="col-4 financial-fields d-none">
-                                                    <label class="form-label">Invoice / Transaction ID</label>
-                                                    <input type="text" class="form-control" name="invoice_id"/>
+                                                <!-- Attachments & Subject -->
+                                                <div class="col-md-6">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_attachments', 'Attachments')"/>
+                                                    </label>
+                                                    <input type="file" class="form-control" name="ticket_attachment" multiple=""/>
                                                 </div>
-                                                <div class="col-4 financial-fields d-none">
-                                                    <label class="form-label">Billing Period</label>
-                                                    <input type="text" class="form-control" name="billing_period"/>
+                                                <div class="col-md-6">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_subject', 'Subject')"/> <span class="text-danger">*</span>
+                                                    </label>
+                                                    <input type="text" class="form-control" name="subject" required=""
+                                                           t-att-placeholder="ph.get('subject', 'Brief summary of the issue')"/>
                                                 </div>
 
-                                               
-                                                  <div class="col-4">
-                                                    <label class="form-label">Subject <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control" name="subject" required="required"
-                                                           placeholder="Brief summary of the issue"/>
+                                                <!-- Descriptions -->
+                                                <div class="col-12 description-field">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_description', 'Description')"/> <span class="text-danger">*</span>
+                                                    </label>
+                                                    <textarea class="form-control" name="description" rows="5" required=""
+                                                              t-att-placeholder="ph.get('description', 'Provide detailed explanation of the issue...')"></textarea>
                                                 </div>
-                                                 <div class="col-4 management-description d-none">
-                                                    <label class="form-label">Reason for Management Attention <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" name="management_reason" rows="5"></textarea>
+
+                                                <div class="col-12 financial-description d-none">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_billing_description', 'Billing Issue Description')"/> <span class="text-danger">*</span>
+                                                    </label>
+                                                    <textarea class="form-control" name="billing_description" rows="5"
+                                                              t-att-placeholder="ph.get('billing_description', 'Describe the billing issue in detail...')"></textarea>
                                                 </div>
-                                                <div class="col-6 description-field">
-                                                    <label class="form-label">Description <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" name="description" rows="5" required="required"
-                                                              placeholder="Provide detailed explanation of the issue..."></textarea>
+
+                                                <div class="col-12 management-description d-none">
+                                                    <label class="form-label">
+                                                        <t t-esc="ui.get('label_management_reason', 'Reason for Management Attention')"/> <span class="text-danger">*</span>
+                                                    </label>
+                                                    <textarea class="form-control" name="management_reason" rows="5"
+                                                              t-att-placeholder="ph.get('management_reason', 'Explain why this needs management attention...')"></textarea>
                                                 </div>
-                                                <div class="col-6 financial-description d-none">
-                                                    <label class="form-label">Billing Issue Description <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" name="billing_description" rows="5"></textarea>
-                                                </div>
-                                                <div class="col-4">
-                                                    <label class="form-label">Attachments</label>
-                                                    <input type="file" class="form-control" name="ticket_attachment" multiple="true"/>
-                                                </div>
+
                                             </div>
                                         </div>
 
+                                        <!-- Submit & Cancel -->
                                         <div class="d-flex justify-content-center align-items-center gap-3 pt-2">
-                                            <a href="/my/home" class="text-muted text-decoration-none small fw-bold">Cancel</a>
+                                            <a href="/" class="text-muted text-decoration-none small fw-bold">
+                                                <t t-esc="ui.get('btn_cancel', 'Cancel')"/>
+                                            </a>
                                             <button type="submit" class="btn btn-primary px-4 py-2 fw-bold shadow-sm btn-hover-lift rounded-pill">
-                                                Submit Ticket
+                                                <t t-esc="ui.get('btn_submit', 'Submit Ticket')"/>
                                             </button>
                                         </div>
                                     </form>
@@ -195,36 +242,123 @@
                 </div>
             </div>
         </t>
-    </template>
+</template>
 
-    <template id="cloud_ticket_submitted" name="Cloud Ticket Submitted">
-        <t t-call="website.layout">
-            <div class="d-flex align-items-center justify-content-center min-vh-100 bg-light">
-                <div class="container py-5">
-                    <div class="row justify-content-center">
-                        <div class="col-12 col-md-8 col-lg-6">
-                            <div class="card border-0 shadow-lg rounded-4 p-5 text-center">
-                                <div class="mb-4">
-                                    <i class="fa fa-check-circle text-success" style="font-size: 5rem;"></i>
+<template id="cloud_ticket_submitted" name="Cloud Ticket Submitted">
+    <t t-call="website.layout">
+        <style>
+            .thanks-wrapper {
+                background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                min-height: 90vh;
+                display: flex;
+                align-items: center;
+            }
+            .success-card {
+                border: none;
+                border-radius: 1.5rem;
+                overflow: hidden;
+            }
+            .success-icon-animate {
+                animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            @keyframes scaleIn {
+                from { transform: scale(0.5); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+            .ticket-badge {
+                background: #e7f5ea;
+                color: #198754;
+                padding: 0.5rem 1rem;
+                border-radius: 50px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: all 0.2s;
+            }
+            .ticket-badge:hover {
+                background: #198754;
+                color: #fff;
+                text-decoration: none;
+            }
+            .contact-footer {
+                background-color: #f8f9fa;
+                border-top: 1px solid #eee;
+            }
+            .btn-hover-lift {
+                transition: transform 0.2s ease;
+            }
+            .btn-hover-lift:hover {
+                transform: translateY(-2px);
+            }
+        </style>
+
+        <div class="thanks-wrapper">
+            <div class="container">
+                <div class="row justify-content-center">
+                    <div class="col-12 col-md-10 col-lg-7">
+                        <div class="card success-card shadow-lg">
+                            <div class="card-body p-5 text-center">
+                                <div class="mb-4 success-icon-animate">
+                                    <div class="display-1 text-primary">
+                                        <i class="fa fa-check-circle"></i>
+                                    </div>
                                 </div>
-                                <h2 class="fw-bold mb-3">Cloud Ticket Submitted Successfully!</h2>
-                                <p class="text-muted mb-4 fs-5">
-                                    Reference: <strong class="text-dark" t-esc="ticket_id"/>
+
+                                <h1 class="display-5 fw-bold text-dark mb-3">
+                                    <t t-esc="ui.get('success_header_cloud', 'Cloud Request Received')"/>
+                                </h1>
+                                <p class="lead text-muted mb-4">
+                                    <t t-esc="ui.get('success_thanks', 'Thank you!')"/>
+                                    <t t-esc="ui.get('success_cloud_message', 'Your cloud support ticket')"/>
+                                    <span class="ticket-badge mx-1 text-danger">
+                                        <i class="fa fa-cloud me-1 small text-dark"></i>
+                                        <t t-esc="ticket_id"/>
+                                    </span>
+                                    <t t-esc="ui.get('success_created', 'has been successfully created.')"/>
                                 </p>
-                                <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
-                                    <a href="/my/tickets" class="btn btn-primary rounded-pill px-5 py-3 fw-semibold">
-                                        View My Tickets
+                                
+                                <div class="alert alert-info border-0 rounded-3 mb-5 py-3">
+                                    <i class="fa fa-info-circle me-2"></i>
+                                    <t t-esc="ui.get('success_cloud_response', 'Our cloud engineers will review your request and respond within')"/>
+                                    <strong>4-8 business hours</strong>.
+                                </div>
+
+                                <div class="d-grid d-sm-flex gap-3 justify-content-center">
+                                    <a href="/my/tickets" class="btn btn-primary btn-lg rounded-pill px-5 py-3 shadow-sm btn-hover-lift">
+                                        <i class="fa fa-list-ul me-2 small"></i>
+                                        <t t-esc="ui.get('btn_my_tickets', 'My Tickets')"/>
                                     </a>
-                                    <a href="/" class="btn btn-outline-primary rounded-pill px-5 py-3 fw-semibold">
-                                        Back to Home
+                                    <a href="/" class="btn btn-outline-secondary btn-lg rounded-pill px-5 py-3 btn-hover-lift">
+                                        <t t-esc="ui.get('btn_return_home', 'Return Home')"/>
                                     </a>
                                 </div>
                             </div>
+
+                            <div class="contact-footer p-4 text-center">
+                                <h6 class="text-uppercase fw-bold small text-secondary mb-3">OTech Engineering &amp; Technology Solutions</h6>
+                                <div class="row g-3 justify-content-center small text-muted">
+                                    <div class="col-auto">
+                                        <i class="fa fa-map-marker text-primary me-1"></i> Addis Ababa, Ethiopia
+                                    </div>
+                                    <div class="col-auto d-none d-sm-block text-light">|</div>
+                                    <div class="col-auto">
+                                        <i class="fa fa-phone text-primary me-1"></i> 0903350035
+                                    </div>
+                                    <div class="col-auto d-none d-sm-block text-light">|</div>
+                                    <div class="col-auto">
+                                        <i class="fa fa-envelope text-primary me-1"></i> oets@otech.et
+                                    </div>
+                                </div>
+                            </div>
                         </div>
+                        
+                        <p class="text-center mt-4 text-muted small">
+                            <t t-esc="ui.get('success_urgent_cloud', 'For critical server outages, please contact us directly via phone.')"/>
+                        </p>
                     </div>
                 </div>
             </div>
-        </t>
-    </template>
+        </div>
+    </t>
+</template>
 
 </odoo>

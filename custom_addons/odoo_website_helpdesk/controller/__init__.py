@@ -1,6 +1,5 @@
 
 from . import odoo_website_helpdesk
-from . import portal
 from . import ticket_group_by
 from . import software_controller
 from . import ticket_search

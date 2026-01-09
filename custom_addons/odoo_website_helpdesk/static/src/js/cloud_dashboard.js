@@ -41,7 +41,7 @@ export class CloudPortalDashboard extends Component {
         });
     }
 
-   async loadDashboardData() {
+    async loadDashboardData() {
         try {
             const result = await this.orm.call(
                 "ticket.helpdesk.cloud",
@@ -61,11 +61,44 @@ export class CloudPortalDashboard extends Component {
                 by_stage: this.applyColors(result.by_stage || {}, 'pie'),
                 by_issue_type: this.applyColors(result.by_issue_type || {}, 'pie'),
                 by_severity: this.applyColors(result.by_severity || {}, 'line'),
+                rating_chart: this.prepareRatingChart(result.rating_distribution || {}, result.rating_average || 0),
+                rating_average: result.rating_average || 0,
+                rating_total: result.rating_total || 0,
             });
         } catch (e) {
             console.error("Cloud Dashboard error:", e);
             this.state.error = "Failed to load dashboard data.";
         }
+    }
+    prepareRatingChart(distribution, average) {
+        const labels = ["5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star"];
+        const data = [
+            distribution['5'] || 0,
+            distribution['4'] || 0,
+            distribution['3'] || 0,
+            distribution['2'] || 0,
+            distribution['1'] || 0
+        ];
+
+        if (data.reduce((a, b) => a + b, 0) === 0) {
+            return {
+                labels: ["No Ratings"],
+                datasets: [{ data: [1], backgroundColor: ['#e9ecef'] }]
+            };
+        }
+
+        const colors = ['#06d6a0', '#4cc9f0', '#ffd60a', '#ff9f1c', '#ff6b6b'];
+
+        return {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: colors,
+                borderColor: colors,
+                borderWidth: 2,
+                hoverOffset: 8
+            }]
+        };
     }
 
     async onFilterChange(ev) {
@@ -115,7 +148,7 @@ export class CloudPortalDashboard extends Component {
 
     _getBaseDomain() {
         const mode = this.state.dashboard_mode;
-        const userId = this.env.userId;  
+        const userId = this.env.userId;
 
         if (!userId) {
             console.warn("User ID not available in env");
@@ -137,7 +170,7 @@ export class CloudPortalDashboard extends Component {
         return domain;
     }
 
-  _openTicketView(title, stage_domain = []) {
+    _openTicketView(title, stage_domain = []) {
         // Use the exact same domain used for dashboard counts
         let domain = [...(this.state.dashboard_domain || [])];
 

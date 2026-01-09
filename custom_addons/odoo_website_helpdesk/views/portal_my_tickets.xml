@@ -199,7 +199,7 @@
                         <!-- Create Button -->
                         <div class="text-center mt-4">
                             <a href="/helpdesk_ticket"
-                               class="btn btn-success rounded-pill px-5 py-3 shadow-sm">
+                               class="btn btn-dark rounded-pill px-5 py-3 shadow-sm">
                                 <i class="fa fa-plus-circle me-2"></i> Create New Ticket
                             </a>
                         </div>
@@ -281,6 +281,37 @@
 
                                 <!-- Right Column -->
                                 <div class="col-lg-4">
+                                    
+                                     <!-- Rate Service Button -->
+                                    <t t-if="details.stage_id.name in ('Done', 'Closed') and details.rating == '0'">
+                                        <div class="text-center mb-3">
+                                            <a t-attf-href="/rating/#{details._name}/#{details.id}" class="btn btn-warning rounded-pill px-4 text-dark shadow-sm">
+                                                <i class="fa fa-star me-2"></i> Rate Service
+                                            </a>
+                                        </div>
+                                    </t>
+
+                                    <!-- Show Rating if exists -->
+                                    <t t-if="details.rating and details.rating != '0'">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-warning text-dark fw-semibold">
+                                                <i class="fa fa-star me-2"></i> Your Rating
+                                            </div>
+                                            <div class="card-body text-center">
+                                                <div class="h3 mb-2">
+                                                    <t t-foreach="range(int(details.rating))" t-as="i">
+                                                        <i class="fa fa-star text-warning"></i>
+                                                    </t>
+                                                    <t t-foreach="range(5 - int(details.rating))" t-as="i">
+                                                        <i class="fa fa-star-o text-muted"></i>
+                                                    </t>
+                                                </div>
+                                                <t t-if="details.rating_comment">
+                                                    <p class="text-muted mb-0 fst-italic">"<t t-esc="details.rating_comment"/>"</p>
+                                                </t>
+                                            </div>
+                                        </div>
+                                    </t>
 
                                     <div class="text-center">
                                         <a href="/my/tickets" class="btn btn-outline-secondary rounded-pill px-4">
@@ -293,7 +324,10 @@
                         </div>
                     </section>
                 </div>
+                
             </t>
+
+            
         </template>
 
     </data>

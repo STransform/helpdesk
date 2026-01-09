@@ -90,6 +90,7 @@
                                 </div>
                             </div>
                         </div>
+                        
                     </div>
                 </t>
 
@@ -129,6 +130,32 @@
                     </div>
                 </t>
 
+            </div>
+                <!-- Customer Satisfaction Rating -->
+            <div class="row mb-5 px-4">
+                <div class="col-12">
+                    <div class="card shadow-lg border-0 rounded-4">
+                        <div class="card-header bg-gradient text-white py-4" style="background: linear-gradient(135deg, #7209b7, #4cc9f0);">
+                            <h5 class="mb-0 fw-bold text-white fs-4">Customer Satisfaction Analysis</h5>
+                        </div>
+                        <div class="card-body p-5 bg-white">
+                            <div class="row align-items-center">
+                                <div class="col-md-4 text-center">
+                                    <h2 class="display-4 fw-bold text-primary">
+                                        <t t-esc="state.rating_average"/> <span class="fs-3">★</span>
+                                    </h2>
+                                    <p class="fs-5 text-muted">Average Rating</p>
+                                    <p class="text-muted"><t t-esc="state.rating_total"/> customers rated</p>
+                                </div>
+                                <div class="col-md-8">
+                                    <div class="chart-container" style="height: 380px;">
+                                        <ChartRenderer type="'pie'" config="state.rating_chart"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Error Message -->

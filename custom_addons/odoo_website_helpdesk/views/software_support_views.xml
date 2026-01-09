@@ -8,21 +8,19 @@
             <form string="Software Support Ticket" create="false">
                 <header>
                     <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
+
+                    <button name="action_open_assign_wizard" string="Assign" type="object" class="btn btn-outline-primary btn-sm"
+                            invisible="not can_assign"/>
+
+                    <button name="action_open_escalate_cm_wizard" string="Escalate to Change Management" type="object" class="btn btn-outline-warning btn-sm"
+                            invisible="not can_escalate_cm"/>
+
+                    <button name="action_open_escalate_ceo_wizard" string="Escalate to CEO" type="object" class="btn btn-outline-danger btn-sm"
+                            invisible="not can_escalate_ceo"/>
+
+                    <button name="action_mark_resolved" string="Mark Resolved" type="object" class="btn btn-success btn-sm"
+                            invisible="not can_resolve"/>
                     
-                    <!-- Functionality Buttons -->
-                    <button name="action_assign_scrum_wizard" string="Assign Scrum Master" type="object" class="oe_highlight"
-                            invisible="not can_assign_scrum"/>
-                            
-                    <button name="action_assign_developer_wizard" string="Assign Developer" type="object" class="oe_highlight"
-                            invisible="not can_assign_dev"/>
-                            
-                     <button name="action_mark_resolved" string="Mark Resolved" type="object" class="oe_highlight"
-                            invisible="not is_developer or issue_fixed == 'yes'"/>
-                    <button name="action_reply_to_ticket"
-                            string="Reply"
-                            type="object"
-                            class="btn-primary oe_highlight"
-                            invisible="not can_reply_outsourced"/>
                 </header>
                 <sheet>
                      <div class="oe_title">
@@ -34,205 +32,209 @@
                             <field name="customer_name" readonly="1"/>
                             <field name="email" readonly="1"/>
                             <field name="phone" readonly="1"/>
+                            <field name="subject"/>
+                         <field name="description"/>
                         </group>
+                       
                         <group string="Project Information">
-                            <field name="project_type" readonly="stage_id_name != 'Draft'"/>
-                            <field name="company_name" invisible="project_type != 'outsourced'"/>
+                            <!-- <field name="project_type" readonly="stage_id_name != 'Draft'"/>
+                            <field name="company_name" invisible="project_type != 'outsourced'"/> -->
                             <field name="project_module_names"/>
                             <field name="severity" widget="selection_badge" 
                               options="{'classes': {'low': 'bg-success', 'medium': 'bg-warning', 'high': 'bg-danger'}}"/>
-                               <field name="project_task_id" invisible="not project_task_id"/>
-                            <field name="can_reply_outsourced" invisible="1"/>
+                           
                         </group>
+                     
+                     </group>
+                     <group string="Assignment and Escalation">
+                        <!-- New Workflow Fields -->
+                        <field name="assignment_type" readonly="1"/>
+                        <field name="assigned_to_support_id" readonly="1" invisible="assignment_type != 'support_team'"/>
+                        <field name="assigned_to_subcontractor_id" readonly="1" invisible="assignment_type != 'subcontractor'"/>
+                        <field name="escalation_level" readonly="1"/>
+                        <field name="escalated_to_cm_id" readonly="1" invisible="escalation_level != 'change_management'"/>
+                        <field name="escalated_to_ceo_id" readonly="1" invisible="escalation_level != 'ceo'"/>
                     </group>
-                     <group string="Assignment">
-                        <field name="scrum_master_id" readonly="1"/>
-                        <field name="developer_id" readonly="1"/>
-                    </group>
-                    <group>
-                         <field name="subject"/>
-                         <field name="description"/>
-                    </group>
+                    
                     
                     <!-- Hidden fields for logic -->
                     <field name="stage_id_name" invisible="1"/>
                     <field name="issue_fixed" invisible="1"/>
-                    <field name="can_assign_scrum" invisible="1"/>
-                    <field name="can_assign_dev" invisible="1"/>
-                    <field name="is_developer" invisible="1"/>
+                    
+                    <!-- New workflow visibility fields -->
+                    <field name="can_assign" invisible="1"/>
+                    <field name="can_escalate_cm" invisible="1"/>
+                    <field name="can_escalate_ceo" invisible="1"/>
+                    <field name="can_resolve" invisible="1"/>
+                    <field name="is_support_team" invisible="1"/>
+                    <field name="is_subcontractor" invisible="1"/>
+                    <field name="is_change_management" invisible="1"/>
+                    <field name="is_ceo" invisible="1"/>
                 </sheet>
                 <chatter/>
             </form>
         </field>
     </record>
-    <!-- Kanban View - Compact & Clean like Cloud Support -->
- <record id="view_ticket_helpdesk_software_kanban" model="ir.ui.view">
-        <field name="name">ticket.helpdesk.software.kanban</field>
-        <field name="model">ticket.helpdesk.software</field>
-        <field name="arch" type="xml">
-            <kanban default_group_by="stage_id"
-                    class="o_kanban_small_column"
-                    quick_create="false"
-                    create="false"
-                    records_draggable="1"
-                    default_order="priority desc, create_date desc">
+<record id="view_ticket_helpdesk_software_kanban" model="ir.ui.view">
+    <field name="name">ticket.helpdesk.software.kanban</field>
+    <field name="model">ticket.helpdesk.software</field>
+    <field name="arch" type="xml">
+        <kanban default_group_by="stage_id"
+                class="o_kanban_small_column"
+                quick_create="false"
+                create="false"
+                records_draggable="1"
+                default_order="priority desc, create_date desc">
+            
+            <!-- Fields (unchanged) -->
+            <field name="id"/>
+            <field name="name"/>
+            <field name="subject"/>
+            <field name="customer_name"/>
+            <!-- <field name="project_type"/> -->
+            <field name="stage_id"/>
+            <field name="priority"/>
+            <field name="severity"/>
+            <field name="issue_fixed"/>
+            <field name="color"/>
+            <field name="assignment_type"/>
+            <field name="escalation_level"/>
+            <field name="escalation_badge_visible"/>
+            <field name="formally_assigned"/>
+            <field name="assigned_user_id"/> 
+            <field name="can_assign"/>
+            <field name="can_escalate_cm"/>
+            <field name="can_escalate_ceo"/>
+            <field name="can_resolve"/>
 
-                <field name="id"/>
-                <field name="name"/>
-                <field name="subject"/>
-                <field name="customer_name"/>
-                <field name="project_type"/>
-                <field name="scrum_master_id"/>
-                <field name="developer_id"/>
-                <field name="stage_id"/>
-                <field name="priority"/>
-                <field name="severity"/>
-                <field name="issue_fixed"/>
-                <field name="can_assign_scrum"/>
-                <field name="can_assign_dev"/>
-                <field name="assigned_badge_visible"/>
-                <field name="color"/>
-                <field name="can_reply_outsourced"/>
-                <field name="has_pm_reply"/>
-                <field name="issue_fixed_software_visible"/>
-                <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
+            <progressbar field="stage_id" colors='{"Done":"success","Cancelled":"danger"}'/>
 
-                <templates>
-                    <t t-name="card">
-                        <div class="oe_kanban_card oe_kanban_global_click shadow-sm"
-                             style="border-radius:12px; min-height:160px; position:relative; overflow:hidden; border-left: 5px solid #000;">
+            <templates>
+                <t t-name="card">
+                    <div class="oe_kanban_card oe_kanban_global_click shadow-sm"
+                         style="border-radius:12px; min-height:180px; position:relative; overflow:hidden; border-left: 5px solid #000;">
+                        
+                        <!-- Top Bar: Severity + Project Type (unchanged) -->
+                        <div class="position-absolute top-0 start-0 end-0 d-flex justify-content-between align-items-center p-2 bg-light bg-opacity-75">
+                            <div>
+                                <t t-if="record.severity.raw_value == 'high'">
+                                    <i class="fa fa-exclamation-triangle text-danger fa-lg" title="High Severity"/>
+                                </t>
+                                <t t-elif="record.severity.raw_value == 'medium'">
+                                    <i class="fa fa-exclamation-circle text-warning fa-lg" title="Medium Severity"/>
+                                </t>
+                                <t t-else="">
+                                    <i class="fa fa-check-circle text-dark fa-lg" title="Low Severity"/>
+                                </t>
+                            </div>
+                            <!-- <div>
+                                <t t-if="record.project_type.raw_value == 'in_house'">
+                                    <span class="badge bg-dark text-white px-3 py-1">In-House</span>
+                                </t>
+                                <t t-elif="record.project_type.raw_value == 'outsourced'">
+                                    <span class="badge bg-danger text-white px-3 py-1">Outsourced</span>
+                                </t>
+                            </div> -->
+                        </div>
 
-                            <!-- Top Bar: Severity (Left) + Project Type (Right) -->
-                            <div class="position-absolute top-0 start-0 end-0 d-flex justify-content-between align-items-center p-2 bg-light bg-opacity-75">
-                                <!-- Severity Icon -->
-                                <div>
-                                    <t t-if="record.severity.raw_value === 'high'">
-                                        <i class="fa fa-exclamation-triangle text-danger fa-lg" title="High Severity"/>
-                                    </t>
-                                    <t t-elif="record.severity.raw_value === 'medium'">
-                                        <i class="fa fa-exclamation-circle text-warning fa-lg" title="Medium Severity"/>
-                                    </t>
-                                    <t t-else="">
-                                        <i class="fa fa-check-circle text-dark fa-lg" title="Low Severity"/>
-                                    </t>
-                                </div>
+                        <!-- Main Content -->
+                        <div class="oe_kanban_content p-3 pt-5 d-flex flex-column h-100">
+                            <!-- Ticket Number -->
+                            <div class="fw-bold text-primary mb-1 fs-6">
+                                <field name="name"/>
+                            </div>
 
-                                <!-- Project Type Badge -->
-                                <div>
-                                    <t t-if="record.project_type.raw_value === 'in_house'">
-                                        <span class="badge bg-dark text-white px-3 py-1">In-House</span>
-                                    </t>
-                                    <t t-elif="record.project_type.raw_value === 'outsourced'">
-                                        <span class="badge bg-danger text-white px-3 py-1">Outsourced</span>
-                                    </t>
+                            <!-- Subject -->
+                            <div class="mb-2 text-dark">
+                                <t t-if="record.subject.value">
+                                    <field name="subject" options="{'no_open': true}"/>
+                                </t>
+                                <t t-else="">
+                                    <span class="text-muted fst-italic">No subject</span>
+                                </t>
+                            </div>
+
+                            <!-- Customer Name -->
+                            <div class="text-muted small mb-3">
+                                <i class="fa fa-user me-1"/> <field name="customer_name"/>
+                            </div>
+
+                            <!-- Status Badges  -->
+                            <div class="d-flex flex-wrap gap-2 mb-3">
+                                <t t-if="record.formally_assigned.raw_value and record.assignment_type.raw_value != 'none' and record.escalation_level.raw_value == 'none'">
+                                    <span class="badge bg-dark-subtle text-white px-3 py-1">
+                                        <i class="fa fa-user-check me-1"/> Assigned
+                                    </span>
+                                </t>
+
+                                <t t-if="record.escalation_badge_visible.raw_value">
+                                    <span class="badge bg-dark-subtle text-white px-3 py-1">
+                                        <i class="fa fa-arrow-up me-1"/> Escalated
+                                    </span>
+                                </t>
+                                <t t-if="record.escalation_level.raw_value == 'ceo'">
+                                    <span class="badge bg-dark-subtle text-white px-3 py-1">
+                                        <i class="fa fa-exclamation me-1"/> To CEO
+                                    </span>
+                                </t>
+
+                                <t t-if="record.issue_fixed.raw_value == 'yes'">
+                                    <span class="badge bg-dark text-white px-3 py-1">
+                                        <i class="fa fa-check-double me-1"/> Resolved
+                                    </span>
+                                </t>
+                            </div>
+
+                            <!-- Issue Resolved Toggle - EXACTLY LIKE CLOUD -->
+                            <div class="d-flex align-items-center mb-3" t-if="record.can_resolve.raw_value">
+                                <div class="form-check form-switch position-relative">
+                                    <!-- Invisible overlay button that triggers the method -->
+                                    <button type="object" name="action_mark_resolved"
+                                            class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
+                                            style="cursor:pointer; z-index:10;"/>
+                                    
+                                    <input type="checkbox" class="form-check-input"
+                                           t-att-checked="record.issue_fixed.raw_value === 'yes'"
+                                           disabled="disabled"
+                                           style="pointer-events:none; transform:scale(1.4);"/>
+                                    
+                                    <span class="form-check-label fw-medium text-primary ms-3"
+                                          style="cursor:pointer; user-select:none; z-index:11;">
+                                        Issue Resolved?
+                                    </span>
                                 </div>
                             </div>
 
-                            <!-- Main Content -->
-                            <div class="oe_kanban_content p-3 pt-5">
-                                <!-- Ticket Number -->
-                                <div class="fw-bold text-primary mb-1 fs-6">
-                                    <field name="name"/>
-                                </div>
+                            <!-- Action Buttons (unchanged - outline style) -->
+                            <div class="mt-auto d-flex flex-wrap gap-2">
+                                <t t-if="record.can_assign.raw_value">
+                                    <button type="object" name="action_open_assign_wizard"
+                                            class="btn btn-sm btn-outline-dark rounded-pill">
+                                        <i class="fa fa-user-plus me-1"/> Assign
+                                    </button>
+                                </t>
 
-                                <!-- Subject (immediately below, prominent) -->
-                                <div class="mb-2 text-dark">
-                                    <t t-if="record.subject.value">
-                                        <field name="subject" options="{'no_open': true}"/>
-                                    </t>
-                                    <t t-else="">
-                                        <span class="text-muted fst-italic">No subject</span>
-                                    </t>
-                                </div>
+                                <t t-if="record.can_escalate_cm.raw_value">
+                                    <button type="object" name="action_open_escalate_cm_wizard"
+                                            class="btn btn-sm btn-outline-dark rounded-pill">
+                                        <i class="fa fa-arrow-up me-1"/> CM
+                                    </button>
+                                </t>
 
-                                <!-- Customer Name -->
-                                <div class="text-muted small mb-3">
-                                    <i class="fa fa-user me-1"/> <field name="customer_name"/>
-                                </div>
-
-                                <!-- Action Buttons -->
-                                <div class="d-flex flex-wrap gap-2 mb-3">
-                                    <t t-if="record.can_assign_scrum.raw_value">
-                                        <button name="action_assign_scrum_wizard"
-                                                type="object"
-                                                class="btn btn-sm btn-outline-dark rounded-pill">
-                                            <i class="fa fa-user-plus me-1"/> Project Mgr
-                                        </button>
-                                    </t>
-
-                                    <t t-if="record.can_assign_dev.raw_value">
-                                        <button name="action_assign_developer_wizard"
-                                                type="object"
-                                                class="btn btn-sm btn-outline-danger rounded-pill">
-                                            <i class="fa fa-code me-1"/> Developer
-                                        </button>
-                                    </t>
-
-                                    <t t-if="record.is_developer and record.issue_fixed.raw_value !== 'yes' and record.stage_id.raw_value.name === 'In Progress'">
-                                        <button name="action_mark_resolved"
-                                                type="object"
-                                                class="btn btn-sm btn-success rounded-pill">
-                                            <i class="fa fa-check-circle me-1"/> Mark Resolved
-                                        </button>
-                                    </t>
-                                </div>
-                                <!-- Issue Resolved Toggle in Kanban -->
-                                <div class="d-flex align-items-center mb-3" t-if="record.issue_fixed_software_visible.raw_value">
-                                    <div class="form-check form-switch position-relative">
-                                        <button type="object" name="toggle_issue_fixed_software"
-                                                class="position-absolute start-0 top-0 w-100 h-100 opacity-0"
-                                                style="cursor:pointer; z-index:10;"
-                                                t-att-id="'issue_fixed_btn_' + record.id"/>
-                                        <input type="checkbox" class="form-check-input"
-                                            t-att-checked="record.issue_fixed.raw_value === 'yes'"
-                                            disabled="disabled" style="pointer-events:none; transform:scale(1.4);"/>
-                                        <span class="form-check-label fw-medium text-primary ms-3"
-                                            style="cursor:pointer; user-select:none; z-index:11;">
-                                            Issue Resolved?
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <!-- Status Badges -->
-                                <div class="d-flex flex-wrap gap-2">
-
-                                    <t t-if="record.scrum_master_id.raw_value">
-                                        <span class="badge bg-info-subtle text-info px-3 py-1">
-                                            <i class="fa fa-crown me-1"/> Assigned to: <field name="scrum_master_id"/>
-                                        </span>
-                                    </t>
-
-                                    <t t-if="record.developer_id.raw_value">
-                                        <span class="badge bg-success-subtle text-success px-3 py-1">
-                                            <i class="fa fa-code me-1"/> Assigned to: <field name="developer_id"/>
-                                        </span>
-                                    </t>
-
-                                    <t t-if="record.issue_fixed.raw_value === 'yes'">
-                                        <span class="badge bg-success text-white px-3 py-1 fw-bold">
-                                            <i class="fa fa-check-double me-1"/> Resolved
-                                        </span>
-                                    </t>
-                                    <t t-if="record.project_type.raw_value === 'outsourced' and record.has_pm_reply.raw_value">
-                                        <span class="badge bg-success text-white px-3 py-1 fw-bold">
-                                            <i class="fa fa-envelope-open-text me-1"/> Email responded!
-                                        </span>
-                                    </t>
-                                    <t t-if="record.can_reply_outsourced.raw_value">
-                                        <button name="action_reply_to_ticket"
-                                                type="object"
-                                                class="btn btn-sm btn-outline-info rounded-pill">
-                                            <i class="fa fa-reply me-1"/> Reply
-                                        </button>
-                                    </t>
-                                </div>
+                                <t t-if="record.can_escalate_ceo.raw_value">
+                                    <button type="object" name="action_open_escalate_ceo_wizard"
+                                            class="btn btn-sm btn-outline-dark rounded-pill">
+                                        <i class="fa fa-exclamation-triangle me-1"/> CEO
+                                    </button>
+                                </t>
                             </div>
                         </div>
-                    </t>
-                </templates>
-            </kanban>
-        </field>
-    </record>
+                    </div>
+                </t>
+            </templates>
+        </kanban>
+    </field>
+</record>
 
     <!-- Tree View -->
     <record id="view_ticket_helpdesk_software_tree" model="ir.ui.view">
@@ -244,9 +246,7 @@
                 <field name="create_date"/>
                 <field name="customer_name"/>
                 <field name="subject"/>
-                <field name="project_type"/>
-                <field name="scrum_master_id"/>
-                <field name="developer_id"/>
+                <!-- <field name="project_type"/> -->
                 <field name="stage_id"/>
                 <field name="issue_fixed"/>
             </list>
@@ -262,52 +262,13 @@
                 <field name="name"/>
                 <field name="subject"/>
                 <field name="customer_name"/>
-                <field name="project_type"/>
-                <separator/>
-                <filter string="In-House" name="in_house" domain="[('project_type', '=', 'in_house')]"/>
-                <filter string="Outsourced" name="outsourced" domain="[('project_type', '=', 'outsourced')]"/>
-                <separator/>
-                <filter string="My Tickets" name="my_tickets" domain="['|', ('scrum_master_id', '=', uid), ('developer_id', '=', uid)]"/>
                 <group expand="0" string="Group By">
                     <filter name="group_stage" string="Stage" context="{'group_by':'stage_id'}"/>
-                    <filter name="group_project_type" string="Project Type" context="{'group_by':'project_type'}"/>
+                    <!-- <filter name="group_project_type" string="Project Type" context="{'group_by':'project_type'}"/> -->
                 </group>
             </search>
         </field>
     </record>
 
-    <!-- Wizard Views -->
-    <record id="view_software_assign_scrum_wizard_form" model="ir.ui.view">
-        <field name="name">software.assign.scrum.wizard.form</field>
-        <field name="model">software.assign.scrum.wizard</field>
-        <field name="arch" type="xml">
-            <form>
-                <group>
-                    <field name="scrum_master_id"/>
-                    <field name="reason"/>
-                </group>
-                <footer>
-                    <button name="action_assign" string="Assign" type="object" class="btn-dark"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
-                </footer>
-            </form>
-        </field>
-    </record>
 
-    <record id="view_software_assign_developer_wizard_form" model="ir.ui.view">
-        <field name="name">software.assign.developer.wizard.form</field>
-        <field name="model">software.assign.developer.wizard</field>
-        <field name="arch" type="xml">
-            <form>
-                <group>
-                    <field name="developer_id"/>
-                    <field name="reason"/>
-                </group>
-                <footer>
-                    <button name="action_assign" string="Assign" type="object" class="btn-primary"/>
-                    <button string="Cancel" class="btn-secondary" special="cancel"/>
-                </footer>
-            </form>
-        </field>
-    </record>
 </odoo>

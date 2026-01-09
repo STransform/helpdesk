@@ -18,6 +18,7 @@ export class SoftwarePortalDashboard extends Component {
             total_tickets: 0,
             in_progress: 0,
             resolved: 0,
+            pending: 0,  // ← NEW: Pending tickets
 
             show_pie: true,
             show_bar: true,
@@ -29,13 +30,13 @@ export class SoftwarePortalDashboard extends Component {
 
             dashboard_mode: 'manager',
             filter_project_type: 'all',
+            dashboard_domain: [],
 
             error: null,
         });
 
         this.orm = useService("orm");
         this.action = useService("action");
-        // Removed: this.user = useService("user"); ← This was causing the crash
 
         onWillStart(async () => {
             await this.loadDashboardData();
@@ -54,17 +55,53 @@ export class SoftwarePortalDashboard extends Component {
                 total_tickets: result.total || 0,
                 in_progress: result.in_progress || 0,
                 resolved: result.resolved || 0,
+                pending: result.pending || 0,  // ← NEW
                 dashboard_mode: result.dashboard_mode || 'manager',
                 filter_project_type: result.current_filter || 'all',
+                dashboard_domain: result.dashboard_domain || [],
 
                 by_stage: this.applyColors(result.by_stage || {}, 'pie'),
                 by_project_type: this.applyColors(result.by_project_type || {}, 'pie'),
                 by_severity: this.applyColors(result.by_severity || {}, 'line'),
+                rating_chart: this.prepareRatingChart(result.rating_distribution || {}, result.rating_average || 0),
+                rating_average: result.rating_average || 0,
+                rating_total: result.rating_total || 0,
             });
         } catch (e) {
             console.error("Software Dashboard error:", e);
             this.state.error = "Failed to load dashboard data.";
         }
+    }
+
+    prepareRatingChart(distribution, average) {
+        const labels = ["5 Stars", "4 Stars", "3 Stars", "2 Stars", "1 Star"];
+        const data = [
+            distribution['5'] || 0,
+            distribution['4'] || 0,
+            distribution['3'] || 0,
+            distribution['2'] || 0,
+            distribution['1'] || 0
+        ];
+
+        if (data.reduce((a, b) => a + b, 0) === 0) {
+            return {
+                labels: ["No Ratings"],
+                datasets: [{ data: [1], backgroundColor: ['#e9ecef'] }]
+            };
+        }
+
+        const colors = ['#06d6a0', '#4cc9f0', '#ffd60a', '#ff9f1c', '#ff6b6b'];
+
+        return {
+            labels: labels,
+            datasets: [{
+                data: data,
+                backgroundColor: colors,
+                borderColor: colors,
+                borderWidth: 2,
+                hoverOffset: 8
+            }]
+        };
     }
 
     async onFilterChange(ev) {
@@ -112,44 +149,18 @@ export class SoftwarePortalDashboard extends Component {
         return { labels: config.labels, datasets: [dataset] };
     }
 
-    _getBaseDomain() {
-    const mode = this.state.dashboard_mode;
-    const userId = this.env.userId;
+    _openTicketView(title, stage_domain = []) {
+        let domain = [...(this.state.dashboard_domain || [])];
 
-    if (!userId) {
-        console.warn("User ID not available in env");
-        return [];
-    }
-
-    const domain = [];
-
-    // Scrum Master: only his assigned in-house tickets
-    if (mode === 'scrum_master') {
-        domain.push(["scrum_master_id", "=", userId]);
-        domain.push(["project_type", "=", "in_house"]);
-    } 
-    // Developer: only his assigned in-house tickets
-    else if (mode === 'developer') {
-        domain.push(["developer_id", "=", userId]);
-        domain.push(["project_type", "=", "in_house"]);
-    } 
-    // Manager: optional project_type filter
-    else if (mode === 'manager') {
-        if (this.state.filter_project_type && this.state.filter_project_type !== 'all') {
-            domain.push(["project_type", "=", this.state.filter_project_type]);
+        if (stage_domain.length > 0) {
+            domain = domain.concat(stage_domain);
         }
-    }
 
-    return domain;
-}
-
-    _openTicketView(title, extra = []) {
-        const domain = this._getBaseDomain().concat(extra);
         this.action.doAction({
             type: "ir.actions.act_window",
             name: title,
             res_model: "ticket.helpdesk.software",
-            domain,
+            domain: domain,
             views: [[false, "kanban"], [false, "list"], [false, "form"]],
             view_mode: "kanban,list,form",
             target: "current",
@@ -157,8 +168,9 @@ export class SoftwarePortalDashboard extends Component {
     }
 
     viewAllTickets = () => this._openTicketView("All Tickets");
-    viewInProgress = () => this._openTicketView("In Progress", [["stage_id.name", "=", "In Progress"]]);
-    viewResolved = () => this._openTicketView("Resolved", [["stage_id.name", "in", ["Done", "Closed"]]]);
+    viewPending = () => this._openTicketView("Pending Tickets", [["stage_id.name", "in", ["Inbox", "Draft"]]]);
+    viewInProgress = () => this._openTicketView("In Progress Tickets", [["stage_id.name", "=", "In Progress"]]);
+    viewResolved = () => this._openTicketView("Resolved Tickets", [["stage_id.name", "in", ["Done", "Closed"]]]);
 }
 
 actionRegistry.add("software.portal.dashboard", SoftwarePortalDashboard);

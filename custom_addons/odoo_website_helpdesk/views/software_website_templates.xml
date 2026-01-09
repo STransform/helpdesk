@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <template id="software_ticket_form" name="Software Support Ticket Form">
+   <template id="software_ticket_form" name="Software Support Ticket Form">
         <t t-call="website.layout">
             <div id="wrap" class="o_portal bg-100">
                 
                 <style>
-                    /* Custom Styling */
+                    /* Same as before */
                     .form-control:focus, .form-select:focus {
                         box-shadow: 0 0 0 0.25rem rgba(var(--bs-primary-rgb), 0.15);
                         border-color: var(--bs-primary);
@@ -22,7 +22,7 @@
                     .section-card {
                         background-color: #f8f9fa;
                         border: 1px solid #e9ecef;
-                        border-radius: 0.6rem;
+                        border-radius: 0.6раст;
                         transition: all 0.2s ease;
                     }
                     .section-card:hover {
@@ -38,99 +38,112 @@
                     }
                 </style>
 
+                <!-- Hidden validation messages -->
+                <div class="d-none">
+                    <span id="err_phone_digits" t-esc="trans.get('phone_digits', 'Phone Number must be exactly 10 digits.')"/>
+                    <span id="err_phone_start" t-esc="trans.get('phone_start', 'Phone Number must start with 0.')"/>
+                </div>
+
                 <div class="container py-4">
                     <div class="row justify-content-center">
                         <div class="col-12 col-xl-12">
-                            
                             <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
                                 <div class="card-header bg-dark text-white text-center py-4">
                                     <h3 class="mb-0 fw-bold">
-                                        <i class="fa fa-bug me-3"></i>Software Support Ticket
+                                        <i class="fa fa-bug me-3"></i>
+                                        <t t-esc="ui.get('header_software', 'Software Support Ticket')"/>
                                     </h3>
-                                    <p class="mb-0 mt-2 opacity-90">Please provide accurate details for faster resolution</p>
+                                    <p class="mb-0 mt-2 opacity-90">
+                                        <t t-esc="ui.get('sub_software', 'Please provide accurate details for faster resolution')"/>
+                                    </p>
                                 </div>
 
                                 <div class="card-body p-4 bg-white">
                                     <form action="/helpdesk/software_submit" method="post" enctype="multipart/form-data" id="software_ticket_form">
                                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
 
+                                        <!-- Personal Info -->
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Full Name</label>
+                                                    <label class="form-label"><t t-esc="ui.get('label_name')"/></label>
                                                     <input type="text" class="form-control" name="customer_name" 
-                                                           t-att-value="partner.name or request.env.user.partner_id.name"/>
+                                                        t-att-value="partner.name" t-att-placeholder="ph.get('customer_name')"/>
                                                 </div>
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Email</label>
+                                                    <label class="form-label"><t t-esc="ui.get('label_email')"/></label>
                                                     <input type="email" class="form-control" name="email" 
-                                                           t-att-value="partner.email or request.env.user.partner_id.email"/>
+                                                        t-att-value="partner.email" t-att-placeholder="ph.get('email')"/>
                                                 </div>
                                                 <div class="col-md-4">
-                                                    <label class="form-label">Phone</label>
+                                                    <label class="form-label"><t t-esc="ui.get('label_phone')"/></label>
                                                     <input type="tel" class="form-control" name="phone" 
-                                                           t-att-value="partner.phone or request.env.user.partner_id.phone" />
+                                                        t-att-value="partner.phone" t-att-placeholder="ph.get('phone')"/>
                                                 </div>
                                             </div>
                                         </div>
 
+                                        <!-- Project Info -->
                                         <div class="section-card p-3 mb-3">
                                             <div class="row g-3">
-                                                <div class="col-md-3">
-                                                    <label class="form-label">Your Company</label>
+                                                <div class="col-md-4">
+                                                    <label class="form-label"><t t-esc="ui.get('label_company')"/></label>
                                                     <input type="text" class="form-control" name="company_name" 
-                                                           t-att-value="company_name or request.env.user.partner_id.company_id.name" />
+                                                        t-att-value="company_name" t-att-placeholder="ph.get('company_name')"/>
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <label class="form-label">Developer <span class="text-danger">*</span></label>
-                                                    <select class="form-select" name="project_type" required="required">
-                                                        <option value="" disabled="disabled" selected="selected">--Select Developer--</option>
-                                                        <option value="in_house" t-att-selected="project_type == 'in_house'">OTech Engineering</option>
-                                                        <option value="outsourced" t-att-selected="project_type == 'outsourced'">Other</option>
+                                                <!-- <div class="col-md-3">
+                                                    <label class="form-label"><t t-esc="ui.get('label_developer')"/> <span class="text-danger">*</span></label>
+                                                    <select class="form-select" name="project_type" required="">
+                                                        <option value="" disabled="" selected=""><t t-esc="ph.get('project_type')"/> </option>
+                                                        <option value="in_house">OTech Engineering</option>
+                                                        <option value="outsourced">Other</option>
                                                     </select>
-                                                </div>
-                                                <div class="col-md-3">
-                                                    <label class="form-label">Modules</label>
+                                                </div> -->
+                                                <div class="col-md-4">
+                                                    <label class="form-label"><t t-esc="ui.get('label_modules')"/></label>
                                                     <input type="text" class="form-control" name="project_module_names" 
-                                                           t-att-value="project_module_names" placeholder="e.g. Sales, Inventory"/>
+                                                        t-att-value="project_module_names" t-att-placeholder="ph.get('project_module_names')"/>
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <label class="form-label fw-semibold">Severity <span class="text-danger">*</span></label>
-                                                    <select class="form-select" name="severity" required="required">
+                                                <div class="col-md-4">
+                                                    <label class="form-label"><t t-esc="ui.get('label_severity')"/> <span class="text-danger">*</span></label>
+                                                    <select class="form-select" name="severity" required="">
                                                         <option value="low">Low</option>
-                                                        <option value="medium" selected="selected">Medium</option>
+                                                        <option value="medium" selected="">Medium</option>
                                                         <option value="high">High</option>
                                                     </select>
                                                 </div>
                                             </div>
                                         </div>
 
+                                        <!-- Issue Details -->
                                         <div class="section-card p-3 mb-4">
                                             <div class="row g-3">
                                                 <div class="col-12">
-                                                    <label class="form-label">Subject <span class="text-danger">*</span></label>
-                                                    <input type="text" class="form-control " name="subject" required="required" 
-                                                           placeholder="Brief summary of the issue"/>
+                                                    <label class="form-label"><t t-esc="ui.get('label_attachments')"/></label>
+                                                    <input type="file" class="form-control" name="ticket_attachment" multiple=""/>
                                                 </div>
                                                 <div class="col-12">
-                                                    <label class="form-label">Description <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" name="description" rows="5" required="required"
-                                                              placeholder="Detailed explanation..."></textarea>
+                                                    <label class="form-label"><t t-esc="ui.get('label_subject')"/> <span class="text-danger">*</span></label>
+                                                    <input type="text" class="form-control" name="subject" required=""
+                                                        t-att-placeholder="ph.get('subject')"/>
                                                 </div>
                                                 <div class="col-12">
-                                                    <label class="form-label">Attachments</label>
-                                                    <input type="file" class="form-control" name="ticket_attachment" multiple="true"/>
+                                                    <label class="form-label"><t t-esc="ui.get('label_description')"/> <span class="text-danger">*</span></label>
+                                                    <textarea class="form-control" name="description" rows="5" required=""
+                                                            t-att-placeholder="ph.get('description')"></textarea>
                                                 </div>
                                             </div>
                                         </div>
 
+                                        <!-- Submit -->
                                         <div class="d-flex justify-content-center align-items-center gap-3 pt-2">
-                                            <a href="/my/home" class="text-muted text-decoration-none small fw-bold">Cancel</a>
+                                            <a href="/" class="text-muted text-decoration-none small fw-bold">
+                                                <t t-esc="ui.get('btn_cancel')"/>
+                                            </a>
                                             <button type="submit" class="btn btn-dark px-4 py-2 fw-bold shadow-sm btn-hover-lift rounded-pill">
-                                                Submit Ticket
+                                                <t t-esc="ui.get('btn_submit')"/>
                                             </button>
                                         </div>
-
                                     </form>
                                 </div>
                             </div>
@@ -139,31 +152,118 @@
                 </div>
             </div>
         </t>
-    </template>
+</template>
 
-    <template id="software_ticket_submitted" name="Software Ticket Submitted">
+<template id="software_ticket_submitted" name="Software Ticket Submitted">
     <t t-call="website.layout">
-        <div class="d-flex align-items-center justify-content-center min-vh-100 bg-light">
-            <div class="container py-5">
+        <style>
+            .thanks-wrapper {
+                background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                min-height: 90vh;
+                display: flex;
+                align-items: center;
+            }
+            .success-card {
+                border: none;
+                border-radius: 1.5rem;
+                overflow: hidden;
+            }
+            .success-icon-animate {
+                animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            @keyframes scaleIn {
+                from { transform: scale(0.5); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+            .ticket-badge {
+                background: #eef2ff;
+                color: #4f46e5;
+                padding: 0.5rem 1rem;
+                border-radius: 50px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: all 0.2s;
+            }
+            .ticket-badge:hover {
+                background: #4f46e5;
+                color: #fff;
+                text-decoration: none;
+            }
+            .contact-footer {
+                background-color: #f8f9fa;
+                border-top: 1px solid #eee;
+            }
+            .btn-hover-lift {
+                transition: transform 0.2s ease;
+            }
+            .btn-hover-lift:hover {
+                transform: translateY(-2px);
+            }
+        </style>
+
+        <div class="thanks-wrapper">
+            <div class="container">
                 <div class="row justify-content-center">
-                    <div class="col-12 col-md-8 col-lg-6">
-                        <div class="card border-0 shadow-lg rounded-4 p-5 text-center">
-                            <div class="mb-4">
-                                <i class="fa fa-check-circle text-success" style="font-size: 5rem;"></i>
+                    <div class="col-12 col-md-12 col-lg-9">
+                        <div class="card success-card shadow-lg">
+                            <div class="card-body p-5 text-center">
+                                <div class="mb-4 success-icon-animate">
+                                    <div class="display-1 text-dark">
+                                        <i class="fa fa-check-circle"></i>
+                                    </div>
+                                </div>
+
+                                <h1 class="display-5 fw-bold text-dark mb-3">
+                                    <t t-esc="ui.get('success_header_software', 'Support Ticket Received')"/>
+                                </h1>
+                                <p class="lead text-muted mb-4">
+                                    <t t-esc="ui.get('success_thanks', 'Thank you!')"/>
+                                    <t t-esc="ui.get('success_software_message', 'Your software support ticket')"/>
+                                    <span class="ticket-badge mx-1 text-danger">
+                                        <i class="fa fa-bug me-1 small text-dark"></i>
+                                        <t t-esc="ticket_id"/>
+                                    </span>
+                                    <t t-esc="ui.get('success_created', 'has been successfully created.')"/>
+                                </p>
+                                
+                                <div class="alert alert-info border-0 rounded-3 mb-5 py-3">
+                                    <i class="fa fa-info-circle me-2"></i>
+                                    <t t-esc="ui.get('success_software_response', 'Our software engineers will analyze your report and respond within')"/>
+                                    <strong>4-8 business hours</strong>.
+                                </div>
+
+                                <div class="d-grid d-sm-flex gap-3 justify-content-center">
+                                    <a href="/my/tickets" class="btn btn-dark btn-lg rounded-pill px-5 py-3 shadow-sm btn-hover-lift">
+                                        <i class="fa fa-list-ul me-2 small"></i>
+                                        <t t-esc="ui.get('btn_my_tickets', 'My Tickets')"/>
+                                    </a>
+                                    <a href="/" class="btn btn-outline-secondary btn-lg rounded-pill px-5 py-3 btn-hover-lift">
+                                        <t t-esc="ui.get('btn_return_home', 'Return Home')"/>
+                                    </a>
+                                </div>
                             </div>
-                            <h2 class="fw-bold mb-3">Ticket Submitted Successfully!</h2>
-                            <p class="text-muted mb-4 fs-5">
-                                Reference: <strong class="text-dark" t-esc="ticket_id"/>
-                            </p>
-                            <div class="d-flex flex-column flex-sm-row gap-3 justify-content-center">
-                                <a href="/my/tickets" class="btn btn-dark rounded-pill px-5 py-3 fw-semibold">
-                                    View My Tickets
-                                </a>
-                                <a href="/" class="btn btn-outline-dark rounded-pill px-5 py-3 fw-semibold">
-                                    Back to Home
-                                </a>
+
+                            <div class="contact-footer p-4 text-center">
+                                <h6 class="text-uppercase fw-bold small text-secondary mb-3">OTech Engineering &amp; Technology Solutions</h6>
+                                <div class="row g-3 justify-content-center small text-muted">
+                                    <div class="col-auto">
+                                        <i class="fa fa-map-marker text-primary me-1"></i> Addis Ababa, Ethiopia
+                                    </div>
+                                    <div class="col-auto d-none d-sm-block text-light">|</div>
+                                    <div class="col-auto">
+                                        <i class="fa fa-phone text-primary me-1"></i> 0903350035
+                                    </div>
+                                    <div class="col-auto d-none d-sm-block text-light">|</div>
+                                    <div class="col-auto">
+                                        <i class="fa fa-envelope text-primary me-1"></i> oets@otech.et
+                                    </div>
+                                </div>
                             </div>
                         </div>
+                        
+                        <p class="text-center mt-4 text-muted small">
+                            <t t-esc="ui.get('success_urgent_software', 'For urgent production-blocking issues, please contact us directly via phone.')"/>
+                        </p>
                     </div>
                 </div>
             </div>

@@ -207,6 +207,15 @@ class TicketHelpDesk(models.Model):
         string='Customer Rating',
         default='0',
         readonly=True)
+    rating = fields.Selection([
+        ('0', 'Not Rated'),
+        ('1', '1 Star'),
+        ('2', '2 Stars'),
+        ('3', '3 Stars'),
+        ('4', '4 Stars'),
+        ('5', '5 Stars'),
+    ], string='Rating', default='0', tracking=True)
+    rating_comment = fields.Text(string="Rating Comment", tracking=True)
     review = fields.Char(
         string='Review',
         readonly=True,
@@ -1579,7 +1588,31 @@ class TicketHelpDesk(models.Model):
             result['issue_resolved_by_officer_line'] = off_chart
 
         return result
-  
+    def _get_rating_summary(self, domain):
+        """Shared method: use customer_rating for real customer feedback"""
+        tickets = self.search(domain)
+        rated_tickets = tickets.filtered(lambda t: t.customer_rating and t.customer_rating != '0')
+        
+        total_rated = len(rated_tickets)
+        if total_rated == 0:
+            return {
+                'average': 0.0,
+                'total_rated': 0,
+                'distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
+            }
+        
+        ratings = [int(r.customer_rating) for r in rated_tickets]
+        average = sum(ratings) / total_rated
+        
+        distribution = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
+        for r in ratings:
+            distribution[str(r)] += 1
+        
+        return {
+            'average': round(average, 1),
+            'total_rated': total_rated,
+            'distribution': distribution,
+        }
     @api.model
     def action_print_dashboard_report(self, period=None, date_from=None, date_to=None, stage_id=None):
         period = period or '30'

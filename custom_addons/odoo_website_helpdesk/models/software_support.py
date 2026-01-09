@@ -12,53 +12,66 @@ class TicketHelpdeskSoftware(models.Model):
     project_type = fields.Selection([
         ('in_house', 'In-House Project'),
         ('outsourced', 'Outsourced Project')
-    ], string='Project Type', required=True, default='in_house')
+    ], string='Project Type', default='in_house')
     project_module_names = fields.Char(string='Project / Module Names')
     stage_id_name = fields.Char(related='stage_id.name', string='Stage Name', readonly=True)
     
-    # Workflow Roles
-    scrum_master_id = fields.Many2one('res.users', string='Scrum Master', tracking=True)
-    developer_id = fields.Many2one('res.users', string='Developer', tracking=True)
+    # New Workflow Fields
+    assignment_type = fields.Selection([
+        ('none', 'Not Assigned'),
+        ('support_team', 'Support Team'),
+        ('subcontractor', 'Subcontractor')
+    ], string='Assignment Type', default='none', tracking=True)
+    
+    escalation_level = fields.Selection([
+        ('none', 'Not Escalated'),
+        ('change_management', 'Change Management'),
+        ('ceo', 'CEO')
+    ], string='Escalation Level', default='none', tracking=True)
+    
+    escalation_reason = fields.Text(string='Escalation Reason')
+    assignment_reason = fields.Text(string='Assignment Reason')
+    
+    # Assignment Fields
+    assigned_to_support_id = fields.Many2one('res.users', string='Assigned to Support Team', tracking=True)
+    assigned_to_subcontractor_id = fields.Many2one('res.users', string='Assigned to Subcontractor', tracking=True)
+    escalated_to_cm_id = fields.Many2one('res.users', string='Escalated to Change Management', tracking=True)
+    escalated_to_ceo_id = fields.Many2one('res.users', string='Escalated to CEO', tracking=True)
     quantity = fields.Integer(string='Quantity', required=False, default=1)
     project_task_id = fields.Many2one('project.task', string='Related Task', ondelete='set null', readonly=True)
+    formally_assigned = fields.Boolean(
+        string="Manually Assigned",
+        default=False,
+        help="True when ticket was manually assigned via Assign button (not auto-assigned)",
+        tracking=True,
+    )
+
+
+    # Visibility / Access Flags - New Workflow
+    is_support_team = fields.Boolean(compute='_compute_user_groups')
+    is_subcontractor = fields.Boolean(compute='_compute_user_groups')
+    is_change_management = fields.Boolean(compute='_compute_user_groups')
+    is_ceo = fields.Boolean(compute='_compute_user_groups')
+    # Button Visibility
+    can_assign = fields.Boolean(compute='_compute_button_visibility')
+    can_escalate_cm = fields.Boolean(compute='_compute_button_visibility')
+    can_escalate_ceo = fields.Boolean(compute='_compute_button_visibility')
+    can_resolve = fields.Boolean(compute='_compute_button_visibility')
     
-    # Visibility / Access Flags
-    is_pm_manager = fields.Boolean(compute='_compute_is_pm_manager')
-    is_scrum_master = fields.Boolean(compute='_compute_is_scrum_master')
-    is_developer = fields.Boolean(compute='_compute_is_developer')
-    
-    can_assign_scrum = fields.Boolean(compute='_compute_action_visibility')
-    can_assign_dev = fields.Boolean(compute='_compute_action_visibility')
-    # Visibility flag for the Issue Fixed toggle in Kanban
-    issue_fixed_software_visible = fields.Boolean(
-        string="Issue Fixed Visible (Software)",
-        compute='_compute_issue_fixed_software_visible',
-        store=False
-             )
     assigned_badge_visible = fields.Boolean(compute='_compute_assigned_badge_visible')
-    software_project_id = fields.Many2one(
-        'project.project',
-        string='Software Support Project',
-        compute='_compute_software_project',
-        store=False  # No need to store, computed on the fly
+    escalation_badge_visible = fields.Boolean(
+        compute='_compute_escalation_badge_visible',
+        store=False
     )
-    can_reply_outsourced = fields.Boolean(
-        compute='_compute_can_reply_outsourced',
-        string="Can Reply (Outsourced)"
-    )
-    has_pm_reply = fields.Boolean(
-        string="Has PM Reply",
-        compute='_compute_has_pm_reply',
-        store=True  # Important: store it so it's available in Kanban without lag
-    )
+    
     
     @api.model
     def create(self, vals):
-        # Set Draft stage if not provided
+        # Set In Progress stage if not provided 
         if 'stage_id' not in vals:
-            draft_stage = self.env.ref('odoo_website_helpdesk.stage_draft', raise_if_not_found=False)
-            if draft_stage:
-                vals['stage_id'] = draft_stage.id
+            in_progress_stage = self.env.ref('odoo_website_helpdesk.stage_in_progress', raise_if_not_found=False)
+            if in_progress_stage:
+                vals['stage_id'] = in_progress_stage.id
 
         # Generate sequence
         if vals.get('name', _('New')) == _('New'):
@@ -67,23 +80,47 @@ class TicketHelpdeskSoftware(models.Model):
         # Create the ticket
         ticket = super(TicketHelpdeskSoftware, self).create(vals)
 
-        # Auto-assign to PM (your previous fix)
-        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
-        if pm_group and pm_group.users and not ticket.assigned_user_id:
-            pm_user = pm_group.users[0]  # or implement round-robin later
+        # Auto-assign to Support Team 
+        support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
+        if support_group and support_group.users and not ticket.assigned_user_id:
+            support_user = support_group.users[0]  # Round-robin later
             ticket.with_context(auto_assign_on_create=True).write({
-                'assigned_user_id': pm_user.id,
+                'assigned_user_id': support_user.id,
+                'assigned_to_support_id': support_user.id,
+                'assignment_type': 'support_team',
+                'assignment_reason': 'Auto-assigned on ticket creation',
             })
-
-        # Send notification to ALL Project Managers on creation
-        ticket._send_creation_notification()
+            # Send assignment notification
+            ticket._send_assignment_notification(support_user, 'support_team')
 
         return ticket
-    
-    def _send_creation_notification(self):
-        """Notify all Software Project Managers when a new ticket is created"""
-        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
-        if not pm_group or not pm_group.users:
+    @api.depends('stage_id.name', 'formally_assigned', 'assignment_type', 'escalation_level', 'assigned_user_id')
+    def _compute_assigned_badge_visible(self):
+        for ticket in self:
+            in_progress = ticket.stage_id and ticket.stage_id.name == 'In Progress'
+            manually_assigned = ticket.formally_assigned
+            has_assignment = ticket.assignment_type != 'none'
+            not_escalated = ticket.escalation_level == 'none'
+            has_assignee = bool(ticket.assigned_user_id)
+
+            ticket.assigned_badge_visible = (
+                in_progress
+                and manually_assigned
+                and has_assignment
+                and not_escalated
+                and has_assignee
+            )
+
+    @api.depends('escalation_level', 'stage_id')
+    def _compute_escalation_badge_visible(self):
+        for ticket in self:
+            in_progress = ticket.stage_id and ticket.stage_id.name == 'In Progress'
+            is_escalated = ticket.escalation_level in ('change_management', 'ceo')
+            ticket.escalation_badge_visible = in_progress and is_escalated
+    def _send_support_team_notification(self):
+        """Notify all Support Team members when a new ticket is created"""
+        support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
+        if not support_group or not support_group.users:
             return
 
         title = _("New Software Support Ticket Created")
@@ -93,172 +130,197 @@ class TicketHelpdeskSoftware(models.Model):
             "Subject: {subject}\n"
             "Customer: {customer}\n"
             "Project Type: {project_type}\n\n"
-            "Please review and assign a Scrum Master if needed."
+            "Please review and take action."
         ).format(
             ticket_name=self.name,
             subject=self.subject or "No subject",
             customer=self.customer_name or "Unknown",
-            project_type=dict(self._fields['project_type'].selection).get(self.project_type, '').title(),
         )
 
-        self._send_custom_notification(pm_group.users, title, message)
+        self._send_custom_notification(support_group.users, title, message)
         
-    def _send_custom_notification(self, user_ids, title, message):
-        """Send custom bell notification to specific users"""
+    def _send_custom_notification(self, recipients, title, message):
+        """
+        Send custom notification - flexible input:
+        - res.users recordset
+        - single res.users record
+        - list/set/tuple of user IDs
+        - single integer ID
+        """
+        self.ensure_one()
+        
+        if not recipients:
+            return
+
+        # Normalize to list of IDs
+        if isinstance(recipients, models.BaseModel):
+            if recipients._name != 'res.users':
+                # If someone passed a group by mistake
+                recipients = recipients.users
+            user_ids = recipients.ids
+        elif isinstance(recipients, (int, float)):
+            user_ids = [int(recipients)]
+        elif isinstance(recipients, (list, tuple, set)):
+            # Assume it's IDs or try to extract .ids if records
+            if recipients and isinstance(recipients[0], models.BaseModel):
+                user_ids = [r.id for r in recipients if r]
+            else:
+                user_ids = [int(x) for x in recipients if x]
+        else:
+            raise TypeError("Unsupported recipients type for notification")
+
         if not user_ids:
             return
 
-        for user in user_ids:
-            self.env['custom.notification'].sudo().create({
+        # Create notifications
+        Notification = self.env['custom.notification'].sudo()
+        for uid in user_ids:
+            Notification.create({
                 'title': title,
                 'message': message,
-                'user_id': user.id,
+                'user_id': uid,
                 'action_model': self._name,
                 'action_res_id': self.id,
             })
 
     @api.depends_context('uid')
-    def _compute_is_pm_manager(self):
-        group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
+    def _compute_user_groups(self):
+        """Unified method to compute all user group memberships"""
+        support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
+        subcontractor_group = self.env.ref('odoo_website_helpdesk.helpdesk_subcontractor', raise_if_not_found=False)
+        cm_group = self.env.ref('odoo_website_helpdesk.helpdesk_change_management', raise_if_not_found=False)
+        ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
         for rec in self:
-            rec.is_pm_manager = group and self.env.user in group.users
+            rec.is_support_team = support_group and self.env.user in support_group.users
+            rec.is_subcontractor = subcontractor_group and self.env.user in subcontractor_group.users
+            rec.is_change_management = cm_group and self.env.user in cm_group.users
+            rec.is_ceo = ceo_group and self.env.user in ceo_group.users
 
-    @api.depends_context('uid')
-    def _compute_is_scrum_master(self):
-        group = self.env.ref('odoo_website_helpdesk.helpdesk_software_scrum_master', raise_if_not_found=False)
+    @api.depends('stage_id.name', 'formally_assigned', 'escalation_level', 'is_support_team', 'assignment_type')
+    def _compute_button_visibility(self):
         for rec in self:
-            rec.is_scrum_master = group and self.env.user in group.users
+            is_in_progress = rec.stage_id and rec.stage_id.name == 'In Progress'
+            not_escalated = rec.escalation_level == 'none'
+            is_manually_assigned = rec.formally_assigned
 
-    @api.depends_context('uid')
-    def _compute_is_developer(self):
-        group = self.env.ref('odoo_website_helpdesk.helpdesk_software_developer', raise_if_not_found=False)
-        for rec in self:
-            rec.is_developer = group and self.env.user in group.users
-
-    @api.depends('stage_id.name', 'project_type', 'scrum_master_id', 'developer_id')
-    def _compute_action_visibility(self):
-        for rec in self:
-            is_draft = rec.stage_id.name == 'Draft'
-            is_in_progress = rec.stage_id.name == 'In Progress'
-            
-            # Only PM can assign Scrum Master (in Draft or In Progress, in-house, no Scrum yet)
-            rec.can_assign_scrum = (
-                rec.is_pm_manager and 
-                rec.project_type == 'in_house' and 
-                not rec.scrum_master_id and
-                (is_draft or is_in_progress)
+            # Assign button visible ONLY when:
+            # - User is Support Team
+            # - Stage is In Progress
+            # - NOT manually assigned yet (auto-assigned is allowed to be re-assigned)
+            # - Not escalated
+            rec.can_assign = (
+                rec.is_support_team
+                and is_in_progress
+                and not is_manually_assigned       # ← key condition
+                and not_escalated
             )
-            
-            # ONLY Scrum Master can assign Developer (not PM!)
-            # Requires: in-house, has Scrum Master, no Developer yet, in In Progress
-            rec.can_assign_dev = (
-                rec.is_scrum_master and                    # Only Scrum Master
-                rec.project_type == 'in_house' and
-                rec.scrum_master_id and                    # A Scrum Master must be assigned
-                not rec.developer_id and
-                is_in_progress
+
+            # Escalate to CM → after any assignment (manual or auto)
+            rec.can_escalate_cm = (
+                rec.is_support_team
+                and is_in_progress
+                and rec.assignment_type != 'none'   # must have someone assigned
+                and not_escalated
             )
-    @api.depends('stage_id.name', 'developer_id', 'issue_fixed')
-    def _compute_issue_fixed_software_visible(self):
-        developer_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_developer', raise_if_not_found=False)
-        is_developer = developer_group and self.env.user in developer_group.users
 
-        for ticket in self:
-            not_draft = ticket.stage_id and ticket.stage_id.name != 'Draft'
-            in_progress = ticket.stage_id and ticket.stage_id.name == 'In Progress'
-            not_already_resolved = ticket.issue_fixed != 'yes'
+            # === Escalate to CEO: Visible to Change Management when escalated to them ===
+            rec.can_escalate_ceo = (
+                rec.is_change_management and
+                is_in_progress and
+                rec.escalation_level == 'change_management'
+            )
 
-            ticket.issue_fixed_software_visible = (
-                is_developer and
-                not_draft and
-                in_progress and
-                not_already_resolved
+            # === Resolve Button: Visible to whoever it's currently assigned/escalated to ===
+            rec.can_resolve = (
+                rec.issue_fixed != 'yes' and
+                (
+                    (rec.assignment_type == 'support_team' and rec.assigned_to_support_id and rec.assigned_to_support_id.id == self.env.user.id) or
+                    (rec.assignment_type == 'subcontractor' and rec.assigned_to_subcontractor_id and rec.assigned_to_subcontractor_id.id == self.env.user.id) or
+                    (rec.escalation_level == 'change_management' and rec.escalated_to_cm_id and rec.escalated_to_cm_id.id == self.env.user.id) or
+                    (rec.escalation_level == 'ceo' and rec.escalated_to_ceo_id and rec.escalated_to_ceo_id.id == self.env.user.id)
+                )
             )
     
-    def toggle_issue_fixed_software(self):
-        """Toggle called from Kanban card – only developers can use it"""
-        self.ensure_one()
-
-        developer_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_developer')
-        if not (developer_group and self.env.user in developer_group.users):
-            raise ValidationError(_("Only Developers can mark a ticket as resolved."))
-
-        done_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False)
-        if not done_stage:
-            # Fallback to any closing stage
-            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
-
-        if self.issue_fixed == 'yes':
-            # Allow toggling back (optional – remove if you don't want this)
-            self.write({'issue_fixed': 'no', 'stage_id': self.env.ref('odoo_website_helpdesk.stage_progress').id})
-        else:
-            self.write({
-                'issue_fixed': 'yes',
-                'stage_id': done_stage.id if done_stage else False,
-            })
-
-        # Reuse existing notification logic
-        self._send_resolution_notification()
     
-    @api.depends()  # No dependencies needed
-    def _compute_software_project(self):
-        project = self.env['project.project'].search([('name', '=', 'Software Support')], limit=1)
-        if not project:
-            # Create it automatically if doesn't exist
-            project = self.env['project.project'].create({
-                'name': 'Software Support',
-                'privacy_visibility': 'employees',  
-                'allow_timesheets': True, 
-            })
-        for rec in self:
-            rec.software_project_id = project.id
-        
-    @api.depends('developer_id', 'stage_id.name')
-    def _compute_assigned_badge_visible(self):
-        for rec in self:
-            rec.assigned_badge_visible = bool(rec.developer_id) or bool(rec.scrum_master_id)
 
-    def action_assign_scrum_wizard(self):
+    def action_open_assign_wizard(self):
+        """Open generic assign wizard with Support Team / Subcontractor options"""
         self.ensure_one()
         return {
-            'name': _('Assign Scrum Master'),
+            'name': _('Assign Ticket'),
             'type': 'ir.actions.act_window',
-            'res_model': 'software.assign.scrum.wizard',
+            'res_model': 'software.assign.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_ticket_id': self.id}
         }
-
-    def action_assign_developer_wizard(self):
+    
+    def action_open_escalate_cm_wizard(self):
+        """Open escalate to Change Management wizard"""
         self.ensure_one()
         return {
-            'name': _('Assign Developer'),
+            'name': _('Escalate to Change Management'),
             'type': 'ir.actions.act_window',
-            'res_model': 'software.assign.developer.wizard',
+            'res_model': 'software.escalate.cm.wizard',
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_ticket_id': self.id}
         }
-
-    def _create_task_for_developer(self, developer_id):
-        # Use the dedicated software project
-        project = self.software_project_id
-        
-        # Fallback safety (should never happen now)
-        if not project:
-            raise ValidationError(_("Software Support project not found and could not be created. Contact administrator."))
-
-        vals = {
-            'name': f"Fix: {self.name} - {self.subject or 'Software Issue'}",
-            'project_id': project.id,
-            'user_ids': [(6, 0, [developer_id])],  # Clear and set only this developer
-            'description': self.description or '',
-            'partner_id': self.customer_id.id if self.customer_id else False,
-            'ticket_id': self.id,  # Back-link
+    
+    def action_open_escalate_ceo_wizard(self):
+        """Open escalate to CEO wizard"""
+        self.ensure_one()
+        return {
+            'name': _('Escalate to CEO'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'software.escalate.ceo.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_ticket_id': self.id}
         }
-        task = self.env['project.task'].create(vals)
-        self.write({'project_task_id': task.id})
-        return task
+    
+    def _send_assignment_notification(self, assigned_user, assignment_type):
+        self.ensure_one()
+        if not assigned_user:
+            return
+
+        title = _("Software Ticket: Assigned to You")
+        message = _(
+            "You have been assigned a software support ticket.\n"
+            "Ticket: {ticket}\n"
+            "Subject: {subject}\n"
+            "Assigned by: {by}"
+        ).format(
+            ticket=self.name,
+            subject=self.subject or _("No subject"),
+            by=self.env.user.name,
+        )
+
+        self._send_custom_notification(assigned_user, title, message)
+
+
+    
+    def _send_escalation_notification(self, escalated_user, escalation_level):
+        """Send notification when ticket is escalated"""
+        self.ensure_one()
+        if not escalated_user:
+            return
+
+        title = _("Software Ticket Escalated")
+        message = _(
+            "Ticket **{ticket}** has been escalated to you.\n\n"
+            "Subject: {subject}\n"
+            "Escalated by: {by}\n"
+            "Reason: {reason}"
+        ).format(
+            ticket=self.name,
+            subject=self.subject or _("No subject"),
+            by=self.env.user.name,
+            reason=self.escalation_reason or _("Not provided")
+        )
+
+        self._send_custom_notification(escalated_user, title, message)
+
 
     def action_mark_resolved(self):
         # Developer Action
@@ -267,232 +329,138 @@ class TicketHelpdeskSoftware(models.Model):
         self.write({'stage_id': resolved_stage.id, 'issue_fixed': 'yes'})
         self._send_resolution_notification()
 
-    def action_reply_to_ticket(self):
-        """Open composer to reply by email to the customer (for outsourced tickets)"""
-        self.ensure_one()
-        
-        if not self.email or not self.customer_id:
-            raise ValidationError(_("Cannot send email: customer email is missing."))
-        
-        # Build context with defaults 
-        composer_context = {
-            'default_model': self._name,               # 'ticket.helpdesk.software'
-            'default_res_ids': [self.id],               # Link to current ticket
-            'default_composition_mode': 'comment', 
-            'default_partner_ids': [(4, self.customer_id.id)],  # Pre-add customer as recipient
-            'default_subject': f"Re: {self.name} - {self.subject or ''}",
-            'default_email_from': self.env.user.email or self.env.company.email,
-            'mark_so_as_sent': True, 
-        }
-        
-        return {
-            'name': _('Reply to Ticket'),
-            'type': 'ir.actions.act_window',
-            'res_model': 'mail.compose.message',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': composer_context,
-        }
-    @api.depends('project_type', 'stage_id.name')
-    def _compute_can_reply_outsourced(self):
-        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
-        is_pm = pm_group and self.env.user in pm_group.users
-        
-        for rec in self:
-            rec.can_reply_outsourced = (
-                is_pm and
-                rec.project_type == 'outsourced' and
-                rec.stage_id and rec.stage_id.name not in ('Done', 'Closed', 'Cancelled')
-            )
-    
-    @api.depends('message_ids.author_id', 'message_ids.subtype_id', 'project_type')
-    def _compute_has_pm_reply(self):
-        # Get PM group users
-        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager', raise_if_not_found=False)
-        if not pm_group:
-            for rec in self:
-                rec.has_pm_reply = False
-            return
 
-        pm_user_ids = pm_group.users.ids
-
-        # Fetch messages that are comments (not system notes) from PMs
-        for ticket in self:
-            if ticket.project_type != 'outsourced':
-                ticket.has_pm_reply = False
-                continue
-
-            has_reply = ticket.message_ids.filtered(
-                lambda m: m.author_id
-                and m.author_id.id in pm_user_ids
-                and m.subtype_id == self.env.ref('mail.mt_comment')
-            )
-            ticket.has_pm_reply = bool(has_reply)
-    
     
     def _send_resolution_notification(self):
-        # Notify Scrum Master and PM
         users_to_notify = self.env['res.users']
-        if self.scrum_master_id:
-            users_to_notify |= self.scrum_master_id
-        
-        # Add PM Managers
-        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_software_manager')
+        # PM / Software Manager group
+        pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
         if pm_group:
             users_to_notify |= pm_group.users
 
+        if not users_to_notify:
+            return  # nothing to notify
+
+        title = _("Software Ticket Resolved")
+        message = _("Ticket %s has been resolved by %s.") % (self.name, self.env.user.name)
+
         for user in users_to_notify:
-             self.env['custom.notification'].sudo().create({
-                'title': _("Software Ticket Resolved"),
-                'message': _("Ticket %s has been resolved by %s.") % (self.name, self.env.user.name),
+            self.env['custom.notification'].sudo().create({
+                'title': title,
+                'message': message,
                 'user_id': user.id,
                 'action_model': self._name,
                 'action_res_id': self.id,
             })
+
     
-    def _send_scrum_assignment_notification(self, old_scrum_id=None):
-        """Notify when Scrum Master is assigned"""
-        new_scrum = self.scrum_master_id
-        if not new_scrum:
-            return
-
-        title = _("Software Ticket: Assigned as Scrum Master")
-        message = _(
-            "You have been assigned as Scrum Master for ticket {ticket_name}.\n"
-            "Subject: {subject}\n"
-            "Project Type: {project_type}\n"
-            "Assigned by: {assigner}"
-        ).format(
-            ticket_name=self.name,
-            subject=self.subject or "No subject",
-            project_type=dict(self._fields['project_type'].selection).get(self.project_type, '').title(),
-            assigner=self.env.user.name,
-        )
-
-        self._send_custom_notification([new_scrum], title, message)
-
-        # Optional: notify previous Scrum Master if reassigned
-        if old_scrum_id and old_scrum_id != new_scrum.id:
-            old_scrum = self.env['res.users'].browse(old_scrum_id)
-            if old_scrum.exists():
-                title_old = _("Software Ticket: Aassigned")
-                message_old = _(
-                    "Ticket {ticket_name} has been assigned.\n"
-                    "You are no longer the Scrum Master. New Scrum Master: {new_scrum}"
-                ).format(
-                    ticket_name=self.name,
-                    new_scrum=new_scrum.name,
-                )
-                self._send_custom_notification([old_scrum], title_old, message_old)
     
-    def _send_developer_assignment_notification(self, old_dev_id=None):
-        """Notify when Developer is assigned"""
-        new_dev = self.developer_id
-        if not new_dev:
-            return
-
-        title = _("Software Ticket: Assigned to You as Developer")
-        message = _(
-            "You have been assigned to resolve ticket {ticket_name}.\n"
-            "Subject: {subject}\n"
-            "Project Type: {project_type}\n"
-            "Scrum Master: {scrum}\n"
-            "Assigned by: {assigner}"
-        ).format(
-            ticket_name=self.name,
-            subject=self.subject or "No subject",
-            project_type=dict(self._fields['project_type'].selection).get(self.project_type, '').title(),
-            scrum=self.scrum_master_id.name if self.scrum_master_id else "Not assigned",
-            assigner=self.env.user.name,
-        )
-
-        self._send_custom_notification([new_dev], title, message)
-
-        # Optional: notify previous developer
-        if old_dev_id and old_dev_id != new_dev.id:
-            old_dev = self.env['res.users'].browse(old_dev_id)
-            if old_dev.exists():
-                title_old = _("Software Ticket: Assigned")
-                message_old = _(
-                    "Ticket {ticket_name} has been assigned.\n"
-                    "You are no longer the assigned developer. New developer: {new_dev}"
-                ).format(
-                    ticket_name=self.name,
-                    new_dev=new_dev.name,
-                )
-                self._send_custom_notification([old_dev], title_old, message_old)
     
     def write(self, vals):
-        # Track old values before write
-        old_scrum = {ticket.id: ticket.scrum_master_id.id for ticket in self}
-        old_dev = {ticket.id: ticket.developer_id.id for ticket in self}
 
         result = super(TicketHelpdeskSoftware, self).write(vals)
 
-        # Send notifications only if fields changed
-        if 'scrum_master_id' in vals:
-            for ticket in self:
-                old_id = old_scrum.get(ticket.id)
-                if (old_id or False) != (ticket.scrum_master_id.id or False):
-                    ticket._send_scrum_assignment_notification(old_id)
+        # Auto-move to Done when issue_fixed is set to 'yes' (NEW WORKFLOW)
+        if 'issue_fixed' in vals and vals.get('issue_fixed') == 'yes':
+            done_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False)
+            if done_stage:
+                for ticket in self:
+                    if ticket.stage_id.name != 'Done':
+                        ticket.write({'stage_id': done_stage.id})
 
-        if 'developer_id' in vals:
-            for ticket in self:
-                old_id = old_dev.get(ticket.id)
-                if (old_id or False) != (ticket.developer_id.id or False):
-                    ticket._send_developer_assignment_notification(old_id)
+        # if 'support_team_id' in vals:
+        #     for ticket in self:
+        #         old_id = old_dev.get(ticket.id)
+        #         if (old_id or False) != (ticket.support_team_id.id or False):
+        #             ticket._send_support_team_assignment_notification(old_id)
 
         return result
     @api.model
-    def get_software_portal_dashboard_data(self, filter_project_type=None):
-        domain = []
+    def get_software_portal_dashboard_data(self, filter_project_type='all'):
         user = self.env.user
-        
-        # Determine dashboard mode
-        if user.has_group('odoo_website_helpdesk.helpdesk_software_manager'):
+        domain = []
+
+        # Determine dashboard mode and base domain based on user groups
+        if user.has_group('odoo_website_helpdesk.helpdesk_support_team'):
             dashboard_mode = 'manager'
-        elif user.has_group('odoo_website_helpdesk.helpdesk_software_scrum_master'):
+            # Manager sees all tickets, with optional project_type filter
+            if filter_project_type != 'all':
+                domain.append(('project_type', '=', filter_project_type))
+
+        elif user.has_group('odoo_website_helpdesk.helpdesk_change_management'):
             dashboard_mode = 'scrum_master'
-            domain = [('scrum_master_id', '=', user.id)]
-        elif user.has_group('odoo_website_helpdesk.helpdesk_software_developer'):
+            # Change Management sees only tickets escalated to them
+            domain += [
+                ('escalation_level', '=', 'change_management'),
+                ('escalated_to_cm_id', '=', user.id)
+            ]
+
+        elif user.has_group('odoo_website_helpdesk.helpdesk_subcontractor'):
             dashboard_mode = 'developer'
-            domain = [('developer_id', '=', user.id)]
+            # Subcontractors see only tickets assigned to them
+            domain += [
+                ('assignment_type', '=', 'subcontractor'),
+                ('assigned_to_subcontractor_id', '=', user.id)
+            ]
+
+        elif user.has_group('odoo_website_helpdesk.helpdesk_ceo'):
+            dashboard_mode = 'ceo'
+            # CEO sees escalated tickets
+            domain += [
+                ('escalation_level', '=', 'ceo'),
+                ('escalated_to_ceo_id', '=', user.id)
+            ]
+
         else:
-            # Fallback: no access
+            # Portal or no access
+            dashboard_mode = 'portal'
             return {
-                'total': 0, 'in_progress': 0, 'resolved': 0,
-                'dashboard_mode': 'portal',
-                'current_filter': 'all',
+                'total': 0,
+                'in_progress': 0,
+                'resolved': 0,
+                'pending': 0,  # ← Added
+                'dashboard_mode': dashboard_mode,
+                'current_filter': filter_project_type,
                 'by_stage': {'labels': [], 'datasets': []},
                 'by_project_type': {'labels': [], 'datasets': []},
-                'by_severity': {'labels': ['Low', 'Medium', 'High'], 'datasets': [{'data': [0, 0, 0], 'label': 'Tickets'}]},
+                'by_severity': {'labels': [], 'datasets': []},
+                'rating_average': 0.0,
+                'rating_total': 0,
+                'rating_distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
+                'dashboard_domain': [],  # ← Added
             }
 
-        # CRITICAL FIX: Force in-house only for Scrum Master and Developer
-        if dashboard_mode in ('scrum_master', 'developer'):
-            domain += [('project_type', '=', 'in_house')]
-
-        # Apply project type filter only for Manager
-        if dashboard_mode == 'manager' and filter_project_type and filter_project_type != 'all':
-            domain.append(('project_type', '=', filter_project_type))
-
+        # Search tickets with the correct domain
         tickets = self.search(domain)
-        
+
+        # Counts
         total_tickets = len(tickets)
+        pending = len(tickets.filtered(lambda t: t.stage_id.name in ('Inbox', 'Draft')))  # ← NEW: Pending count
         in_progress = len(tickets.filtered(lambda t: t.stage_id.name == 'In Progress'))
         resolved = len(tickets.filtered(lambda t: t.stage_id.name in ('Done', 'Closed')))
 
         # By Stage
-        by_stage = {}
+        by_stage_dict = {}
         for t in tickets:
             stage = t.stage_id.name or 'No Stage'
-            by_stage[stage] = by_stage.get(stage, 0) + 1
+            by_stage_dict[stage] = by_stage_dict.get(stage, 0) + 1
 
-        # By Project Type (only relevant for Manager)
-        by_project_type = {}
-        for t in tickets:
-            p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
-            by_project_type[p_type] = by_project_type.get(p_type, 0) + 1
+        by_stage = {
+            'labels': list(by_stage_dict.keys()),
+            'datasets': [{'label': 'Tickets', 'data': list(by_stage_dict.values())}]
+        }
+
+        # By Project Type (only relevant for manager)
+        by_project_type = {'labels': [], 'datasets': [{'data': [], 'label': 'Tickets'}]}
+        if dashboard_mode == 'manager':
+            project_type_dict = {}
+            for t in tickets:
+                p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
+                project_type_dict[p_type] = project_type_dict.get(p_type, 0) + 1
+            by_project_type = {
+                'labels': list(project_type_dict.keys()),
+                'datasets': [{'label': 'Tickets', 'data': list(project_type_dict.values())}]
+            }
 
         # By Severity
         by_severity = {'Low': 0, 'Medium': 0, 'High': 0}
@@ -505,26 +473,60 @@ class TicketHelpdeskSoftware(models.Model):
             else:
                 by_severity['Medium'] += 1
 
+        by_severity_config = {
+            'labels': ['Low', 'Medium', 'High'],
+            'datasets': [{'label': 'Tickets', 'data': [by_severity['Low'], by_severity['Medium'], by_severity['High']]}]
+        }
+
+        # Rating Summary
+        rating_summary = self._get_rating_summary(domain)
+
         return {
             'total': total_tickets,
+            'pending': pending,  # ← NEW: Returned
             'in_progress': in_progress,
             'resolved': resolved,
-            
             'dashboard_mode': dashboard_mode,
-            'current_filter': filter_project_type or 'all',
-            
-            'by_stage': {
-                'labels': list(by_stage.keys()),
-                'datasets': [{'data': list(by_stage.values()), 'label': 'Tickets'}]
-            },
-            'by_project_type': {
-                'labels': list(by_project_type.keys()),
-                'datasets': [{'data': list(by_project_type.values()), 'label': 'Tickets'}]
-            },
-            'by_severity': {
-                'labels': ['Low', 'Medium', 'High'],
-                'datasets': [{'data': [by_severity['Low'], by_severity['Medium'], by_severity['High']], 'label': 'Tickets by Severity'}]
-            },
+            'current_filter': filter_project_type,
+
+            'by_stage': by_stage,
+            'by_project_type': by_project_type,
+            'by_severity': by_severity_config,
+
+            'dashboard_domain': domain,  # ← Critical for correct clicks
+
+            'rating_average': rating_summary['average'],
+            'rating_total': rating_summary['total_rated'],
+            'rating_distribution': rating_summary['distribution'],
+        }
+
+    def _get_rating_summary(self, domain):
+        """Compute rating summary for given domain using rating field"""
+        tickets = self.search(domain)
+        
+        # Use rating field
+        rated_tickets = tickets.filtered(lambda t: t.rating and t.rating != '0')
+        
+        total_rated = len(rated_tickets)
+        if total_rated == 0:
+            return {
+                'average': 0.0,
+                'total_rated': 0,
+                'distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
+            }
+        
+        # Convert string ratings to int
+        ratings = [int(r.rating) for r in rated_tickets]
+        average = sum(ratings) / total_rated
+        
+        distribution = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
+        for r in ratings:
+            distribution[str(r)] += 1
+        
+        return {
+            'average': round(average, 1),
+            'total_rated': total_rated,
+            'distribution': distribution,
         }
 
     @api.model
@@ -566,68 +568,146 @@ class TicketHelpdeskSoftware(models.Model):
             }
         }
 
-class SoftwareAssignScrumWizard(models.TransientModel):
-    _name = 'software.assign.scrum.wizard'
-    _description = 'Assign Scrum Master'
+
+class SoftwareAssignWizard(models.TransientModel):
+    _name = 'software.assign.wizard'
+    _description = 'Assign Software Ticket'
 
     ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
-    scrum_master_id = fields.Many2one(
+
+    assignment_type = fields.Selection([
+        ('support_team', 'Assign to another Support Team'),
+        ('subcontractor', 'Assign to Subcontractor Group')
+    ], string='Assignment Type', required=True, default='support_team')
+
+    user_id = fields.Many2one(
         'res.users',
-        string='Scrum Master',
+        string='Assign To',
         required=True,
-        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_software_scrum_master').id)]
+        domain="[('id','in',user_ids)]"  # ← dynamic domain placeholder
     )
-    reason = fields.Text(string='Reason')
+
+    reason = fields.Text(string='Reason', required=True)
+
+    # Computed field for dynamic domain
+    user_ids = fields.Many2many('res.users', compute='_compute_user_ids', store=False)
+
+    @api.depends('assignment_type')
+    def _compute_user_ids(self):
+        """Compute the list of allowed users based on assignment_type"""
+        for wizard in self:
+            if wizard.assignment_type == 'support_team':
+                group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
+                wizard.user_ids = group.users if group else self.env['res.users']
+            elif wizard.assignment_type == 'subcontractor':
+                group = self.env.ref('odoo_website_helpdesk.helpdesk_subcontractor', raise_if_not_found=False)
+                wizard.user_ids = group.users if group else self.env['res.users']
+            else:
+                wizard.user_ids = self.env['res.users']
+
+    @api.onchange('assignment_type')
+    def _onchange_assignment_type(self):
+        """Optional: Force UI refresh + clear previous selection when type changes"""
+        self.user_id = False  # Clear previous user when type changes
+        # The domain is already handled by the computed field user_ids
 
     def action_assign(self):
         self.ensure_one()
-        ticket = self.ticket_id
+        if self.assignment_type == 'support_team':
+            group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
+            if group and self.user_id not in group.users:
+                raise ValidationError("Selected user is not in Support Team group.")
+        elif self.assignment_type == 'subcontractor':
+            group = self.env.ref('odoo_website_helpdesk.helpdesk_subcontractor', raise_if_not_found=False)
+            if group and self.user_id not in group.users:
+                raise ValidationError("Selected user is not in Subcontractor group.")
 
-        ticket.write({
-            'scrum_master_id': self.scrum_master_id.id,
-            'reason': self.reason,
-        })
+        ticket = self.ticket_id.with_context(from_wizard=True)
 
-        # Move to In Progress if still in Draft
-        in_progress = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
-        if in_progress and ticket.stage_id.name == 'Draft':
-            ticket.stage_id = in_progress.id
+        vals = {
+            'assignment_type': self.assignment_type,
+            'assignment_reason': self.reason,
+            'formally_assigned': True,
+        }
+
+        if self.assignment_type == 'support_team':
+            vals.update({
+                'assigned_to_support_id': self.user_id.id,
+                'assigned_user_id': self.user_id.id,
+            })
+        else:  # subcontractor
+            vals.update({
+                'assigned_to_subcontractor_id': self.user_id.id,
+                'assigned_user_id': self.user_id.id,
+            })
+
+        ticket.write(vals)
+
+        ticket._send_assignment_notification(self.user_id, self.assignment_type)
 
         return {'type': 'ir.actions.act_window_close'}
 
 
-class SoftwareAssignDeveloperWizard(models.TransientModel):
-    _name = 'software.assign.developer.wizard'
-    _description = 'Assign Developer'
+class SoftwareEscalateCMWizard(models.TransientModel):
+    _name = 'software.escalate.cm.wizard'
+    _description = 'Escalate to Change Management'
 
     ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
-    developer_id = fields.Many2one(
+    cm_user_id = fields.Many2one(
         'res.users',
-        string='Developer',
+        string='Change Management User',
         required=True,
-        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_software_developer').id)]
+        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_change_management').id)]
     )
-    reason = fields.Text(string='Reason')
-
-    def action_assign(self):
-        self.ensure_one()
-        ticket = self.ticket_id
-
-        # Optional: Remove old task if exists
-        if ticket.project_task_id:
-            ticket.project_task_id.unlink()
-
-        ticket.write({
-            'developer_id': self.developer_id.id,
-            'assigned_user_id': self.developer_id.id,
-            'reason': self.reason,
-        })
-
-        # Create task for the developer
-        ticket._create_task_for_developer(self.developer_id.id)
-
-        return {'type': 'ir.actions.act_window_close'}
+    reason = fields.Text(string='Escalation Reason', required=True)
     
+    def action_escalate(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+        
+        ticket.write({
+            'escalation_level': 'change_management',
+            'escalated_to_cm_id': self.cm_user_id.id,
+            'escalation_reason': self.reason,
+            'assigned_user_id': self.cm_user_id.id,
+        })
+        
+        # Send notification
+        ticket._send_escalation_notification(self.cm_user_id, 'change_management')
+        
+        return {'type': 'ir.actions.act_window_close'}
+
+
+class SoftwareEscalateCEOWizard(models.TransientModel):
+    _name = 'software.escalate.ceo.wizard'
+    _description = 'Escalate to CEO'
+
+    ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
+    ceo_user_id = fields.Many2one(
+        'res.users',
+        string='CEO',
+        required=True,
+        domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_ceo').id)]
+    )
+    reason = fields.Text(string='Escalation Reason', required=True)
+    
+    def action_escalate(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+        
+        ticket.write({
+            'escalation_level': 'ceo',
+            'escalated_to_ceo_id': self.ceo_user_id.id,
+            'escalation_reason': self.reason,
+            'assigned_user_id': self.ceo_user_id.id,
+        })
+        
+        # Send notification
+        ticket._send_escalation_notification(self.ceo_user_id, 'ceo')
+        
+        return {'type': 'ir.actions.act_window_close'}
+
+
 
 class ProjectTask(models.Model):
     _inherit = 'project.task'
