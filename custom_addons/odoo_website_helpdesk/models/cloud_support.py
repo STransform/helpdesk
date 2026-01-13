@@ -2,6 +2,8 @@ from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 from datetime import datetime,timedelta
 import pytz
+import logging
+_logger = logging.getLogger(__name__)
 
 class TicketHelpdeskCloud(models.Model):
     """
@@ -98,21 +100,29 @@ class TicketHelpdeskCloud(models.Model):
     # Management-specific fields
    
     management_reason = fields.Text(string="Reason for Management Attention")
+    discussion_channel_id = fields.Many2one(
+        comodel_name='mail.channel',
+        string="Discussion Channel",
+        index=True,
+        copy=False,
+        readonly=True,
+        help="Private Discuss channel for real-time chat with customer & team"
+    )
     @api.model
     def create(self, vals):
-        # Set Draft stage
+        # 1. Prepare basic ticket values
         if 'stage_id' not in vals:
             draft_stage = self.env.ref('odoo_website_helpdesk.stage_draft', raise_if_not_found=False)
             if draft_stage:
                 vals['stage_id'] = draft_stage.id
 
-        # Generate sequence
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.cloud') or _('New')
 
+        # 2. Create the ticket record FIRST (without channel)
         ticket = super(TicketHelpdeskCloud, self).create(vals)
 
-        # Auto-assign based on issue_type AFTER creation
+        # 3. Auto-assign logic (same as before)
         issue_type = ticket.issue_type
         assigned_user = False
 
@@ -120,24 +130,56 @@ class TicketHelpdeskCloud(models.Model):
             engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
             if engineer_group and engineer_group.users:
                 assigned_user = engineer_group.users[0]
-
-        elif issue_type == 'financial':
-            # ROUTING FIX: Financial issues go to Cloud Manager first
-            manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
-            if manager_group and manager_group.users:
-                assigned_user = manager_group.users[0]
-
-        elif issue_type == 'management':
+        elif issue_type in ('financial', 'management'):
             manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
             if manager_group and manager_group.users:
                 assigned_user = manager_group.users[0]
 
         if assigned_user:
-            # Use context to mark this as auto-assign (not formal/manual)
             ticket.with_context(auto_assign_on_create=True).write({
                 'assigned_user_id': assigned_user.id,
-                'formally_assigned': False,  # Important: remains False on creation
+                'formally_assigned': False,
             })
+
+        # 4. NOW create the discussion channel (after ticket exists)
+        if ticket.customer_id:
+            channel_vals = {
+                'name': f"Ticket {ticket.name} – {ticket.subject[:50] or 'No subject'}",
+                'channel_type': 'channel',
+                'public': 'private',
+                'channel_partner_ids': [(4, ticket.customer_id.id)],
+            }
+
+            try:
+                channel = self.env['mail.channel'].sudo().create(channel_vals)
+
+                # Add assignee if exists
+                if ticket.assigned_user_id and ticket.assigned_user_id.partner_id:
+                    channel.sudo().write({
+                        'channel_partner_ids': [(4, ticket.assigned_user_id.partner_id.id)]
+                    })
+
+                # Welcome message
+                channel.message_post(
+                    body=(
+                        f"Discussion started for ticket <strong>{ticket.name}</strong>.<br/>"
+                        f"You can reply here in real-time or via email.<br/>"
+                        f"Issue: {ticket.subject or '—'}<br/>"
+                        f"→ <a href='#id={channel.id}&model=mail.channel'>Open in Discuss</a>"
+                    ),
+                    message_type='notification',
+                    subtype_xmlid='mail.mt_comment',
+                )
+
+                ticket.sudo().discussion_channel_id = channel.id
+
+            except Exception as e:
+                _logger.warning("Could not create discussion channel for ticket %s: %s", ticket.name, str(e))
+                # Do NOT raise — let ticket creation succeed
+
+        # 5. Subscribe customer
+        if ticket.customer_id:
+            ticket.message_subscribe(partner_ids=[ticket.customer_id.id])
 
         return ticket
     
@@ -684,8 +726,59 @@ class TicketHelpdeskCloud(models.Model):
         if 'escalated_to_ceo' in vals and vals.get('escalated_to_ceo'):
             for ticket in self:
                 ticket._send_escalation_notification('odoo_website_helpdesk.helpdesk_ceo', reason=ticket.reason)
+        
+        # ─── Sync channel members when assignment/escalation changes ──────
+        for ticket in self:
+            if not ticket.discussion_channel_id:
+                continue
+
+            new_partners = self.env['res.partner']
+
+            # New assignee
+            if 'assigned_user_id' in vals and ticket.assigned_user_id:
+                new_partners |= ticket.assigned_user_id.partner_id
+
+            # Escalation → add manager/ceo if not already there
+            if ticket.escalated and ticket.escalated_by:
+                new_partners |= ticket.escalated_by.partner_id
+            if ticket.escalated_to_ceo:
+                # If you have ceo user reference → add here
+                # e.g. ceo = self.env.ref('base.user_admin', raise_if_not_found=False)
+                # if ceo: new_partners |= ceo.partner_id
+                pass
+
+            if new_partners:
+                ticket.discussion_channel_id.sudo().write({
+                    'channel_partner_ids': [(4, p.id) for p in new_partners.ids]
+                })
 
         return res
+    
+    def action_open_discussion_channel(self):
+        self.ensure_one()
+        if not self.discussion_channel_id:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': 'No chat yet',
+                    'message': 'Customer has no partner → no channel created.',
+                    'sticky': False,
+                }
+            }
+
+        return {
+            'name': 'Ticket Chat',
+            'type': 'ir.actions.act_window',
+            'res_model': 'mail.channel',
+            'res_id': self.discussion_channel_id.id,
+            'views': [[False, 'mail.channel_form_persistent']],
+            'target': 'current',   # or 'new' if you prefer popup
+            'context': {
+                'default_use_video': False,
+                'default_use_voice': False,
+            }
+        }
     def action_escalate(self):
         """Open the escalate to manager wizard."""
         self.ensure_one()

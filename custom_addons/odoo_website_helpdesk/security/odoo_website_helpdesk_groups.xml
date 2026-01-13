@@ -11,6 +11,10 @@
         <field name="name">Supervisor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
+    <record id="odoo_website_helpdesk.helpdesk_client" model="res.groups">
+        <field name="name">Client</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record>
 
     <record id="odoo_website_helpdesk.helpdesk_team_leader" model="res.groups">
         <field name="name">Technical Support</field>

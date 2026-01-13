@@ -29,6 +29,15 @@
                     <div class="oe_title">
                         <h1><field name="name" readonly="1"/></h1>
                     </div>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_discussion_channel"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-comments-o"
+                                invisible="not discussion_channel_id">
+                            <field name="discussion_channel_id" string="Chat" widget="statinfo"/>
+                        </button>
+                    </div>
                     <group>
                         <group string="Customer Information">
                             <field name="customer_id" readonly="1"/>
@@ -87,6 +96,7 @@
                     <field name="issue_fixed_cloud_visible" invisible="1"/>
                 </sheet>
             <chatter/>
+            
             </form>
         </field>
     </record>
@@ -159,6 +169,7 @@
                 <field name="issue_fixed"/>
                 <field name="can_assign"/>
                 <field name="can_escalate"/>
+                <field name="discussion_channel_id" invisible="1"/>
                 <field name="can_escalate_to_ceo"/>
                 <field name="assigned_badge_visible"/>
                 <field name="escalated_manager_badge_visible"/>

@@ -78,47 +78,9 @@ class CloudAwareCustomerPortal(CustomerPortal):
         }
         return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
-    # NID Ticket Details
-    @http.route(['/my/tickets/<int:ticket_id>'], type='http', auth="user", website=True)
-    def portal_ticket_details(self, ticket_id, **kw):
-        partner = request.env.user.partner_id
-        ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
-        if not ticket.exists() or ticket.customer_id != partner:
-             return request.redirect('/my/tickets')
-
-        return request.render("odoo_website_helpdesk.portal_ticket_details", {
-            'ticket': ticket,
-            'details': ticket,
-            'page_name': 'ticket',
-        })
-
-    # Cloud Ticket Details
-    @http.route(['/my/tickets/cloud/<int:ticket_id>'], type='http', auth="user", website=True)
-    def portal_ticket_details_cloud(self, ticket_id, **kw):
-        partner = request.env.user.partner_id
-        ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
-        if not ticket.exists() or ticket.customer_id != partner:
-             return request.redirect('/my/tickets')
-
-        return request.render("odoo_website_helpdesk.portal_ticket_details", {
-            'ticket': ticket,
-            'details': ticket,
-            'page_name': 'ticket',
-        })
-
-    # Software Ticket Details
-    @http.route(['/my/tickets/software/<int:ticket_id>'], type='http', auth="user", website=True)
-    def portal_ticket_details_software(self, ticket_id, **kw):
-        partner = request.env.user.partner_id
-        ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
-        if not ticket.exists() or ticket.customer_id != partner:
-             return request.redirect('/my/tickets')
-
-        return request.render("odoo_website_helpdesk.portal_ticket_details", {
-            'ticket': ticket,
-            'details': ticket,
-            'page_name': 'ticket',
-        })
+    # Unified detail route for ALL ticket types
+    
+    
     @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
     def faq_page(self, search='', category_id=False, **kw):
         """Public FAQ page – search only, no categories, no sequence."""

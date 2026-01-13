@@ -4,28 +4,37 @@
     <!-- Website / Portal Menus -->
     <record id="menu_helpdesk_create_ticket" model="website.menu">
         <field name="name">Create Ticket</field>
-        <field name="url">#</field>
+        <field name="url">#/helpdesk/nid</field>
         <field name="sequence">55</field>
+        <field name="parent_id" ref="website.main_menu"/>        
     </record>
 
-       <record id="menu_helpdesk_create_ticket_nid" model="website.menu">
+    <record id="menu_helpdesk_create_ticket_nid" model="website.menu">
         <field name="name">NID Support</field>
-        <field name="url">/helpdesk_ticket</field>
-        <field name="parent_id" ref="odoo_website_helpdesk.menu_helpdesk_create_ticket"/>
+        <field name="url">/helpdesk/nid</field>  
+        <field name="parent_id" ref="menu_helpdesk_create_ticket"/>
         <field name="sequence">1</field>
+        
+    </record>
+    <!-- Logistics / Supervisor support -->
+    <record id="menu_helpdesk_create_ticket_logistics" model="website.menu">
+        <field name="name">Logistics Support</field>
+        <field name="url">/helpdesk/logistics</field>
+        <field name="parent_id" ref="menu_helpdesk_create_ticket"/>
+        <field name="sequence">10</field>
     </record>
 
     <record id="menu_helpdesk_create_ticket_cloud" model="website.menu">
         <field name="name">Cloud Support</field>
         <field name="url">/helpdesk/cloud</field>
-        <field name="parent_id" ref="odoo_website_helpdesk.menu_helpdesk_create_ticket"/>
+        <field name="parent_id" ref="menu_helpdesk_create_ticket"/>
         <field name="sequence">2</field>
     </record>
 
     <record id="menu_helpdesk_create_ticket_software" model="website.menu">
         <field name="name">Software Support</field>
         <field name="url">/helpdesk/software</field>
-        <field name="parent_id" ref="odoo_website_helpdesk.menu_helpdesk_create_ticket"/>
+        <field name="parent_id" ref="menu_helpdesk_create_ticket"/>
         <field name="sequence">3</field>
     </record>
 
@@ -50,10 +59,10 @@
 
     <!-- Create Ticket URL Action -->
     <record id="action_create_ticket_url" model="ir.actions.act_url">
-        <field name="name">Create Ticket</field>
-        <field name="url">/helpdesk_ticket</field>
-        <field name="target">self</field>
-    </record>
+    <field name="name">Create Logistic Ticket</field>
+    <field name="url">/helpdesk/logistics</field>  <!-- logistics form -->
+    <field name="target">self</field>
+</record>
     <menuitem id="menu_helpdesk_create_ticket_backend"
               name="Create Logistic Ticket"
               parent="menu_helpdesk"

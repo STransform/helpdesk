@@ -6,7 +6,7 @@ class TicketHelpdeskSoftware(models.Model):
     _name = 'ticket.helpdesk.software'
     _description = 'Software Support Ticket'
     _inherit = ['ticket.helpdesk', 'mail.thread', 'mail.activity.mixin']
-
+    
     # Software Specific Fields
     company_name = fields.Char(string='Company Name')
     project_type = fields.Selection([
@@ -15,23 +15,23 @@ class TicketHelpdeskSoftware(models.Model):
     ], string='Project Type', default='in_house')
     project_module_names = fields.Char(string='Project / Module Names')
     stage_id_name = fields.Char(related='stage_id.name', string='Stage Name', readonly=True)
-    
+   
     # New Workflow Fields
     assignment_type = fields.Selection([
         ('none', 'Not Assigned'),
         ('support_team', 'Support Team'),
         ('subcontractor', 'Subcontractor')
     ], string='Assignment Type', default='none', tracking=True)
-    
+   
     escalation_level = fields.Selection([
         ('none', 'Not Escalated'),
         ('change_management', 'Change Management'),
         ('ceo', 'CEO')
     ], string='Escalation Level', default='none', tracking=True)
-    
+   
     escalation_reason = fields.Text(string='Escalation Reason')
     assignment_reason = fields.Text(string='Assignment Reason')
-    
+   
     # Assignment Fields
     assigned_to_support_id = fields.Many2one('res.users', string='Assigned to Support Team', tracking=True)
     assigned_to_subcontractor_id = fields.Many2one('res.users', string='Assigned to Subcontractor', tracking=True)
@@ -45,8 +45,6 @@ class TicketHelpdeskSoftware(models.Model):
         help="True when ticket was manually assigned via Assign button (not auto-assigned)",
         tracking=True,
     )
-
-
     # Visibility / Access Flags - New Workflow
     is_support_team = fields.Boolean(compute='_compute_user_groups')
     is_subcontractor = fields.Boolean(compute='_compute_user_groups')
@@ -57,33 +55,30 @@ class TicketHelpdeskSoftware(models.Model):
     can_escalate_cm = fields.Boolean(compute='_compute_button_visibility')
     can_escalate_ceo = fields.Boolean(compute='_compute_button_visibility')
     can_resolve = fields.Boolean(compute='_compute_button_visibility')
-    
+   
     assigned_badge_visible = fields.Boolean(compute='_compute_assigned_badge_visible')
     escalation_badge_visible = fields.Boolean(
         compute='_compute_escalation_badge_visible',
         store=False
     )
-    
-    
+   
+   
     @api.model
     def create(self, vals):
-        # Set In Progress stage if not provided 
+        # Set In Progress stage if not provided
         if 'stage_id' not in vals:
             in_progress_stage = self.env.ref('odoo_website_helpdesk.stage_in_progress', raise_if_not_found=False)
             if in_progress_stage:
                 vals['stage_id'] = in_progress_stage.id
-
         # Generate sequence
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.software') or _('New')
-
         # Create the ticket
         ticket = super(TicketHelpdeskSoftware, self).create(vals)
-
-        # Auto-assign to Support Team 
+        # Auto-assign to Support Team
         support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
         if support_group and support_group.users and not ticket.assigned_user_id:
-            support_user = support_group.users[0]  # Round-robin later
+            support_user = support_group.users[0] # Round-robin later
             ticket.with_context(auto_assign_on_create=True).write({
                 'assigned_user_id': support_user.id,
                 'assigned_to_support_id': support_user.id,
@@ -92,8 +87,52 @@ class TicketHelpdeskSoftware(models.Model):
             })
             # Send assignment notification
             ticket._send_assignment_notification(support_user, 'support_team')
-
+            # Create associated project task
+            ticket._create_or_update_project_task()
         return ticket
+
+    def _create_or_update_project_task(self):
+        """Create or update the associated project task based on current assignment/escalation."""
+        self.ensure_one()
+
+        # to remove assignees if there is NO current assigned user
+        # on re-assignment/escalation to someone else
+        if not self.assigned_user_id:
+            if self.project_task_id:
+                self.project_task_id.write({
+                    'user_ids': [(5, 0, 0)],  # to  Clear assignees only when reassigning/escalating
+                })
+            return
+
+        project = self.env['project.project'].search([('name', '=', 'Software Support')], limit=1)
+        if not project:
+            project = self.env['project.project'].create({
+                'name': 'Software Support',
+                'type_ids': [(0, 0, {'name': 'To Do'}), (0, 0, {'name': 'In Progress'}), (0, 0, {'name': 'Done'})],
+            })
+
+        in_progress_stage = project.type_ids.filtered(lambda s: s.name == 'In Progress')
+        done_stage = project.type_ids.filtered(lambda s: s.name == 'Done')
+
+        task_stage_id = done_stage.id if self.issue_fixed == 'yes' else (in_progress_stage.id or False)
+
+        task_vals = {
+            'name': self.subject or self.name,
+            'project_id': project.id,
+            'user_ids': [(6, 0, [self.assigned_user_id.id])],  # to keep current assignee
+            'description': self.description,
+            'ticket_id': self.id,
+            'stage_id': task_stage_id,
+            'active': True,
+        }
+
+        if self.project_task_id:
+            self.project_task_id.write(task_vals)
+            task = self.project_task_id
+        else:
+            task = self.env['project.task'].create(task_vals)
+        self.write({'project_task_id': task.id})
+
     @api.depends('stage_id.name', 'formally_assigned', 'assignment_type', 'escalation_level', 'assigned_user_id')
     def _compute_assigned_badge_visible(self):
         for ticket in self:
@@ -102,7 +141,6 @@ class TicketHelpdeskSoftware(models.Model):
             has_assignment = ticket.assignment_type != 'none'
             not_escalated = ticket.escalation_level == 'none'
             has_assignee = bool(ticket.assigned_user_id)
-
             ticket.assigned_badge_visible = (
                 in_progress
                 and manually_assigned
@@ -110,7 +148,6 @@ class TicketHelpdeskSoftware(models.Model):
                 and not_escalated
                 and has_assignee
             )
-
     @api.depends('escalation_level', 'stage_id')
     def _compute_escalation_badge_visible(self):
         for ticket in self:
@@ -122,7 +159,6 @@ class TicketHelpdeskSoftware(models.Model):
         support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
         if not support_group or not support_group.users:
             return
-
         title = _("New Software Support Ticket Created")
         message = _(
             "A new software support ticket has been submitted.\n"
@@ -136,9 +172,7 @@ class TicketHelpdeskSoftware(models.Model):
             subject=self.subject or "No subject",
             customer=self.customer_name or "Unknown",
         )
-
         self._send_custom_notification(support_group.users, title, message)
-        
     def _send_custom_notification(self, recipients, title, message):
         """
         Send custom notification - flexible input:
@@ -159,10 +193,10 @@ class TicketHelpdeskSoftware(models.Model):
                 recipients = recipients.users
             user_ids = recipients.ids
         elif isinstance(recipients, (int, float)):
-            user_ids = [int(recipients)]
+            user_ids = [int(recipient)]
         elif isinstance(recipients, (list, tuple, set)):
             # Assume it's IDs or try to extract .ids if records
-            if recipients and isinstance(recipients[0], models.BaseModel):
+            if recipients and isinstance(recipient[0], models.BaseModel):
                 user_ids = [r.id for r in recipients if r]
             else:
                 user_ids = [int(x) for x in recipients if x]
@@ -181,8 +215,7 @@ class TicketHelpdeskSoftware(models.Model):
                 'user_id': uid,
                 'action_model': self._name,
                 'action_res_id': self.id,
-            })
-
+        })
     @api.depends_context('uid')
     def _compute_user_groups(self):
         """Unified method to compute all user group memberships"""
@@ -195,14 +228,12 @@ class TicketHelpdeskSoftware(models.Model):
             rec.is_subcontractor = subcontractor_group and self.env.user in subcontractor_group.users
             rec.is_change_management = cm_group and self.env.user in cm_group.users
             rec.is_ceo = ceo_group and self.env.user in ceo_group.users
-
     @api.depends('stage_id.name', 'formally_assigned', 'escalation_level', 'is_support_team', 'assignment_type')
     def _compute_button_visibility(self):
         for rec in self:
             is_in_progress = rec.stage_id and rec.stage_id.name == 'In Progress'
             not_escalated = rec.escalation_level == 'none'
             is_manually_assigned = rec.formally_assigned
-
             # Assign button visible ONLY when:
             # - User is Support Team
             # - Stage is In Progress
@@ -211,25 +242,22 @@ class TicketHelpdeskSoftware(models.Model):
             rec.can_assign = (
                 rec.is_support_team
                 and is_in_progress
-                and not is_manually_assigned       # ← key condition
+                and not is_manually_assigned # ← key condition
                 and not_escalated
             )
-
             # Escalate to CM → after any assignment (manual or auto)
             rec.can_escalate_cm = (
                 rec.is_support_team
                 and is_in_progress
-                and rec.assignment_type != 'none'   # must have someone assigned
+                and rec.assignment_type != 'none' # must have someone assigned
                 and not_escalated
             )
-
             # === Escalate to CEO: Visible to Change Management when escalated to them ===
             rec.can_escalate_ceo = (
                 rec.is_change_management and
                 is_in_progress and
                 rec.escalation_level == 'change_management'
             )
-
             # === Resolve Button: Visible to whoever it's currently assigned/escalated to ===
             rec.can_resolve = (
                 rec.issue_fixed != 'yes' and
@@ -240,9 +268,8 @@ class TicketHelpdeskSoftware(models.Model):
                     (rec.escalation_level == 'ceo' and rec.escalated_to_ceo_id and rec.escalated_to_ceo_id.id == self.env.user.id)
                 )
             )
-    
-    
-
+   
+   
     def action_open_assign_wizard(self):
         """Open generic assign wizard with Support Team / Subcontractor options"""
         self.ensure_one()
@@ -254,7 +281,7 @@ class TicketHelpdeskSoftware(models.Model):
             'target': 'new',
             'context': {'default_ticket_id': self.id}
         }
-    
+   
     def action_open_escalate_cm_wizard(self):
         """Open escalate to Change Management wizard"""
         self.ensure_one()
@@ -266,7 +293,7 @@ class TicketHelpdeskSoftware(models.Model):
             'target': 'new',
             'context': {'default_ticket_id': self.id}
         }
-    
+   
     def action_open_escalate_ceo_wizard(self):
         """Open escalate to CEO wizard"""
         self.ensure_one()
@@ -278,12 +305,11 @@ class TicketHelpdeskSoftware(models.Model):
             'target': 'new',
             'context': {'default_ticket_id': self.id}
         }
-    
+   
     def _send_assignment_notification(self, assigned_user, assignment_type):
         self.ensure_one()
         if not assigned_user:
             return
-
         title = _("Software Ticket: Assigned to You")
         message = _(
             "You have been assigned a software support ticket.\n"
@@ -295,17 +321,13 @@ class TicketHelpdeskSoftware(models.Model):
             subject=self.subject or _("No subject"),
             by=self.env.user.name,
         )
-
         self._send_custom_notification(assigned_user, title, message)
-
-
-    
+   
     def _send_escalation_notification(self, escalated_user, escalation_level):
         """Send notification when ticket is escalated"""
         self.ensure_one()
         if not escalated_user:
             return
-
         title = _("Software Ticket Escalated")
         message = _(
             "Ticket **{ticket}** has been escalated to you.\n\n"
@@ -318,32 +340,40 @@ class TicketHelpdeskSoftware(models.Model):
             by=self.env.user.name,
             reason=self.escalation_reason or _("Not provided")
         )
-
         self._send_custom_notification(escalated_user, title, message)
-
-
     def action_mark_resolved(self):
-        # Developer Action
         self.ensure_one()
         resolved_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False)
-        self.write({'stage_id': resolved_stage.id, 'issue_fixed': 'yes'})
+        
+        write_vals = {
+            'stage_id': resolved_stage.id,
+            'issue_fixed': 'yes'
+        }
+        
+        self.write(write_vals)
         self._send_resolution_notification()
-
-
-    
+        
+        # Update task stage to Done — but KEEP the current assignee!
+        if self.project_task_id:
+            done_stage = self.project_task_id.project_id.type_ids.filtered(lambda s: s.name == 'Done')
+            task_write = {}
+            if done_stage:
+                task_write['stage_id'] = done_stage[0].id
+            # IMPORTANT: Do NOT remove the assignee here!
+            # task_write['user_ids'] = [(5, 0, 0)]  ← REMOVE or COMMENT this line
+            if task_write:
+                self.project_task_id.write(task_write)
+   
     def _send_resolution_notification(self):
         users_to_notify = self.env['res.users']
         # PM / Software Manager group
         pm_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
         if pm_group:
             users_to_notify |= pm_group.users
-
         if not users_to_notify:
-            return  # nothing to notify
-
+            return # nothing to notify
         title = _("Software Ticket Resolved")
         message = _("Ticket %s has been resolved by %s.") % (self.name, self.env.user.name)
-
         for user in users_to_notify:
             self.env['custom.notification'].sudo().create({
                 'title': title,
@@ -352,14 +382,11 @@ class TicketHelpdeskSoftware(models.Model):
                 'action_model': self._name,
                 'action_res_id': self.id,
             })
-
-    
-    
-    
+   
+   
+   
     def write(self, vals):
-
         result = super(TicketHelpdeskSoftware, self).write(vals)
-
         # Auto-move to Done when issue_fixed is set to 'yes' (NEW WORKFLOW)
         if 'issue_fixed' in vals and vals.get('issue_fixed') == 'yes':
             done_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False)
@@ -367,26 +394,22 @@ class TicketHelpdeskSoftware(models.Model):
                 for ticket in self:
                     if ticket.stage_id.name != 'Done':
                         ticket.write({'stage_id': done_stage.id})
-
-        # if 'support_team_id' in vals:
-        #     for ticket in self:
-        #         old_id = old_dev.get(ticket.id)
-        #         if (old_id or False) != (ticket.support_team_id.id or False):
-        #             ticket._send_support_team_assignment_notification(old_id)
-
+        # If assignment or escalation changes, update task
+        if any(key in vals for key in ['assigned_user_id', 'assignment_type', 'escalation_level', 'escalated_to_cm_id', 'escalated_to_ceo_id']):
+            for ticket in self:
+                ticket._create_or_update_project_task()
         return result
+   
     @api.model
     def get_software_portal_dashboard_data(self, filter_project_type='all'):
         user = self.env.user
         domain = []
-
         # Determine dashboard mode and base domain based on user groups
         if user.has_group('odoo_website_helpdesk.helpdesk_support_team'):
             dashboard_mode = 'manager'
             # Manager sees all tickets, with optional project_type filter
             if filter_project_type != 'all':
                 domain.append(('project_type', '=', filter_project_type))
-
         elif user.has_group('odoo_website_helpdesk.helpdesk_change_management'):
             dashboard_mode = 'scrum_master'
             # Change Management sees only tickets escalated to them
@@ -394,7 +417,6 @@ class TicketHelpdeskSoftware(models.Model):
                 ('escalation_level', '=', 'change_management'),
                 ('escalated_to_cm_id', '=', user.id)
             ]
-
         elif user.has_group('odoo_website_helpdesk.helpdesk_subcontractor'):
             dashboard_mode = 'developer'
             # Subcontractors see only tickets assigned to them
@@ -402,7 +424,6 @@ class TicketHelpdeskSoftware(models.Model):
                 ('assignment_type', '=', 'subcontractor'),
                 ('assigned_to_subcontractor_id', '=', user.id)
             ]
-
         elif user.has_group('odoo_website_helpdesk.helpdesk_ceo'):
             dashboard_mode = 'ceo'
             # CEO sees escalated tickets
@@ -410,7 +431,6 @@ class TicketHelpdeskSoftware(models.Model):
                 ('escalation_level', '=', 'ceo'),
                 ('escalated_to_ceo_id', '=', user.id)
             ]
-
         else:
             # Portal or no access
             dashboard_mode = 'portal'
@@ -418,7 +438,7 @@ class TicketHelpdeskSoftware(models.Model):
                 'total': 0,
                 'in_progress': 0,
                 'resolved': 0,
-                'pending': 0,  # ← Added
+                'pending': 0, 
                 'dashboard_mode': dashboard_mode,
                 'current_filter': filter_project_type,
                 'by_stage': {'labels': [], 'datasets': []},
@@ -427,29 +447,42 @@ class TicketHelpdeskSoftware(models.Model):
                 'rating_average': 0.0,
                 'rating_total': 0,
                 'rating_distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
-                'dashboard_domain': [],  # ← Added
+                'dashboard_domain': [], 
             }
-
         # Search tickets with the correct domain
         tickets = self.search(domain)
-
         # Counts
         total_tickets = len(tickets)
-        pending = len(tickets.filtered(lambda t: t.stage_id.name in ('Inbox', 'Draft')))  # ← NEW: Pending count
+        pending = len(tickets.filtered(lambda t: t.stage_id.name in ('Inbox', 'Draft'))) # ← NEW: Pending count
         in_progress = len(tickets.filtered(lambda t: t.stage_id.name == 'In Progress'))
         resolved = len(tickets.filtered(lambda t: t.stage_id.name in ('Done', 'Closed')))
-
         # By Stage
-        by_stage_dict = {}
+        stage_count = {}
         for t in tickets:
-            stage = t.stage_id.name or 'No Stage'
-            by_stage_dict[stage] = by_stage_dict.get(stage, 0) + 1
-
+            stage_name = t.stage_id.name or 'Unknown'
+           
+            if stage_name in ('Inbox', 'Draft'):
+                key = 'Pending'
+            elif stage_name == 'In Progress':
+                key = 'In Progress'
+            elif stage_name in ('Done', 'Closed'):
+                key = 'Resolved'
+            else:
+                key = stage_name # keep others as-is (Cancelled, etc.)
+            stage_count[key] = stage_count.get(key, 0) + 1
         by_stage = {
-            'labels': list(by_stage_dict.keys()),
-            'datasets': [{'label': 'Tickets', 'data': list(by_stage_dict.values())}]
+            'labels': list(stage_count.keys()),
+            'datasets': [{
+                'label': 'Tickets',
+                'data': list(stage_count.values()),
+                'backgroundColor': [
+                    '#adb5bd', # Pending - gray
+                    '#4dabf7', # In Progress - blue
+                    '#51cf66', # Resolved - green
+                    '#ff6b6b', # Others - red
+                ][:len(stage_count)],
+            }]
         }
-
         # By Project Type (only relevant for manager)
         by_project_type = {'labels': [], 'datasets': [{'data': [], 'label': 'Tickets'}]}
         if dashboard_mode == 'manager':
@@ -461,7 +494,6 @@ class TicketHelpdeskSoftware(models.Model):
                 'labels': list(project_type_dict.keys()),
                 'datasets': [{'label': 'Tickets', 'data': list(project_type_dict.values())}]
             }
-
         # By Severity
         by_severity = {'Low': 0, 'Medium': 0, 'High': 0}
         for t in tickets:
@@ -472,41 +504,34 @@ class TicketHelpdeskSoftware(models.Model):
                 by_severity['High'] += 1
             else:
                 by_severity['Medium'] += 1
-
         by_severity_config = {
             'labels': ['Low', 'Medium', 'High'],
             'datasets': [{'label': 'Tickets', 'data': [by_severity['Low'], by_severity['Medium'], by_severity['High']]}]
         }
-
         # Rating Summary
         rating_summary = self._get_rating_summary(domain)
-
         return {
             'total': total_tickets,
-            'pending': pending,  # ← NEW: Returned
-            'in_progress': in_progress,
-            'resolved': resolved,
+            'pending': stage_count.get('Pending', 0), # for card
+            'in_progress': stage_count.get('In Progress', 0),
+            'resolved': stage_count.get('Resolved', 0),
             'dashboard_mode': dashboard_mode,
             'current_filter': filter_project_type,
-
             'by_stage': by_stage,
             'by_project_type': by_project_type,
             'by_severity': by_severity_config,
-
-            'dashboard_domain': domain,  # ← Critical for correct clicks
-
+            'dashboard_domain': domain, # ← Critical for correct clicks
             'rating_average': rating_summary['average'],
             'rating_total': rating_summary['total_rated'],
             'rating_distribution': rating_summary['distribution'],
         }
-
     def _get_rating_summary(self, domain):
         """Compute rating summary for given domain using rating field"""
         tickets = self.search(domain)
-        
+       
         # Use rating field
         rated_tickets = tickets.filtered(lambda t: t.rating and t.rating != '0')
-        
+       
         total_rated = len(rated_tickets)
         if total_rated == 0:
             return {
@@ -514,21 +539,20 @@ class TicketHelpdeskSoftware(models.Model):
                 'total_rated': 0,
                 'distribution': {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0},
             }
-        
+       
         # Convert string ratings to int
         ratings = [int(r.rating) for r in rated_tickets]
         average = sum(ratings) / total_rated
-        
+       
         distribution = {'1': 0, '2': 0, '3': 0, '4': 0, '5': 0}
         for r in ratings:
             distribution[str(r)] += 1
-        
+       
         return {
             'average': round(average, 1),
             'total_rated': total_rated,
             'distribution': distribution,
         }
-
     @api.model
     def action_print_dashboard_report(self, period, date_from=None, date_to=None, stage_id=False):
         domain = []
@@ -538,12 +562,9 @@ class TicketHelpdeskSoftware(models.Model):
             days = int(period)
             date_from_obj = fields.Date.today() - timedelta(days=days)
             domain += [('create_date', '>=', date_from_obj)]
-
         if stage_id:
             domain += [('stage_id', '=', stage_id)]
-
         ticket_ids = self.search(domain).ids
-
         period_label = {
             '7': 'Last 7 Days',
             '30': 'Last 30 Days',
@@ -552,7 +573,6 @@ class TicketHelpdeskSoftware(models.Model):
             'custom': f'{date_from} to {date_to}',
             'all': 'All Time',
         }.get(period, 'Selected Period')
-
         return {
             'type': 'ir.actions.report',
             'report_name': 'odoo_website_helpdesk.report_ticket_helpdesk_software_template',
@@ -567,31 +587,23 @@ class TicketHelpdeskSoftware(models.Model):
                 }
             }
         }
-
-
 class SoftwareAssignWizard(models.TransientModel):
     _name = 'software.assign.wizard'
     _description = 'Assign Software Ticket'
-
     ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
-
     assignment_type = fields.Selection([
         ('support_team', 'Assign to another Support Team'),
         ('subcontractor', 'Assign to Subcontractor Group')
     ], string='Assignment Type', required=True, default='support_team')
-
     user_id = fields.Many2one(
         'res.users',
         string='Assign To',
         required=True,
-        domain="[('id','in',user_ids)]"  # ← dynamic domain placeholder
+        domain="[('id','in',user_ids)]" # ← dynamic domain placeholder
     )
-
     reason = fields.Text(string='Reason', required=True)
-
     # Computed field for dynamic domain
     user_ids = fields.Many2many('res.users', compute='_compute_user_ids', store=False)
-
     @api.depends('assignment_type')
     def _compute_user_ids(self):
         """Compute the list of allowed users based on assignment_type"""
@@ -604,13 +616,11 @@ class SoftwareAssignWizard(models.TransientModel):
                 wizard.user_ids = group.users if group else self.env['res.users']
             else:
                 wizard.user_ids = self.env['res.users']
-
     @api.onchange('assignment_type')
     def _onchange_assignment_type(self):
         """Optional: Force UI refresh + clear previous selection when type changes"""
-        self.user_id = False  # Clear previous user when type changes
+        self.user_id = False # Clear previous user when type changes
         # The domain is already handled by the computed field user_ids
-
     def action_assign(self):
         self.ensure_one()
         if self.assignment_type == 'support_team':
@@ -621,37 +631,30 @@ class SoftwareAssignWizard(models.TransientModel):
             group = self.env.ref('odoo_website_helpdesk.helpdesk_subcontractor', raise_if_not_found=False)
             if group and self.user_id not in group.users:
                 raise ValidationError("Selected user is not in Subcontractor group.")
-
         ticket = self.ticket_id.with_context(from_wizard=True)
-
         vals = {
             'assignment_type': self.assignment_type,
             'assignment_reason': self.reason,
             'formally_assigned': True,
         }
-
         if self.assignment_type == 'support_team':
             vals.update({
                 'assigned_to_support_id': self.user_id.id,
                 'assigned_user_id': self.user_id.id,
             })
-        else:  # subcontractor
+        else: # subcontractor
             vals.update({
                 'assigned_to_subcontractor_id': self.user_id.id,
                 'assigned_user_id': self.user_id.id,
             })
-
         ticket.write(vals)
-
         ticket._send_assignment_notification(self.user_id, self.assignment_type)
-
+        # Update or create project task
+        ticket._create_or_update_project_task()
         return {'type': 'ir.actions.act_window_close'}
-
-
 class SoftwareEscalateCMWizard(models.TransientModel):
     _name = 'software.escalate.cm.wizard'
     _description = 'Escalate to Change Management'
-
     ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
     cm_user_id = fields.Many2one(
         'res.users',
@@ -660,28 +663,28 @@ class SoftwareEscalateCMWizard(models.TransientModel):
         domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_change_management').id)]
     )
     reason = fields.Text(string='Escalation Reason', required=True)
-    
+   
     def action_escalate(self):
         self.ensure_one()
         ticket = self.ticket_id
-        
+       
         ticket.write({
             'escalation_level': 'change_management',
             'escalated_to_cm_id': self.cm_user_id.id,
             'escalation_reason': self.reason,
             'assigned_user_id': self.cm_user_id.id,
         })
-        
+       
         # Send notification
         ticket._send_escalation_notification(self.cm_user_id, 'change_management')
-        
+       
+        # Update or create project task
+        ticket._create_or_update_project_task()
+       
         return {'type': 'ir.actions.act_window_close'}
-
-
 class SoftwareEscalateCEOWizard(models.TransientModel):
     _name = 'software.escalate.ceo.wizard'
     _description = 'Escalate to CEO'
-
     ticket_id = fields.Many2one('ticket.helpdesk.software', required=True)
     ceo_user_id = fields.Many2one(
         'res.users',
@@ -690,32 +693,31 @@ class SoftwareEscalateCEOWizard(models.TransientModel):
         domain=lambda self: [('groups_id', 'in', self.env.ref('odoo_website_helpdesk.helpdesk_ceo').id)]
     )
     reason = fields.Text(string='Escalation Reason', required=True)
-    
+   
     def action_escalate(self):
         self.ensure_one()
         ticket = self.ticket_id
-        
+       
         ticket.write({
             'escalation_level': 'ceo',
             'escalated_to_ceo_id': self.ceo_user_id.id,
             'escalation_reason': self.reason,
             'assigned_user_id': self.ceo_user_id.id,
         })
-        
+       
         # Send notification
         ticket._send_escalation_notification(self.ceo_user_id, 'ceo')
-        
+       
+        # Update or create project task
+        ticket._create_or_update_project_task()
+       
         return {'type': 'ir.actions.act_window_close'}
-
-
-
 class ProjectTask(models.Model):
     _inherit = 'project.task'
-
     ticket_id = fields.Many2one(
         'ticket.helpdesk.software',
         string='Software Support Ticket',
-        ondelete='cascade',  # CRITICAL: CASCADE deletes task when ticket deleted
+        ondelete='cascade', # CRITICAL: CASCADE deletes task when ticket deleted
         readonly=True,
         index=True
     )
