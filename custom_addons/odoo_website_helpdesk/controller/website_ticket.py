@@ -79,7 +79,36 @@ class CloudAwareCustomerPortal(CustomerPortal):
         return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
     # Unified detail route for ALL ticket types
-    
+    @http.route([
+        '/my/tickets/<int:ticket_id>',
+        '/my/tickets/cloud/<int:ticket_id>',
+        '/my/tickets/software/<int:ticket_id>',
+    ], type='http', auth="user", website=True)
+    def portal_ticket_detail_unified(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+
+        # Try each possible model
+        ticket = None
+        for model_name in [
+            'ticket.helpdesk',
+            'ticket.helpdesk.cloud',
+            'ticket.helpdesk.software'
+        ]:
+            TicketModel = request.env[model_name].sudo()
+            candidate = TicketModel.browse(ticket_id)
+            if candidate.exists() and candidate.customer_id == partner:
+                ticket = candidate
+                break
+
+        if not ticket:
+            return request.redirect('/my/tickets')
+
+        # Force the same template for all types (your existing one)
+        return request.render("odoo_website_helpdesk.portal_ticket_details", {
+            'ticket': ticket,
+            'details': ticket,  # optional - you already use ticket everywhere
+            'page_name': 'ticket',
+        })
     
     @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
     def faq_page(self, search='', category_id=False, **kw):
