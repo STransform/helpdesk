@@ -165,18 +165,18 @@
                                                     </td>
 
                                                     <td class="text-center">
-    <t t-set="detail_url">
-        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">/my/tickets/cloud/</t>
-        <t t-elif="ticket._name == 'ticket.helpdesk.software'">/my/tickets/software/</t>
-        <t t-else="">/my/tickets/</t>
-        <t t-esc="str(ticket.id)"/>
-    </t>
+                                                        <t t-set="detail_url">
+                                                            <t t-if="ticket._name == 'ticket.helpdesk.cloud'">/my/tickets/cloud/</t>
+                                                            <t t-elif="ticket._name == 'ticket.helpdesk.software'">/my/tickets/software/</t>
+                                                            <t t-else="">/my/tickets/</t>
+                                                            <t t-esc="str(ticket.id)"/>
+                                                        </t>
 
-    <a t-att-href="detail_url" 
-       class="btn btn-sm btn-outline-primary rounded-pill px-3">
-        <i class="fa fa-arrow-right"></i>
-    </a>
-</td>
+                                                        <a t-att-href="detail_url" 
+                                                        class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                            <i class="fa fa-arrow-right"></i>
+                                                        </a>
+                                                    </td>
 
 
                                                 </tr>
@@ -321,7 +321,7 @@
                                         </div>
                                     </div>
 
-                                    <!-- Attachments (common) -->
+                                    <!-- Attachments  -->
                                     <t t-if="ticket.attachment_ids">
                                         <div class="card border-0 shadow-sm mb-4">
                                             <div class="card-header bg-light fw-semibold">Attachments</div>
@@ -337,48 +337,41 @@
                                                 </div>
                                             </div>
                                         </div>
-                                    </t>
+                                    </t> 
 
-                                    <!-- Discussion / Chatter -->
-                                    <div class="card border-0 shadow-sm">
-                                        <div class="card-header bg-light fw-semibold d-flex justify-content-between align-items-center">
-                                            <span><i class="fa fa-comments me-2"></i> Discussion</span>
-                                            <small class="text-muted">Reply here or via email</small>
-                                        </div>
-                                        <div class="card-body p-0">
-                                            <t t-call="portal.message_thread">
-                                                <t t-set="object" t-value="ticket"/>
-                                                <t t-set="res_id" t-value="ticket.id"/>
-                                                <t t-set="model" t-value="ticket._name"/>
-                                                <t t-set="message_ids" t-value="ticket.message_ids"/>
-                                            </t>
-                                        </div>
+                                    <div class="o_portal_messages_container mt32">
+                                        <h3>Chat History</h3>
+                                        <t t-call="portal.message_thread">
+                                            <t t-set="object" t-value="ticket"/>
+                                            <t t-set="token" t-value="ticket.access_token"/>
+                                            <t t-set="pid" t-value="pid"/>
+                                            <t t-set="hash" t-value="hash"/>
+                                        </t>
                                     </div>
 
-                                    <!-- Real-time chat link (if exists) -->
-                                    <t t-if="ticket._name in ['ticket.helpdesk.cloud', 'ticket.helpdesk.software'] and ticket.discussion_channel_id">
-                                        <div class="alert alert-primary mt-4 text-center">
-                                            <i class="fa fa-comments fa-2x mb-3 d-block"></i>
-                                            <h5>Need faster help? Use real-time chat</h5>
-                                            <p class="mb-3">
-                                                <t t-if="ticket._name == 'ticket.helpdesk.cloud'">Open live discussion with cloud support team</t>
-                                                <t t-elif="ticket._name == 'ticket.helpdesk.software'">Open live discussion with software support team</t>
-                                            </p>
-                                            <a t-att-href="'/mail/channel/' + str(ticket.discussion_channel_id.id)"
-                                            class="btn btn-primary px-5 py-3 rounded-pill mt-2"
-                                            target="_blank">
-                                                Open Live Chat
-                                            </a>
-                                            <p class="mt-3 small text-muted">
-                                                (opens in new tab – works best on desktop or mobile browser)
-                                            </p>
-                                        </div>
-                                    </t>
-
                                 </div>
+                                
 
                                 <!-- Right sidebar – Rating & Actions -->
                                 <div class="col-lg-4">
+
+
+                                    <!-- Customer Resolve Button (only if not already resolved) -->
+                                    <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.issue_fixed != 'yes' and ticket.stage_id.name not in ('Done', 'Closed')">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-success text-white fw-semibold">
+                                                <i class="fa fa-check-circle me-2"></i> Issue Resolved?
+                                            </div>
+                                            <div class="card-body text-center">
+                                                <p class="mb-3">If your issue has been resolved, please confirm below.</p>
+                                                <a t-att-href="'/my/tickets/cloud/' + str(ticket.id) + '/resolve'"
+                                                class="btn btn-success rounded-pill px-5 py-3 shadow-sm btn-hover-lift"
+                                                onclick="return confirm('Are you sure your issue is resolved? This will close the ticket.')">
+                                                    <i class="fa fa-check me-2"></i> Mark as Resolved
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </t>
 
                                     <!-- Rating already given -->
                                     <t t-if="ticket.rating and ticket.rating != '0'">

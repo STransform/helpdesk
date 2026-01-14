@@ -78,7 +78,7 @@ class CloudAwareCustomerPortal(CustomerPortal):
         }
         return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
-    # Unified detail route for ALL ticket types
+    # Unified Ticket detail route for ALL ticket types,NID ,Software,Cloud
     @http.route([
         '/my/tickets/<int:ticket_id>',
         '/my/tickets/cloud/<int:ticket_id>',
@@ -102,11 +102,15 @@ class CloudAwareCustomerPortal(CustomerPortal):
 
         if not ticket:
             return request.redirect('/my/tickets')
+        
+        # Ensure access token exists for portal chatter
+        if not ticket.access_token:
+            ticket.sudo()._portal_ensure_token()
 
-        # Force the same template for all types (your existing one)
+        # To Force the same template for all types (your existing one)
         return request.render("odoo_website_helpdesk.portal_ticket_details", {
             'ticket': ticket,
-            'details': ticket,  # optional - you already use ticket everywhere
+            'details': ticket,  # optional
             'page_name': 'ticket',
         })
     
@@ -130,3 +134,16 @@ class CloudAwareCustomerPortal(CustomerPortal):
             'selected_category': None,
         }
         return request.render('odoo_website_helpdesk.faq_template', values)
+
+
+class CloudTicketPortal(http.Controller):
+
+    @http.route('/my/tickets/cloud/<int:ticket_id>/resolve', type='http', auth="user", website=True)
+    def cloud_ticket_customer_resolve(self, ticket_id, **kw):
+        ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
+        if not ticket or ticket.customer_id != request.env.user.partner_id:
+            return request.redirect('/my/tickets')
+
+        ticket.action_customer_resolve()
+        request.env.cr.commit()  # important when using sudo + redirect
+        return request.redirect(f'/my/tickets/cloud/{ticket_id}')

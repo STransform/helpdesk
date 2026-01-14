@@ -9,15 +9,18 @@
     'website': "https://www.malkaa.com",
     'license': 'LGPL-3',
     'depends': [
-        'website',
+        
         'base',
+        'mail',
+        'website',
+       
         'project',
         'advanced_project_management_system',
         'portal',
         'sale_project',
         'hr_timesheet',
         'custom_notification',
-        'mail',
+       
         'contacts',
         'auth_signup',
         'web_login_styles'

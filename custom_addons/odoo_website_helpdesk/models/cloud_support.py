@@ -101,13 +101,11 @@ class TicketHelpdeskCloud(models.Model):
    
     management_reason = fields.Text(string="Reason for Management Attention")
     discussion_channel_id = fields.Many2one(
-        comodel_name='mail.channel',
-        string="Discussion Channel",
-        index=True,
-        copy=False,
-        readonly=True,
-        help="Private Discuss channel for real-time chat with customer & team"
-    )
+            'mail.channel',
+            string="Discussion Channel",
+            ondelete="set null"
+        )
+    
     @api.model
     def create(self, vals):
         # 1. Prepare basic ticket values
@@ -119,10 +117,14 @@ class TicketHelpdeskCloud(models.Model):
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.cloud') or _('New')
 
-        # 2. Create the ticket record FIRST (without channel)
+        # 2. Create the ticket record FIRST
         ticket = super(TicketHelpdeskCloud, self).create(vals)
 
-        # 3. Auto-assign logic (same as before)
+        # explicitely add customer as follower for portal chatter
+        if ticket.customer_id:
+             ticket.message_subscribe(partner_ids=[ticket.customer_id.id])
+
+        # 3. Auto-assign logic
         issue_type = ticket.issue_type
         assigned_user = False
 
@@ -141,48 +143,36 @@ class TicketHelpdeskCloud(models.Model):
                 'formally_assigned': False,
             })
 
-        # 4. NOW create the discussion channel (after ticket exists)
-        if ticket.customer_id:
-            channel_vals = {
-                'name': f"Ticket {ticket.name} – {ticket.subject[:50] or 'No subject'}",
-                'channel_type': 'channel',
-                'public': 'private',
-                'channel_partner_ids': [(4, ticket.customer_id.id)],
-            }
+        # --- Create real-time discussion channel (SAFE GUARDED) ---
+        if 'mail.channel' in self.env:
+            partner_ids = []
 
-            try:
-                channel = self.env['mail.channel'].sudo().create(channel_vals)
+            # Add customer (ticket.customer_id is already the res.partner record)
+            if ticket.customer_id:
+                partner_ids.append(ticket.customer_id.id)
 
-                # Add assignee if exists
-                if ticket.assigned_user_id and ticket.assigned_user_id.partner_id:
-                    channel.sudo().write({
-                        'channel_partner_ids': [(4, ticket.assigned_user_id.partner_id.id)]
+            # Add initial assignee if auto-assigned
+            if ticket.assigned_user_id and ticket.assigned_user_id.partner_id:
+                partner_ids.append(ticket.assigned_user_id.partner_id.id)
+
+            if partner_ids:
+                try:
+                    channel = self.env['mail.channel'].sudo().create({
+                        'name': _('%s: %s') % (ticket.name, ticket.subject or ticket.description[:50] or _('Support Ticket')),
+                        'channel_type': 'channel',
+                        'public': 'private',
+                        'email_send': False,
+                        'channel_partner_ids': [(6, 0, partner_ids)],
                     })
-
-                # Welcome message
-                channel.message_post(
-                    body=(
-                        f"Discussion started for ticket <strong>{ticket.name}</strong>.<br/>"
-                        f"You can reply here in real-time or via email.<br/>"
-                        f"Issue: {ticket.subject or '—'}<br/>"
-                        f"→ <a href='#id={channel.id}&model=mail.channel'>Open in Discuss</a>"
-                    ),
-                    message_type='notification',
-                    subtype_xmlid='mail.mt_comment',
-                )
-
-                ticket.sudo().discussion_channel_id = channel.id
-
-            except Exception as e:
-                _logger.warning("Could not create discussion channel for ticket %s: %s", ticket.name, str(e))
-                # Do NOT raise — let ticket creation succeed
-
-        # 5. Subscribe customer
-        if ticket.customer_id:
-            ticket.message_subscribe(partner_ids=[ticket.customer_id.id])
+                    ticket.discussion_channel_id = channel.id
+                except Exception as e:
+                    _logger.warning("Failed to create discussion channel for ticket %s: %s", ticket.name, e)
+        else:
+            _logger.info("mail.channel model not available - skipping discussion channel creation for ticket %s", ticket.name)
 
         return ticket
     
+   
     @api.depends('assigned_user_id', 'stage_id.name', 'formally_assigned', 'escalated', 'escalated_to_ceo')
     def _compute_assigned_badge_visible(self):
         for ticket in self:
@@ -756,29 +746,76 @@ class TicketHelpdeskCloud(models.Model):
     
     def action_open_discussion_channel(self):
         self.ensure_one()
+
         if not self.discussion_channel_id:
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': 'No chat yet',
-                    'message': 'Customer has no partner → no channel created.',
+                    'title': 'Chat Not Available',
+                    'message': 'Discussion channel is missing or invalid.',
+                    'type': 'warning',
                     'sticky': False,
                 }
             }
 
+        channel = self.discussion_channel_id
+
+        # Ensure current user is member of the channel
+        partner = self.env.user.partner_id
+        if partner not in channel.channel_partner_ids:
+            channel.sudo().channel_partner_ids += partner
+
+        # For portal users: open with token (works even if not member, but we add them anyway)
+        if self.env.user.has_group('base.group_portal'):
+            token = channel.access_token or ''
+            portal_url = f"/mail/channel/{channel.id}/{token}"
+            return {
+                'type': 'ir.actions.act_url',
+                'url': portal_url,
+                'target': 'new',
+            }
+
+        # Internal users
         return {
             'name': 'Ticket Chat',
             'type': 'ir.actions.act_window',
             'res_model': 'mail.channel',
-            'res_id': self.discussion_channel_id.id,
+            'res_id': channel.id,
             'views': [[False, 'mail.channel_form_persistent']],
-            'target': 'current',   # or 'new' if you prefer popup
-            'context': {
-                'default_use_video': False,
-                'default_use_voice': False,
-            }
+            'target': 'current',
         }
+    def action_customer_resolve(self):
+        """Called from portal - customer marks ticket resolved"""
+        self.ensure_one()
+        if self.issue_fixed == 'yes' or self.stage_id.name in ('Done', 'Closed'):
+            return
+
+        # Find Done stage (same logic as internal resolve)
+        done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
+        if not done_stage:
+            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+
+        self.write({
+            'issue_fixed': 'yes',
+            'stage_id': done_stage.id if done_stage else False,
+        })
+
+        # Notifications
+        self._send_resolution_notification()
+
+        # Post in chatter
+        message = _("The customer has marked this ticket as resolved.")
+        self.message_post(body=message, subject=_("Resolved by Customer"))
+
+        # Post in real-time chat channel if exists
+        if self.discussion_channel_id:
+            self.discussion_channel_id.message_post(
+                body=message,
+                author_id=self.customer_id.partner_id.id if self.customer_id else self.env.user.partner_id.id,
+                message_type='comment',
+                subtype_xmlid='mail.mt_comment',
+            )
     def action_escalate(self):
         """Open the escalate to manager wizard."""
         self.ensure_one()
