@@ -1,0 +1,82 @@
+<odoo>
+    <!-- Assignment Wizard -->
+    <record id="view_hardware_assign_ticket_wizard_form" model="ir.ui.view">
+        <field name="name">hardware.assign.ticket.wizard.form</field>
+        <field name="model">hardware.assign.ticket.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Assign Ticket">
+                <group>
+                    <field name="issue_type" invisible="1"/>
+                    <group>
+                        <!-- Only show relevant checkbox based on issue type if we wanted to enforce it here too,
+                             but Requirements say "The assignment wizard should include two checkboxes"-->
+                        <field name="assign_to_maintenance" 
+                               invisible="issue_type != 'technical'"/>
+                        <field name="assign_to_finance" 
+                               invisible="issue_type != 'financial'"/>
+                    </group>
+                    <group>
+                        <field name="maintenance_user_id" 
+                               invisible="not assign_to_maintenance" 
+                               required="assign_to_maintenance"/>
+                        <field name="finance_user_id" 
+                               invisible="not assign_to_finance" 
+                               required="assign_to_finance"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_assign" string="Assign" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+     <!-- Escalation Wizard (Sales -> Manager) -->
+    <record id="view_hardware_escalate_wizard_form" model="ir.ui.view">
+        <field name="name">hardware.escalate.wizard.form</field>
+        <field name="model">hardware.escalate.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Escalate to Manager">
+                 <p class="text-muted">
+                    This ticket will be escalated to the Hardware Support Manager (D-CEO).
+                </p>
+                <group>
+                    <field name="reason" placeholder="Explain why this ticket needs management attention..."/>
+                </group>
+                <footer>
+                    <button name="action_escalate_to_manager" string="Escalate" type="object" class="btn-warning"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Escalation Wizard (Manager -> CEO) -->
+    <record id="view_hardware_escalate_ceo_wizard_form" model="ir.ui.view">
+        <field name="name">hardware.escalate.ceo.wizard.form</field>
+        <field name="model">hardware.escalate.ceo.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Escalate to CEO">
+                 <p class="text-danger">
+                    Warning: You are escalating this ticket to the CEO. Ensure this is absolutely necessary.
+                </p>
+                <group>
+                    <field name="reason" placeholder="Detailed reason for CEO intervention..."/>
+                </group>
+                <footer>
+                    <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="btn-danger"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+     <!-- Action for CEO Escalation Wizard -->
+    <record id="action_hardware_escalate_ceo_wizard" model="ir.actions.act_window">
+        <field name="name">Escalate to CEO</field>
+        <field name="res_model">hardware.escalate.ceo.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

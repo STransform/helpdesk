@@ -1,0 +1,52 @@
+<odoo>
+    <!-- Top Level Menu -->
+    <menuitem id="menu_helpdesk_hardware_root"
+              name="Hardware Support"
+              parent="odoo_website_helpdesk.menu_helpdesk"
+              sequence="30"
+              groups="odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_hardware_maintenance,odoo_website_helpdesk.helpdesk_hardware_finance,odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo"/>
+
+    <!-- All Tickets -->
+    <menuitem id="menu_hardware_all_tickets"
+              name="All Hardware Tickets"
+              parent="menu_helpdesk_hardware_root"
+              action="action_ticket_helpdesk_hardware"
+              sequence="10"/>
+
+    <!-- Assigned to Me -->
+    <record id="action_ticket_hardware_assigned_me" model="ir.actions.act_window">
+        <field name="name">Assigned to Me</field>
+        <field name="res_model">ticket.helpdesk.hardware</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="domain">[('assigned_user_id', '=', uid)]</field>
+    </record>
+
+    <menuitem id="menu_hardware_assigned_me"
+              name="Assigned to Me"
+              parent="menu_helpdesk_hardware_root"
+              action="action_ticket_hardware_assigned_me"
+              sequence="20"/>
+
+    <!-- Escalated to Me (Manager/CEO) -->
+     <record id="action_ticket_hardware_escalated_me" model="ir.actions.act_window">
+        <field name="name">Escalated to Me</field>
+        <field name="res_model">ticket.helpdesk.hardware</field>
+        <field name="view_mode">kanban,list,form</field>
+        <!-- Logic: If I am Manager, show 'escalated=True'. If simple manager.
+             If I am CEO, show 'escalated_to_ceo=True'.
+             Wait, domain should be dynamic or static?
+             Ideally server action or domain with uid check, but static domain using context is harder.
+             Simpler: Two menus or one menu with broad domain 'escalated=True' and rely on record rules? 
+             Or just show all escalated.
+        -->
+        <field name="domain">['|', ('escalated', '=', True), ('escalated_to_ceo', '=', True)]</field>
+    </record>
+
+    <menuitem id="menu_hardware_escalated"
+              name="Escalated Tickets"
+              parent="menu_helpdesk_hardware_root"
+              action="action_ticket_hardware_escalated_me"
+              groups="odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo"
+              sequence="30"/>
+
+</odoo>

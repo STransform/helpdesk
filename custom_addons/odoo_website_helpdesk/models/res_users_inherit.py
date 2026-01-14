@@ -21,6 +21,15 @@ class ResUsers(models.Model):
            user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
            user.has_group('odoo_website_helpdesk.helpdesk_ceo'):
             return '/web#action=odoo_website_helpdesk.action_cloud_portal_dashboard'
+            
+        # 3. Hardware Support Redirection
+        if user.has_group('odoo_website_helpdesk.helpdesk_hardware_sales') or \
+           user.has_group('odoo_website_helpdesk.helpdesk_hardware_maintenance') or \
+           user.has_group('odoo_website_helpdesk.helpdesk_hardware_finance') or \
+           user.has_group('odoo_website_helpdesk.helpdesk_hardware_manager'):
+           # Note: Manager/DCEO might overlap with Cloud Manager logic if they have both groups.
+           # The order matters. If DCEO has both, first match wins.
+            return '/web#action=odoo_website_helpdesk.action_hardware_portal_dashboard'
         
         return super(ResUsers, self)._login_redirect(uid, redirect)
 

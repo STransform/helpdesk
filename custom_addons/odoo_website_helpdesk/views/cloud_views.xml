@@ -198,7 +198,7 @@
                                     <field name="subject"/>
                                 </div>
                                 <div class="text-muted small mb-3">
-                                    <i class="fa fa-user me-1"/> <field name="customer_name"/>
+                                    <i class="fa fa-user me-1" title="Customer"/> <field name="customer_name"/>
                                 </div>
                                 <div class="d-flex flex-wrap gap-2 mb-3">
                                     <t t-if="record.can_assign.raw_value">
