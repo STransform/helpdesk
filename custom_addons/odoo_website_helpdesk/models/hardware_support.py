@@ -95,7 +95,7 @@ class TicketHelpdeskHardware(models.Model):
 
     @api.depends_context('uid')
     def _compute_is_finance(self):
-        group = self.env.ref('odoo_website_helpdesk.helpdesk_hardware_finance', raise_if_not_found=False)
+        group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
         for rec in self:
             rec.is_finance = bool(group and self.env.user in group.users)
 

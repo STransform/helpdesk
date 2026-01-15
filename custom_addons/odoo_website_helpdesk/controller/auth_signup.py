@@ -26,6 +26,12 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
         # 1a. Internal cloud staff → redirect to Cloud Dashboard in backend
         if is_cloud_internal:
             return '/web#action=odoo_website_helpdesk.action_cloud_portal_dashboard'
+        is_hardware_internal = user.has_group('odoo_website_helpdesk.helpdesk_hardware_sales') or \
+                               user.has_group('odoo_website_helpdesk.helpdesk_hardware_maintenance') or \
+                               user.has_group('odoo_website_helpdesk.helpdesk_hardware_manager')
+
+        if is_hardware_internal:
+            return '/web#action=odoo_website_helpdesk.action_hardware_portal_dashboard'
 
         # 1b. Internal software staff → redirect to Software Dashboard in backend
         is_software_internal =user.has_group('odoo_website_helpdesk.helpdesk_support_team') or \

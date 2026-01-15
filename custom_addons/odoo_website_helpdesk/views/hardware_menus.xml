@@ -49,4 +49,35 @@
               groups="odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo"
               sequence="30"/>
 
+    <!-- Hardware Dashboard & Reports Menu -->
+    <menuitem id="menu_helpdesk_hardware_dashboard_root"
+              name="Dashboard"
+              parent="odoo_website_helpdesk.menu_helpdesk"
+              sequence="35"
+              groups="odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_hardware_maintenance,odoo_website_helpdesk.helpdesk_hardware_finance,odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo"/>
+
+    <menuitem id="menu_hardware_dashboard"
+              name="Hardware Dashboard"
+              parent="menu_helpdesk_hardware_dashboard_root"
+              action="action_hardware_portal_dashboard"
+              sequence="10"/>
+
+    <!-- Reports (Analysis View) -->
+    <record id="action_hardware_analysis" model="ir.actions.act_window">
+        <field name="name">Hardware Analysis</field>
+        <field name="res_model">ticket.helpdesk.hardware</field>
+        <field name="view_mode">graph,pivot</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No data to analyze.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_hardware_reports"
+              name="Hardware Reports"
+              parent="menu_helpdesk_hardware_dashboard_root"
+              action="action_hardware_analysis"
+              sequence="20"/>
+
 </odoo>

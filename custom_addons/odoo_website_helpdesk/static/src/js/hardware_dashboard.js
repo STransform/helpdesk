@@ -11,24 +11,24 @@ export class HardwareDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.user = useService("user");
+        this.action = useService("action");
 
         this.state = useState({
             total: 0,
             draft: 0,
             in_progress: 0,
             resolved: 0,
-            
+
             show_pie: true,
             show_bar: true,
-            
+
             by_stage: { labels: [], datasets: [] },
-            
+
             dashboard_mode: 'general', // sales, maintenance, finance, manager, ceo
         });
 
         onWillStart(async () => {
-             await this.loadData();
+            await this.loadData();
         });
     }
 
@@ -36,20 +36,20 @@ export class HardwareDashboard extends Component {
         // Fetch Tickets
         const domain = []; // base domain
         const tickets = await this.orm.searchRead("ticket.helpdesk.hardware", domain, ["stage_id"]);
-        
+
         // Calculate Metrics
         this.state.total = tickets.length;
         this.state.draft = tickets.filter(t => t.stage_id[1] === 'Draft').length; // Assuming 'Draft' name or we can use XML ID logic if returned
         this.state.in_progress = tickets.filter(t => t.stage_id[1] === 'In Progress').length;
         this.state.resolved = tickets.filter(t => ['Done', 'Closed', 'Solved'].includes(t.stage_id[1])).length;
-        
+
         // Charts Data
         const stages = {};
         tickets.forEach(t => {
             const stageName = t.stage_id[1];
             stages[stageName] = (stages[stageName] || 0) + 1;
         });
-        
+
         this.state.by_stage = {
             labels: Object.keys(stages),
             datasets: [{
@@ -59,7 +59,7 @@ export class HardwareDashboard extends Component {
             }]
         };
     }
-    
+
     // Actions
     viewAllTickets() {
         this.action.doAction('odoo_website_helpdesk.action_ticket_helpdesk_hardware');
@@ -73,7 +73,7 @@ export class HardwareDashboard extends Component {
             name: 'Draft Tickets'
         });
     }
-     viewInProgress() {
+    viewInProgress() {
         this.action.doAction({
             type: 'ir.actions.act_window',
             res_model: 'ticket.helpdesk.hardware',
@@ -82,7 +82,7 @@ export class HardwareDashboard extends Component {
             name: 'In Progress Tickets'
         });
     }
-     viewResolved() {
+    viewResolved() {
         this.action.doAction({
             type: 'ir.actions.act_window',
             res_model: 'ticket.helpdesk.hardware',

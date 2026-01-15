@@ -17,7 +17,7 @@
                        required="assign_target == 'maintenance'"/>
 
                 <field name="finance_user_id"
-                       domain="[('groups_id', 'in', [%(odoo_website_helpdesk.helpdesk_hardware_finance)d])]"
+                       domain="[('groups_id', 'in', [%(odoo_website_helpdesk.helpdesk_cloud_finance)d])]"
                        invisible="assign_target != 'finance'"
                        required="assign_target == 'finance'"/>
 
