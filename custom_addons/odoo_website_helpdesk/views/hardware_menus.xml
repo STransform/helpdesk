@@ -32,13 +32,6 @@
         <field name="name">Escalated to Me</field>
         <field name="res_model">ticket.helpdesk.hardware</field>
         <field name="view_mode">kanban,list,form</field>
-        <!-- Logic: If I am Manager, show 'escalated=True'. If simple manager.
-             If I am CEO, show 'escalated_to_ceo=True'.
-             Wait, domain should be dynamic or static?
-             Ideally server action or domain with uid check, but static domain using context is harder.
-             Simpler: Two menus or one menu with broad domain 'escalated=True' and rely on record rules? 
-             Or just show all escalated.
-        -->
         <field name="domain">['|', ('escalated', '=', True), ('escalated_to_ceo', '=', True)]</field>
     </record>
 
@@ -50,7 +43,7 @@
               sequence="30"/>
 
     <menuitem id="menu_helpdesk_hardware_dashboard_root"
-              name="Dashboard"
+              name="Hardware Dashboard"
               parent="odoo_website_helpdesk.menu_helpdesk"
               sequence="35"
               groups="odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_hardware_maintenance,odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo,odoo_website_helpdesk.helpdesk_cloud_finance"/>

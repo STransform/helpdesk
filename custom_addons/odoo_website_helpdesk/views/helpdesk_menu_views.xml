@@ -156,20 +156,20 @@
 
     <!-- ==== DASHBOARD ==== -->
     <menuitem id="menu_helpdesk_dashboard"
-              name="Dashboard"
+              name="NID Dashboard"
               parent="menu_helpdesk"
               sequence="1"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <menuitem id="menu_helpdesk_dashboard_charts"
-              name="Dashboard"
+              name="NID Dashboard"
               parent="menu_helpdesk_dashboard"
               action="helpdesk_dashboard_action"
               sequence="10"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <menuitem id="menu_helpdesk_report"
-              name="Report"
+              name="NID Report"
               parent="menu_helpdesk_dashboard"
               action="helpdesk_report_action"
               sequence="20"

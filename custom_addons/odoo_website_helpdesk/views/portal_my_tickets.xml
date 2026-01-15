@@ -35,6 +35,8 @@
                     justify-content: center;
                 }
                 .badge-sm { font-size: 0.7rem; padding: 0.25em 0.6em; }
+
+                
             </style>
         </t>
 
@@ -381,9 +383,9 @@
                                             </div>
                                         </div>
                                     </t> 
-
+                                     <!-- live chat for all ticket support-->
                                     <div class="o_portal_messages_container mt32">
-                                        <h3>Chat History</h3>
+                                        <h3>Live chat</h3>
                                         <t t-call="portal.message_thread">
                                             <t t-set="object" t-value="ticket"/>
                                             <t t-set="token" t-value="ticket.access_token"/>
@@ -397,8 +399,6 @@
 
                                 <!-- Right sidebar – Rating & Actions -->
                                 <div class="col-lg-4">
-
-
                                     <!-- Customer Resolve Button (only if not already resolved) -->
                                     <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.issue_fixed != 'yes' and ticket.stage_id.name not in ('Done', 'Closed')">
                                         <div class="card border-0 shadow-sm mb-4">
@@ -459,7 +459,7 @@
 
                             </div>
                             <!-- SLA Timer (Cloud Only) -->
-                            <t t-if="ticket.sla_remaining_time and ticket._name == 'ticket.helpdesk.cloud' and ticket.stage_id.name not in ['Done', 'Closed']">
+                            <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.sla_remaining_time and ticket.stage_id.name not in ['Done', 'Closed']">
                                 <span t-attf-class="badge #{'bg-danger' if 'Overdue' in ticket.sla_remaining_time else 'bg-warning text-dark'} ms-2">
                                     <i class="fa fa-clock-o me-1"/>
                                     <t t-esc="ticket.sla_remaining_time"/>
