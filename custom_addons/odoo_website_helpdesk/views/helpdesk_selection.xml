@@ -56,16 +56,16 @@
                         </a>
                     </div>
 
-                    <!-- Hardware Support (Placeholder) -->
+                    <!-- Hardware Support -->
                     <div class="col-md-6 col-lg-3">
-                        <a href="#" class="text-decoration-none opacity-50 pe-none">
-                            <div class="card h-100 shadow-sm border-0 text-center py-4 bg-light">
+                        <a href="/helpdesk/hardware_support" class="text-decoration-none">
+                            <div class="card h-100 shadow-sm hover-shadow transition-all border-0 text-center py-4">
                                 <div class="card-body">
                                     <div class="icon-box mb-3 text-warning">
                                         <i class="fa fa-microchip fa-3x"></i>
                                     </div>
                                     <h4 class="card-title fw-bold text-dark">Hardware Support</h4>
-                                    <p class="card-text text-muted">Coming Soon</p>
+                                    <p class="card-text text-muted">Hardware failures, maintenance, and replacement.</p>
                                 </div>
                             </div>
                         </a>

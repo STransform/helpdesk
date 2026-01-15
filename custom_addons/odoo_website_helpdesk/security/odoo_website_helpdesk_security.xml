@@ -68,6 +68,7 @@
         <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="True"/>
     </record>
+    
 
     <!-- Give Admin full Helpdesk access by default to admin user -->
     <record id="base.group_system" model="res.groups">

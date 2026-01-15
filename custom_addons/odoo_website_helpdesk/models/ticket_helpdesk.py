@@ -24,7 +24,7 @@ class TicketHelpDesk(models.Model):
     """Helpdesk Ticket model"""
     _name = 'ticket.helpdesk'
     _description = 'Helpdesk Ticket'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'portal.mixin']
     _order = 'create_date DESC, id DESC'
 
     def _default_show_create_task(self):

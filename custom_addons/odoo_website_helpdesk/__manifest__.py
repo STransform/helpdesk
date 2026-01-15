@@ -9,15 +9,18 @@
     'website': "https://www.malkaa.com",
     'license': 'LGPL-3',
     'depends': [
-        'website',
+        
         'base',
+        'mail',
+        'website',
+       
         'project',
         'advanced_project_management_system',
         'portal',
         'sale_project',
         'hr_timesheet',
         'custom_notification',
-        'mail',
+       
         'contacts',
         'auth_signup',
         'web_login_styles'
@@ -77,6 +80,13 @@
         'views/cloud_menus.xml',
         'views/cloud_views.xml',
         'views/cloud_website_templates.xml',
+        
+        # Hardware Support
+        'views/hardware_actions.xml',
+        'views/hardware_wizard_views.xml',
+        'views/hardware_support_views.xml',
+        'views/hardware_website_templates.xml',
+        'views/hardware_menus.xml',
 
         # Other
         'views/consent_form_type_views.xml',
@@ -91,10 +101,12 @@
         'report/report_helpdesk_ticket.xml',
         'report/cloud_ticket_report_template.xml',
         'report/software_ticket_report_template.xml',
+        'report/hardware_ticket_report_template.xml',
 
         'views/helpdesk_ticket_form_prefill.xml',
         'views/escalated_tickets_view.xml',
         'views/res_users_views.xml',
+        'views/cloud_resolve_wizard_view.xml',
         'views/portal_menu.xml',
     ],
 
@@ -111,6 +123,7 @@
             '/odoo_website_helpdesk/static/src/js/website_helpdesk_logistic.js',
             '/odoo_website_helpdesk/static/src/js/signup_validation.js',
             '/odoo_website_helpdesk/static/src/js/signup_support_type.js',
+            '/odoo_website_helpdesk/static/src/js/hardware_form.js',
         ],
 
       'web.assets_backend': [
@@ -130,6 +143,10 @@
             '/odoo_website_helpdesk/static/src/js/cloud_dashboard.js',
             '/odoo_website_helpdesk/static/src/xml/software_dashboard.xml',
             '/odoo_website_helpdesk/static/src/xml/cloud_dashboard.xml',
+            '/odoo_website_helpdesk/static/src/xml/hardware_dashboard.xml', # New
+            '/odoo_website_helpdesk/static/src/js/hardware_dashboard.js', # New
+            '/odoo_website_helpdesk/static/src/xml/hardware_report.xml',
+            '/odoo_website_helpdesk/static/src/js/hardware_report.js',
 
             # Reports
             '/odoo_website_helpdesk/static/src/js/software_report.js',

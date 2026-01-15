@@ -1,0 +1,69 @@
+<odoo>
+   <!-- Assignment Wizard (Sales → Maintenance/Finance) -->
+<record id="view_hardware_assign_ticket_wizard_form" model="ir.ui.view">
+    <field name="name">hardware.assign.ticket.wizard.form</field>
+    <field name="model">hardware.assign.ticket.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Assign Hardware Ticket">
+            <group>
+                <field name="ticket_id" invisible="1"/>
+                <field name="issue_type" invisible="1"/>
+
+                <field name="assign_target" widget="radio" options="{'horizontal': true}"/>
+
+                <field name="maintenance_user_id"
+                       domain="[('groups_id', 'in', [%(odoo_website_helpdesk.helpdesk_hardware_maintenance)d])]"
+                       invisible="assign_target != 'maintenance'"
+                       required="assign_target == 'maintenance'"/>
+
+                <field name="finance_user_id"
+                       domain="[('groups_id', 'in', [%(odoo_website_helpdesk.helpdesk_cloud_finance)d])]"
+                       invisible="assign_target != 'finance'"
+                       required="assign_target == 'finance'"/>
+
+                <field name="reason" placeholder="Optional reason..."/>
+            </group>
+            <footer>
+                <button name="action_assign" string="Assign Ticket" type="object" class="oe_highlight"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+
+<!-- Escalation Wizard (Sales → Manager/DCEO) -->
+<record id="view_hardware_escalate_wizard_form" model="ir.ui.view">
+    <field name="name">hardware.escalate.wizard.form</field>
+    <field name="model">hardware.escalate.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Escalate to Manager / D/CEO">
+            <group>
+                <field name="ticket_id" invisible="1"/>
+                <field name="reason" required="1" placeholder="Explain why this needs manager/DCEO attention..."/>
+            </group>
+            <footer>
+                <button name="action_escalate" string="Escalate" type="object" class="btn-warning"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+<!-- CEO Escalation Wizard (Manager/DCEO → CEO) -->
+<record id="view_hardware_escalate_ceo_wizard_form" model="ir.ui.view">
+    <field name="name">hardware.escalate.ceo.wizard.form</field>
+    <field name="model">hardware.escalate.ceo.wizard</field>
+    <field name="arch" type="xml">
+        <form string="Escalate to CEO">
+            <group>
+                <field name="ticket_id" invisible="1"/>
+                <field name="reason" required="1" placeholder="Explain why this needs CEO attention..."/>
+            </group>
+            <footer>
+                <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="btn-danger"/>
+                <button string="Cancel" class="btn-secondary" special="cancel"/>
+            </footer>
+        </form>
+    </field>
+</record>
+    
+</odoo>

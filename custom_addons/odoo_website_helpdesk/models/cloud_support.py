@@ -2,6 +2,8 @@ from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 from datetime import datetime,timedelta
 import pytz
+import logging
+_logger = logging.getLogger(__name__)
 
 class TicketHelpdeskCloud(models.Model):
     """
@@ -18,6 +20,13 @@ class TicketHelpdeskCloud(models.Model):
         ('financial', 'Financial Issue'),
         ('management', 'Management Issue')
     ], string='Issue Type', help='Type of issue to determine routing.', tracking=True, required=True)
+
+    # Severity Override for Cloud (SLA)
+    severity = fields.Selection([
+        ('critical', 'Critical'),
+        ('high', 'High'),
+        ('normal', 'Normal')    
+    ], string='Severity', default='normal', tracking=True, required=True, help="SLA Severity Level")
 
     # Visibility field for Issue Resolved toggle in Kanban/Form
     issue_fixed_cloud_visible = fields.Boolean(
@@ -49,6 +58,50 @@ class TicketHelpdeskCloud(models.Model):
     is_cloud_engineer = fields.Boolean(compute='_compute_is_cloud_engineer', store=False)
     is_cloud_finance = fields.Boolean(compute='_compute_is_cloud_finance', store=False)
     is_cloud_manager = fields.Boolean(compute='_compute_is_cloud_manager', store=False)
+    
+    # Helper for Search Filter "Assigned to Me"
+    is_financial_unassigned_visible = fields.Boolean(
+        string="Is Financial Unassigned Visible",
+        compute="_compute_is_financial_unassigned_visible",
+        search="_search_is_financial_unassigned_visible"
+    )
+
+    @api.depends_context('uid')
+    @api.depends('issue_type', 'assigned_user_id')
+    def _compute_is_financial_unassigned_visible(self):
+        # We can't easily compute this for all records efficiently in Python for a search domain
+        # But we need it to be searchable. Thus we implement _search method.
+        # The compute is for form/view display if needed.
+        user = self.env.user
+        is_manager = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager') in user.groups_id
+        is_finance = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance') in user.groups_id
+        
+        for ticket in self:
+            if ticket.issue_type == 'financial' and not ticket.assigned_user_id:
+                ticket.is_financial_unassigned_visible = (is_manager or is_finance)
+            else:
+                ticket.is_financial_unassigned_visible = False
+
+    def _search_is_financial_unassigned_visible(self, operator, value):
+        if operator in ('=', '!=') and value in (True, False):
+             # Logic: Return domain that matches tickets where:
+             # Issue=Financial AND Assigned=False AND (User is in Group)
+             # If User NOT in group, then this returns Empty/False for all.
+             
+             user = self.env.user
+             is_allowed = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
+                          user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
+             
+             if not is_allowed:
+                 return [('id', '=', -1)] # Match nothing
+                 
+             op = '=' if (operator == '=' and value is True) or (operator == '!=' and value is False) else '!='
+             
+             if op == '=':
+                 return [('issue_type', '=', 'financial'), ('assigned_user_id', '=', False)]
+             else:
+                 return ['|', ('issue_type', '!=', 'financial'), ('assigned_user_id', '!=', False)]
+        return []
 
     is_assignee = fields.Boolean(
         string="Is Current Assignee",
@@ -98,21 +151,68 @@ class TicketHelpdeskCloud(models.Model):
     # Management-specific fields
    
     management_reason = fields.Text(string="Reason for Management Attention")
+    discussion_channel_id = fields.Many2one(
+            'mail.channel',
+            string="Discussion Channel",
+            ondelete="set null"
+        )
+    
+    # SLA Fields
+    sla_deadline = fields.Datetime(string="Response Deadline", tracking=True)
+    sla_remaining_time = fields.Char(string="Time Remaining", compute="_compute_sla_remaining_time")
+    
+    @api.depends('sla_deadline', 'stage_id', 'issue_fixed')
+    def _compute_sla_remaining_time(self):
+        for ticket in self:
+            if not ticket.sla_deadline:
+                ticket.sla_remaining_time = False
+                continue
+            
+            # Stop timer if resolved
+            if ticket.issue_fixed == 'yes' or (ticket.stage_id and ticket.stage_id.name in ['Done', 'Closed']):
+                 ticket.sla_remaining_time = "Resolved"
+                 continue
+
+            now = fields.Datetime.now()
+            delta = ticket.sla_deadline - now
+            
+            if delta.total_seconds() > 0:
+                hours, remainder = divmod(delta.total_seconds(), 3600)
+                minutes, seconds = divmod(remainder, 60)
+                ticket.sla_remaining_time = f"{int(hours)}h {int(minutes)}m"
+            else:
+                ticket.sla_remaining_time = "Overdue"
+    
     @api.model
     def create(self, vals):
-        # Set Draft stage
+        # 1. Prepare basic ticket values
         if 'stage_id' not in vals:
             draft_stage = self.env.ref('odoo_website_helpdesk.stage_draft', raise_if_not_found=False)
             if draft_stage:
                 vals['stage_id'] = draft_stage.id
 
-        # Generate sequence
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.cloud') or _('New')
 
+        # SLA Calculation
+        severity = vals.get('severity', 'normal')
+        sla_hours = 8  # Default Normal
+        if severity == 'critical':
+            sla_hours = 2
+        elif severity == 'high':
+            sla_hours = 4
+        
+        # Calculate deadline from NOW (since create_date isn't set yet, use fields.Datetime.now())
+        vals['sla_deadline'] = fields.Datetime.now() + timedelta(hours=sla_hours)
+
+        # 2. Create the ticket record FIRST
         ticket = super(TicketHelpdeskCloud, self).create(vals)
 
-        # Auto-assign based on issue_type AFTER creation
+        # explicitely add customer as follower for portal chatter
+        if ticket.customer_id:
+             ticket.message_subscribe(partner_ids=[ticket.customer_id.id])
+
+        # 3. Auto-assign logic
         issue_type = ticket.issue_type
         assigned_user = False
 
@@ -120,12 +220,25 @@ class TicketHelpdeskCloud(models.Model):
             engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
             if engineer_group and engineer_group.users:
                 assigned_user = engineer_group.users[0]
-
+        
         elif issue_type == 'financial':
-            # ROUTING FIX: Financial issues go to Cloud Manager first
+            # Notify BOTH Manager and Finance teams, but do NOT auto-assign
             manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
-            if manager_group and manager_group.users:
-                assigned_user = manager_group.users[0]
+            finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+            
+            recipients = []
+            if manager_group: recipients += manager_group.users.ids
+            if finance_group: recipients += finance_group.users.ids
+            
+            if recipients:
+                # Deduplicate
+                recipients = list(set(recipients))
+                ticket._send_notification(
+                    title="New Financial Support Ticket",
+                    message=f"New Financial Ticket {ticket.name} has been created.\nSubject: {ticket.subject}",
+                    user_ids=self.env['res.users'].browse(recipients)
+                )
+            # assigned_user remains False
 
         elif issue_type == 'management':
             manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
@@ -133,14 +246,41 @@ class TicketHelpdeskCloud(models.Model):
                 assigned_user = manager_group.users[0]
 
         if assigned_user:
-            # Use context to mark this as auto-assign (not formal/manual)
             ticket.with_context(auto_assign_on_create=True).write({
                 'assigned_user_id': assigned_user.id,
-                'formally_assigned': False,  # Important: remains False on creation
+                'formally_assigned': False,
             })
+
+        # --- Create real-time discussion channel (SAFE GUARDED) ---
+        if 'mail.channel' in self.env:
+            partner_ids = []
+
+            # Add customer (ticket.customer_id is already the res.partner record)
+            if ticket.customer_id:
+                partner_ids.append(ticket.customer_id.id)
+
+            # Add initial assignee if auto-assigned
+            if ticket.assigned_user_id and ticket.assigned_user_id.partner_id:
+                partner_ids.append(ticket.assigned_user_id.partner_id.id)
+
+            if partner_ids:
+                try:
+                    channel = self.env['mail.channel'].sudo().create({
+                        'name': _('%s: %s') % (ticket.name, ticket.subject or ticket.description[:50] or _('Support Ticket')),
+                        'channel_type': 'channel',
+                        'public': 'private',
+                        'email_send': False,
+                        'channel_partner_ids': [(6, 0, partner_ids)],
+                    })
+                    ticket.discussion_channel_id = channel.id
+                except Exception as e:
+                    _logger.warning("Failed to create discussion channel for ticket %s: %s", ticket.name, e)
+        else:
+            _logger.info("mail.channel model not available - skipping discussion channel creation for ticket %s", ticket.name)
 
         return ticket
     
+   
     @api.depends('assigned_user_id', 'stage_id.name', 'formally_assigned', 'escalated', 'escalated_to_ceo')
     def _compute_assigned_badge_visible(self):
         for ticket in self:
@@ -223,10 +363,8 @@ class TicketHelpdeskCloud(models.Model):
             'context': {'default_ticket_id': self.id}
         }
 
-    def action_mark_resolved(self):
-        """Mark ticket as resolved - available in form header for authorized users"""
-        self.ensure_one()
-
+    def _resolve_ticket_internal(self):
+        """Internal method to perform resolution steps."""
         # Find Done stage
         done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
         if not done_stage:
@@ -244,6 +382,29 @@ class TicketHelpdeskCloud(models.Model):
         # Send resolution notification
         self._send_resolution_notification()
 
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'reload',
+        }
+
+    def action_mark_resolved(self):
+        """Mark ticket as resolved - prompt for comment if Management ticket."""
+        self.ensure_one()
+        
+        # If Management Ticket (likely resolved by CEO), ask for comment
+        if self.issue_type == 'management':
+            return {
+                'name': _('Resolve Ticket'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'cloud.resolve.ticket.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {'default_ticket_id': self.id}
+            }
+
+        # Standard resolution for others
+        self._resolve_ticket_internal()
+        
         # Optional: post a message in chatter
         self.message_post(
             body=_("Ticket marked as resolved by %s") % self.env.user.name,
@@ -253,7 +414,7 @@ class TicketHelpdeskCloud(models.Model):
         return {
             'type': 'ir.actions.client',
             'tag': 'reload',
-        }  # Forces form refresh so button disappears instantly
+        }
         
     @api.depends('stage_id.name', 'issue_type', 'assigned_user_id', 'issue_fixed', 'is_cloud_engineer',
              'is_assignee', 'is_cloud_finance', 'is_cloud_manager', 'escalated', 'escalated_to_ceo', 'formally_assigned')
@@ -284,12 +445,12 @@ class TicketHelpdeskCloud(models.Model):
                 )
 
             elif ticket.issue_type == 'financial':
-                # Only Cloud Manager can assign to Finance team
+                # Cloud Manager OR Finance Team can assign
                 ticket.can_assign = (
                     in_progress
-                    and ticket.is_cloud_manager
+                    and (ticket.is_cloud_manager or ticket.is_cloud_finance)
                     and not_resolved
-                    and not ticket.formally_assigned  # Hide after assigned
+                    and not ticket.formally_assigned 
                 )
                 # No escalation allowed for financial tickets
                 ticket.can_escalate = False
@@ -657,6 +818,44 @@ class TicketHelpdeskCloud(models.Model):
 
     # Hook into write to trigger notifications
     def write(self, vals):
+        # STAGE VALIDATION
+        if 'stage_id' in vals:
+            for ticket in self:
+                target_stage = self.env['ticket.stage'].browse(vals['stage_id'])
+                
+                # Use issue_fixed from vals if present, otherwise from record
+                is_resolved = vals.get('issue_fixed') == 'yes' or (vals.get('issue_fixed') is None and ticket.issue_fixed == 'yes')
+                
+                # 1. Validation for moving to "Done" (Manual move prevention)
+                if target_stage.name == 'Done' and not is_resolved:
+                     raise ValidationError(_("Ticket cannot be closed until customer confirms resolution. Use the 'Mark Resolved' button or wait for customer confirmation."))
+
+                # 2. Validation for moving to "Closed"
+                # "you can not move to closed ,untill the ticket is resolved."
+                if target_stage.name in ['Closed', 'Close'] and not is_resolved:
+                    raise ValidationError(_("You cannot move to closed, until the ticket is resolved."))
+
+        # Update SLA if severity changes
+        if 'severity' in vals:
+            for ticket in self:
+                severity = vals['severity']
+                sla_hours = 8
+                if severity == 'critical':
+                    sla_hours = 2
+                elif severity == 'high':
+                    sla_hours = 4
+                
+                # Base calculation on Create Date to keep original timeline, or Now?
+                # Usually SLA is from *Creation*.
+                create_date = ticket.create_date or fields.Datetime.now()
+                new_deadline = create_date + timedelta(hours=sla_hours)
+                
+                # We can't update 'sla_deadline' inside the loop easily with vals unless we handle batch.
+                # Better to write individually or let super handle it and then correct?
+                # Let's add to vals IF it's a single record or if all have same create_date (unlikely).
+                # Actually, iterate and write IS safer.
+                ticket.sudo().write({'sla_deadline': new_deadline})
+
         # Track old assignee for notification
         old_assigned = {t.id: t.assigned_user_id.id for t in self}
 
@@ -684,8 +883,106 @@ class TicketHelpdeskCloud(models.Model):
         if 'escalated_to_ceo' in vals and vals.get('escalated_to_ceo'):
             for ticket in self:
                 ticket._send_escalation_notification('odoo_website_helpdesk.helpdesk_ceo', reason=ticket.reason)
+        
+        # ─── Sync channel members when assignment/escalation changes ──────
+        for ticket in self:
+            if not ticket.discussion_channel_id:
+                continue
+
+            new_partners = self.env['res.partner']
+
+            # New assignee
+            if 'assigned_user_id' in vals and ticket.assigned_user_id:
+                new_partners |= ticket.assigned_user_id.partner_id
+
+            # Escalation → add manager/ceo if not already there
+            if ticket.escalated and ticket.escalated_by:
+                new_partners |= ticket.escalated_by.partner_id
+            if ticket.escalated_to_ceo:
+                # If you have ceo user reference → add here
+                # e.g. ceo = self.env.ref('base.user_admin', raise_if_not_found=False)
+                # if ceo: new_partners |= ceo.partner_id
+                pass
+
+            if new_partners:
+                ticket.discussion_channel_id.sudo().write({
+                    'channel_partner_ids': [(4, p.id) for p in new_partners.ids]
+                })
 
         return res
+    
+    def action_open_discussion_channel(self):
+        self.ensure_one()
+
+        if not self.discussion_channel_id:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': 'Chat Not Available',
+                    'message': 'Discussion channel is missing or invalid.',
+                    'type': 'warning',
+                    'sticky': False,
+                }
+            }
+
+        channel = self.discussion_channel_id
+
+        # Ensure current user is member of the channel
+        partner = self.env.user.partner_id
+        if partner not in channel.channel_partner_ids:
+            channel.sudo().channel_partner_ids += partner
+
+        # For portal users: open with token (works even if not member, but we add them anyway)
+        if self.env.user.has_group('base.group_portal'):
+            token = channel.access_token or ''
+            portal_url = f"/mail/channel/{channel.id}/{token}"
+            return {
+                'type': 'ir.actions.act_url',
+                'url': portal_url,
+                'target': 'new',
+            }
+
+        # Internal users
+        return {
+            'name': 'Ticket Chat',
+            'type': 'ir.actions.act_window',
+            'res_model': 'mail.channel',
+            'res_id': channel.id,
+            'views': [[False, 'mail.channel_form_persistent']],
+            'target': 'current',
+        }
+    def action_customer_resolve(self):
+        """Called from portal - customer marks ticket resolved"""
+        self.ensure_one()
+        if self.issue_fixed == 'yes' or self.stage_id.name in ('Done', 'Closed'):
+            return
+
+        # Find Done stage (same logic as internal resolve)
+        done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
+        if not done_stage:
+            done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
+
+        self.write({
+            'issue_fixed': 'yes',
+            'stage_id': done_stage.id if done_stage else False,
+        })
+
+        # Notifications
+        self._send_resolution_notification()
+
+        # Post in chatter
+        message = _("The customer has marked this ticket as resolved.")
+        self.message_post(body=message, subject=_("Resolved by Customer"))
+
+        # Post in real-time chat channel if exists
+        if self.discussion_channel_id:
+            self.discussion_channel_id.message_post(
+                body=message,
+                author_id=self.customer_id.partner_id.id if self.customer_id else self.env.user.partner_id.id,
+                message_type='comment',
+                subtype_xmlid='mail.mt_comment',
+            )
     def action_escalate(self):
         """Open the escalate to manager wizard."""
         self.ensure_one()
@@ -721,6 +1018,17 @@ class TicketHelpdeskCloud(models.Model):
         for ticket in self:
             old_value = ticket.issue_fixed
             new_value = 'yes' if old_value in (False, 'no') else 'no'
+
+            # Intercept Management Ticket Resolution to ask for comment (CEO)
+            if ticket.issue_type == 'management' and new_value == 'yes':
+                 return {
+                    'name': _('Resolve Ticket'),
+                    'type': 'ir.actions.act_window',
+                    'res_model': 'cloud.resolve.ticket.wizard',
+                    'view_mode': 'form',
+                    'target': 'new',
+                    'context': {'default_ticket_id': ticket.id}
+                }
 
             # Special case: Financial escalated ticket resolved by Finance user
             if (ticket.issue_type == 'financial' and
@@ -769,7 +1077,8 @@ class CloudAssignTicketWizard(models.TransientModel):
             if issue_type == 'technical':
                 group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
             elif issue_type == 'financial':
-                group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+                # Allow assigning to ANY user (no domain restriction)
+                group = False
             else:  # management or fallback
                 eng = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
                 fin = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
@@ -911,3 +1220,41 @@ class CloudEscalateToCeoWizard(models.TransientModel):
 
         return {'type': 'ir.actions.act_window_close'}
 
+
+class CloudResolveTicketWizard(models.TransientModel):
+    _name = 'cloud.resolve.ticket.wizard'
+    _description = 'Resolve Cloud Ticket with Comment'
+
+    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True, ondelete='cascade')
+    resolution_comment = fields.Text(string="Resolution Comment", required=True, help="Explanation of how the issue was resolved.")
+
+    def action_confirm_resolution(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+
+        # 1. Update ticket status (Internal Logic)
+        ticket._resolve_ticket_internal()
+
+        # 2. Post Comment to Chatter
+        ticket.message_post(
+            body=_("Resolution Comment by %s: %s") % (self.env.user.name, self.resolution_comment),
+            subject=_("Resolved with Comment")
+        )
+
+        # 3. Notify Cloud Department Manager
+        # Logic: Find 'Cloud Department Manager' group users and notify them.
+        manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+        if manager_group:
+            # Filter out current user (CEO) if they are in manager group (likely) to avoid self-notify?
+            # User requirement: "notify the cloud dept manager"
+            # If CEO is also manager, they shouldn't be notified? Standard is usually to notify others.
+            recipients = manager_group.users.filtered(lambda u: u.id != self.env.uid)
+            
+            if recipients:
+                ticket._send_notification(
+                    title="Management Ticket Resolved by CEO",
+                    message=f"Ticket {ticket.name} has been resolved by {self.env.user.name}.\n\nComment: {self.resolution_comment}",
+                    user_ids=recipients
+                )
+
+        return {'type': 'ir.actions.act_window_close'}
