@@ -193,12 +193,31 @@ class TicketHelpdeskHardware(models.Model):
         if ticket.customer_id:
             ticket.message_subscribe(partner_ids=[ticket.customer_id.id])
 
-        # Optional: Notify Sales team on new ticket creation
+        # Auto-assign to Sales Team
         sales_group = self.env.ref('odoo_website_helpdesk.helpdesk_hardware_sales', raise_if_not_found=False)
+        assigned_user = False
         if sales_group and sales_group.users:
+            assigned_user = sales_group.users[0]  # Simple round-robin or first available
+
+        if assigned_user:
+            ticket.with_context(auto_assign_on_create=True).write({
+                'assigned_user_id': assigned_user.id,
+                'formally_assigned': False,
+            })
+
             ticket._send_notification(
                 title="New Hardware Support Ticket",
                 message=f"New ticket {ticket.name}\nSubject: {ticket.subject}\nType: {dict(ticket._fields['issue_type'].selection).get(ticket.issue_type)}\nCustomer: {ticket.customer_name or ticket.customer_id.name}",
+                user_ids=[assigned_user]
+            )
+        
+        # If no sales user found, maybe notify admin or just leave unassigned? 
+        # Existing code notified entire group. Modified to notify assignee if assigned.
+        # If not assigned, fallback to notifying group?
+        elif sales_group and sales_group.users:
+             ticket._send_notification(
+                title="New Hardware Support Ticket (Unassigned)",
+                message=f"New ticket {ticket.name} created but could not be auto-assigned.",
                 user_ids=sales_group.users
             )
 
