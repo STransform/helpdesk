@@ -233,7 +233,7 @@
                                     <t t-else="">NID</t>
                                 </span>
                             </h2>
-                            <p class="mb-0 text-light">Subject: <strong><t t-esc="ticket.subject or '—'"/></strong></p>
+                            
                         </div>
                     </section>
 
@@ -276,6 +276,25 @@
                                                         <t t-esc="ticket.assigned_user_id.name or 'Not Assigned'"/>
                                                     </p>
                                                 </div>
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <div class="card-header bg-light fw-semibold">Subject</div>
+                                                        <div class="card-body">
+                                                            <t t-esc="ticket.subject or '—'"/>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="card-header bg-light fw-semibold">Description</div>
+                                                        <div class="card-body">
+                                                            <div t-field="ticket.description" t-options="{'widget': 'html'}"/>
+                                                            <t t-if="not ticket.description">
+                                                                <em class="text-muted">No description provided.</em>
+                                                            </t>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+
                                             </div>
                                         </div>
                                     </div>
@@ -354,18 +373,6 @@
                                             </div>
                                         </div>
                                     </t>
-
-                                    <!-- Description (common) -->
-                                    <div class="card border-0 shadow-sm mb-4">
-                                        <div class="card-header bg-light fw-semibold">Description</div>
-                                        <div class="card-body">
-                                            <div t-field="ticket.description" t-options="{'widget': 'html'}"/>
-                                            <t t-if="not ticket.description">
-                                                <em class="text-muted">No description provided.</em>
-                                            </t>
-                                        </div>
-                                    </div>
-
                                     <!-- Attachments  -->
                                     <t t-if="ticket.attachment_ids">
                                         <div class="card border-0 shadow-sm mb-4">
