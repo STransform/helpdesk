@@ -98,12 +98,16 @@ class HardwareSupportController(http.Controller):
                 'subject':          subject,
                 'description':      description,
                 'hardware_product_ids': [(6, 0, [int(pid) for pid in product_ids if pid.isdigit()])],
+                'user_id':          request.env.user.id,  # Add user_id like Cloud/Software
             }
 
             # Optional: set default stage
             draft_stage = request.env.ref('odoo_website_helpdesk.stage_draft', raise_if_not_found=False)
             if draft_stage:
                 vals['stage_id'] = draft_stage.id
+            
+            # Set default quantity (required by parent model)
+            vals['quantity'] = 1
 
             ticket = request.env['ticket.helpdesk.hardware'].sudo().create(vals)
 
@@ -118,8 +122,10 @@ class HardwareSupportController(http.Controller):
                         'res_id':       ticket.id,
                     })
 
-            # Optional: success page or redirect
-            return request.redirect(f"/my/tickets?success=hardware&ticket={ticket.name or ticket.id}")
+            # Render Success Page
+            return request.render("odoo_website_helpdesk.hardware_ticket_submitted", {
+                'ticket': ticket,
+            })
 
         except Exception as e:
             _logger.exception("Hardware ticket submission failed")

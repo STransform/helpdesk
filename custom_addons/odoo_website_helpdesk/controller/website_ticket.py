@@ -32,14 +32,23 @@ class CloudAwareCustomerPortal(CustomerPortal):
         Tickets = request.env['ticket.helpdesk'].sudo()
         Cloud = request.env['ticket.helpdesk.cloud'].sudo()
         Software = request.env['ticket.helpdesk.software'].sudo()
+        Hardware = request.env['ticket.helpdesk.hardware'].sudo()
 
         # Fetch all
         t1 = Tickets.search([('customer_id', '=', partner.id)])
         t2 = Cloud.search([('customer_id', '=', partner.id)])
         t3 = Software.search([('customer_id', '=', partner.id)])
+        
+        # Hardware: Allow Creator (User) to see tickets even if Customer is different (e.g. Sales Person)
+        if request.env.user.partner_id.id == partner.id:
+            # Viewing my own tickets: Show if I am Customer OR I am Creator
+            t4 = Hardware.search(['|', ('customer_id', '=', partner.id), ('user_id', '=', request.env.user.id)])
+        else:
+            # Viewing someone else (standard behavior): Show if they are Customer
+            t4 = Hardware.search([('customer_id', '=', partner.id)])
 
         # Combine and sort by create_date desc
-        all_tickets = list(t1) + list(t2) + list(t3)
+        all_tickets = list(t1) + list(t2) + list(t3) + list(t4)
         return sorted(all_tickets, key=lambda x: x.create_date or '', reverse=True)
 
     def _prepare_home_portal_values(self, counters):

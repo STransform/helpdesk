@@ -58,7 +58,6 @@ class TicketHelpdeskHardware(models.Model):
     escalated = fields.Boolean(string="Escalated to Manager", default=False, tracking=True)
     escalated_to_ceo = fields.Boolean(string="Escalated to CEO", default=False, tracking=True)
     escalated_by = fields.Many2one('res.users', string="Escalated By")
-
     @api.depends('hardware_product_ids')
     def _compute_total_cost(self):
         for ticket in self:

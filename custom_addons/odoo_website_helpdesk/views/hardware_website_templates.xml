@@ -163,4 +163,115 @@
     </t>
 </template>
 
+<template id="hardware_ticket_submitted" name="Hardware Ticket Submitted">
+    <t t-call="website.layout">
+        <style>
+            .thanks-wrapper {
+                background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+                min-height: 90vh;
+                display: flex;
+                align-items: center;
+            }
+            .success-card {
+                border: none;
+                border-radius: 1.5rem;
+                overflow: hidden;
+            }
+            .success-icon-animate {
+                animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            }
+            @keyframes scaleIn {
+                from { transform: scale(0.5); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+            .ticket-badge {
+                background: #e7f5ea;
+                color: #198754;
+                padding: 0.5rem 1rem;
+                border-radius: 50px;
+                font-weight: 600;
+                text-decoration: none;
+                transition: all 0.2s;
+            }
+            .ticket-badge:hover {
+                background: #198754;
+                color: #fff;
+                text-decoration: none;
+            }
+            .contact-footer {
+                background-color: #f8f9fa;
+                border-top: 1px solid #eee;
+            }
+            .btn-hover-lift {
+                transition: transform 0.2s ease;
+            }
+            .btn-hover-lift:hover {
+                transform: translateY(-2px);
+            }
+        </style>
+
+        <div class="thanks-wrapper">
+            <div class="container">
+                <div class="row justify-content-center">
+                    <div class="col-12 col-md-10 col-lg-7">
+                        <div class="card success-card shadow-lg">
+                            <div class="card-body p-5 text-center">
+                                <div class="mb-4 success-icon-animate">
+                                    <div class="display-1 text-primary">
+                                        <i class="fa fa-check-circle"></i>
+                                    </div>
+                                </div>
+
+                                <h1 class="display-5 fw-bold text-dark mb-3">
+                                    Hardware Request Received
+                                </h1>
+                                <p class="lead text-muted mb-4">
+                                    Thank you! Your hardware support ticket
+                                    <span class="ticket-badge mx-1 text-danger">
+                                        <i class="fa fa-microchip me-1 small text-dark"></i>
+                                        <t t-esc="ticket.name if ticket else ''"/>
+                                    </span>
+                                    has been successfully created.
+                                </p>
+                                
+                                <div class="alert alert-info border-0 rounded-3 mb-5 py-3">
+                                    <i class="fa fa-info-circle me-2"></i>
+                                    Our technicians will review your request and contact you shortly.
+                                </div>
+
+                                <div class="d-grid d-sm-flex gap-3 justify-content-center">
+                                    <a href="/my/tickets" class="btn btn-primary btn-lg rounded-pill px-5 py-3 shadow-sm btn-hover-lift">
+                                        <i class="fa fa-list-ul me-2 small"></i>
+                                        My Tickets
+                                    </a>
+                                    <a href="/" class="btn btn-outline-secondary btn-lg rounded-pill px-5 py-3 btn-hover-lift">
+                                        Return Home
+                                    </a>
+                                </div>
+                            </div>
+
+                            <div class="contact-footer p-4 text-center">
+                                <h6 class="text-uppercase fw-bold small text-secondary mb-3">OTech Engineering &amp; Technology Solutions</h6>
+                                <div class="row g-3 justify-content-center small text-muted">
+                                    <div class="col-auto">
+                                        <i class="fa fa-map-marker text-primary me-1"></i> Addis Ababa, Ethiopia
+                                    </div>
+                                    <div class="col-auto d-none d-sm-block text-light">|</div>
+                                    <div class="col-auto">
+                                        <i class="fa fa-phone text-primary me-1"></i> 0903350035
+                                    </div>
+                                    <div class="col-auto d-none d-sm-block text-light">|</div>
+                                    <div class="col-auto">
+                                        <i class="fa fa-envelope text-primary me-1"></i> oets@otech.et
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</template>
+
 </odoo>
