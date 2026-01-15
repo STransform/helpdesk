@@ -104,6 +104,11 @@
                                                                 <t t-esc="ticket.name"/>
                                                             </a>
                                                         </t>
+                                                        <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">
+                                                            <a t-att-href="'/my/tickets/hardware/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
+                                                                <t t-esc="ticket.name"/>
+                                                            </a>
+                                                        </t>
                                                         <t t-else="">
                                                             <a t-att-href="'/my/tickets/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
                                                                 <t t-esc="ticket.name"/>
@@ -165,22 +170,21 @@
                                                     </td>
 
                                                     <td class="text-center">
-                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">
-                                                            <a t-att-href="'/my/tickets/cloud/' + str(ticket.id)" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                                                <i class="fa fa-arrow-right"></i>
-                                                            </a>
+                                                        <t t-set="detail_url">
+                                                            <t t-if="ticket._name == 'ticket.helpdesk.cloud'">/my/tickets/cloud/</t>
+                                                            <t t-elif="ticket._name == 'ticket.helpdesk.software'">/my/tickets/software/</t>
+                                                            <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">/my/tickets/hardware/</t>
+                                                            <t t-else="">/my/tickets/</t>
+                                                            <t t-esc="str(ticket.id)"/>
                                                         </t>
-                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'">
-                                                            <a t-att-href="'/my/tickets/software/' + str(ticket.id)" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                                                <i class="fa fa-arrow-right"></i>
-                                                            </a>
-                                                        </t>
-                                                        <t t-else="">
-                                                            <a t-att-href="'/my/tickets/' + str(ticket.id)" class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                                                <i class="fa fa-arrow-right"></i>
-                                                            </a>
-                                                        </t>
+
+                                                        <a t-att-href="detail_url" 
+                                                        class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                                            <i class="fa fa-arrow-right"></i>
+                                                        </a>
                                                     </td>
+
+
                                                 </tr>
                                             </t>
                                         </tbody>
@@ -211,123 +215,260 @@
 </template>
 
         <!-- PORTAL: Ticket Details -->
-        <template id="portal_ticket_details" name="Ticket Details">
+<template id="portal_ticket_details" name="Ticket Details">
             <t t-call="website.layout">
                 <div id="wrap" class="oe_structure">
-                    <!-- Header -->
-                    <section class="py-4 text-white" style="background-color: #6c63ff;">
+
+                    <!-- Header – common for all -->
+                    <section class="py-4 text-white" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
                         <div class="container">
-                            <h2 class="fw-bold mb-1">Ticket: <t t-esc="details.name"/></h2>
-                            <p class="mb-0 text-light">Subject: <strong><t t-esc="details.subject"/></strong></p>
+                            <h2 class="fw-bold mb-1">
+                                Ticket: <t t-esc="ticket.name"/>
+                                <span class="badge bg-light text-dark ms-2 small">
+                                    <t t-if="ticket._name == 'ticket.helpdesk.cloud'">Cloud</t>
+                                    <t t-elif="ticket._name == 'ticket.helpdesk.software'">Software</t>
+                                    <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">Hardware</t>
+                                    <t t-else="">NID</t>
+                                </span>
+                            </h2>
+                            <p class="mb-0 text-light">Subject: <strong><t t-esc="ticket.subject or '—'"/></strong></p>
                         </div>
                     </section>
 
-                    <!-- Content -->
+                    <!-- Main Content -->
                     <section class="py-5">
                         <div class="container">
                             <div class="row g-4">
 
-                                <!-- Left Column -->
+                                <!-- Left – Ticket Info & Description -->
                                 <div class="col-lg-8">
+
+                                    <!-- Basic Info Card -->
                                     <div class="card border-0 shadow-sm mb-4">
                                         <div class="card-header bg-light fw-semibold">Ticket Information</div>
                                         <div class="card-body">
-                                            <p><strong>Created:</strong> 
-                                                <t t-esc="details.create_date" t-options="{'widget': 'datetime'}"/>
-                                            </p>
-                                            <p><strong>Status:</strong> 
-                                                <span t-att-class="'badge rounded-pill bg-' + 
-                                                    ('success' if details.stage_id.name in ('Done','Closed') 
-                                                    else 'warning' if details.stage_id.name == 'In Progress' 
-                                                    else 'info')">
-                                                    <t t-esc="details.stage_id.name or 'Draft'"/>
-                                                </span>
-                                            </p>
-                                            <p><strong>Severity:</strong>
-                                                <span t-att-class="'badge rounded-pill bg-' + 
-                                                    ('danger' if details.severity == 'high' 
-                                                    else 'warning' if details.severity == 'medium' 
-                                                    else 'secondary')">
-                                                    <t t-esc="(details.severity or 'medium').title()"/>
-                                                </span>
-                                            </p>
-                                            <p><strong>Assigned To:</strong> <t t-esc="details.assigned_user_id.name or 'Not Assigned'"/></p>
-                                            <!-- <p><strong>Category:</strong> <t t-esc="details.category_id.name or 'N/A'"/></p> -->
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <p><strong>Created:</strong> 
+                                                        <t t-esc="ticket.create_date" t-options="{'widget': 'datetime'}"/>
+                                                    </p>
+                                                    <p><strong>Status:</strong> 
+                                                        <span t-att-class="'badge rounded-pill ' + 
+                                                            ('bg-success' if ticket.stage_id.name in ('Done','Closed') 
+                                                            else 'bg-warning text-dark' if ticket.stage_id.name == 'In Progress' 
+                                                            else 'bg-info text-white')">
+                                                            <t t-esc="ticket.stage_id.name or 'Draft'"/>
+                                                        </span>
+                                                    </p>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <p><strong>Severity:</strong>
+                                                        <span t-att-class="'badge rounded-pill ' + 
+                                                            ('bg-danger' if ticket.severity == 'high' 
+                                                            else 'bg-warning text-dark' if ticket.severity == 'medium' 
+                                                            else 'bg-secondary text-white')">
+                                                            <t t-esc="(ticket.severity or 'medium').title()"/>
+                                                        </span>
+                                                    </p>
+                                                    <p><strong>Assigned To:</strong> 
+                                                        <t t-esc="ticket.assigned_user_id.name or 'Not Assigned'"/>
+                                                    </p>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div class="card border-0 shadow-sm mb-4">
-                                        <div class="card-header bg-light fw-semibold">Description</div>
-                                        <div class="card-body">
-                                            <t t-esc="details.description or 'No description provided.'"/>
-                                        </div>
-                                    </div>
-
-                                    <t t-if="details.attachment_ids">
-                                        <div class="card border-0 shadow-sm">
-                                            <div class="card-header bg-light fw-semibold">Attachments</div>
+                                    <!-- Model-specific extra info -->
+                                    <t t-if="ticket._name == 'ticket.helpdesk.cloud'">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-light fw-semibold">Cloud Details</div>
                                             <div class="card-body">
-                                                <t t-foreach="details.attachment_ids" t-as="att">
-                                                    <a t-att-href="'/web/content/' + str(att.id) + '?download=true'"
-                                                       class="btn btn-sm btn-outline-secondary mb-2 d-block rounded-pill">
-                                                        <i class="fa fa-download me-1"></i>
-                                                        <t t-esc="att.name"/>
-                                                    </a>
+                                                <p><strong>Issue Type:</strong> 
+                                                    <t t-esc="dict(ticket._fields['issue_type'].selection).get(ticket.issue_type, ticket.issue_type)"/>
+                                                </p>
+                                                <t t-if="ticket.project_name">
+                                                    <p><strong>Project / Org:</strong> <t t-esc="ticket.project_name"/></p>
+                                                </t>
+                                                <t t-if="ticket.tenant_id">
+                                                    <p><strong>Tenant ID:</strong> <t t-esc="ticket.tenant_id"/></p>
+                                                </t>
+                                                <t t-if="ticket.issue_type == 'technical'">
+                                                    <t t-if="ticket.affected_component">
+                                                        <p><strong>Affected Component:</strong> <t t-esc="ticket.affected_component"/></p>
+                                                    </t>
+                                                    <t t-if="ticket.instance_ids">
+                                                        <p><strong>Instance IDs:</strong> <t t-esc="ticket.instance_ids"/></p>
+                                                    </t>
                                                 </t>
                                             </div>
                                         </div>
                                     </t>
-                                </div>
 
-                                <!-- Right Column -->
-                                <div class="col-lg-4">
-                                    
-                                     <!-- Rate Service Button -->
-                                    <t t-if="details.stage_id.name in ('Done', 'Closed') and details.rating == '0'">
-                                        <div class="text-center mb-3">
-                                            <a t-attf-href="/rating/#{details._name}/#{details.id}" class="btn btn-warning rounded-pill px-4 text-dark shadow-sm">
-                                                <i class="fa fa-star me-2"></i> Rate Service
-                                            </a>
+                                    <t t-if="ticket._name == 'ticket.helpdesk.software'">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-light fw-semibold">Software Details</div>
+                                            <div class="card-body">
+                                                <p><strong>Company:</strong> <t t-esc="ticket.company_name or '—'"/></p>
+                                                <p><strong>Project Type:</strong> 
+                                                    <t t-esc="dict(ticket._fields['project_type'].selection).get(ticket.project_type, ticket.project_type)"/>
+                                                </p>
+                                                <p t-if="ticket.project_module_names"><strong>Modules:</strong> <t t-esc="ticket.project_module_names"/></p>
+                                            </div>
                                         </div>
                                     </t>
 
-                                    <!-- Show Rating if exists -->
-                                    <t t-if="details.rating and details.rating != '0'">
+                                    <!-- Hardware Details -->
+                                    <t t-if="ticket._name == 'ticket.helpdesk.hardware'">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-light fw-semibold">Hardware Details</div>
+                                            <div class="card-body">
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <p><strong>Issue Type:</strong> 
+                                                            <t t-esc="dict(ticket._fields['issue_type'].selection).get(ticket.issue_type, ticket.issue_type).title()"/>
+                                                        </p>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <t t-if="ticket.total_cost > 0">
+                                                            <p><strong>Est. Product Value:</strong> 
+                                                                <t t-esc="ticket.total_cost" t-options="{'widget': 'monetary', 'display_currency': ticket.env.company.currency_id}"/>
+                                                            </p>
+                                                        </t>
+                                                    </div>
+                                                    <div class="col-12" t-if="ticket.hardware_product_ids">
+                                                        <strong>Related Products:</strong>
+                                                        <ul class="mb-0 mt-1 ps-3">
+                                                            <t t-foreach="ticket.hardware_product_ids" t-as="prod">
+                                                                <li>
+                                                                    <t t-esc="prod.name"/>
+                                                                    <span class="text-muted small" t-if="prod.lst_price">
+                                                                        (<t t-esc="prod.lst_price" t-options="{'widget': 'monetary', 'display_currency': ticket.env.company.currency_id}"/>)
+                                                                    </span>
+                                                                </li>
+                                                            </t>
+                                                        </ul>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <!-- Description (common) -->
+                                    <div class="card border-0 shadow-sm mb-4">
+                                        <div class="card-header bg-light fw-semibold">Description</div>
+                                        <div class="card-body">
+                                            <div t-field="ticket.description" t-options="{'widget': 'html'}"/>
+                                            <t t-if="not ticket.description">
+                                                <em class="text-muted">No description provided.</em>
+                                            </t>
+                                        </div>
+                                    </div>
+
+                                    <!-- Attachments  -->
+                                    <t t-if="ticket.attachment_ids">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-light fw-semibold">Attachments</div>
+                                            <div class="card-body">
+                                                <div class="list-group">
+                                                    <t t-foreach="ticket.attachment_ids" t-as="att">
+                                                        <a t-att-href="'/web/content/' + str(att.id) + '?download=true'"
+                                                           class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                                            <span><i class="fa fa-file me-2"></i> <t t-esc="att.name"/></span>
+                                                            <small class="text-muted"><t t-esc="att.create_date" t-options="{'widget': 'date'}"/></small>
+                                                        </a>
+                                                    </t>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t> 
+
+                                    <div class="o_portal_messages_container mt32">
+                                        <h3>Chat History</h3>
+                                        <t t-call="portal.message_thread">
+                                            <t t-set="object" t-value="ticket"/>
+                                            <t t-set="token" t-value="ticket.access_token"/>
+                                            <t t-set="pid" t-value="pid"/>
+                                            <t t-set="hash" t-value="hash"/>
+                                        </t>
+                                    </div>
+
+                                </div>
+                                
+
+                                <!-- Right sidebar – Rating & Actions -->
+                                <div class="col-lg-4">
+
+
+                                    <!-- Customer Resolve Button (only if not already resolved) -->
+                                    <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.issue_fixed != 'yes' and ticket.stage_id.name not in ('Done', 'Closed')">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-success text-white fw-semibold">
+                                                <i class="fa fa-check-circle me-2"></i> Issue Resolved?
+                                            </div>
+                                            <div class="card-body text-center">
+                                                <p class="mb-3">If your issue has been resolved, please confirm below.</p>
+                                                <a t-att-href="'/my/tickets/cloud/' + str(ticket.id) + '/resolve'"
+                                                class="btn btn-success rounded-pill px-5 py-3 shadow-sm btn-hover-lift"
+                                                onclick="return confirm('Are you sure your issue is resolved? This will close the ticket.')">
+                                                    <i class="fa fa-check me-2"></i> Mark as Resolved
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <!-- Rating already given -->
+                                    <t t-if="ticket.rating and ticket.rating != '0'">
                                         <div class="card border-0 shadow-sm mb-4">
                                             <div class="card-header bg-warning text-dark fw-semibold">
                                                 <i class="fa fa-star me-2"></i> Your Rating
                                             </div>
                                             <div class="card-body text-center">
                                                 <div class="h3 mb-2">
-                                                    <t t-foreach="range(int(details.rating))" t-as="i">
+                                                    <t t-foreach="range(int(ticket.rating))" t-as="i">
                                                         <i class="fa fa-star text-warning"></i>
                                                     </t>
-                                                    <t t-foreach="range(5 - int(details.rating))" t-as="i">
+                                                    <t t-foreach="range(5 - int(ticket.rating))" t-as="i">
                                                         <i class="fa fa-star-o text-muted"></i>
                                                     </t>
                                                 </div>
-                                                <t t-if="details.rating_comment">
-                                                    <p class="text-muted mb-0 fst-italic">"<t t-esc="details.rating_comment"/>"</p>
+                                                <t t-if="ticket.rating_comment">
+                                                    <p class="fst-italic text-muted">"<t t-esc="ticket.rating_comment"/>"</p>
                                                 </t>
                                             </div>
                                         </div>
                                     </t>
 
+                                    <!-- Rate button – shown when resolved & not yet rated -->
+                                    <t t-if="ticket.stage_id.name in ('Done', 'Closed') and (not ticket.rating or ticket.rating == '0')">
+                                        <div class="text-center mb-4">
+                                            <a t-attf-href="/rating/#{ticket._name}/#{ticket.id}"
+                                               class="btn btn-warning rounded-pill px-5 py-3 shadow-sm">
+                                                <i class="fa fa-star me-2"></i> Rate this Ticket
+                                            </a>
+                                        </div>
+                                    </t>
+
+                                    <!-- Back button -->
                                     <div class="text-center">
-                                        <a href="/my/tickets" class="btn btn-outline-secondary rounded-pill px-4">
+                                        <a href="/my/tickets" class="btn btn-outline-secondary rounded-pill px-5 py-3">
                                             <i class="fa fa-arrow-left me-2"></i> Back to My Tickets
                                         </a>
                                     </div>
+
                                 </div>
 
                             </div>
+                            <!-- SLA Timer (Cloud Only) -->
+                            <t t-if="ticket.sla_remaining_time and ticket._name == 'ticket.helpdesk.cloud' and ticket.stage_id.name not in ['Done', 'Closed']">
+                                <span t-attf-class="badge #{'bg-danger' if 'Overdue' in ticket.sla_remaining_time else 'bg-warning text-dark'} ms-2">
+                                    <i class="fa fa-clock-o me-1"/>
+                                    <t t-esc="ticket.sla_remaining_time"/>
+                                </span>
+                            </t>
                         </div>
                     </section>
                 </div>
-                
             </t>
-
-            
         </template>
 
     </data>

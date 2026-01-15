@@ -39,7 +39,7 @@ class CloudHelpdeskController(http.Controller):
             'email': form.get('email'),
             'phone': form.get('phone'),
             'issue_type': issue_type,
-            'severity': form.get('severity') or 'medium',
+            'severity': form.get('severity') or 'critical',
             'project_name': form.get('project_name'),
             'tenant_id': form.get('tenant_id'),
         }

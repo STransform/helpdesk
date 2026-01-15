@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_cloud_resolve_ticket_wizard_form" model="ir.ui.view">
+        <field name="name">cloud.resolve.ticket.wizard.form</field>
+        <field name="model">cloud.resolve.ticket.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Resolve Ticket">
+                <group>
+                    <field name="ticket_id" invisible="1"/>
+                    <field name="resolution_comment" placeholder="Please provide a comment on how this issue was resolved..."/>
+                </group>
+                <footer>
+                    <button name="action_confirm_resolution" string="Confirm Resolution" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

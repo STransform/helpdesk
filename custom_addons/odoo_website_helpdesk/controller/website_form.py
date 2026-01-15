@@ -7,38 +7,38 @@ from odoo.addons.website.controllers.form import WebsiteForm
 from odoo.addons.auth_signup.controllers.main import AuthSignupHome
 from odoo.addons.portal.controllers.portal import CustomerPortal
 import logging
+
 _logger = logging.getLogger(__name__)
+
+
 class HelpdeskWebsiteForm(WebsiteForm):
 
     def _get_prefill_values(self):
         prefill = {}
 
-        # 1. URL params first
         url_fields = ('phone', 'any_desk_address', 'kit_number', 'location_id',
-                    'customer_name', 'email_from', 'quantity', 'logistic_phone',
-                    'username', 'bank_account', 'kit_type_id')
+                      'customer_name', 'email_from', 'quantity', 'logistic_phone',
+                      'username', 'bank_account', 'kit_type_id')
         for field in url_fields:
             val = request.httprequest.args.get(field)
             if val not in (None, '', False):
                 prefill[field] = val
 
-        # 2. Logged-in user has priority over previous tickets
         if request.env.user.id != request.env.ref('base.public_user').id:
             partner = request.env.user.partner_id
             user_data = {
-                'customer_name'   : partner.name or '',
-                'email_from'      : partner.email or '',
-                'phone'           : partner.phone or '',
-                'location_id'     : str(partner.location_id.id) if partner.location_id else '',
+                'customer_name': partner.name or '',
+                'email_from': partner.email or '',
+                'phone': partner.phone or '',
+                'location_id': str(partner.location_id.id) if partner.location_id else '',
                 'any_desk_address': getattr(partner, 'any_desk_address', '') or '',
-                'kit_number'      : getattr(partner, 'kit_number', '') or '',
-                'kit_type_id'     : str(partner.kit_type_id.id) if partner.kit_type_id else '',
-                'username'        : getattr(partner, 'username', '') or '',
-                'bank_account'    : getattr(partner, 'bank_account', '') or '',
+                'kit_number': getattr(partner, 'kit_number', '') or '',
+                'kit_type_id': str(partner.kit_type_id.id) if partner.kit_type_id else '',
+                'username': getattr(partner, 'username', '') or '',
+                'bank_account': getattr(partner, 'bank_account', '') or '',
             }
             prefill.update({k: v for k, v in user_data.items() if v})
 
-        # 3. Only use previous ticket for fields NOT already filled
         ticket_id = request.session.get('last_ticket_id')
         if not ticket_id:
             cookie_ticket = request.httprequest.cookies.get('helpdesk_last_ticket_id')
@@ -49,43 +49,33 @@ class HelpdeskWebsiteForm(WebsiteForm):
             ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
             if ticket.exists() and ticket.customer_id:
                 ticket_data = {
-                    'location_id'     : str(ticket.location_id.id) if ticket.location_id else '',
-                    'customer_name'   : ticket.customer_name or '',
-                    'email_from'      : ticket.email or '',
-                    'phone'           : ticket.phone or '',
+                    'location_id': str(ticket.location_id.id) if ticket.location_id else '',
+                    'customer_name': ticket.customer_name or '',
+                    'email_from': ticket.email or '',
+                    'phone': ticket.phone or '',
                     'any_desk_address': ticket.any_desk_address or '',
-                    'kit_number'      : ticket.kit_number or '',
-                    'kit_type_id'     : str(ticket.kit_type_id.id) if ticket.kit_type_id else '',
-                    'username'        : ticket.username or '',
-                    'bank_account'    : ticket.bank_account or '',
+                    'kit_number': ticket.kit_number or '',
+                    'kit_type_id': str(ticket.kit_type_id.id) if ticket.kit_type_id else '',
+                    'username': ticket.username or '',
+                    'bank_account': ticket.bank_account or '',
                 }
-                # Only override if still empty
                 for k, v in ticket_data.items():
                     if not prefill.get(k):
                         prefill[k] = v
 
         return prefill
 
-    @http.route('/helpdesk_ticket', type='http', auth='user', website=True, sitemap=True)
-    def helpdesk_ticket_page(self, **kw):
-        # Dispatcher Logic based on Signup Selection - REMOVED to allow all support types
-        # if not request.env.user._is_public():
-        #     partner = request.env.user.partner_id
-        #     _logger.info(f"REDIRECT DEBUG: User {request.env.user.name}, Partner support_type: {partner.support_type}")
-        #     if partner.support_type == 'cloud':
-        #         _logger.info("REDIRECT DEBUG: Redirecting to /helpdesk/cloud")
-        #         return request.redirect('/helpdesk/cloud')
-        #     elif partner.support_type == 'software':
-        #         return request.redirect('/helpdesk/software')
-        
-        prefill = self._get_prefill_values()  # Call once
-        
-        # 1. Get current language from request context
+    # ────────────────────────────────────────────────
+    #  Normal / NID /  Helpdesk Ticket Form
+    # ────────────────────────────────────────────────
+    @http.route(['/helpdesk/nid', '/helpdesk_ticket'], type='http', auth='user', website=True, sitemap=True)
+    def helpdesk_nid_ticket_page(self, **kw):
+        prefill = self._get_prefill_values()
+
         lang = request.env.context.get('lang', 'en_US')
-        
-        # Direct translation mapping - bypasses function
+
         translations = {
-            'am_ET': {  # Amharic
+            'am_ET': {
                 'phone_digits': 'ስልክ ቁጥር በትክክል 10 አሃዝ መሆን አለበት።',
                 'phone_start': 'ስልክ ቁጥር በ 0 መጀመር አለበት።',
                 'bank_digits': 'የባንክ ሂሳብ ቁጥር በትክክል 13 አሃዝ መሆን አለበት።',
@@ -94,7 +84,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
                 'date_format': 'ልክ ያልሆነ የቀን ቅርጸት።',
                 'quantity_positive': 'ብዛት ከዜሮ የሚበልጥ ኢንቲጀር መሆን አለበት።',
             },
-            'om_ET': {  # Afaan Oromoo
+            'om_ET': {
                 'phone_digits': 'Lakkoofsi bilbilaa dijiitii 10 qabaachuu qaba.',
                 'phone_start': 'Lakkoofsi bilbilaa 0n eegaluu qaba.',
                 'bank_digits': 'Lakkoofsi herrega baankii dijiitii 13 qabaachuu qaba.',
@@ -104,8 +94,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
                 'quantity_positive': 'Baay\'inni lakkoofsa zeeroo olii ta\'uu qaba.',
             }
         }
-        
-        # Get translations for current language, fallback to English
+
         current_trans = translations.get(lang, {
             'phone_digits': 'Phone Number must be exactly 10 digits.',
             'phone_start': 'Phone Number must start with 0.',
@@ -115,100 +104,211 @@ class HelpdeskWebsiteForm(WebsiteForm):
             'date_format': 'Invalid date format.',
             'quantity_positive': 'Quantity must be a positive integer greater than zero.',
         })
+
         placeholders = {
-        'am_ET': {
-            'customer_name': 'ሙሉ ስምዎ',
-            'email': 'ኢሜይልዎ',
-            'phone': 'ስልክ ቁጥር',
-            'location': 'ቦታ ይምረጡ',
-            'problem_type': 'የችግር ዓይነት ይምረጡ',
-            'category': 'ምድብ ይምረጡ',
+            'am_ET': {
+                'customer_name': 'ሙሉ ስምዎ',
+                'email': 'ኢሜይልዎ',
+                'phone': 'ስልክ ቁጥር',
+                'location': 'ቦታ ይምረጡ',
+                'problem_type': 'የችግር ዓይነት ይምረጡ',
+                'category': 'ምድብ ይምረጡ',
+                'anydesk': 'Anydesk address',
+                'kit_number': 'የኪት ቁጥር',
+                'kit_type': 'የኪት ዓይነት ይምረጡ',
+                'subject': 'አጭር ማጠቃለያ',
+                'description': 'ችግርዎን በዝርዝር ይግለጹ...',
+                'quantity': 'ብዛት (ጥቅል)',
+                'logistic_phone': 'ስልክ ቁጥር',
+                'device_name': 'የመሣሪያ ስም',
+                'officer_name': 'የኦፊሰር ስም',
+                'transportation_date': 'የትራንስፖርት ቀን',
+                'username': 'የተጠቃሚ ስም',
+                'bank_account': 'የባንክ ሂሳብ ቁጥር',
+                'registration_number': 'የምዝገባ ቁጥር',
+            },
+            'om_ET': {
+                'customer_name': 'Maqaa guutuu',
+                'email': 'Imeelii kee',
+                'phone': 'Lakkoofsa bilbilaa',
+                'location': 'Bakka filadhu',
+                'problem_type': 'Gosa rakkinakeetii filadhu..',
+                'category': '-- Ramaddii filadhu --',
+                'anydesk': 'Anydesk address',
+                'kit_number': 'Lakkoofsa kitii',
+                'kit_type': 'Gosa kitii',
+                'subject': 'Mataduree',
+                'description': 'Rakkina kee guutummaatti ibsadhu...',
+                'quantity': "Baay'ina (paakeejii)",
+                'logistic_phone': 'Lakkoofsa bilbilaa',
+                'device_name': 'Maqaa meeshaa',
+                'officer_name': 'Maqaa ogeessaa',
+                'transportation_date': 'Guyyaa geejjiba',
+                'username': 'Maqaa fayyadamaa',
+                'bank_account': 'Lakkoofsa akkaauntii baankii',
+                'registration_number': 'Lakkoofsa galmee',
+            }
+        }.get(lang, {
+            'customer_name': 'Your name',
+            'email': 'name@otech.et',
+            'phone': 'Phone number',
+            'location': 'Select Location',
+            'problem_type': 'Select Problem Type',
             'anydesk': 'Anydesk address',
-            'kit_number': 'የኪት ቁጥር',
-            'kit_type': 'የኪት ዓይነት ይምረጡ',
-            'subject': 'አጭር ማጠቃለያ',
-            'description': 'ችግርዎን በዝርዝር ይግለጹ...',
-            'quantity': 'ብዛት (ጥቅል)',
-            'logistic_phone': 'ስልክ ቁጥር',
-            'device_name': 'የመሣሪያ ስም',
-            'officer_name': 'የኦፊሰር ስም',
-            'transportation_date': 'የትራንስፖርት ቀን',
-            'username': 'የተጠቃሚ ስም',
-            'bank_account': 'የባንክ ሂሳብ ቁጥር',
-            'registration_number': 'የምዝገባ ቁጥር',
-        },
-        'om_ET': {
-            'customer_name': 'Maqaa guutuu',
-            'email': 'Imeelii kee',
-            'phone': 'Lakkoofsa bilbilaa',
-            'location': 'Bakka filadhu',
-            'problem_type': 'Gosa rakkinakeetii filadhu..',
-            'category': '-- Ramaddii filadhu --',
-            'anydesk': 'Anydesk address',
-            'kit_number': 'Lakkoofsa kitii',
-            'kit_type': 'Gosa kitii',
-            'subject': 'Mataduree',
-            'description': 'Rakkina kee guutummaatti ibsadhu...',
-            'quantity': "Baay'ina (paakeejii)",
-            'logistic_phone': 'Lakkoofsa bilbilaa',
-            'device_name': 'Maqaa meeshaa',
-            'officer_name': 'Maqaa ogeessaa',
-            'transportation_date': 'Guyyaa geejjiba',
-            'username': 'Maqaa fayyadamaa',
-            'bank_account': 'Lakkoofsa akkaauntii baankii',
-            'registration_number': 'Lakkoofsa galmee',
-        }
-    }.get(lang, {  # fallback to English keys
-        'customer_name': 'Your name',
-        'email': 'name@otech.et',
-        'phone': 'Phone number',
-        'location': 'Select Location',
-        'problem_type': 'Select Problem Type',
-        'anydesk': 'Anydesk address',
-        'kit_number': 'Kit Number',
-        'kit_type': 'Select Kit Type',
-        'subject': 'Brief summary',
-        'category': 'Select category ',
-        'description': 'Describe your issue in detail...',
-        'quantity': 'Quantity',
-        'logistic_phone': 'Phone Number',
-        'device_name': 'Device Name',
-        'officer_name': 'Officer Name',
-        'transportation_date': 'Transportation Date',
-        'username': 'Username',
-        'registration_number': 'Registration Number',
-    })
-        # This used to create a plain Python dict with translations based on current language
-        # Passes it directly into the template via values
-        # second step is in the website_form.xml qweb templates 
+            'kit_number': 'Kit Number',
+            'kit_type': 'Select Kit Type',
+            'subject': 'Brief summary',
+            'category': 'Select category ',
+            'description': 'Describe your issue in detail...',
+            'quantity': 'Quantity',
+            'logistic_phone': 'Phone Number',
+            'device_name': 'Device Name',
+            'officer_name': 'Officer Name',
+            'transportation_date': 'Transportation Date',
+            'username': 'Username',
+            'registration_number': 'Registration Number',
+        })
+
         values = {
-        'prefill': prefill,
-        'locations': request.env['ticket.location'].sudo().search([]),
-        'types': request.env['helpdesk.type'].sudo().search([]),
-        'kit_types': request.env['ticket.kit.type'].sudo().search([]),
-        'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
-        'trans': current_trans,
-        'ph': placeholders,
-    }
+            'prefill': prefill,
+            'locations': request.env['ticket.location'].sudo().search([]),
+            'types': request.env['helpdesk.type'].sudo().search([]),
+            'kit_types': request.env['ticket.kit.type'].sudo().search([]),
+            'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
+            'trans': current_trans,
+            'ph': placeholders,
+        }
 
-        # Check if user is a Supervisor
-        is_supervisor = request.env.user.has_group('odoo_website_helpdesk.helpdesk_user')
-
-        if is_supervisor:
-            return request.render('odoo_website_helpdesk.supervisor_ticket_form', values)
-
+        # Always normal form for NID/general support
         return request.render('odoo_website_helpdesk.ticket_form', values)
+
+    # ────────────────────────────────────────────────
+    #  Logistics / Supervisor Ticket Form
+    # ────────────────────────────────────────────────
+    @http.route('/helpdesk/logistics', type='http', auth='user', website=True, sitemap=True)
+    def helpdesk_logistics_ticket_page(self, **kw):
+        prefill = self._get_prefill_values()
+
+        lang = request.env.context.get('lang', 'en_US')
+
+        # Reuse the same translations and placeholders (you can customize if needed)
+        translations = {
+            'am_ET': {
+                'phone_digits': 'ስልክ ቁጥር በትክክል 10 አሃዝ መሆን አለበት።',
+                'phone_start': 'ስልክ ቁጥር በ 0 መጀመር አለበት።',
+                'bank_digits': 'የባንክ ሂሳብ ቁጥር በትክክል 13 አሃዝ መሆን አለበት።',
+                'reg_digits': 'የምዝገባ ቁጥር በትክክል 29 አሃዝ መሆን አለበት።',
+                'date_past': 'ቀን ያለፈ ሊሆን አይችልም።',
+                'date_format': 'ልክ ያልሆነ የቀን ቅርጸት።',
+                'quantity_positive': 'ብዛት ከዜሮ የሚበልጥ ኢንቲጀር መሆን አለበት።',
+            },
+            'om_ET': {
+                'phone_digits': 'Lakkoofsi bilbilaa dijiitii 10 qabaachuu qaba.',
+                'phone_start': 'Lakkoofsi bilbilaa 0n eegaluu qaba.',
+                'bank_digits': 'Lakkoofsi herrega baankii dijiitii 13 qabaachuu qaba.',
+                'reg_digits': 'Lakkoofsi galmee dijiitii 29 qabaachuu qaba.',
+                'date_past': 'Guyyaan geejjibaa guyyaa darbe keessa ta\'uu hin danda\'u.',
+                'date_format': 'Bifa guyyaa sirrii hin taane.',
+                'quantity_positive': 'Baay\'inni lakkoofsa zeeroo olii ta\'uu qaba.',
+            }
+        }
+        current_trans = translations.get(lang, {
+            'phone_digits': 'Phone Number must be exactly 10 digits.',
+            'phone_start': 'Phone Number must start with 0.',
+            'bank_digits': 'Bank Account must be exactly 13 digits.',
+            'reg_digits': 'Registration Number must be exactly 29 digits.',
+            'date_past': 'Transportation Date cannot be in the past.',
+            'date_format': 'Invalid date format.',
+            'quantity_positive': 'Quantity must be a positive integer greater than zero.',
+        })
+
+        placeholders = {
+            'am_ET': {
+                'customer_name': 'ሙሉ ስምዎ',
+                'email': 'ኢሜይልዎ',
+                'phone': 'ስልክ ቁጥር',
+                'location': 'ቦታ ይምረጡ',
+                'problem_type': 'የችግር ዓይነት ይምረጡ',
+                'category': 'ምድብ ይምረጡ',
+                'anydesk': 'Anydesk address',
+                'kit_number': 'የኪት ቁጥር',
+                'kit_type': 'የኪት ዓይነት ይምረጡ',
+                'subject': 'አጭር ማጠቃለያ',
+                'description': 'ችግርዎን በዝርዝር ይግለጹ...',
+                'quantity': 'ብዛት (ጥቅል)',
+                'logistic_phone': 'ስልክ ቁጥር',
+                'device_name': 'የመሣሪያ ስም',
+                'officer_name': 'የኦፊሰር ስም',
+                'transportation_date': 'የትራንስፖርት ቀን',
+                'username': 'የተጠቃሚ ስም',
+                'bank_account': 'የባንክ ሂሳብ ቁጥር',
+                'registration_number': 'የምዝገባ ቁጥር',
+            },
+            'om_ET': {
+                'customer_name': 'Maqaa guutuu',
+                'email': 'Imeelii kee',
+                'phone': 'Lakkoofsa bilbilaa',
+                'location': 'Bakka filadhu',
+                'problem_type': 'Gosa rakkinakeetii filadhu..',
+                'category': '-- Ramaddii filadhu --',
+                'anydesk': 'Anydesk address',
+                'kit_number': 'Lakkoofsa kitii',
+                'kit_type': 'Gosa kitii',
+                'subject': 'Mataduree',
+                'description': 'Rakkina kee guutummaatti ibsadhu...',
+                'quantity': "Baay'ina (paakeejii)",
+                'logistic_phone': 'Lakkoofsa bilbilaa',
+                'device_name': 'Maqaa meeshaa',
+                'officer_name': 'Maqaa ogeessaa',
+                'transportation_date': 'Guyyaa geejjiba',
+                'username': 'Maqaa fayyadamaa',
+                'bank_account': 'Lakkoofsa akkaauntii baankii',
+                'registration_number': 'Lakkoofsa galmee',
+            }
+        }.get(lang, {
+            'customer_name': 'Your name',
+            'email': 'name@otech.et',
+            'phone': 'Phone number',
+            'location': 'Select Location',
+            'problem_type': 'Select Problem Type',
+            'anydesk': 'Anydesk address',
+            'kit_number': 'Kit Number',
+            'kit_type': 'Select Kit Type',
+            'subject': 'Brief summary',
+            'category': 'Select category ',
+            'description': 'Describe your issue in detail...',
+            'quantity': 'Quantity',
+            'logistic_phone': 'Phone Number',
+            'device_name': 'Device Name',
+            'officer_name': 'Officer Name',
+            'transportation_date': 'Transportation Date',
+            'username': 'Username',
+            'registration_number': 'Registration Number',
+        })
+
+        values = {
+            'prefill': prefill,
+            'locations': request.env['ticket.location'].sudo().search([]),
+            'types': request.env['helpdesk.type'].sudo().search([]),
+            'kit_types': request.env['ticket.kit.type'].sudo().search([]),
+            'categories': request.env['helpdesk.category'].sudo().search([('website_published', '=', True)]),
+            'trans': current_trans,
+            'ph': placeholders,
+        }
+
+
+        return request.render('odoo_website_helpdesk.supervisor_ticket_form', values)
 
     @http.route('/rating/<string:model_name>/<int:ticket_id>', type='http', auth="public", website=True, sitemap=False)
     def rating_page(self, model_name, ticket_id, **kw):
         allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software']
         if model_name not in allowed_models:
-             return request.redirect('/my/tickets')
+            return request.redirect('/my/tickets')
 
         TicketStub = request.env[model_name].sudo()
         ticket = TicketStub.browse(ticket_id)
         if not ticket.exists():
-             return request.redirect('/my/tickets')
+            return request.redirect('/my/tickets')
 
         return request.render('odoo_website_helpdesk.rating_form', {'ticket': ticket})
 
@@ -216,12 +316,12 @@ class HelpdeskWebsiteForm(WebsiteForm):
     def submit_rating(self, model_name, ticket_id, **post):
         allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software']
         if model_name not in allowed_models:
-             return request.redirect('/my/tickets')
+            return request.redirect('/my/tickets')
 
         TicketStub = request.env[model_name].sudo()
         ticket = TicketStub.browse(ticket_id)
         if not ticket.exists():
-             return request.redirect('/my/tickets')
+            return request.redirect('/my/tickets')
 
         ticket.write({
             'rating': post.get('rating'),

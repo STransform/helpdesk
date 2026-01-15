@@ -117,9 +117,9 @@
                                                         <t t-esc="ui.get('label_severity', 'Severity')"/> <span class="text-danger">*</span>
                                                     </label>
                                                     <select class="form-select" name="severity" required="">
-                                                        <option value="low">Low</option>
-                                                        <option value="medium" selected="">Medium</option>
+                                                        <option value="critical" selected="">Critical</option>
                                                         <option value="high">High</option>
+                                                        <option value="normal">Normal</option>
                                                     </select>
                                                 </div>
                                             </div>

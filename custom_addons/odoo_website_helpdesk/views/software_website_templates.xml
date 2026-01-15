@@ -22,7 +22,7 @@
                     .section-card {
                         background-color: #f8f9fa;
                         border: 1px solid #e9ecef;
-                        border-radius: 0.6раст;
+                        border-radius: 0.6rem;
                         transition: all 0.2s ease;
                     }
                     .section-card:hover {

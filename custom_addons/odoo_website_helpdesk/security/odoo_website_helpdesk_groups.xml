@@ -11,6 +11,10 @@
         <field name="name">Supervisor</field>
         <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
     </record>
+    <record id="odoo_website_helpdesk.helpdesk_client" model="res.groups">
+        <field name="name">Client</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record>
 
     <record id="odoo_website_helpdesk.helpdesk_team_leader" model="res.groups">
         <field name="name">Technical Support</field>
@@ -91,5 +95,27 @@
             <field name="perm_create" eval="0"/>
             <field name="perm_unlink" eval="0"/>
         </record>
+
+    <!-- Hardware Support Groups -->
+    <record id="odoo_website_helpdesk.helpdesk_hardware_sales" model="res.groups">
+        <field name="name">Hardware Sales Team</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record>
+
+    <record id="odoo_website_helpdesk.helpdesk_hardware_maintenance" model="res.groups">
+        <field name="name">Maintenance Team</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record>
+<!-- 
+    <record id="odoo_website_helpdesk.helpdesk_hardware_finance" model="res.groups">
+        <field name="name">Hardware Finance Team</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+    </record> -->
+
+    <record id="odoo_website_helpdesk.helpdesk_hardware_manager" model="res.groups">
+        <field name="name">Manager (D-CEO)</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_hardware_sales'))]"/>
+    </record>
 
 </odoo>

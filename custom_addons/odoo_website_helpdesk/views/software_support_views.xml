@@ -12,7 +12,7 @@
                     <button name="action_open_assign_wizard" string="Assign" type="object" class="btn btn-outline-primary btn-sm"
                             invisible="not can_assign"/>
 
-                    <button name="action_open_escalate_cm_wizard" string="Escalate to Change Management" type="object" class="btn btn-outline-warning btn-sm"
+                    <button name="action_open_escalate_cm_wizard" string="Escalate to CM" type="object" class="btn btn-outline-warning btn-sm"
                             invisible="not can_escalate_cm"/>
 
                     <button name="action_open_escalate_ceo_wizard" string="Escalate to CEO" type="object" class="btn btn-outline-danger btn-sm"
@@ -23,22 +23,19 @@
                     
                 </header>
                 <sheet>
-                     <div class="oe_title">
-                        <h1><field name="name" readonly="1"/></h1>
-                    </div>
                     <group>
                         <group string="Customer Information">
                             <field name="customer_id" readonly="1"/>
                             <field name="customer_name" readonly="1"/>
                             <field name="email" readonly="1"/>
                             <field name="phone" readonly="1"/>
-                            <field name="subject"/>
-                         <field name="description"/>
+                            
                         </group>
                        
-                        <group string="Project Information">
-                            <!-- <field name="project_type" readonly="stage_id_name != 'Draft'"/>
-                            <field name="company_name" invisible="project_type != 'outsourced'"/> -->
+                        <group string="Ticket Details">
+                            <field name="name" readonly="1"/>
+                            <field name="subject"/>
+                            <field name="description"/>
                             <field name="project_module_names"/>
                             <field name="severity" widget="selection_badge" 
                               options="{'classes': {'low': 'bg-success', 'medium': 'bg-warning', 'high': 'bg-danger'}}"/>
@@ -51,7 +48,7 @@
                         <field name="assignment_type" readonly="1"/>
                         <field name="assigned_to_support_id" readonly="1" invisible="assignment_type != 'support_team'"/>
                         <field name="assigned_to_subcontractor_id" readonly="1" invisible="assignment_type != 'subcontractor'"/>
-                        <field name="escalation_level" readonly="1"/>
+                        <!-- <field name="escalation_level" readonly="1"/> -->
                         <field name="escalated_to_cm_id" readonly="1" invisible="escalation_level != 'change_management'"/>
                         <field name="escalated_to_ceo_id" readonly="1" invisible="escalation_level != 'ceo'"/>
                     </group>
