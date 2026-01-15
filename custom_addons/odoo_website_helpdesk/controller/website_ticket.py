@@ -92,6 +92,7 @@ class CloudAwareCustomerPortal(CustomerPortal):
         '/my/tickets/<int:ticket_id>',
         '/my/tickets/cloud/<int:ticket_id>',
         '/my/tickets/software/<int:ticket_id>',
+         '/my/tickets/hardware/<int:ticket_id>',  
     ], type='http', auth="user", website=True)
     def portal_ticket_detail_unified(self, ticket_id, **kw):
         partner = request.env.user.partner_id
@@ -99,9 +100,10 @@ class CloudAwareCustomerPortal(CustomerPortal):
         # Try each possible model
         ticket = None
         for model_name in [
-            'ticket.helpdesk',
+            'ticket.helpdesk.hardware',
             'ticket.helpdesk.cloud',
-            'ticket.helpdesk.software'
+            'ticket.helpdesk.software',
+            'ticket.helpdesk',
         ]:
             TicketModel = request.env[model_name].sudo()
             candidate = TicketModel.browse(ticket_id)
