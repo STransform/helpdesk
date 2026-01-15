@@ -106,6 +106,7 @@
         'views/helpdesk_ticket_form_prefill.xml',
         'views/escalated_tickets_view.xml',
         'views/res_users_views.xml',
+        'views/cloud_resolve_wizard_view.xml',
         'views/portal_menu.xml',
     ],
 

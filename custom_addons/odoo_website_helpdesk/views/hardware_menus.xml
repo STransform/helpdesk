@@ -4,7 +4,7 @@
               name="Hardware Support"
               parent="odoo_website_helpdesk.menu_helpdesk"
               sequence="30"
-              groups="odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_hardware_maintenance,odoo_website_helpdesk.helpdesk_hardware_finance,odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo"/>
+              groups="odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_hardware_maintenance,odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo,odoo_website_helpdesk.helpdesk_cloud_finance"/>
 
     <!-- All Tickets -->
     <menuitem id="menu_hardware_all_tickets"
@@ -53,7 +53,7 @@
               name="Dashboard"
               parent="odoo_website_helpdesk.menu_helpdesk"
               sequence="35"
-              groups="odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_hardware_maintenance,odoo_website_helpdesk.helpdesk_hardware_finance,odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo"/>
+              groups="odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_hardware_maintenance,odoo_website_helpdesk.helpdesk_hardware_manager,odoo_website_helpdesk.helpdesk_ceo,odoo_website_helpdesk.helpdesk_cloud_finance"/>
 
     <menuitem id="menu_hardware_dashboard"
               name="Hardware Dashboard"

@@ -363,10 +363,8 @@ class TicketHelpdeskCloud(models.Model):
             'context': {'default_ticket_id': self.id}
         }
 
-    def action_mark_resolved(self):
-        """Mark ticket as resolved - available in form header for authorized users"""
-        self.ensure_one()
-
+    def _resolve_ticket_internal(self):
+        """Internal method to perform resolution steps."""
         # Find Done stage
         done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
         if not done_stage:
@@ -384,6 +382,29 @@ class TicketHelpdeskCloud(models.Model):
         # Send resolution notification
         self._send_resolution_notification()
 
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'reload',
+        }
+
+    def action_mark_resolved(self):
+        """Mark ticket as resolved - prompt for comment if Management ticket."""
+        self.ensure_one()
+        
+        # If Management Ticket (likely resolved by CEO), ask for comment
+        if self.issue_type == 'management':
+            return {
+                'name': _('Resolve Ticket'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'cloud.resolve.ticket.wizard',
+                'view_mode': 'form',
+                'target': 'new',
+                'context': {'default_ticket_id': self.id}
+            }
+
+        # Standard resolution for others
+        self._resolve_ticket_internal()
+        
         # Optional: post a message in chatter
         self.message_post(
             body=_("Ticket marked as resolved by %s") % self.env.user.name,
@@ -393,7 +414,7 @@ class TicketHelpdeskCloud(models.Model):
         return {
             'type': 'ir.actions.client',
             'tag': 'reload',
-        }  # Forces form refresh so button disappears instantly
+        }
         
     @api.depends('stage_id.name', 'issue_type', 'assigned_user_id', 'issue_fixed', 'is_cloud_engineer',
              'is_assignee', 'is_cloud_finance', 'is_cloud_manager', 'escalated', 'escalated_to_ceo', 'formally_assigned')
@@ -429,18 +450,6 @@ class TicketHelpdeskCloud(models.Model):
                     in_progress
                     and (ticket.is_cloud_manager or ticket.is_cloud_finance)
                     and not_resolved
-                    # and not ticket.formally_assigned  # Removed this restriction to allow re-assignment if needed? 
-                    # User says "make the button Assign for finance team too... currently its only for ... manager"
-                    # But if I keep 'not formally_assigned', it disappears once assigned.
-                    # Usually "Assign" button should stay to allow re-assign? Or maybe disappear?
-                    # "make the button Assign visible for both finance team and cloud dept manager"
-                    # In technical block, it disappears after formal assignment (line 416).
-                    # I should probably keep consistency or allow re-assignment.
-                    # Given the user wants to *assign* (process), likely primarily for initial assignment.
-                    # But if re-assignment is needed... standard helpdesk usually allows reassign.
-                    # I will comment out 'not ticket.formally_assigned' or keep it?
-                    # The prompt says: "make the button Assign for finance team too... currently its only for cloud dept manager".
-                    # I will stick to the existing pattern but add Finance group.
                     and not ticket.formally_assigned 
                 )
                 # No escalation allowed for financial tickets
@@ -1010,6 +1019,17 @@ class TicketHelpdeskCloud(models.Model):
             old_value = ticket.issue_fixed
             new_value = 'yes' if old_value in (False, 'no') else 'no'
 
+            # Intercept Management Ticket Resolution to ask for comment (CEO)
+            if ticket.issue_type == 'management' and new_value == 'yes':
+                 return {
+                    'name': _('Resolve Ticket'),
+                    'type': 'ir.actions.act_window',
+                    'res_model': 'cloud.resolve.ticket.wizard',
+                    'view_mode': 'form',
+                    'target': 'new',
+                    'context': {'default_ticket_id': ticket.id}
+                }
+
             # Special case: Financial escalated ticket resolved by Finance user
             if (ticket.issue_type == 'financial' and
                 ticket.escalated and
@@ -1200,3 +1220,41 @@ class CloudEscalateToCeoWizard(models.TransientModel):
 
         return {'type': 'ir.actions.act_window_close'}
 
+
+class CloudResolveTicketWizard(models.TransientModel):
+    _name = 'cloud.resolve.ticket.wizard'
+    _description = 'Resolve Cloud Ticket with Comment'
+
+    ticket_id = fields.Many2one('ticket.helpdesk.cloud', required=True, ondelete='cascade')
+    resolution_comment = fields.Text(string="Resolution Comment", required=True, help="Explanation of how the issue was resolved.")
+
+    def action_confirm_resolution(self):
+        self.ensure_one()
+        ticket = self.ticket_id
+
+        # 1. Update ticket status (Internal Logic)
+        ticket._resolve_ticket_internal()
+
+        # 2. Post Comment to Chatter
+        ticket.message_post(
+            body=_("Resolution Comment by %s: %s") % (self.env.user.name, self.resolution_comment),
+            subject=_("Resolved with Comment")
+        )
+
+        # 3. Notify Cloud Department Manager
+        # Logic: Find 'Cloud Department Manager' group users and notify them.
+        manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+        if manager_group:
+            # Filter out current user (CEO) if they are in manager group (likely) to avoid self-notify?
+            # User requirement: "notify the cloud dept manager"
+            # If CEO is also manager, they shouldn't be notified? Standard is usually to notify others.
+            recipients = manager_group.users.filtered(lambda u: u.id != self.env.uid)
+            
+            if recipients:
+                ticket._send_notification(
+                    title="Management Ticket Resolved by CEO",
+                    message=f"Ticket {ticket.name} has been resolved by {self.env.user.name}.\n\nComment: {self.resolution_comment}",
+                    user_ids=recipients
+                )
+
+        return {'type': 'ir.actions.act_window_close'}

@@ -25,7 +25,6 @@ class ResUsers(models.Model):
         # 3. Hardware Support Redirection
         if user.has_group('odoo_website_helpdesk.helpdesk_hardware_sales') or \
            user.has_group('odoo_website_helpdesk.helpdesk_hardware_maintenance') or \
-           user.has_group('odoo_website_helpdesk.helpdesk_hardware_finance') or \
            user.has_group('odoo_website_helpdesk.helpdesk_hardware_manager'):
            # Note: Manager/DCEO might overlap with Cloud Manager logic if they have both groups.
            # The order matters. If DCEO has both, first match wins.
