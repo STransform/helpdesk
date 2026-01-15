@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
+from datetime import datetime, timedelta
 import logging
 
 _logger = logging.getLogger(__name__)
@@ -311,3 +311,57 @@ class TicketHelpdeskHardware(models.Model):
         )
 
         return {'type': 'ir.actions.client', 'tag': 'reload'}
+
+    # ─── REPORTING ─────────────────────────────────────────────────────────────
+
+    def _get_report_data(self):
+        """Helper to pass data from context to report template"""
+        return self.env.context.get('report_data', {})
+
+    @api.model
+    def action_print_dashboard_report(self, period, date_from=None, date_to=None, stage_id=False):
+        domain = []
+
+        if period == 'custom':
+            if not date_from or not date_to:
+                raise ValidationError(_("Please select both From and To dates for custom period."))
+            domain += [
+                ('create_date', '>=', date_from),
+                ('create_date', '<=', f"{date_to} 23:59:59"),
+            ]
+        elif period != 'all' and period.isdigit():
+            days = int(period)
+            date_from_obj = fields.Date.today() - timedelta(days=days)
+            domain += [('create_date', '>=', date_from_obj)]
+
+        if stage_id:
+            domain += [('stage_id', '=', int(stage_id))]
+
+        tickets = self.search(domain, order='create_date desc')
+
+        period_label = {
+            '7': 'Last 7 Days',
+            '30': 'Last 30 Days',
+            '90': 'Last 3 Months',
+            '365': 'Last Year',
+            'custom': f'From {date_from} to {date_to}',
+            'all': 'All Time',
+        }.get(period, 'Selected Period')
+
+        return {
+            'type': 'ir.actions.report',
+            'report_name': 'odoo_website_helpdesk.report_ticket_helpdesk_hardware_template',
+            'model': 'ticket.helpdesk.hardware',
+            'report_type': 'qweb-pdf',
+            'context': {
+                'report_data': {
+                    'ticket_ids': tickets.ids,
+                    'period': period,
+                    'date_from': date_from,
+                    'date_to': date_to,
+                    'period_label': period_label,
+                    'total_tickets': len(tickets),
+                }
+            },
+            'datas': {'ids': tickets.ids}
+        }

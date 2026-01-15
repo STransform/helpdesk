@@ -40,7 +40,7 @@
                     <Card name="'Total Tickets'" value="state.total" iconClass="'fas fa-ticket-alt fa-2x'" onClick="() => viewAllTickets()" color="'text-primary'"/>
                 </div>
                 <div class="col-12 col-md-3">
-                    <Card name="'Draft'" value="state.draft" iconClass="'fas fa-pencil-alt fa-2x'" onClick="() => viewDraft()" color="'text-secondary'"/>
+                    <Card name="'Pending'" value="state.draft" iconClass="'fas fa-pencil-alt fa-2x'" onClick="() => viewDraft()" color="'text-secondary'"/>
                 </div>
                 <div class="col-12 col-md-3">
                     <Card name="'In Progress'" value="state.in_progress" iconClass="'fas fa-spinner fa-2x'" onClick="() => viewInProgress()" color="'text-warning'"/>

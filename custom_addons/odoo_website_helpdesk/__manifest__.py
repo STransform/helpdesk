@@ -101,6 +101,7 @@
         'report/report_helpdesk_ticket.xml',
         'report/cloud_ticket_report_template.xml',
         'report/software_ticket_report_template.xml',
+        'report/hardware_ticket_report_template.xml',
 
         'views/helpdesk_ticket_form_prefill.xml',
         'views/escalated_tickets_view.xml',
@@ -143,6 +144,8 @@
             '/odoo_website_helpdesk/static/src/xml/cloud_dashboard.xml',
             '/odoo_website_helpdesk/static/src/xml/hardware_dashboard.xml', # New
             '/odoo_website_helpdesk/static/src/js/hardware_dashboard.js', # New
+            '/odoo_website_helpdesk/static/src/xml/hardware_report.xml',
+            '/odoo_website_helpdesk/static/src/js/hardware_report.js',
 
             # Reports
             '/odoo_website_helpdesk/static/src/js/software_report.js',
