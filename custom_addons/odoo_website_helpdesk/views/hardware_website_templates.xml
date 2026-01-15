@@ -60,19 +60,34 @@
                                 <form action="/helpdesk/hardware/submit" method="post" enctype="multipart/form-data" id="hardware_ticket_form">
                                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
 
-                                    <!-- Customer Info (read-only) -->
+                                    <!-- Customer Info (read-only usually, now editable) -->
                                     <div class="section-card p-3 mb-3">
                                         <div class="row g-3">
-                                            <div class="col-md-8">
-                                                <label class="form-label">Customer / Company</label>
-                                                <input type="text" class="form-control" 
-                                                       t-att-value="partner.name or 'Not available'"/>
-                                                <input type="hidden" name="customer_id" t-att-value="partner.id or ''"/>
+                                            <div class="col-md-6">
+                                                <label class="form-label required">Customer / Company</label>
+                                                <select name="customer_id" class="form-select" required="required">
+                                                    <option value="">-- Select Customer --</option>
+                                                    <t t-foreach="customers" t-as="customer">
+                                                        <option t-att-value="customer.id" t-att-selected="partner and partner.id == customer.id">
+                                                            <t t-esc="customer.name"/>
+                                                        </option>
+                                                    </t>
+                                                </select>
                                             </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label">Partner ID</label>
-                                                <input type="text" class="form-control" 
-                                                       t-att-value="partner.id or '—'"/>
+                                            <div class="col-md-6">
+                                                <label class="form-label required">Your Name</label>
+                                                <input type="text" name="customer_name" class="form-control" required="required"
+                                                       t-att-value="partner.name if partner else ''"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label required">Email</label>
+                                                <input type="email" name="email" class="form-control" required="required"
+                                                       t-att-value="partner.email if partner else ''"/>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label required">Phone</label>
+                                                <input type="text" name="phone" class="form-control" required="required"
+                                                       t-att-value="partner.phone if partner else ''"/>
                                             </div>
                                         </div>
                                     </div>
@@ -144,65 +159,7 @@
             </div>
         </div>
 
-        <script type="text/javascript">
-            function fetchProducts(customerId) {
-                var productSection = document.getElementById('product_section');
-                var productList = document.getElementById('product_list');
-                var totalPriceSpan = document.getElementById('total_price');
 
-                if (!customerId || customerId === '') {
-                    productSection.style.display = 'none';
-                    return;
-                }
-
-                productSection.style.display = 'block';
-                productList.innerHTML = '<p class="text-center text-muted">Loading products...</p>';
-
-                odoo.jsonRpc('/helpdesk/hardware/get_products', 'call', {
-                    'customer_id': customerId
-                }).then(function (result) {
-                    productList.innerHTML = '';
-                    if (!result || result.length === 0) {
-                        productList.innerHTML = '<p class="text-muted text-center">No purchased products found for this customer.</p>';
-                    } else {
-                        result.forEach(function(p) {
-                            var div = document.createElement('div');
-                            div.className = 'form-check mb-2';
-                            div.innerHTML = `
-                                <input class="form-check-input product-checkbox" type="checkbox"
-                                       name="product_ids" value="${p.id}" data-price="${p.price}"
-                                       onchange="updateTotal()"/>
-                                <label class="form-check-label">
-                                    ${p.name} <span class="text-muted small">(${p.price})</span>
-                                    ${p.serial ? ' — SN: ' + p.serial : ''}
-                                </label>
-                            `;
-                            productList.appendChild(div);
-                        });
-                    }
-                    updateTotal();
-                }).catch(function(err) {
-                    productList.innerHTML = '<p class="text-danger text-center">Error loading products.</p>';
-                });
-            }
-
-            function updateTotal() {
-                var total = 0;
-                var checkboxes = document.querySelectorAll('.product-checkbox:checked');
-                checkboxes.forEach(function(cb) {
-                    total += parseFloat(cb.getAttribute('data-price') || 0);
-                });
-                document.getElementById('total_price').innerText = total.toFixed(2);
-            }
-
-            // Auto-load products when page is ready (most common case: logged-in portal user)
-            document.addEventListener('DOMContentLoaded', function() {
-                var customerId = document.querySelector('input[name="customer_id"]').value;
-                if (customerId) {
-                    fetchProducts(customerId);
-                }
-            });
-        </script>
     </t>
 </template>
 

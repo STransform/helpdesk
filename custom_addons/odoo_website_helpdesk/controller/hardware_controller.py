@@ -9,37 +9,70 @@ _logger = logging.getLogger(__name__)
 class HardwareSupportController(http.Controller):
 
     @http.route('/helpdesk/hardware', type='http', auth="user", website=True, methods=['GET'])
-    def hardware_support_form(self, **kw):
+    def hardware_form(self, **kw):
         # Optional: prefill logged-in user's partner
         partner = request.env.user.partner_id
+        
+        # Fetch customers who have purchased items (Sales Orders in 'sale' or 'done' state)
+        sale_orders = request.env['sale.order'].sudo().search([
+            ('state', 'in', ['sale', 'done'])
+        ])
+        # Get unique partners from these orders
+        customers = sale_orders.mapped('partner_id')
+        
         return request.render("odoo_website_helpdesk.hardware_support_ticket_form", {
             'partner': partner,
+            'customers': customers,
         })
 
     @http.route('/helpdesk/hardware/get_products', type='json', auth="user")
     def get_customer_products(self, customer_id=None):
+        _logger.info("get_products | customer=%s | user=%s", customer_id, request.env.user.id)
+
         if not customer_id:
+            _logger.warning("No customer_id provided")
             return []
 
         try:
             customer_id = int(customer_id)
-        except (ValueError, TypeError):
+        except Exception as e:
+            _logger.warning("Invalid customer_id: %s, error: %s", customer_id, str(e))
             return []
 
-        domain = [
+        # Log the search for sale orders
+        sale_orders = request.env['sale.order'].sudo().search([
+            ('partner_id', '=', customer_id),
+            ('state', 'in', ['sale', 'done']),
+        ])
+        _logger.info("Found %d sale orders for customer %s", len(sale_orders), customer_id)
+
+        lines = request.env['sale.order.line'].sudo().search([
             ('order_id.partner_id', '=', customer_id),
             ('order_id.state', 'in', ['sale', 'done']),
-            ('product_id.type', '=', 'product'),           # ← hardware = storable product
-        ]
+            ('product_id.type', 'in', ['product', 'consu']),  # ← filter to relevant products
+        ])
 
-        lines = request.env['sale.order.line'].sudo().search(domain)
-        products = lines.mapped('product_id')
+        if not lines:
+            _logger.info("No sale lines found for partner %s", customer_id)
+            return []
 
-        return [{
-            'id': p.id,
-            'name': p.display_name or p.name,
-            'price': p.lst_price or 0.0
-        } for p in products]
+        _logger.info("Found %d sale order lines for customer %s", len(lines), customer_id)
+
+        # Unique products + most recent / highest price or average – here we take last price_unit
+        product_map = {}
+        for line in lines.sorted('create_date', reverse=True):  # recent first
+            pid = line.product_id.id
+            if pid not in product_map:
+                product_map[pid] = {
+                    'id': pid,
+                    'name': line.product_id.display_name,
+                    'price': line.price_unit,
+                    'serial': '',  # ← add real serial logic later if needed
+                }
+
+        result = list(product_map.values())
+        _logger.info("Returning %d unique products for customer %s: %s", len(result), customer_id, result)
+        return result
 
     @http.route('/helpdesk/hardware/submit', type='http', auth="user", website=True, methods=['POST'], csrf=True)
     def submit_hardware_ticket(self, **post):
@@ -48,6 +81,9 @@ class HardwareSupportController(http.Controller):
             issue_type    = post.get('issue_type')
             subject       = post.get('subject')
             description   = post.get('description')
+            customer_name = post.get('customer_name')
+            email         = post.get('email')
+            phone         = post.get('phone')
             product_ids   = request.httprequest.form.getlist('product_ids')
 
             if not all([customer_id, issue_type, subject, description]):
@@ -55,6 +91,9 @@ class HardwareSupportController(http.Controller):
 
             vals = {
                 'customer_id':      int(customer_id),
+                'customer_name':    customer_name,
+                'email':            email,
+                'phone':            phone,
                 'issue_type':       issue_type,
                 'subject':          subject,
                 'description':      description,
