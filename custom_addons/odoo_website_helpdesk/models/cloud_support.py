@@ -21,6 +21,13 @@ class TicketHelpdeskCloud(models.Model):
         ('management', 'Management Issue')
     ], string='Issue Type', help='Type of issue to determine routing.', tracking=True, required=True)
 
+    # Severity Override for Cloud (SLA)
+    severity = fields.Selection([
+        ('critical', 'Critical'),
+        ('high', 'High'),
+        ('normal', 'Normal')    
+    ], string='Severity', default='normal', tracking=True, required=True, help="SLA Severity Level")
+
     # Visibility field for Issue Resolved toggle in Kanban/Form
     issue_fixed_cloud_visible = fields.Boolean(
         string="Issue Fixed Visible (Cloud)",
@@ -106,6 +113,32 @@ class TicketHelpdeskCloud(models.Model):
             ondelete="set null"
         )
     
+    # SLA Fields
+    sla_deadline = fields.Datetime(string="Response Deadline", tracking=True)
+    sla_remaining_time = fields.Char(string="Time Remaining", compute="_compute_sla_remaining_time")
+    
+    @api.depends('sla_deadline', 'stage_id', 'issue_fixed')
+    def _compute_sla_remaining_time(self):
+        for ticket in self:
+            if not ticket.sla_deadline:
+                ticket.sla_remaining_time = False
+                continue
+            
+            # Stop timer if resolved
+            if ticket.issue_fixed == 'yes' or (ticket.stage_id and ticket.stage_id.name in ['Done', 'Closed']):
+                 ticket.sla_remaining_time = "Resolved"
+                 continue
+
+            now = fields.Datetime.now()
+            delta = ticket.sla_deadline - now
+            
+            if delta.total_seconds() > 0:
+                hours, remainder = divmod(delta.total_seconds(), 3600)
+                minutes, seconds = divmod(remainder, 60)
+                ticket.sla_remaining_time = f"{int(hours)}h {int(minutes)}m"
+            else:
+                ticket.sla_remaining_time = "Overdue"
+    
     @api.model
     def create(self, vals):
         # 1. Prepare basic ticket values
@@ -116,6 +149,17 @@ class TicketHelpdeskCloud(models.Model):
 
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('ticket.helpdesk.cloud') or _('New')
+
+        # SLA Calculation
+        severity = vals.get('severity', 'normal')
+        sla_hours = 8  # Default Normal
+        if severity == 'critical':
+            sla_hours = 2
+        elif severity == 'high':
+            sla_hours = 4
+        
+        # Calculate deadline from NOW (since create_date isn't set yet, use fields.Datetime.now())
+        vals['sla_deadline'] = fields.Datetime.now() + timedelta(hours=sla_hours)
 
         # 2. Create the ticket record FIRST
         ticket = super(TicketHelpdeskCloud, self).create(vals)
@@ -689,6 +733,27 @@ class TicketHelpdeskCloud(models.Model):
 
     # Hook into write to trigger notifications
     def write(self, vals):
+        # Update SLA if severity changes
+        if 'severity' in vals:
+            for ticket in self:
+                severity = vals['severity']
+                sla_hours = 8
+                if severity == 'critical':
+                    sla_hours = 2
+                elif severity == 'high':
+                    sla_hours = 4
+                
+                # Base calculation on Create Date to keep original timeline, or Now?
+                # Usually SLA is from *Creation*.
+                create_date = ticket.create_date or fields.Datetime.now()
+                new_deadline = create_date + timedelta(hours=sla_hours)
+                
+                # We can't update 'sla_deadline' inside the loop easily with vals unless we handle batch.
+                # Better to write individually or let super handle it and then correct?
+                # Let's add to vals IF it's a single record or if all have same create_date (unlikely).
+                # Actually, iterate and write IS safer.
+                ticket.sudo().write({'sla_deadline': new_deadline})
+
         # Track old assignee for notification
         old_assigned = {t.id: t.assigned_user_id.id for t in self}
 

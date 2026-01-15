@@ -458,6 +458,13 @@
                                 </div>
 
                             </div>
+                            <!-- SLA Timer (Cloud Only) -->
+                            <t t-if="ticket.sla_remaining_time and ticket._name == 'ticket.helpdesk.cloud' and ticket.stage_id.name not in ['Done', 'Closed']">
+                                <span t-attf-class="badge #{'bg-danger' if 'Overdue' in ticket.sla_remaining_time else 'bg-warning text-dark'} ms-2">
+                                    <i class="fa fa-clock-o me-1"/>
+                                    <t t-esc="ticket.sla_remaining_time"/>
+                                </span>
+                            </t>
                         </div>
                     </section>
                 </div>

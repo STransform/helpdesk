@@ -42,7 +42,7 @@
                             <field name="tenant_id"/>
                             <field name="issue_type" required="1"/>
                             <field name="severity" widget="selection_badge"
-                                options="{'classes': {'low': 'bg-success', 'medium': 'bg-warning', 'high': 'bg-danger'}}"/>
+                                options="{'classes': {'normal': 'bg-success', 'critical': 'bg-warning', 'high': 'bg-danger'}}"/>
                         </group>
                     </group>
                     <group> 
@@ -179,11 +179,11 @@
                                     <t t-if="record.severity.raw_value === 'high'">
                                         <i class="fa fa-exclamation-triangle text-danger fa-lg" title="High Severity"/>
                                     </t>
-                                    <t t-elif="record.severity.raw_value === 'medium'">
-                                        <i class="fa fa-exclamation-circle text-warning fa-lg" title="Medium Severity"/>
+                                    <t t-elif="record.severity.raw_value === 'critical'">
+                                        <i class="fa fa-exclamation-circle text-warning fa-lg" title="Critical Severity"/>
                                     </t>
                                     <t t-else="">
-                                        <i class="fa fa-check-circle text-dark fa-lg" title="Low Severity"/>
+                                        <i class="fa fa-check-circle text-dark fa-lg" title="Normal Severity"/>
                                     </t>
                                 </div>
                                 <div>
