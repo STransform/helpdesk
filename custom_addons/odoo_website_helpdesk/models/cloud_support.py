@@ -58,6 +58,50 @@ class TicketHelpdeskCloud(models.Model):
     is_cloud_engineer = fields.Boolean(compute='_compute_is_cloud_engineer', store=False)
     is_cloud_finance = fields.Boolean(compute='_compute_is_cloud_finance', store=False)
     is_cloud_manager = fields.Boolean(compute='_compute_is_cloud_manager', store=False)
+    
+    # Helper for Search Filter "Assigned to Me"
+    is_financial_unassigned_visible = fields.Boolean(
+        string="Is Financial Unassigned Visible",
+        compute="_compute_is_financial_unassigned_visible",
+        search="_search_is_financial_unassigned_visible"
+    )
+
+    @api.depends_context('uid')
+    @api.depends('issue_type', 'assigned_user_id')
+    def _compute_is_financial_unassigned_visible(self):
+        # We can't easily compute this for all records efficiently in Python for a search domain
+        # But we need it to be searchable. Thus we implement _search method.
+        # The compute is for form/view display if needed.
+        user = self.env.user
+        is_manager = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager') in user.groups_id
+        is_finance = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance') in user.groups_id
+        
+        for ticket in self:
+            if ticket.issue_type == 'financial' and not ticket.assigned_user_id:
+                ticket.is_financial_unassigned_visible = (is_manager or is_finance)
+            else:
+                ticket.is_financial_unassigned_visible = False
+
+    def _search_is_financial_unassigned_visible(self, operator, value):
+        if operator in ('=', '!=') and value in (True, False):
+             # Logic: Return domain that matches tickets where:
+             # Issue=Financial AND Assigned=False AND (User is in Group)
+             # If User NOT in group, then this returns Empty/False for all.
+             
+             user = self.env.user
+             is_allowed = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
+                          user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
+             
+             if not is_allowed:
+                 return [('id', '=', -1)] # Match nothing
+                 
+             op = '=' if (operator == '=' and value is True) or (operator == '!=' and value is False) else '!='
+             
+             if op == '=':
+                 return [('issue_type', '=', 'financial'), ('assigned_user_id', '=', False)]
+             else:
+                 return ['|', ('issue_type', '!=', 'financial'), ('assigned_user_id', '!=', False)]
+        return []
 
     is_assignee = fields.Boolean(
         string="Is Current Assignee",
@@ -176,7 +220,27 @@ class TicketHelpdeskCloud(models.Model):
             engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
             if engineer_group and engineer_group.users:
                 assigned_user = engineer_group.users[0]
-        elif issue_type in ('financial', 'management'):
+        
+        elif issue_type == 'financial':
+            # Notify BOTH Manager and Finance teams, but do NOT auto-assign
+            manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+            finance_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+            
+            recipients = []
+            if manager_group: recipients += manager_group.users.ids
+            if finance_group: recipients += finance_group.users.ids
+            
+            if recipients:
+                # Deduplicate
+                recipients = list(set(recipients))
+                ticket._send_notification(
+                    title="New Financial Support Ticket",
+                    message=f"New Financial Ticket {ticket.name} has been created.\nSubject: {ticket.subject}",
+                    user_ids=self.env['res.users'].browse(recipients)
+                )
+            # assigned_user remains False
+
+        elif issue_type == 'management':
             manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
             if manager_group and manager_group.users:
                 assigned_user = manager_group.users[0]
@@ -360,12 +424,24 @@ class TicketHelpdeskCloud(models.Model):
                 )
 
             elif ticket.issue_type == 'financial':
-                # Only Cloud Manager can assign to Finance team
+                # Cloud Manager OR Finance Team can assign
                 ticket.can_assign = (
                     in_progress
-                    and ticket.is_cloud_manager
+                    and (ticket.is_cloud_manager or ticket.is_cloud_finance)
                     and not_resolved
-                    and not ticket.formally_assigned  # Hide after assigned
+                    # and not ticket.formally_assigned  # Removed this restriction to allow re-assignment if needed? 
+                    # User says "make the button Assign for finance team too... currently its only for ... manager"
+                    # But if I keep 'not formally_assigned', it disappears once assigned.
+                    # Usually "Assign" button should stay to allow re-assign? Or maybe disappear?
+                    # "make the button Assign visible for both finance team and cloud dept manager"
+                    # In technical block, it disappears after formal assignment (line 416).
+                    # I should probably keep consistency or allow re-assignment.
+                    # Given the user wants to *assign* (process), likely primarily for initial assignment.
+                    # But if re-assignment is needed... standard helpdesk usually allows reassign.
+                    # I will comment out 'not ticket.formally_assigned' or keep it?
+                    # The prompt says: "make the button Assign for finance team too... currently its only for cloud dept manager".
+                    # I will stick to the existing pattern but add Finance group.
+                    and not ticket.formally_assigned 
                 )
                 # No escalation allowed for financial tickets
                 ticket.can_escalate = False
@@ -733,6 +809,23 @@ class TicketHelpdeskCloud(models.Model):
 
     # Hook into write to trigger notifications
     def write(self, vals):
+        # STAGE VALIDATION
+        if 'stage_id' in vals:
+            for ticket in self:
+                target_stage = self.env['ticket.stage'].browse(vals['stage_id'])
+                
+                # Use issue_fixed from vals if present, otherwise from record
+                is_resolved = vals.get('issue_fixed') == 'yes' or (vals.get('issue_fixed') is None and ticket.issue_fixed == 'yes')
+                
+                # 1. Validation for moving to "Done" (Manual move prevention)
+                if target_stage.name == 'Done' and not is_resolved:
+                     raise ValidationError(_("Ticket cannot be closed until customer confirms resolution. Use the 'Mark Resolved' button or wait for customer confirmation."))
+
+                # 2. Validation for moving to "Closed"
+                # "you can not move to closed ,untill the ticket is resolved."
+                if target_stage.name in ['Closed', 'Close'] and not is_resolved:
+                    raise ValidationError(_("You cannot move to closed, until the ticket is resolved."))
+
         # Update SLA if severity changes
         if 'severity' in vals:
             for ticket in self:
@@ -964,7 +1057,8 @@ class CloudAssignTicketWizard(models.TransientModel):
             if issue_type == 'technical':
                 group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
             elif issue_type == 'financial':
-                group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)
+                # Allow assigning to ANY user (no domain restriction)
+                group = False
             else:  # management or fallback
                 eng = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
                 fin = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance', raise_if_not_found=False)

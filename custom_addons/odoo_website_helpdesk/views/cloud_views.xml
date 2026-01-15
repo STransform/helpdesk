@@ -285,7 +285,7 @@
                 <filter string="Financial" name="financial" domain="[('issue_type', '=', 'financial')]"/>
                 <filter string="Management" name="management" domain="[('issue_type', '=', 'management')]"/>
                 <separator/>
-                <filter string="My Tickets" name="my_tickets" domain="[('assigned_user_id', '=', uid)]"/>
+                <filter string="My Tickets" name="my_tickets" domain="['|', ('assigned_user_id', '=', uid), ('is_financial_unassigned_visible', '=', True)]"/>
                 <group expand="0" string="Group By">
                     <filter name="group_stage" string="Stage" context="{'group_by':'stage_id'}"/>
                     <filter name="group_issue_type" string="Issue Type" context="{'group_by':'issue_type'}"/>
