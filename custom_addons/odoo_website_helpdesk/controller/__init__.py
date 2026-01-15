@@ -8,3 +8,4 @@ from . import website_ticket
 from . import auth_signup
 from . import cloud_controller
 from . import hardware_controller
+from . import home_controller
