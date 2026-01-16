@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <data>
+        <!-- Main Home Page Template -->
+        <template id="home_page" name="NID Helpdesk Home">
+            <t t-call="website.layout">
+                <t t-set="head">
+                    <title>NID Helpdesk - Professional IT Support Services</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+                    <style>
+                        * { box-sizing: border-box; }
+                        body { 
+                            font-family: 'Inter', sans-serif; 
+                            margin: 0;
+                            overflow-x: hidden;
+                        }
+                        
+                        /* Hero Section */
+                        .hero-section {
+                            background: linear-gradient(135deg, #0a0c14ff 0%, #242127ff 100%);
+                            color: white;
+                            padding: 120px 0 100px;
+                            text-align: center;
+                            position: relative;
+                            overflow: hidden;
+                        }
+                        .hero-section::before {
+                            content: '';
+                            position: absolute;
+                            top: 0;
+                            left: 0;
+                            right: 0;
+                            bottom: 0;
+                            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="2" fill="white" opacity="0.1"/></svg>');
+                            animation: float 20s infinite linear;
+                        }
+                        @keyframes float {
+                            from { transform: translateY(0); }
+                            to { transform: translateY(-100px); }
+                        }
+                        .hero-content {
+                            position: relative;
+                            z-index: 1;
+                        }
+                        .hero-title {
+                            font-size: 3.5rem;
+                            font-weight: 800;
+                            margin-bottom: 1rem;
+                            text-shadow: 0 4px 20px rgba(0,0,0,0.2);
+                        }
+                        .hero-subtitle {
+                            font-size: 1.5rem;
+                            font-weight: 400;
+                            opacity: 0.95;
+                            margin-bottom: 2rem;
+                        }
+                        
+                        /* Services Section */
+                        .services-section {
+                            padding: 80px 0;
+                            background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);
+                        }
+                        .section-title {
+                            text-align: center;
+                            font-size: 2.5rem;
+                            font-weight: 700;
+                            margin-bottom: 1rem;
+                            color: #2d3748;
+                        }
+                        .section-subtitle {
+                            text-align: center;
+                            font-size: 1.2rem;
+                            color: #718096;
+                            margin-bottom: 4rem;
+                        }
+                        
+                        /* Service Cards */
+                        .service-card {
+                            background: white;
+                            border-radius: 20px;
+                            padding: 40px 30px;
+                            text-align: center;
+                            transition: all 0.3s ease;
+                            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+                            height: 100%;
+                            position: relative;
+                            overflow: hidden;
+                        }
+                        .service-card::before {
+                            content: '';
+                            position: absolute;
+                            top: 0;
+                            left: 0;
+                            right: 0;
+                            height: 5px;
+                            background: linear-gradient(90deg, #0f0f10ff, #2d2a31ff);
+                            transform: scaleX(0);
+                            transition: transform 0.3s ease;
+                        }
+                        .service-card:hover {
+                            transform: translateY(-10px);
+                            box-shadow: 0 12px 40px rgba(102, 126, 234, 0.25);
+                        }
+                        .service-card:hover::before {
+                            transform: scaleX(1);
+                        }
+                        .service-icon {
+                            width: 80px;
+                            height: 80px;
+                            margin: 0 auto 25px;
+                            background: linear-gradient(135deg, #ec3716ff 0%, #0f0b0bff 100%);
+                            border-radius: 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 2.5rem;
+                            color: white;
+                            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.3);
+                        }
+                        .service-title {
+                            font-size: 1.5rem;
+                            font-weight: 700;
+                            margin-bottom: 15px;
+                            color: #2d3748;
+                        }
+                        .service-description {
+                            color: #718096;
+                            margin-bottom: 25px;
+                            line-height: 1.6;
+                        }
+                        .service-btn {
+                            display: inline-block;
+                            padding: 12px 30px;
+                            background: linear-gradient(135deg, #090a0bff 0%, #241b2bff 100%);
+                            color: white;
+                            text-decoration: none;
+                            border-radius: 50px;
+                            font-weight: 600;
+                            transition: all 0.3s ease;
+                            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+                        }
+                        .service-btn:hover {
+                            transform: translateY(-2px);
+                            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.4);
+                            color: white;
+                            text-decoration: none;
+                        }
+                        
+                        /* Features Section */
+                        .features-section {
+                            padding: 80px 0;
+                            background: white;
+                        }
+                        .feature-card {
+                            text-align: center;
+                            padding: 30px 20px;
+                        }
+                        .feature-icon {
+                            width: 60px;
+                            height: 60px;
+                            margin: 0 auto 20px;
+                            background: linear-gradient(135deg, #ec3716ff 0%, #0f0b0bff 100%);
+                            border-radius: 15px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            font-size: 1.8rem;
+                            color: #667eea;
+                        }
+                        .feature-title {
+                            font-size: 1.2rem;
+                            font-weight: 600;
+                            margin-bottom: 10px;
+                            color: #2d3748;
+                        }
+                        .feature-text {
+                            color: #718096;
+                            font-size: 0.95rem;
+                        }
+                        
+                        /* Responsive */
+                        @media (max-width: 768px) {
+                            .hero-title { font-size: 2.5rem; }
+                            .hero-subtitle { font-size: 1.2rem; }
+                            .section-title { font-size: 2rem; }
+                            .service-card { margin-bottom: 30px; }
+                        }
+                    </style>
+                </t>
+
+                <div id="wrap">
+                    <!-- Hero Section -->
+                    <section class="hero-section">
+                        <div class="container hero-content">
+                            <h1 class="hero-title">Welcome to Helpdesk</h1>
+                            <p class="hero-subtitle">Professional IT Support Services for Your Business</p>
+                        </div>
+                    </section>
+
+                    <!-- Services Section -->
+                    <section class="services-section">
+                        <div class="container">
+                            <h2 class="section-title">Our Support Services</h2>
+                            <p class="section-subtitle">Choose the right support for your needs</p>
+                            
+                            <div class="row g-4">
+                                <!-- NID Support -->
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="service-card">
+                                        <div class="service-icon">
+                                            <i class="fa fa-headset"></i>
+                                        </div>
+                                        <h3 class="service-title">NID Support</h3>
+                                        <p class="service-description">
+                                            General helpdesk support for technical issues, administrative tasks, and logistics.
+                                        </p>
+                                        <a href="/helpdesk/nid" class="service-btn">
+                                            Get Support <i class="fa fa-arrow-right ms-2"></i>
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- Cloud Support -->
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="service-card">
+                                        <div class="service-icon">
+                                            <i class="fa fa-cloud"></i>
+                                        </div>
+                                        <h3 class="service-title">Cloud Services</h3>
+                                        <p class="service-description">
+                                            Expert support for cloud infrastructure, technical issues, and billing inquiries.
+                                        </p>
+                                        <a href="/helpdesk/cloud" class="service-btn">
+                                            Get Support <i class="fa fa-arrow-right ms-2"></i>
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- Software Support -->
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="service-card">
+                                        <div class="service-icon">
+                                            <i class="fa fa-code"></i>
+                                        </div>
+                                        <h3 class="service-title">Software Support</h3>
+                                        <p class="service-description">
+                                            Dedicated support for software projects, bug fixes, and feature development.
+                                        </p>
+                                        <a href="/helpdesk/software" class="service-btn">
+                                            Get Support <i class="fa fa-arrow-right ms-2"></i>
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- Hardware Support -->
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="service-card">
+                                        <div class="service-icon">
+                                            <i class="fa fa-server"></i>
+                                        </div>
+                                        <h3 class="service-title">Hardware Support</h3>
+                                        <p class="service-description">
+                                            Professional hardware support for technical, financial, and management issues.
+                                        </p>
+                                        <a href="/helpdesk/hardware" class="service-btn">
+                                            Get Support <i class="fa fa-arrow-right ms-2"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Features Section -->
+                    <section class="features-section">
+                        <div class="container">
+                            <h2 class="section-title">Why Choose Us</h2>
+                            <p class="section-subtitle">We provide exceptional support services</p>
+                            
+                            <div class="row g-4">
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="feature-card">
+                                        <div class="feature-icon">
+                                            <i class="fa fa-clock"></i>
+                                        </div>
+                                        <h4 class="feature-title">24/7 Support</h4>
+                                        <p class="feature-text">Round-the-clock assistance whenever you need it</p>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="feature-card">
+                                        <div class="feature-icon">
+                                            <i class="fa fa-bolt"></i>
+                                        </div>
+                                        <h4 class="feature-title">Fast Response</h4>
+                                        <p class="feature-text">Quick turnaround times for all support requests</p>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="feature-card">
+                                        <div class="feature-icon">
+                                            <i class="fa fa-users"></i>
+                                        </div>
+                                        <h4 class="feature-title">Expert Team</h4>
+                                        <p class="feature-text">Skilled professionals ready to solve your issues</p>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-3 col-md-6">
+                                    <div class="feature-card">
+                                        <div class="feature-icon">
+                                            <i class="fa fa-shield-alt"></i>
+                                        </div>
+                                        <h4 class="feature-title">Secure &amp; Reliable</h4>
+                                        <p class="feature-text">Your data and systems are in safe hands</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </t>
+        </template>
+    </data>
+</odoo>

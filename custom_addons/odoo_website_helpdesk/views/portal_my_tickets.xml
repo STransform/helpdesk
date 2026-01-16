@@ -26,7 +26,7 @@
                 .avatar-initials {
                     width: 32px; height: 32px;
                     border-radius: 50%;
-                    background: #667eea;
+                    background: #0e0e0fff;
                     color: white;
                     font-weight: 600;
                     font-size: 0.75rem;
@@ -35,13 +35,15 @@
                     justify-content: center;
                 }
                 .badge-sm { font-size: 0.7rem; padding: 0.25em 0.6em; }
+
+                
             </style>
         </t>
 
         <div id="wrap" class="oe_structure">
             <!-- Header -->
           <section class="py-4 text-white" 
-                    style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
+                    style="background: linear-gradient(135deg, #0b0b0dff 0%, #d0cfdcff 100%);">
                 <div class="container text-center">
                     <i class="fa fa-headset fa-2x mb-2"></i>
                     <h3 class="fw-bold mb-1" style="font-size: 1.75rem;">Support Tickets</h3>
@@ -220,7 +222,7 @@
                 <div id="wrap" class="oe_structure">
 
                     <!-- Header – common for all -->
-                    <section class="py-4 text-white" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
+                    <section class="py-4 text-white" style="background: linear-gradient(135deg, #0f0f10ff 0%, #bdbdbeff 100%);">
                         <div class="container">
                             <h2 class="fw-bold mb-1">
                                 Ticket: <t t-esc="ticket.name"/>
@@ -231,7 +233,7 @@
                                     <t t-else="">NID</t>
                                 </span>
                             </h2>
-                            <p class="mb-0 text-light">Subject: <strong><t t-esc="ticket.subject or '—'"/></strong></p>
+                            
                         </div>
                     </section>
 
@@ -274,6 +276,25 @@
                                                         <t t-esc="ticket.assigned_user_id.name or 'Not Assigned'"/>
                                                     </p>
                                                 </div>
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <div class="card-header bg-light fw-semibold">Subject</div>
+                                                        <div class="card-body">
+                                                            <t t-esc="ticket.subject or '—'"/>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="card-header bg-light fw-semibold">Description</div>
+                                                        <div class="card-body">
+                                                            <div t-field="ticket.description" t-options="{'widget': 'html'}"/>
+                                                            <t t-if="not ticket.description">
+                                                                <em class="text-muted">No description provided.</em>
+                                                            </t>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+
                                             </div>
                                         </div>
                                     </div>
@@ -352,18 +373,6 @@
                                             </div>
                                         </div>
                                     </t>
-
-                                    <!-- Description (common) -->
-                                    <div class="card border-0 shadow-sm mb-4">
-                                        <div class="card-header bg-light fw-semibold">Description</div>
-                                        <div class="card-body">
-                                            <div t-field="ticket.description" t-options="{'widget': 'html'}"/>
-                                            <t t-if="not ticket.description">
-                                                <em class="text-muted">No description provided.</em>
-                                            </t>
-                                        </div>
-                                    </div>
-
                                     <!-- Attachments  -->
                                     <t t-if="ticket.attachment_ids">
                                         <div class="card border-0 shadow-sm mb-4">
@@ -381,9 +390,9 @@
                                             </div>
                                         </div>
                                     </t> 
-
+                                     <!-- live chat for all ticket support-->
                                     <div class="o_portal_messages_container mt32">
-                                        <h3>Chat History</h3>
+                                        <h3>Live chat</h3>
                                         <t t-call="portal.message_thread">
                                             <t t-set="object" t-value="ticket"/>
                                             <t t-set="token" t-value="ticket.access_token"/>
@@ -397,8 +406,6 @@
 
                                 <!-- Right sidebar – Rating & Actions -->
                                 <div class="col-lg-4">
-
-
                                     <!-- Customer Resolve Button (only if not already resolved) -->
                                     <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.issue_fixed != 'yes' and ticket.stage_id.name not in ('Done', 'Closed')">
                                         <div class="card border-0 shadow-sm mb-4">
@@ -459,7 +466,7 @@
 
                             </div>
                             <!-- SLA Timer (Cloud Only) -->
-                            <t t-if="ticket.sla_remaining_time and ticket._name == 'ticket.helpdesk.cloud' and ticket.stage_id.name not in ['Done', 'Closed']">
+                            <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.sla_remaining_time and ticket.stage_id.name not in ['Done', 'Closed']">
                                 <span t-attf-class="badge #{'bg-danger' if 'Overdue' in ticket.sla_remaining_time else 'bg-warning text-dark'} ms-2">
                                     <i class="fa fa-clock-o me-1"/>
                                     <t t-esc="ticket.sla_remaining_time"/>

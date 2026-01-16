@@ -96,8 +96,7 @@ class CloudAwareCustomerPortal(CustomerPortal):
     ], type='http', auth="user", website=True)
     def portal_ticket_detail_unified(self, ticket_id, **kw):
         partner = request.env.user.partner_id
-
-        # Try each possible model
+        user = request.env.user
         ticket = None
         for model_name in [
             'ticket.helpdesk.hardware',
@@ -107,9 +106,16 @@ class CloudAwareCustomerPortal(CustomerPortal):
         ]:
             TicketModel = request.env[model_name].sudo()
             candidate = TicketModel.browse(ticket_id)
-            if candidate.exists() and candidate.customer_id == partner:
-                ticket = candidate
-                break
+            if candidate.exists():
+                # Hardware tickets: Allow access if user is customer OR creator
+                if model_name == 'ticket.helpdesk.hardware':
+                    if candidate.customer_id == partner or candidate.user_id == user:
+                        ticket = candidate
+                        break
+                # Other tickets: Standard customer check
+                elif candidate.customer_id == partner:
+                    ticket = candidate
+                    break
 
         if not ticket:
             return request.redirect('/my/tickets')

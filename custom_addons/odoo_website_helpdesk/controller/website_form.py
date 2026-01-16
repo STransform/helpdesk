@@ -298,10 +298,10 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
 
         return request.render('odoo_website_helpdesk.supervisor_ticket_form', values)
-
+    # for rating customer rating the ticket,cloud,software,hardware,nid
     @http.route('/rating/<string:model_name>/<int:ticket_id>', type='http', auth="public", website=True, sitemap=False)
     def rating_page(self, model_name, ticket_id, **kw):
-        allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software']
+        allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software', 'ticket.helpdesk.hardware']
         if model_name not in allowed_models:
             return request.redirect('/my/tickets')
 
@@ -314,7 +314,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
     @http.route('/rating/<string:model_name>/<int:ticket_id>/submit', type='http', auth="public", website=True, csrf=True)
     def submit_rating(self, model_name, ticket_id, **post):
-        allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software']
+        allowed_models = ['ticket.helpdesk', 'ticket.helpdesk.cloud', 'ticket.helpdesk.software', 'ticket.helpdesk.hardware']
         if model_name not in allowed_models:
             return request.redirect('/my/tickets')
 

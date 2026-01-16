@@ -36,7 +36,7 @@
                   action="odoo_website_helpdesk.action_ticket_cloud_management"
                   sequence="60"/>
         <menuitem id="menu_helpdesk_cloud_dashboard_root"
-                  name="Dashboard"
+                  name="Cloud Dashboard"
                   parent="odoo_website_helpdesk.menu_helpdesk"
                   sequence="25"
                   groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_cloud_finance,odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_ceo,base.group_system"/>
@@ -46,7 +46,7 @@
                   action="odoo_website_helpdesk.action_cloud_portal_dashboard"
                   sequence="10"/>
         <menuitem id="menu_helpdesk_cloud_reports"
-                  name="Reports"
+                  name="Cloud Reports"
                   parent="menu_helpdesk_cloud_dashboard_root"
                   action="odoo_website_helpdesk.action_cloud_helpdesk_report_client"
                   sequence="20"/>

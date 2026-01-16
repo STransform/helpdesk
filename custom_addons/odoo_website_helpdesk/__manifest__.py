@@ -92,6 +92,7 @@
         'views/consent_form_type_views.xml',
         'views/assign_cities_wizard_views.xml',
         'views/portal_my_tickets.xml',
+        'views/home_page.xml',
         'views/faq_views.xml',
         'views/website_templates.xml',
         'views/helpdesk_selection.xml',
