@@ -108,7 +108,7 @@
                             width: 80px;
                             height: 80px;
                             margin: 0 auto 25px;
-                            background: linear-gradient(135deg, #ec3716ff 0%, #0f0b0bff 100%);
+                            background: linear-gradient(135deg, #fb2803ff 0%, #ef7a7aff 100%);
                             border-radius: 20px;
                             display: flex;
                             align-items: center;
