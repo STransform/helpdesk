@@ -320,6 +320,70 @@
                             </div>
                         </div>
                     </section>
+
+                    <!-- Customer Ratings Section -->
+                    <section class="ratings-section">
+                        <div class="container">
+                            <!-- Statistics Header -->
+                            <t t-if="rating_stats['total_rated'] > 0">
+                                <div class="row align-items-center mb-5">
+                                    <div class="col-md-12 text-center">
+                                        <h2 class="section-title mb-1">Customer Reviews</h2>
+                                        <div class="d-inline-flex align-items-center justify-content-center bg-white px-4 py-2 rounded-pill shadow-sm mt-2">
+                                            <span class="display-6 fw-bold text-primary me-2"><t t-esc="rating_stats['average']"/></span>
+                                            <span class="fs-4 text-warning me-3">★</span>
+                                            <div class="text-muted border-start ps-3">
+                                                Based on <strong class="text-dark"><t t-esc="rating_stats['total_rated']"/></strong> reviews
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <div class="text-center mb-5">
+                                    <h2 class="section-title">Customer Reviews</h2>
+                                    <p class="section-subtitle">Be the first to leave us a review!</p>
+                                </div>
+                            </t>
+
+                            <div class="row g-4">
+                                <!-- Dynamic Testimonials Loop -->
+                                <t t-foreach="testimonials" t-as="testimonial">
+                                    <div class="col-lg-3 col-md-6">
+                                        <div class="rating-card">
+                                            <div class="rating-stars">
+                                                <!-- Dynamic Stars -->
+                                                <t t-foreach="range(testimonial['rating'])" t-as="i">
+                                                    <i class="fa fa-star"></i>
+                                                </t>
+                                                <!-- Empty Stars (optional, keep clean for now or add if needed) -->
+                                            </div>
+                                            <p class="rating-text">"<t t-esc="testimonial['comment']"/>"</p>
+                                            <div class="rating-author">
+                                                <t t-if="testimonial['avatar_url']">
+                                                    <img t-att-src="testimonial['avatar_url']" class="author-avatar p-0" alt="Avatar"/>
+                                                </t>
+                                                <t t-else="">
+                                                    <div class="author-avatar"><t t-esc="testimonial['customer_name'][:2].upper()"/></div>
+                                                </t>
+                                                <div class="author-info">
+                                                    <h5 class="author-name"><t t-esc="testimonial['customer_name']"/></h5>
+                                                    <span class="author-role"><t t-esc="testimonial['role']"/></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </t>
+                                
+                                <!-- Fallback if no testimonials found -->
+                                <t t-if="not testimonials">
+                                    <div class="col-12 text-center py-5">
+                                        <p class="text-muted">No testimonials available at the moment.</p>
+                                    </div>
+                                </t>
+                            </div>
+                        </div>
+                    </section>
                 </div>
             </t>
         </template>
