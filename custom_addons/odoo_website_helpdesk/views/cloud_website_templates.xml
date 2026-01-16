@@ -132,7 +132,7 @@
                                                         <option value="" disabled="" selected="">-- <t t-esc="ph.get('select_issue_type', 'Select Issue Type')"/> --</option>
                                                         <option value="technical">Technical Issue</option>
                                                         <option value="financial">Financial / Billing Issue</option>
-                                                        <option value="management">Management / Escalation</option>
+                                                        <option value="management">Management Issue</option>
                                                     </select>
                                                 </div>
                                             </div>
