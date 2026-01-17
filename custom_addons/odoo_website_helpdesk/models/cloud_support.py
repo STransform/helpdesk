@@ -712,7 +712,7 @@ class TicketHelpdeskCloud(models.Model):
 
         return {
             'type': 'ir.actions.report',
-            'report_name': 'odoo_website_helpdesk.report_ticket_helpdesk_cloud_template',
+            'report_name': 'odoo_website_helpdesk.action_report_cloud_ticket',
             'model': 'ticket.helpdesk.cloud',
             'report_type': 'qweb-pdf',
             'context': {
