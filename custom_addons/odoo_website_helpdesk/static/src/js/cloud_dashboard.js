@@ -118,7 +118,7 @@ export class CloudPortalDashboard extends Component {
         }
 
         const dataset = config.datasets[0];
-        const colors = ['#4361ee', '#3f37c9', '#7209b7', '#4cc9f0', '#06d6a0', '#ffd60a', '#ff6b6b'];
+        const colors = ['#e83c12ff', '#0f0e19ff', '#7209b7', '#4cc9f0', '#06d6a0', '#ffd60a', '#ff6b6b'];
 
         let bg = [];
         for (let i = 0; i < config.labels.length; i++) {
