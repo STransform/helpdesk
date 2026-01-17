@@ -43,7 +43,7 @@
         <div id="wrap" class="oe_structure">
             <!-- Header -->
           <section class="py-4 text-white" 
-                    style="background: linear-gradient(135deg, #0b0b0dff 0%, #d0cfdcff 100%);">
+                    style="background: linear-gradient(135deg, #0b0b0dff 0%, #69686fff 100%);">
                 <div class="container text-center">
                     <i class="fa fa-headset fa-2x mb-2"></i>
                     <h3 class="fw-bold mb-1" style="font-size: 1.75rem;">Support Tickets</h3>
@@ -247,6 +247,12 @@
 
                                     <!-- Basic Info Card -->
                                     <div class="card border-0 shadow-sm mb-4">
+                                          <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.sla_remaining_time and ticket.stage_id.name not in ['Done', 'Closed']">
+                                            <span t-attf-class="badge #{'bg-danger' if 'Overdue' in ticket.sla_remaining_time else 'bg-warning text-dark'} ms-2">
+                                                <i class="fa fa-clock-o me-1"/>
+                                                <t t-esc="ticket.sla_remaining_time"/>
+                                            </span>
+                                        </t>
                                         <div class="card-header bg-light fw-semibold">Ticket Information</div>
                                         <div class="card-body">
                                             <div class="row g-3">
@@ -351,13 +357,13 @@
                                                     </div>
                                                     <div class="col-md-6">
                                                         <t t-if="ticket.total_cost > 0">
-                                                            <p><strong>Est. Product Value:</strong> 
+                                                            <p><strong>Est. Product Price:</strong> 
                                                                 <t t-esc="ticket.total_cost" t-options="{'widget': 'monetary', 'display_currency': ticket.env.company.currency_id}"/>
                                                             </p>
                                                         </t>
                                                     </div>
                                                     <div class="col-12" t-if="ticket.hardware_product_ids">
-                                                        <strong>Related Products:</strong>
+                                                        <strong> Products:</strong>
                                                         <ul class="mb-0 mt-1 ps-3">
                                                             <t t-foreach="ticket.hardware_product_ids" t-as="prod">
                                                                 <li>
@@ -390,16 +396,7 @@
                                             </div>
                                         </div>
                                     </t> 
-                                     <!-- live chat for all ticket support-->
-                                    <div class="o_portal_messages_container mt32">
-                                        <h3>Live chat</h3>
-                                        <t t-call="portal.message_thread">
-                                            <t t-set="object" t-value="ticket"/>
-                                            <t t-set="token" t-value="ticket.access_token"/>
-                                            <t t-set="pid" t-value="pid"/>
-                                            <t t-set="hash" t-value="hash"/>
-                                        </t>
-                                    </div>
+
 
                                 </div>
                                 
@@ -414,9 +411,10 @@
                                             </div>
                                             <div class="card-body text-center">
                                                 <p class="mb-3">If your issue has been resolved, please confirm below.</p>
-                                                <a t-att-href="'/my/tickets/cloud/' + str(ticket.id) + '/resolve'"
-                                                class="btn btn-success rounded-pill px-5 py-3 shadow-sm btn-hover-lift"
-                                                onclick="return confirm('Are you sure your issue is resolved? This will close the ticket.')">
+                                                <a href="#" 
+                                                   class="btn btn-warning rounded-pill px-5 py-3 shadow-sm btn-hover-lift"
+                                                   data-bs-toggle="modal" 
+                                                   data-bs-target="#resolveModal">
                                                     <i class="fa fa-check me-2"></i> Mark as Resolved
                                                 </a>
                                             </div>
@@ -461,6 +459,16 @@
                                             <i class="fa fa-arrow-left me-2"></i> Back to My Tickets
                                         </a>
                                     </div>
+                                                                         <!-- live chat for all ticket support-->
+                                    <div class="o_portal_messages_container mt32">
+                                        <h3>Live chat</h3>
+                                        <t t-call="portal.message_thread">
+                                            <t t-set="object" t-value="ticket"/>
+                                            <t t-set="token" t-value="ticket.access_token"/>
+                                            <t t-set="pid" t-value="pid"/>
+                                            <t t-set="hash" t-value="hash"/>
+                                        </t>
+                                    </div>
 
                                 </div>
 
@@ -474,6 +482,32 @@
                             </t>
                         </div>
                     </section>
+
+                    <!-- Resolve Confirmation Modal -->
+                    <div class="modal fade" id="resolveModal" tabindex="-1" aria-labelledby="resolveModalLabel" aria-hidden="true">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow-lg rounded-4">
+                                <div class="modal-header border-0 pb-0">
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                </div>
+                                <div class="modal-body text-center pb-4 px-4">
+                                    <div class="mb-3">
+                                        <div class="d-inline-flex align-items-center justify-content-center bg-dark bg-opacity-10 p-3 rounded-circle">
+                                            <i class="fa fa-check-circle text-dark fa-3x"></i>
+                                        </div>
+                                    </div>
+                                    <h4 class="modal-title fw-bold mb-2">Resolve Ticket?</h4>
+                                    <p class="text-muted">Are you sure your issue is resolved? This action will mark the ticket as done.</p>
+                                </div>
+                                <div class="modal-footer border-0 justify-content-center pt-0 pb-5">
+                                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Cancel</button>
+                                    <a t-att-href="'/my/tickets/cloud/' + str(ticket.id) + '/resolve'" class="btn btn-success rounded-pill px-4">
+                                        Yes, It's Resolved
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </t>
         </template>
