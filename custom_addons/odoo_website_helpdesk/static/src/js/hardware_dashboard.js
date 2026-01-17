@@ -11,7 +11,6 @@ export class HardwareDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
-        this.action = useService("action");
 
         this.state = useState({
             total: 0,
@@ -39,7 +38,7 @@ export class HardwareDashboard extends Component {
 
         // Calculate Metrics
         this.state.total = tickets.length;
-        this.state.draft = tickets.filter(t => t.stage_id[1] === 'Draft').length; // Assuming 'Draft' name or we can use XML ID logic if returned
+        this.state.draft = tickets.filter(t => t.stage_id[1] === 'Draft' || t.stage_id[1] === 'Inbox').length;
         this.state.in_progress = tickets.filter(t => t.stage_id[1] === 'In Progress').length;
         this.state.resolved = tickets.filter(t => ['Done', 'Closed', 'Solved'].includes(t.stage_id[1])).length;
 
@@ -61,38 +60,44 @@ export class HardwareDashboard extends Component {
     }
 
     // Actions
-    viewAllTickets() {
+    viewAllTickets = () => {
         this.action.doAction('odoo_website_helpdesk.action_ticket_helpdesk_hardware');
     }
-    viewDraft() {
+
+    viewDraft = () => {
         this.action.doAction({
             type: 'ir.actions.act_window',
             res_model: 'ticket.helpdesk.hardware',
-            view_mode: 'list,form',
-            domain: [['stage_id.name', '=', 'Draft']],
-            name: 'Draft Tickets'
+            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+            view_mode: 'kanban,list,form',
+            domain: [['stage_id.name', 'in', ['Draft', 'Inbox']]],
+            name: 'Pending Tickets'
         });
     }
-    viewInProgress() {
+
+    viewInProgress = () => {
         this.action.doAction({
             type: 'ir.actions.act_window',
             res_model: 'ticket.helpdesk.hardware',
-            view_mode: 'list,form',
+            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+            view_mode: 'kanban,list,form',
             domain: [['stage_id.name', '=', 'In Progress']],
             name: 'In Progress Tickets'
         });
     }
-    viewResolved() {
+
+    viewResolved = () => {
         this.action.doAction({
             type: 'ir.actions.act_window',
             res_model: 'ticket.helpdesk.hardware',
-            view_mode: 'list,form',
-            domain: [['stage_id.name', 'in', ['Done', 'Closed']]],
+            views: [[false, 'kanban'], [false, 'list'], [false, 'form']],
+            view_mode: 'kanban,list,form',
+            domain: [['stage_id.name', 'in', ['Done', 'Closed', 'Solved']]],
             name: 'Resolved Tickets'
         });
     }
 
-    onChartTypeChange() {
+    onChartTypeChange = () => {
         // Trigger re-render if needed, handled by useState
     }
 }
