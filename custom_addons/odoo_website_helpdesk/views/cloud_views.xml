@@ -4,7 +4,7 @@
         <field name="name">ticket.helpdesk.cloud.form</field>
         <field name="model">ticket.helpdesk.cloud</field>
         <field name="arch" type="xml">
-            <form string="Cloud Support Ticket" create="false">
+            <form string="Cloud Support Ticket" create="false" class="o_cloud_floating_chat_form">
             <header>
                     <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
                     

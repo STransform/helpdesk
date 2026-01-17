@@ -125,6 +125,7 @@
             '/odoo_website_helpdesk/static/src/js/signup_validation.js',
             '/odoo_website_helpdesk/static/src/js/signup_support_type.js',
             '/odoo_website_helpdesk/static/src/js/hardware_form.js',
+          
         ],
 
       'web.assets_backend': [
