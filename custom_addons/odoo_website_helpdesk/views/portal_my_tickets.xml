@@ -220,6 +220,73 @@
 <template id="portal_ticket_details" name="Ticket Details">
             <t t-call="website.layout">
                 <div id="wrap" class="oe_structure">
+                    <style>
+                        /* Floating Chat Styles */
+                        .floating-chat-btn {
+                            position: fixed;
+                            bottom: 30px;
+                            right: 30px;
+                            width: 60px;
+                            height: 60px;
+                            border-radius: 50%;
+                            background-color: #0b0b0d; /* Primary dark */
+                            color: white;
+                            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+                            z-index: 1050;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            cursor: pointer;
+                            transition: transform 0.2s ease, background-color 0.2s;
+                        }
+                        .floating-chat-btn:hover {
+                            transform: scale(1.05);
+                            background-color: #212529;
+                            color: white;
+                        }
+                        .floating-chat-window {
+                            position: fixed;
+                            bottom: 100px;
+                            right: 30px;
+                            width: 380px;
+                            max-width: 90vw;
+                            height: 600px;
+                            max-height: 70vh;
+                            background: white;
+                            border-radius: 12px;
+                            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+                            z-index: 1050;
+                            display: flex;
+                            flex-direction: column;
+                            overflow: hidden;
+                            border: 1px solid rgba(0,0,0,0.05);
+                        }
+                        .chat-header {
+                            background: #0b0b0d;
+                            color: white;
+                            padding: 15px 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                        }
+                        .chat-body-scroll {
+                            flex: 1;
+                            overflow-y: auto;
+                            background: #f8f9fa;
+                            padding: 0;
+                        }
+                        /* Customizing Odoo Chatter for Widget */
+                        .chat-body-scroll .o_portal_message_composer {
+                            background: white;
+                            padding: 15px;
+                            border-top: 1px solid #eee;
+                        }
+                        .chat-body-scroll .o_portal_chatter_messages {
+                            padding: 15px;
+                        }
+                        /* Hide big headers in widget if they appear */
+                        .chat-body-scroll h3 { display: none; }
+                    </style>
 
                     <!-- Header – common for all -->
                     <section class="py-4 text-white" style="background: linear-gradient(135deg, #0f0f10ff 0%, #bdbdbeff 100%);">
@@ -459,16 +526,8 @@
                                             <i class="fa fa-arrow-left me-2"></i> Back to My Tickets
                                         </a>
                                     </div>
-                                                                         <!-- live chat for all ticket support-->
-                                    <div class="o_portal_messages_container mt32">
-                                        <h3>Live chat</h3>
-                                        <t t-call="portal.message_thread">
-                                            <t t-set="object" t-value="ticket"/>
-                                            <t t-set="token" t-value="ticket.access_token"/>
-                                            <t t-set="pid" t-value="pid"/>
-                                            <t t-set="hash" t-value="hash"/>
-                                        </t>
-                                    </div>
+                                    
+                                    <!-- INLINE CHAT REMOVED FROM HERE -->
 
                                 </div>
 
@@ -482,6 +541,36 @@
                             </t>
                         </div>
                     </section>
+                    
+                    <!-- Floating Chat Widget -->
+                    <div class="floating-chat-container">
+                        <!-- Chat Button -->
+                        <a class="floating-chat-btn" data-bs-toggle="collapse" href="#floatingChatWindow" role="button" aria-expanded="false" aria-controls="floatingChatWindow">
+                            <i class="fa fa-comments fa-2x"></i>
+                        </a>
+
+                        <!-- Chat Window -->
+                        <div class="collapse floating-chat-window" id="floatingChatWindow">
+                            <div class="chat-header">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="fa fa-comments-o"></i>
+                                    <span class="fw-bold">Live Support</span>
+                                </div>
+                                <a class="text-white opacity-50 hover-opacity-100" data-bs-toggle="collapse" href="#floatingChatWindow">
+                                    <i class="fa fa-times"></i>
+                                </a>
+                            </div>
+                            <div class="chat-body-scroll">
+                                <t t-call="portal.message_thread">
+                                    <t t-set="object" t-value="ticket"/>
+                                    <t t-set="token" t-value="ticket.access_token"/>
+                                    <t t-set="pid" t-value="pid"/>
+                                    <t t-set="hash" t-value="hash"/>
+                                    <t t-set="disable_composer" t-value="False"/>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- Resolve Confirmation Modal -->
                     <div class="modal fade" id="resolveModal" tabindex="-1" aria-labelledby="resolveModalLabel" aria-hidden="true">
