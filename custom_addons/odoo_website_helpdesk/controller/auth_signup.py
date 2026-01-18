@@ -41,9 +41,8 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
         if is_software_internal:
             return '/web#action=odoo_website_helpdesk.action_software_portal_dashboard'
 
-        # External portal all customers → go to My Tickets
-        partner = user.partner_id
-        if partner and partner.support_type == 'cloud':
+        # External portal all customers → go to Home page
+        if user.has_group('base.group_portal'):
             return '/'
 
         # All other users → default Odoo behavior
