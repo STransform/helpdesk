@@ -41,7 +41,7 @@ class AuthSignupHomeInherit(AuthSignupHome, LoginHome):
         if is_software_internal:
             return '/web#action=odoo_website_helpdesk.action_software_portal_dashboard'
 
-        # External portal cloud customers → go to My Tickets
+        # External portal all customers → go to My Tickets
         partner = user.partner_id
         if partner and partner.support_type == 'cloud':
             return '/'
