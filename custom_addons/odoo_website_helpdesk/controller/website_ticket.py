@@ -98,12 +98,46 @@ class CloudAwareCustomerPortal(CustomerPortal):
         partner = request.env.user.partner_id
         user = request.env.user
         ticket = None
-        for model_name in [
-            'ticket.helpdesk.hardware',
-            'ticket.helpdesk.cloud',
-            'ticket.helpdesk.software',
-            'ticket.helpdesk',
-        ]:
+        
+        # Parse the URL path to determine which model to search first
+        request_path = request.httprequest.path
+        
+        # Determine model search priority based on URL path
+        if '/my/tickets/software/' in request_path:
+            # Software ticket URL - search software model first
+            model_search_order = [
+                'ticket.helpdesk.software',
+                'ticket.helpdesk.hardware',
+                'ticket.helpdesk.cloud',
+                'ticket.helpdesk',
+            ]
+        elif '/my/tickets/cloud/' in request_path:
+            # Cloud ticket URL - search cloud model first
+            model_search_order = [
+                'ticket.helpdesk.cloud',
+                'ticket.helpdesk.hardware',
+                'ticket.helpdesk.software',
+                'ticket.helpdesk',
+            ]
+        elif '/my/tickets/hardware/' in request_path:
+            # Hardware ticket URL - search hardware model first
+            model_search_order = [
+                'ticket.helpdesk.hardware',
+                'ticket.helpdesk.cloud',
+                'ticket.helpdesk.software',
+                'ticket.helpdesk',
+            ]
+        else:
+            # NID ticket URL (/my/tickets/<id>) - search base model first
+            model_search_order = [
+                'ticket.helpdesk',
+                'ticket.helpdesk.hardware',
+                'ticket.helpdesk.cloud',
+                'ticket.helpdesk.software',
+            ]
+        
+        # Search models in priority order
+        for model_name in model_search_order:
             TicketModel = request.env[model_name].sudo()
             candidate = TicketModel.browse(ticket_id)
             if candidate.exists():
@@ -124,7 +158,7 @@ class CloudAwareCustomerPortal(CustomerPortal):
         if not ticket.access_token:
             ticket.sudo()._portal_ensure_token()
 
-        # To Force the same template for all types (your existing one)
+        # To Force the same template for all types 
         return request.render("odoo_website_helpdesk.portal_ticket_details", {
             'ticket': ticket,
             'details': ticket,  # optional
