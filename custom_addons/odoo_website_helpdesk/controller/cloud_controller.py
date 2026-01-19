@@ -9,10 +9,38 @@ class CloudHelpdeskController(http.Controller):
     def select_type(self, **kw):
         return request.render("odoo_website_helpdesk.support_type_selection", {})
 
+    def _get_cloud_prefill(self):
+        """Get prefill values from last cloud ticket"""
+        prefill = {}
+        partner = request.env.user.partner_id
+        
+        # Get last ticket from this user
+        last_ticket = request.env['ticket.helpdesk.cloud'].sudo().search([
+            ('customer_id', '=', partner.id)
+        ], order='create_date desc', limit=1)
+        
+        if last_ticket:
+            # Use ticket data as primary source
+            prefill = {
+                'project_name': last_ticket.project_name or '',
+                'tenant_id': last_ticket.tenant_id or '',
+            }
+        else:
+            # Fallback to partner data if no previous ticket
+            prefill = {
+                'project_name': partner.company_name or '',
+                'tenant_id': getattr(partner, 'tenant_id', '') or '',
+            }
+        
+        return prefill
+    
     @http.route('/helpdesk/cloud', type='http', auth='user', website=True)
     def cloud_form(self, **kw):
         user = request.env.user
         partner = user.partner_id
+        
+        # Get prefill from last ticket
+        prefill = self._get_cloud_prefill()
 
         values = {
             'user_id': user,
@@ -21,8 +49,9 @@ class CloudHelpdeskController(http.Controller):
             'email': partner.email or '',
             'phone': partner.phone or '',
             'company_name': partner.company_name or '',
-            'project_name': partner.company_name or '',
-            'tenant_id': partner.tenant_id or '',
+            # Use prefill values, fallback to partner, then empty string
+            'project_name': prefill.get('project_name') or partner.company_name or '',
+            'tenant_id': prefill.get('tenant_id') or getattr(partner, 'tenant_id', '') or '',
         }
         values.update(self._get_cloud_translations())
         return request.render("odoo_website_helpdesk.cloud_ticket_form", values)

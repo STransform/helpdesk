@@ -101,7 +101,7 @@
                                                         <t t-esc="ui.get('label_project_name', 'Organization / Project Name')"/>
                                                     </label>
                                                     <input type="text" class="form-control" name="project_name"
-                                                           t-att-value="partner.company_name or ''"
+                                                           t-att-value="project_name or ''"
                                                            t-att-placeholder="ph.get('project_name', 'Organization / Project Name')"/>
                                                 </div>
                                                 <div class="col-md-4">
@@ -109,7 +109,7 @@
                                                         <t t-esc="ui.get('label_tenant_id', 'Project ID / Tenant ID')"/>
                                                     </label>
                                                     <input type="text" class="form-control" name="tenant_id"
-                                                           t-att-value="partner.tenant_id or ''"
+                                                           t-att-value="tenant_id or ''"
                                                            t-att-placeholder="ph.get('tenant_id', 'Project ID / Tenant ID')"/>
                                                 </div>
                                                 <div class="col-md-4">
