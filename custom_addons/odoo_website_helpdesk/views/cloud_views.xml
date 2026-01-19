@@ -8,13 +8,13 @@
             <header>
                     <field name="stage_id" widget="statusbar" options="{'clickable': '1'}"/>
                     
-                    <button name="action_assign_ticket" string="Assign" type="object" class="oe_highlight"
+                    <button name="action_assign_ticket" string="Assign" type="object" class="oe_highlight bg-primary"
                             invisible="not can_assign"/>
                     
-                    <button name="action_escalate" string="Escalate to Manager" type="object" class="oe_highlight"
+                    <button name="action_escalate" string="Escalate to Manager" type="object" class="oe_highlight bg-danger"
                             invisible="not can_escalate"/>
                     
-                    <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="oe_highlight"
+                    <button name="action_escalate_to_ceo" string="Escalate to CEO" type="object" class="oe_highlight bg-danger"
                             invisible="not can_escalate_to_ceo"/>
                     
                     <button name="action_mark_resolved"
@@ -207,7 +207,7 @@
                                         </button>
                                     </t>
                                     <t t-if="record.can_escalate.raw_value">
-                                        <button name="action_escalate" type="object" class="btn btn-sm btn-outline-warning rounded-pill">
+                                        <button name="action_escalate" type="object" class="btn btn-sm btn-outline-danger rounded-pill">
                                             <i class="fa fa-arrow-up me-1"/> Escalate
                                         </button>
                                     </t>

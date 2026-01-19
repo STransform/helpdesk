@@ -46,9 +46,14 @@ class TicketHelpdeskCloud(models.Model):
         help='True when ticket is assigned via Assign button (not auto)'
     )
 
+
     escalated = fields.Boolean(string="Escalated", default=False)
     escalated_to_ceo = fields.Boolean(string="Escalated to CEO", default=False)
     escalated_by = fields.Many2one('res.users', string="Escalated By")
+    
+    # Project Task Integration
+    project_task_id = fields.Many2one('project.task', string='Related Task', ondelete='set null', readonly=True)
+
 
     # Visibility flags
     can_assign = fields.Boolean(compute='_compute_action_visibility', store=False)
@@ -250,6 +255,9 @@ class TicketHelpdeskCloud(models.Model):
                 'assigned_user_id': assigned_user.id,
                 'formally_assigned': False,
             })
+            # Create project task for assigned user
+            ticket._create_or_update_project_task()
+
 
         # --- Create real-time discussion channel (SAFE GUARDED) ---
         if 'mail.channel' in self.env:
@@ -278,8 +286,56 @@ class TicketHelpdeskCloud(models.Model):
         else:
             _logger.info("mail.channel model not available - skipping discussion channel creation for ticket %s", ticket.name)
 
+
         return ticket
     
+    def _create_or_update_project_task(self):
+        """Create or update the associated project task based on current assignment/escalation."""
+        self.ensure_one()
+
+        # If no assigned user, clear task assignees
+        if not self.assigned_user_id:
+            if self.project_task_id:
+                self.project_task_id.write({
+                    'user_ids': [(5, 0, 0)],  # To Clear assignees
+                })
+            return
+
+        # Find or create "Cloud Support" project
+        project = self.env['project.project'].search([('name', '=', 'Cloud Support')], limit=1)
+        if not project:
+            project = self.env['project.project'].create({
+                'name': 'Cloud Support',
+                'type_ids': [(0, 0, {'name': 'To Do'}), (0, 0, {'name': 'In Progress'}), (0, 0, {'name': 'Done'})],
+            })
+
+        # Determine task stage based on ticket status
+        in_progress_stage = project.type_ids.filtered(lambda s: s.name == 'In Progress')
+        done_stage = project.type_ids.filtered(lambda s: s.name == 'Done')
+        
+        task_stage_id = done_stage.id if self.issue_fixed == 'yes' else (in_progress_stage.id or False)
+
+        # Prepare task values
+        # [(6, 0, ids)] replaces the list of linked records with the new list
+        task_vals = {
+            'name': self.subject or self.name,
+            'project_id': project.id,
+            'user_ids': [(6, 0, [self.assigned_user_id.id])],  # Force sync assignee
+            'description': self.description,
+            'cloud_ticket_id': self.id,
+            'stage_id': task_stage_id,
+            'active': True,
+        }
+
+        # Update existing task or create new one
+        if self.project_task_id:
+            self.project_task_id.write(task_vals)
+        else:
+            task = self.env['project.task'].create(task_vals)
+            self.write({'project_task_id': task.id})
+
+    
+
    
     @api.depends('assigned_user_id', 'stage_id.name', 'formally_assigned', 'escalated', 'escalated_to_ceo')
     def _compute_assigned_badge_visible(self):
@@ -865,6 +921,15 @@ class TicketHelpdeskCloud(models.Model):
 
         res = super().write(vals)
 
+        # Update project task if assignment or relevant status changes
+        if any(key in vals for key in ['assigned_user_id', 'escalated', 'escalated_to_ceo', 'issue_fixed']):
+            for ticket in self:
+                # Avoid recursion if _create_or_update_project_task calls write (it creates task/updates task, but doesn't write to ticket except project_task_id)
+                # But wait, create_or_update writes to ticket to set project_task_id. 
+                # That write might trigger this again? 
+                # 'project_task_id' is NOT in the list of keys we check, so safe.
+                ticket._create_or_update_project_task()
+
         # Assignment notification only for manual assignments (not auto or escalation)
         if 'assigned_user_id' in vals and not (is_escalation or is_auto_assign):
             for ticket in self:
@@ -1258,3 +1323,15 @@ class CloudResolveTicketWizard(models.TransientModel):
                 )
 
         return {'type': 'ir.actions.act_window_close'}
+
+
+class ProjectTask(models.Model):
+    _inherit = 'project.task'
+
+    cloud_ticket_id = fields.Many2one(
+        'ticket.helpdesk.cloud',
+        string='Cloud Support Ticket',
+        ondelete='cascade',
+        readonly=True,
+        index=True
+    )
