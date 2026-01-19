@@ -65,7 +65,7 @@ class CloudAwareCustomerPortal(CustomerPortal):
         all_tickets = self._fetch_all_tickets(partner)
         
         ticket_count = len(all_tickets)
-        page_size = 10
+        page_size = 5
         pager = request.website.pager(
             url='/my/tickets',
             total=ticket_count,
@@ -206,6 +206,67 @@ class CloudTicketPortal(http.Controller):
         if not ticket or ticket.customer_id != request.env.user.partner_id:
             return request.redirect('/my/tickets')
 
-        ticket.action_customer_resolve()
-        request.env.cr.commit()  # important when using sudo + redirect
+        # Find Done stage
+        done_stage = request.env['ticket.stage'].sudo().search([('name', '=', 'Done')], limit=1)
+        
+        #To Use direct SQL to bypass ORM and avoid task field access
+        if done_stage:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_cloud SET issue_fixed = 'yes', stage_id = %s WHERE id = %s",
+                (done_stage.id, ticket_id)
+            )
+        else:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_cloud SET issue_fixed = 'yes' WHERE id = %s",
+                (ticket_id,)
+            )
+        request.env.cr.commit()
         return request.redirect(f'/my/tickets/cloud/{ticket_id}')
+
+    @http.route('/my/tickets/software/<int:ticket_id>/resolve', type='http', auth="user", website=True)
+    def software_ticket_customer_resolve(self, ticket_id, **kw):
+        ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
+        if not ticket or ticket.customer_id != request.env.user.partner_id:
+            return request.redirect('/my/tickets')
+
+        # Find Done stage
+        done_stage = request.env['ticket.stage'].sudo().search([('name', '=', 'Done')], limit=1)
+        
+        # Use direct SQL to bypass ORM and avoid task field access
+        if done_stage:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_software SET issue_fixed = 'yes', stage_id = %s WHERE id = %s",
+                (done_stage.id, ticket_id)
+            )
+        else:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_software SET issue_fixed = 'yes' WHERE id = %s",
+                (ticket_id,)
+            )
+        request.env.cr.commit()
+        return request.redirect(f'/my/tickets/software/{ticket_id}')
+
+    @http.route('/my/tickets/hardware/<int:ticket_id>/resolve', type='http', auth="user", website=True)
+    def hardware_ticket_customer_resolve(self, ticket_id, **kw):
+        ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
+        user = request.env.user
+        # Hardware tickets: Allow customer OR creator to resolve
+        if not ticket or (ticket.customer_id != user.partner_id and ticket.user_id != user):
+            return request.redirect('/my/tickets')
+
+        # Find Done stage
+        done_stage = request.env['ticket.stage'].sudo().search([('name', '=', 'Done')], limit=1)
+        
+        # Use direct SQL to bypass ORM and avoid task field access
+        if done_stage:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_hardware SET issue_fixed = 'yes', stage_id = %s WHERE id = %s",
+                (done_stage.id, ticket_id)
+            )
+        else:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_hardware SET issue_fixed = 'yes' WHERE id = %s",
+                (ticket_id,)
+            )
+        request.env.cr.commit()
+        return request.redirect(f'/my/tickets/hardware/{ticket_id}')
