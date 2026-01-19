@@ -87,56 +87,67 @@ class CloudAwareCustomerPortal(CustomerPortal):
         }
         return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
-    # Unified Ticket detail route for ALL ticket types,NID ,Software,Cloud
+    # Unified Ticket detail route for ALL ticket types
     @http.route([
         '/my/tickets/<int:ticket_id>',
+        '/my/tickets/nid/<int:ticket_id>',
         '/my/tickets/cloud/<int:ticket_id>',
         '/my/tickets/software/<int:ticket_id>',
-         '/my/tickets/hardware/<int:ticket_id>',  
+        '/my/tickets/hardware/<int:ticket_id>',  
     ], type='http', auth="user", website=True)
     def portal_ticket_detail_unified(self, ticket_id, **kw):
         partner = request.env.user.partner_id
         user = request.env.user
         ticket = None
         
-        # Parse the URL path to determine which model to search first
+        # Parse the URL path to determine which model to search
         request_path = request.httprequest.path
         
-        # Determine model search priority based on URL path
+        # STRICT HANDLING: Type-specific URLs search ONLY their specific model
         if '/my/tickets/software/' in request_path:
-            # Software ticket URL - search software model first
-            model_search_order = [
-                'ticket.helpdesk.software',
-                'ticket.helpdesk.hardware',
-                'ticket.helpdesk.cloud',
-                'ticket.helpdesk',
-            ]
+            # Software-specific URL - ONLY search software model
+            model_search_order = ['ticket.helpdesk.software']
+            
         elif '/my/tickets/cloud/' in request_path:
-            # Cloud ticket URL - search cloud model first
-            model_search_order = [
-                'ticket.helpdesk.cloud',
-                'ticket.helpdesk.hardware',
-                'ticket.helpdesk.software',
-                'ticket.helpdesk',
-            ]
+            # Cloud-specific URL - ONLY search cloud model
+            model_search_order = ['ticket.helpdesk.cloud']
+            
         elif '/my/tickets/hardware/' in request_path:
-            # Hardware ticket URL - search hardware model first
-            model_search_order = [
-                'ticket.helpdesk.hardware',
-                'ticket.helpdesk.cloud',
-                'ticket.helpdesk.software',
-                'ticket.helpdesk',
-            ]
+            # Hardware-specific URL - ONLY search hardware model
+            model_search_order = ['ticket.helpdesk.hardware']
+            
+        elif '/my/tickets/nid/' in request_path:
+            # NID-specific URL - ONLY search base model
+            model_search_order = ['ticket.helpdesk']
+            
         else:
-            # NID ticket URL (/my/tickets/<id>) - search base model first
-            model_search_order = [
-                'ticket.helpdesk',
-                'ticket.helpdesk.hardware',
-                'ticket.helpdesk.cloud',
-                'ticket.helpdesk.software',
-            ]
+            # Generic /my/tickets/<id> - REDIRECT to correct specific URL
+            # Check each model and redirect to proper URL to avoid ambiguity
+            
+            # Check Software first
+            soft_ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
+            if soft_ticket.exists() and soft_ticket.customer_id == partner:
+                return request.redirect(f'/my/tickets/software/{ticket_id}')
+            
+            # Check Cloud
+            cloud_ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
+            if cloud_ticket.exists() and cloud_ticket.customer_id == partner:
+                return request.redirect(f'/my/tickets/cloud/{ticket_id}')
+            
+            # Check Hardware (with special user check)
+            hard_ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
+            if hard_ticket.exists() and (hard_ticket.customer_id == partner or hard_ticket.user_id == user):
+                return request.redirect(f'/my/tickets/hardware/{ticket_id}')
+            
+            # Check NID (base)
+            nid_ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
+            if nid_ticket.exists() and nid_ticket.customer_id == partner:
+                return request.redirect(f'/my/tickets/nid/{ticket_id}')
+            
+            # Not found in any model
+            return request.redirect('/my/tickets')
         
-        # Search models in priority order
+        # Search the determined model(s)
         for model_name in model_search_order:
             TicketModel = request.env[model_name].sudo()
             candidate = TicketModel.browse(ticket_id)
@@ -158,10 +169,10 @@ class CloudAwareCustomerPortal(CustomerPortal):
         if not ticket.access_token:
             ticket.sudo()._portal_ensure_token()
 
-        # To Force the same template for all types 
+        # Render unified template for all types
         return request.render("odoo_website_helpdesk.portal_ticket_details", {
             'ticket': ticket,
-            'details': ticket,  # optional
+            'details': ticket,
             'page_name': 'ticket',
         })
     
