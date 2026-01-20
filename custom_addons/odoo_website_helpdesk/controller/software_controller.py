@@ -5,17 +5,39 @@ import base64
 
 class SoftwareHelpdeskController(http.Controller):
 
+    def _get_software_prefill(self):
+        """Get prefill values from last software ticket"""
+        prefill = {}
+        partner = request.env.user.partner_id
+        
+        # Get last ticket from this user
+        last_ticket = request.env['ticket.helpdesk.software'].sudo().search([
+            ('customer_id', '=', partner.id)
+        ], order='create_date desc', limit=1)
+        
+        if last_ticket:
+            prefill = {
+                'company_name': last_ticket.company_name or partner.company_name or '',
+                'project_type': last_ticket.project_type or partner.project_type or '',
+                'project_module_names': last_ticket.project_module_names or partner.project_module_names or '',
+            }
+        
+        return prefill
+    
     @http.route('/helpdesk/software', type='http', auth='user', website=True)
     def software_form(self, **kw):
         user = request.env.user
         partner = user.partner_id
         
+        # Get prefill from last ticket
+        prefill = self._get_software_prefill()
+        
         values = {
             'user_id': user,
             'partner': partner,
-            'company_name': partner.company_name or '',
-            'project_type': partner.project_type or '',
-            'project_module_names': partner.project_module_names or '',
+            'company_name': prefill.get('company_name', partner.company_name or ''),
+            'project_type': prefill.get('project_type', partner.project_type or ''),
+            'project_module_names': prefill.get('project_module_names', partner.project_module_names or ''),
         }
         values.update(self._get_software_translations())
         return request.render("odoo_website_helpdesk.software_ticket_form", values)

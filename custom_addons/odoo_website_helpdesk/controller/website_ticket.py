@@ -65,7 +65,7 @@ class CloudAwareCustomerPortal(CustomerPortal):
         all_tickets = self._fetch_all_tickets(partner)
         
         ticket_count = len(all_tickets)
-        page_size = 10
+        page_size = 5
         pager = request.website.pager(
             url='/my/tickets',
             total=ticket_count,
@@ -87,23 +87,68 @@ class CloudAwareCustomerPortal(CustomerPortal):
         }
         return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
-    # Unified Ticket detail route for ALL ticket types,NID ,Software,Cloud
+    # Unified Ticket detail route for ALL ticket types
     @http.route([
         '/my/tickets/<int:ticket_id>',
+        '/my/tickets/nid/<int:ticket_id>',
         '/my/tickets/cloud/<int:ticket_id>',
         '/my/tickets/software/<int:ticket_id>',
-         '/my/tickets/hardware/<int:ticket_id>',  
+        '/my/tickets/hardware/<int:ticket_id>',  
     ], type='http', auth="user", website=True)
     def portal_ticket_detail_unified(self, ticket_id, **kw):
         partner = request.env.user.partner_id
         user = request.env.user
         ticket = None
-        for model_name in [
-            'ticket.helpdesk.hardware',
-            'ticket.helpdesk.cloud',
-            'ticket.helpdesk.software',
-            'ticket.helpdesk',
-        ]:
+        
+        # Parse the URL path to determine which model to search
+        request_path = request.httprequest.path
+        
+        # STRICT HANDLING: Type-specific URLs search ONLY their specific model
+        if '/my/tickets/software/' in request_path:
+            # Software-specific URL - ONLY search software model
+            model_search_order = ['ticket.helpdesk.software']
+            
+        elif '/my/tickets/cloud/' in request_path:
+            # Cloud-specific URL - ONLY search cloud model
+            model_search_order = ['ticket.helpdesk.cloud']
+            
+        elif '/my/tickets/hardware/' in request_path:
+            # Hardware-specific URL - ONLY search hardware model
+            model_search_order = ['ticket.helpdesk.hardware']
+            
+        elif '/my/tickets/nid/' in request_path:
+            # NID-specific URL - ONLY search base model
+            model_search_order = ['ticket.helpdesk']
+            
+        else:
+            # Generic /my/tickets/<id> - REDIRECT to correct specific URL
+            # Check each model and redirect to proper URL to avoid ambiguity
+            
+            # Check Software first
+            soft_ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
+            if soft_ticket.exists() and soft_ticket.customer_id == partner:
+                return request.redirect(f'/my/tickets/software/{ticket_id}')
+            
+            # Check Cloud
+            cloud_ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
+            if cloud_ticket.exists() and cloud_ticket.customer_id == partner:
+                return request.redirect(f'/my/tickets/cloud/{ticket_id}')
+            
+            # Check Hardware (with special user check)
+            hard_ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
+            if hard_ticket.exists() and (hard_ticket.customer_id == partner or hard_ticket.user_id == user):
+                return request.redirect(f'/my/tickets/hardware/{ticket_id}')
+            
+            # Check NID (base)
+            nid_ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
+            if nid_ticket.exists() and nid_ticket.customer_id == partner:
+                return request.redirect(f'/my/tickets/nid/{ticket_id}')
+            
+            # Not found in any model
+            return request.redirect('/my/tickets')
+        
+        # Search the determined model(s)
+        for model_name in model_search_order:
             TicketModel = request.env[model_name].sudo()
             candidate = TicketModel.browse(ticket_id)
             if candidate.exists():
@@ -124,10 +169,10 @@ class CloudAwareCustomerPortal(CustomerPortal):
         if not ticket.access_token:
             ticket.sudo()._portal_ensure_token()
 
-        # To Force the same template for all types (your existing one)
+        # Render unified template for all types
         return request.render("odoo_website_helpdesk.portal_ticket_details", {
             'ticket': ticket,
-            'details': ticket,  # optional
+            'details': ticket,
             'page_name': 'ticket',
         })
     
@@ -161,6 +206,67 @@ class CloudTicketPortal(http.Controller):
         if not ticket or ticket.customer_id != request.env.user.partner_id:
             return request.redirect('/my/tickets')
 
-        ticket.action_customer_resolve()
-        request.env.cr.commit()  # important when using sudo + redirect
+        # Find Done stage
+        done_stage = request.env['ticket.stage'].sudo().search([('name', '=', 'Done')], limit=1)
+        
+        #To Use direct SQL to bypass ORM and avoid task field access
+        if done_stage:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_cloud SET issue_fixed = 'yes', stage_id = %s WHERE id = %s",
+                (done_stage.id, ticket_id)
+            )
+        else:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_cloud SET issue_fixed = 'yes' WHERE id = %s",
+                (ticket_id,)
+            )
+        request.env.cr.commit()
         return request.redirect(f'/my/tickets/cloud/{ticket_id}')
+
+    @http.route('/my/tickets/software/<int:ticket_id>/resolve', type='http', auth="user", website=True)
+    def software_ticket_customer_resolve(self, ticket_id, **kw):
+        ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
+        if not ticket or ticket.customer_id != request.env.user.partner_id:
+            return request.redirect('/my/tickets')
+
+        # Find Done stage
+        done_stage = request.env['ticket.stage'].sudo().search([('name', '=', 'Done')], limit=1)
+        
+        # Use direct SQL to bypass ORM and avoid task field access
+        if done_stage:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_software SET issue_fixed = 'yes', stage_id = %s WHERE id = %s",
+                (done_stage.id, ticket_id)
+            )
+        else:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_software SET issue_fixed = 'yes' WHERE id = %s",
+                (ticket_id,)
+            )
+        request.env.cr.commit()
+        return request.redirect(f'/my/tickets/software/{ticket_id}')
+
+    @http.route('/my/tickets/hardware/<int:ticket_id>/resolve', type='http', auth="user", website=True)
+    def hardware_ticket_customer_resolve(self, ticket_id, **kw):
+        ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
+        user = request.env.user
+        # Hardware tickets: Allow customer OR creator to resolve
+        if not ticket or (ticket.customer_id != user.partner_id and ticket.user_id != user):
+            return request.redirect('/my/tickets')
+
+        # Find Done stage
+        done_stage = request.env['ticket.stage'].sudo().search([('name', '=', 'Done')], limit=1)
+        
+        # Use direct SQL to bypass ORM and avoid task field access
+        if done_stage:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_hardware SET issue_fixed = 'yes', stage_id = %s WHERE id = %s",
+                (done_stage.id, ticket_id)
+            )
+        else:
+            request.env.cr.execute(
+                "UPDATE ticket_helpdesk_hardware SET issue_fixed = 'yes' WHERE id = %s",
+                (ticket_id,)
+            )
+        request.env.cr.commit()
+        return request.redirect(f'/my/tickets/hardware/{ticket_id}')

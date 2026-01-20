@@ -1,0 +1,192 @@
+/* Professional Portal Tickets Styles */
+
+/* General Layout */
+.portal-header {
+    background: linear-gradient(135deg, #1a1e21 0%, #343a40 100%);
+    color: white;
+    padding: 3rem 0;
+    margin-bottom: 2rem;
+    border-radius: 0 0 20px 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+}
+
+.portal-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+/* Table Styles */
+.ticket-table-card {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    overflow: hidden;
+}
+
+.ticket-table {
+    margin-bottom: 0;
+    width: 100%;
+}
+
+.ticket-table thead th {
+    background-color: #f8f9fa;
+    color: #6c757d;
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 1rem 1.5rem;
+    border-bottom: 2px solid #edf2f7;
+}
+
+.ticket-table tbody tr {
+    transition: all 0.2s ease;
+    border-bottom: 1px solid #edf2f7;
+}
+
+.ticket-table tbody tr:last-child {
+    border-bottom: none;
+}
+
+.ticket-table tbody tr:hover {
+    background-color: #fafbfc;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+    z-index: 1;
+    position: relative;
+}
+
+.ticket-table td {
+    padding: 1.25rem 1.5rem;
+    vertical-align: middle;
+    color: #2d3748;
+    font-size: 0.95rem;
+}
+
+/* Ticket Subject & ID */
+.ticket-id {
+    font-weight: 700;
+    color: #4a5568;
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.ticket-subject {
+    font-weight: 500;
+    color: #2d3748;
+}
+
+/* Badges & Status */
+.status-badge {
+    padding: 0.5em 1em;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.status-badge.status-done,
+.status-badge.status-closed {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+.status-badge.status-progress {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.status-draft {
+    background-color: #e2e8f0;
+    color: #475569;
+}
+
+.priority-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+}
+
+.priority-high {
+    background-color: #ef4444;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+}
+
+.priority-medium {
+    background-color: #f59e0b;
+}
+
+.priority-low {
+    background-color: #3b82f6;
+}
+
+/* Avatar */
+.user-avatar {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    box-shadow: 0 2px 4px rgba(118, 75, 162, 0.2);
+}
+
+/* Action Button */
+.btn-action-view {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f7fafc;
+    color: #4a5568;
+    transition: all 0.2s;
+}
+
+.btn-action-view:hover {
+    background-color: #edf2f7;
+    color: #2b6cb0;
+    transform: translateX(3px);
+}
+
+/* Empty State */
+.empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.01);
+}
+
+.empty-state-icon {
+    font-size: 4rem;
+    color: #cbd5e0;
+    margin-bottom: 1.5rem;
+}
+
+.btn-create-ticket {
+    background: #1a202c;
+    color: white;
+    padding: 0.75rem 2rem;
+    border-radius: 50px;
+    font-weight: 600;
+    transition: transform 0.2s;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.btn-create-ticket:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    color: white;
+}

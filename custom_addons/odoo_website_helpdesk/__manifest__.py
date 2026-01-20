@@ -113,6 +113,7 @@
 
     'assets': {
         'web.assets_frontend': [
+            '/odoo_website_helpdesk/static/src/css/portal_tickets.css',
             '/odoo_website_helpdesk/static/src/js/ticket_details.js',
             '/odoo_website_helpdesk/static/src/js/portal_search.js',
             '/odoo_website_helpdesk/static/src/js/multiple_product_choose.js',
@@ -125,6 +126,7 @@
             '/odoo_website_helpdesk/static/src/js/signup_validation.js',
             '/odoo_website_helpdesk/static/src/js/signup_support_type.js',
             '/odoo_website_helpdesk/static/src/js/hardware_form.js',
+          
         ],
 
       'web.assets_backend': [

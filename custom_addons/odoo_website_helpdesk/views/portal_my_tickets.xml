@@ -7,205 +7,139 @@
         <t t-set="head">
             <title>My Support Tickets</title>
             <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700 display=swap" rel="stylesheet"/>
-            <style>
-                body { font-family: 'Inter', sans-serif; }
-                .ticket-table tr { transition: all 0.2s ease; }
-                .ticket-table tbody tr:hover {
-                    background-color: #f8f9ff !important;
-                    transform: scale(1.005);
-                    box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-                }
-                .priority-bar {
-                    width: 4px;
-                    height: 100%;
-                    position: absolute;
-                    left: 0;
-                    top: 0;
-                }
-                .status-icon { font-size: 0.8rem; margin-right: 4px; }
-                .avatar-initials {
-                    width: 32px; height: 32px;
-                    border-radius: 50%;
-                    background: #0e0e0fff;
-                    color: white;
-                    font-weight: 600;
-                    font-size: 0.75rem;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                }
-                .badge-sm { font-size: 0.7rem; padding: 0.25em 0.6em; }
-
-                
-            </style>
+            <link href="/odoo_website_helpdesk/static/src/css/portal_tickets.css" rel="stylesheet"/>
         </t>
 
         <div id="wrap" class="oe_structure">
             <!-- Header -->
-          <section class="py-4 text-white" 
-                    style="background: linear-gradient(135deg, #0b0b0dff 0%, #69686fff 100%);">
-                <div class="container text-center">
-                    <i class="fa fa-headset fa-2x mb-2"></i>
-                    <h3 class="fw-bold mb-1" style="font-size: 1.75rem;">Support Tickets</h3>
-                    <p class="mb-0 small opacity-90">All your requests in one place</p>
+            <section class="portal-header text-center">
+                <div class="container">
+                    <i class="fa fa-headset fa-3x mb-3 text-white-50"></i>
+                    <h1 class="fw-bold mb-2">Support Tickets</h1>
+                    <p class="mb-0 fs-5 text-white-50 super-light">Manage and track your support requests</p>
                 </div>
             </section>
 
             <!-- Tickets List -->
-            <section class="py-5 bg-light">
-                <div class="container">
+            <section class="py-5 bg-light" style="min-height: 60vh;">
+                <div class="portal-container">
 
                     <!-- No Tickets -->
                     <t t-if="not tickets">
-                        <div class="text-center py-5">
-                            <div class="mb-4">
-                                <i class="fa fa-ticket-alt fa-5x text-muted opacity-40"></i>
-                            </div>
-                            <h3 class="text-muted mb-3">No tickets found</h3>
-                            <p class="text-muted mb-4">Get started by submitting your first support request.</p>
-                            <a href="/helpdesk_ticket" class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow">
-                                <i class="fa fa-plus me-2"></i> New Ticket
+                        <div class="empty-state">
+                            <i class="fa fa-folder-open-o empty-state-icon"></i>
+                            <h3 class="fw-bold text-dark mb-3">No tickets found</h3>
+                            <p class="text-muted mb-4">You haven't submitted any support requests yet.</p>
+                            <a href="/helpdesk_ticket" class="btn btn-create-ticket shadow-lg">
+                                <i class="fa fa-plus me-2"></i> Submit New Ticket
                             </a>
                         </div>
                     </t>
 
                     <!-- Tickets Table -->
                     <t t-else="">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body p-0">
-                                <div class="table-responsive">
-                                    <table class="table table-hover align-middle mb-0 ticket-table">
-                                        <thead class="bg-white border-bottom">
-                                            <tr class="text-muted small fw-semibold text-uppercase">
-                                                <th class="ps-4">Ticket</th>
-                                                <th>Subject</th>
-                                                <th>Created</th>
-                                                <th>Status</th>
-                                                <th>Severity</th>
-                                                <th>Assigned</th>
-                                                <th class="text-center">Action</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody class="border-0">
-                                            <t t-foreach="tickets" t-as="ticket">
-                                                <tr class="position-relative">
-                                                    <!-- Priority Bar -->
-                                                    <div t-att-class="'priority-bar ' +
-                                                        ('bg-danger' if ticket.severity == 'high'
-                                                         else 'bg-warning' if ticket.severity == 'medium'
-                                                         else 'bg-secondary')"></div>
+                        <div class="ticket-table-card mb-5">
+                            <div class="table-responsive">
+                                <table class="ticket-table align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th class="ps-4">Ticket Details</th>
+                                            <th>Created</th>
+                                            <th>Status</th>
+                                            <th>Priority</th>
+                                            <th>Assigned</th>
+                                            <th class="text-end pe-4">View</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="tickets" t-as="ticket">
+                                            <tr>
+                                                <td class="ps-4">
+                                                    <span class="ticket-id">
+                                                        #<t t-esc="ticket.id"/>
+                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">CLOUD</span></t>
+                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">SOFT</span></t>
+                                                        <t t-elif="ticket._name == 'ticket.helpdesk.hardware'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">HARD</span></t>
+                                                    </span>
+                                                    <div class="ticket-subject"><t t-esc="ticket.name"/></div>
+                                                </td>
 
-                                                    <td class="ps-4 py-3">
-                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">
-                                                            <a t-att-href="'/my/tickets/cloud/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
-                                                                <t t-esc="ticket.name"/>
-                                                            </a>
-                                                        </t>
-                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'">
-                                                            <a t-att-href="'/my/tickets/software/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
-                                                                <t t-esc="ticket.name"/>
-                                                            </a>
-                                                        </t>
-                                                        <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">
-                                                            <a t-att-href="'/my/tickets/hardware/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
-                                                                <t t-esc="ticket.name"/>
-                                                            </a>
-                                                        </t>
-                                                        <t t-else="">
-                                                            <a t-att-href="'/my/tickets/' + str(ticket.id)" class="text-decoration-none text-primary fw-semibold">
-                                                                <t t-esc="ticket.name"/>
-                                                            </a>
-                                                        </t>
-                                                    </td>
+                                                <td>
+                                                    <div class="text-muted small">
+                                                        <i class="fa fa-calendar me-1 text-primary opacity-50"></i>
+                                                        <span t-field="ticket.create_date" t-options="{'widget': 'date'}"/>
+                                                    </div>
+                                                </td>
 
-                                                    <td>
-                                                        <div class="text-dark">
-                                                            <t t-esc="ticket.subject or '—'"/>
-                                                        </div>
-                                                    </td>
+                                                <td>
+                                                    <span t-att-class="'status-badge ' + 
+                                                        ('status-done' if ticket.stage_id.name in ('Done','Closed') 
+                                                         else 'status-progress' if ticket.stage_id.name == 'In Progress' 
+                                                         else 'status-draft')">
+                                                        <i t-att-class="'fa ' + 
+                                                            ('fa-check-circle' if ticket.stage_id.name in ('Done','Closed') 
+                                                             else 'fa-spinner fa-spin' if ticket.stage_id.name == 'In Progress' 
+                                                             else 'fa-circle-o')"></i>
+                                                        <t t-esc="ticket.stage_id.name or 'Draft'"/>
+                                                    </span>
+                                                </td>
 
-                                                    <td>
-                                                        <small class="text-muted">
-                                                            <i class="fa fa-calendar-alt me-1"></i>
-                                                            <t t-esc="ticket.create_date" t-options="{'widget': 'date'}"/>
-                                                        </small>
-                                                    </td>
-
-                                                    <td>
-                                                        <span t-att-class="'badge rounded-pill badge-sm ' +
-                                                            ('bg-success' if ticket.stage_id.name in ('Done','Closed')
-                                                             else 'bg-warning text-dark' if ticket.stage_id.name == 'In Progress'
-                                                             else 'bg-info text-white')">
-                                                            <i t-att-class="'status-icon fa ' +
-                                                                ('fa-check' if ticket.stage_id.name in ('Done','Closed')
-                                                                 else 'fa-spinner' if ticket.stage_id.name == 'In Progress'
-                                                                 else 'fa-clock')"/>
-                                                            <t t-esc="ticket.stage_id.name or 'Draft'"/>
+                                                <td>
+                                                    <div class="d-flex align-items-center">
+                                                        <span t-att-class="'priority-indicator ' + 
+                                                            ('priority-high' if ticket.severity == 'high' 
+                                                             else 'priority-medium' if ticket.severity == 'medium' 
+                                                             else 'priority-low')"></span>
+                                                        <span class="text-dark small fw-semibold text-capitalize">
+                                                            <t t-esc="ticket.severity or 'medium'"/>
                                                         </span>
-                                                    </td>
+                                                    </div>
+                                                </td>
 
-                                                    <td>
-                                                        <span t-att-class="'badge rounded-pill badge-sm ' +
-                                                            ('bg-danger' if ticket.severity == 'high'
-                                                             else 'bg-warning text-dark' if ticket.severity == 'medium'
-                                                             else 'bg-secondary text-white')">
-                                                            <i t-att-class="'fa ' +
-                                                                ('fa-exclamation-triangle' if ticket.severity == 'high'
-                                                                 else 'fa-exclamation' if ticket.severity == 'medium'
-                                                                 else 'fa-info')"/>
-                                                            <t t-esc="(ticket.severity or 'medium').title()"/>
-                                                        </span>
-                                                    </td>
-
-                                                    <td>
-                                                        <t t-if="ticket.assigned_user_id">
-                                                            <div class="d-flex align-items-center">
-                                                                <div class="avatar-initials me-2">
-                                                                    <t t-esc="''.join([n[0].upper() for n in (ticket.assigned_user_id.name or '').split()[:2]])"/>
-                                                                </div>
-                                                                <small><t t-esc="ticket.assigned_user_id.name"/></small>
+                                                <td>
+                                                    <t t-if="ticket.assigned_user_id">
+                                                        <div class="d-flex align-items-center" title="Assigned to ${ticket.assigned_user_id.name}">
+                                                            <div class="user-avatar me-2" t-att-title="ticket.assigned_user_id.name">
+                                                                <t t-esc="''.join([n[0].upper() for n in (ticket.assigned_user_id.name or '').split()[:2]])"/>
                                                             </div>
-                                                        </t>
-                                                        <t t-else="">
-                                                            <span class="text-muted small">—</span>
-                                                        </t>
-                                                    </td>
+                                                            <span class="d-none d-md-inline small text-muted"><t t-esc="ticket.assigned_user_id.name.split()[0]"/></span>
+                                                        </div>
+                                                    </t>
+                                                    <t t-else="">
+                                                        <span class="text-muted small italic opacity-75">Unassigned</span>
+                                                    </t>
+                                                </td>
 
-                                                    <td class="text-center">
-                                                        <t t-set="detail_url">
-                                                            <t t-if="ticket._name == 'ticket.helpdesk.cloud'">/my/tickets/cloud/</t>
-                                                            <t t-elif="ticket._name == 'ticket.helpdesk.software'">/my/tickets/software/</t>
-                                                            <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">/my/tickets/hardware/</t>
-                                                            <t t-else="">/my/tickets/</t>
-                                                            <t t-esc="str(ticket.id)"/>
-                                                        </t>
+                                                <td class="text-end pe-4">
+                                                    <t t-set="detail_url">
+                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">/my/tickets/cloud/</t>
+                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'">/my/tickets/software/</t>
+                                                        <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">/my/tickets/hardware/</t>
+                                                        <t t-else="">/my/tickets/</t>
+                                                        <t t-esc="str(ticket.id)"/>
+                                                    </t>
 
-                                                        <a t-att-href="detail_url" 
-                                                        class="btn btn-sm btn-outline-primary rounded-pill px-3">
-                                                            <i class="fa fa-arrow-right"></i>
-                                                        </a>
-                                                    </td>
-
-
-                                                </tr>
-                                            </t>
-                                        </tbody>
-                                    </table>
-                                </div>
+                                                    <a t-att-href="detail_url" class="btn btn-action-view rounded-circle shadow-sm border-0">
+                                                        <i class="fa fa-chevron-right" style="font-size: 0.8rem;"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
 
                         <!-- Pagination -->
-                        <div class="mt-4">
+                        <div class="d-flex justify-content-center mt-4">
                             <t t-if="pager and pager.get('page_count', 0) > 1">
                                 <t t-call="website.pager"/>
                             </t>
                         </div>
 
-                        <!-- Create Button -->
-                        <div class="text-center mt-4">
-                            <a href="/helpdesk_ticket"
-                               class="btn btn-dark rounded-pill px-5 py-3 shadow-sm">
+                        <!-- Create Button (Floating Action or Bottom) -->
+                        <div class="text-center mt-5">
+                            <a href="/helpdesk_ticket" class="btn btn-create-ticket">
                                 <i class="fa fa-plus-circle me-2"></i> Create New Ticket
                             </a>
                         </div>
@@ -214,12 +148,79 @@
             </section>
         </div>
     </t>
-</template>
+  </template>
 
         <!-- PORTAL: Ticket Details -->
 <template id="portal_ticket_details" name="Ticket Details">
             <t t-call="website.layout">
                 <div id="wrap" class="oe_structure">
+                    <style>
+                        /* Floating Chat Styles */
+                        .floating-chat-btn {
+                            position: fixed;
+                            bottom: 30px;
+                            right: 30px;
+                            width: 60px;
+                            height: 60px;
+                            border-radius: 50%;
+                            background-color: #0b0b0d; /* Primary dark */
+                            color: white;
+                            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+                            z-index: 1050;
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            cursor: pointer;
+                            transition: transform 0.2s ease, background-color 0.2s;
+                        }
+                        .floating-chat-btn:hover {
+                            transform: scale(1.05);
+                            background-color: #212529;
+                            color: white;
+                        }
+                        .floating-chat-window {
+                            position: fixed;
+                            bottom: 100px;
+                            right: 30px;
+                            width: 380px;
+                            max-width: 90vw;
+                            height: 600px;
+                            max-height: 70vh;
+                            background: white;
+                            border-radius: 12px;
+                            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+                            z-index: 1050;
+                            display: flex;
+                            flex-direction: column;
+                            overflow: hidden;
+                            border: 1px solid rgba(0,0,0,0.05);
+                        }
+                        .chat-header {
+                            background: #0b0b0d;
+                            color: white;
+                            padding: 15px 20px;
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                        }
+                        .chat-body-scroll {
+                            flex: 1;
+                            overflow-y: auto;
+                            background: #f8f9fa;
+                            padding: 0;
+                        }
+                        /* Customizing Odoo Chatter for Widget */
+                        .chat-body-scroll .o_portal_message_composer {
+                            background: white;
+                            padding: 15px;
+                            border-top: 1px solid #eee;
+                        }
+                        .chat-body-scroll .o_portal_chatter_messages {
+                            padding: 15px;
+                        }
+                        /* Hide big headers in widget if they appear */
+                        .chat-body-scroll h3 { display: none; }
+                    </style>
 
                     <!-- Header – common for all -->
                     <section class="py-4 text-white" style="background: linear-gradient(135deg, #0f0f10ff 0%, #bdbdbeff 100%);">
@@ -403,8 +404,44 @@
 
                                 <!-- Right sidebar – Rating & Actions -->
                                 <div class="col-lg-4">
-                                    <!-- Customer Resolve Button (only if not already resolved) -->
+                                    <!-- Customer Resolve Button for Cloud (only if not already resolved) -->
                                     <t t-if="ticket._name == 'ticket.helpdesk.cloud' and ticket.issue_fixed != 'yes' and ticket.stage_id.name not in ('Done', 'Closed')">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-success text-white fw-semibold">
+                                                <i class="fa fa-check-circle me-2"></i> Issue Resolved?
+                                            </div>
+                                            <div class="card-body text-center">
+                                                <p class="mb-3">If your issue has been resolved, please confirm below.</p>
+                                                <a href="#" 
+                                                   class="btn btn-warning rounded-pill px-5 py-3 shadow-sm btn-hover-lift"
+                                                   data-bs-toggle="modal" 
+                                                   data-bs-target="#resolveModal">
+                                                    <i class="fa fa-check me-2"></i> Mark as Resolved
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <!-- Customer Resolve Button for Software (only if not already resolved) -->
+                                    <t t-if="ticket._name == 'ticket.helpdesk.software' and ticket.issue_fixed != 'yes' and ticket.stage_id.name not in ('Done', 'Closed')">
+                                        <div class="card border-0 shadow-sm mb-4">
+                                            <div class="card-header bg-success text-white fw-semibold">
+                                                <i class="fa fa-check-circle me-2"></i> Issue Resolved?
+                                            </div>
+                                            <div class="card-body text-center">
+                                                <p class="mb-3">If your issue has been resolved, please confirm below.</p>
+                                                <a href="#" 
+                                                   class="btn btn-warning rounded-pill px-5 py-3 shadow-sm btn-hover-lift"
+                                                   data-bs-toggle="modal" 
+                                                   data-bs-target="#resolveModal">
+                                                    <i class="fa fa-check me-2"></i> Mark as Resolved
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <!-- Customer Resolve Button for Hardware (only if not already resolved) -->
+                                    <t t-if="ticket._name == 'ticket.helpdesk.hardware' and ticket.issue_fixed != 'yes' and ticket.stage_id.name not in ('Done', 'Closed')">
                                         <div class="card border-0 shadow-sm mb-4">
                                             <div class="card-header bg-success text-white fw-semibold">
                                                 <i class="fa fa-check-circle me-2"></i> Issue Resolved?
@@ -459,16 +496,8 @@
                                             <i class="fa fa-arrow-left me-2"></i> Back to My Tickets
                                         </a>
                                     </div>
-                                                                         <!-- live chat for all ticket support-->
-                                    <div class="o_portal_messages_container mt32">
-                                        <h3>Live chat</h3>
-                                        <t t-call="portal.message_thread">
-                                            <t t-set="object" t-value="ticket"/>
-                                            <t t-set="token" t-value="ticket.access_token"/>
-                                            <t t-set="pid" t-value="pid"/>
-                                            <t t-set="hash" t-value="hash"/>
-                                        </t>
-                                    </div>
+                                    
+                                    <!-- INLINE CHAT REMOVED FROM HERE -->
 
                                 </div>
 
@@ -482,6 +511,36 @@
                             </t>
                         </div>
                     </section>
+                    
+                    <!-- Floating Chat Widget -->
+                    <div class="floating-chat-container">
+                        <!-- Chat Button -->
+                        <a class="floating-chat-btn" data-bs-toggle="collapse" href="#floatingChatWindow" role="button" aria-expanded="false" aria-controls="floatingChatWindow">
+                            <i class="fa fa-comments fa-2x"></i>
+                        </a>
+
+                        <!-- Chat Window -->
+                        <div class="collapse floating-chat-window" id="floatingChatWindow">
+                            <div class="chat-header">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="fa fa-comments-o"></i>
+                                    <span class="fw-bold">Live Support</span>
+                                </div>
+                                <a class="text-white opacity-50 hover-opacity-100" data-bs-toggle="collapse" href="#floatingChatWindow">
+                                    <i class="fa fa-times"></i>
+                                </a>
+                            </div>
+                            <div class="chat-body-scroll">
+                                <t t-call="portal.message_thread">
+                                    <t t-set="object" t-value="ticket"/>
+                                    <t t-set="token" t-value="ticket.access_token"/>
+                                    <t t-set="pid" t-value="pid"/>
+                                    <t t-set="hash" t-value="hash"/>
+                                    <t t-set="disable_composer" t-value="False"/>
+                                </t>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- Resolve Confirmation Modal -->
                     <div class="modal fade" id="resolveModal" tabindex="-1" aria-labelledby="resolveModalLabel" aria-hidden="true">
@@ -501,7 +560,13 @@
                                 </div>
                                 <div class="modal-footer border-0 justify-content-center pt-0 pb-5">
                                     <button type="button" class="btn btn-outline-secondary rounded-pill px-4 me-2" data-bs-dismiss="modal">Cancel</button>
-                                    <a t-att-href="'/my/tickets/cloud/' + str(ticket.id) + '/resolve'" class="btn btn-success rounded-pill px-4">
+                                    <!-- Dynamic resolve URL based on ticket type -->
+                                    <t t-set="resolve_url">
+                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">/my/tickets/cloud/<t t-esc="ticket.id"/>/resolve</t>
+                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'">/my/tickets/software/<t t-esc="ticket.id"/>/resolve</t>
+                                        <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">/my/tickets/hardware/<t t-esc="ticket.id"/>/resolve</t>
+                                    </t>
+                                    <a t-att-href="resolve_url" class="btn btn-success rounded-pill px-4">
                                         Yes, It's Resolved
                                     </a>
                                 </div>
