@@ -3,17 +3,27 @@
     <data noupdate="0">
 
         <!-- Add "Update Profile" BEFORE the logout divider -->
-       <template id="portal_add_update_profile"
-          inherit_id="portal.user_dropdown"
-          name="Portal: Add Update Profile Menu"
-          priority="50">
-    <xpath expr="//div[contains(@class,'dropdown-divider')]" position="before">
-        <a href="/my/profile" class="dropdown-item" role="menuitem">
-            <i class="fa fa-pencil me-2"/>
-            Update Profile
-        </a>
-    </xpath>
-</template>
+        <template id="portal_add_update_profile"
+                inherit_id="portal.user_dropdown"
+                name="Portal: Add Update Profile Menu"
+                priority="50">
+            <xpath expr="//div[contains(@class,'dropdown-divider')]" position="before">
+                <a href="/my/profile" class="dropdown-item" role="menuitem">
+                    <i class="fa fa-pencil me-2"/>
+                    Update Profile
+                </a>
+            </xpath>
+        </template>
+
+        <!-- To Hide "My Account" menu item from dropdown -->
+        <template id="portal_hide_my_account"
+                  inherit_id="portal.user_dropdown"
+                  name="Portal: Hide My Account Menu"
+                  priority="60">
+            <xpath expr="//a[@href='/my/home']" position="attributes">
+                <attribute name="style">display: none;</attribute>
+            </xpath>
+        </template>
 
     </data>
 </odoo>
