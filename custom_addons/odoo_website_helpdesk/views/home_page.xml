@@ -134,7 +134,7 @@
                         .service-btn {
                             display: inline-block;
                             padding: 12px 30px;
-                            background: linear-gradient(135deg, #090a0bff 0%, #241b2bff 100%);
+                            background: #434343ff;
                             color: white;
                             text-decoration: none;
                             border-radius: 50px;
@@ -163,13 +163,15 @@
                             width: 60px;
                             height: 60px;
                             margin: 0 auto 20px;
-                            background: linear-gradient(135deg, #ec3716ff 0%, #0f0b0bff 100%);
+                            background-color: #434343ff;
+                            <!-- background: linear-gradient(135deg, #ec3716ff 0%, #0f0b0bff 100%); -->
                             border-radius: 15px;
                             display: flex;
                             align-items: center;
                             justify-content: center;
                             font-size: 1.8rem;
                             color: #667eea;
+                            color: #ffffff;
                         }
                         .feature-title {
                             font-size: 1.2rem;
@@ -234,7 +236,7 @@
                                 <div class="col-lg-3 col-md-6">
                                     <div class="service-card">
                                         <div class="service-icon">
-                                            <i class="fa fa-headset"></i>
+                                            <i class="fa fa-vcard"></i>
                                         </div>
                                         <h3 class="service-title">NID Support</h3>
                                         <p class="service-description">
@@ -307,7 +309,7 @@
                                 <div class="col-lg-3 col-md-6">
                                     <div class="feature-card">
                                         <div class="feature-icon">
-                                            <i class="fa fa-clock"></i>
+                                            <i class="fa fa-clock-o"></i>
                                         </div>
                                         <h4 class="feature-title">24/7 Support</h4>
                                         <p class="feature-text">Round-the-clock assistance whenever you need it</p>
@@ -337,7 +339,7 @@
                                 <div class="col-lg-3 col-md-6">
                                     <div class="feature-card">
                                         <div class="feature-icon">
-                                            <i class="fa fa-shield-alt"></i>
+                                            <i class="fa fa-lock"></i>
                                         </div>
                                         <h4 class="feature-title">Secure &amp; Reliable</h4>
                                         <p class="feature-text">Your data and systems are in safe hands</p>
