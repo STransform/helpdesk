@@ -193,10 +193,10 @@ class TicketHelpdeskSoftware(models.Model):
                 recipients = recipients.users
             user_ids = recipients.ids
         elif isinstance(recipients, (int, float)):
-            user_ids = [int(recipient)]
+            user_ids = [int(recipients)]
         elif isinstance(recipients, (list, tuple, set)):
             # Assume it's IDs or try to extract .ids if records
-            if recipients and isinstance(recipient[0], models.BaseModel):
+            if recipients and isinstance(recipients[0], models.BaseModel):
                 user_ids = [r.id for r in recipients if r]
             else:
                 user_ids = [int(x) for x in recipients if x]

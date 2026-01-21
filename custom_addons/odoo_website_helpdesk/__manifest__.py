@@ -136,18 +136,14 @@
 
             '/odoo_website_helpdesk/static/src/js/chart_renderer.js',
             '/odoo_website_helpdesk/static/src/xml/chart_renderer.xml',
-
-            # === OLD HELP DESK DASHBOARD (you want to keep it) ===
             '/odoo_website_helpdesk/static/src/js/helpdesk_dashboard.js',
             '/odoo_website_helpdesk/static/src/xml/helpdesk_dashboard.xml',
-
-            # === MODERN DASHBOARDS ===
             '/odoo_website_helpdesk/static/src/js/software_dashboard.js',
             '/odoo_website_helpdesk/static/src/js/cloud_dashboard.js',
             '/odoo_website_helpdesk/static/src/xml/software_dashboard.xml',
             '/odoo_website_helpdesk/static/src/xml/cloud_dashboard.xml',
-            '/odoo_website_helpdesk/static/src/xml/hardware_dashboard.xml', # New
-            '/odoo_website_helpdesk/static/src/js/hardware_dashboard.js', # New
+            '/odoo_website_helpdesk/static/src/xml/hardware_dashboard.xml', 
+            '/odoo_website_helpdesk/static/src/js/hardware_dashboard.js', 
             '/odoo_website_helpdesk/static/src/xml/hardware_report.xml',
             '/odoo_website_helpdesk/static/src/js/hardware_report.js',
 
@@ -157,7 +153,7 @@
             '/odoo_website_helpdesk/static/src/xml/software_report.xml',
             '/odoo_website_helpdesk/static/src/xml/cloud_report.xml',
 
-            # Optional old report
+            # report
             '/odoo_website_helpdesk/static/src/js/helpdesk_report.js',
 
             '/odoo_website_helpdesk/static/src/js/kanban_issue_fixed.js',
