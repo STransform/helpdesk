@@ -259,7 +259,7 @@ class TicketHelpdeskSoftware(models.Model):
                 
                 # 6. Prepare Values
                 # Use negative timestamp for sequence to ensure newest tasks appear first
-                import time
+              
                 task_vals = {
                     'name': data['subject'],
                     'project_id': project_id,

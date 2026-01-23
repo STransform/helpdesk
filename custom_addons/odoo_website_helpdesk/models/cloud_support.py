@@ -6,7 +6,6 @@ import logging
 import threading
 import xmlrpc.client
 import time
-
 _logger = logging.getLogger(__name__)
 
 class TicketHelpdeskCloud(models.Model):
@@ -450,7 +449,7 @@ class TicketHelpdeskCloud(models.Model):
                 
                 # 6. Prepare Values
                 # Use negative timestamp for sequence to ensure newest tasks appear first
-                import time
+                
                 task_vals = {
                     'name': data['subject'],
                     'project_id': project_id,
