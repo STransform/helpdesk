@@ -17,7 +17,6 @@ class TicketHelpdeskHardware(models.Model):
     _description = 'Hardware Support Ticket'
     _inherit = ['ticket.helpdesk', 'mail.thread', 'mail.activity.mixin', 'portal.mixin']
 
-    # ─── Core Fields ───────────────────────────────────────────────────────────
     issue_type = fields.Selection([
         ('technical', 'Technical Issue'),
         ('financial', 'Financial / Billing Issue'),
@@ -36,7 +35,7 @@ class TicketHelpdeskHardware(models.Model):
         store=True
     )
 
-    # Workflow control fields (mirroring cloud approach)
+    # Workflow control fields 
     formally_assigned = fields.Boolean(
         string='Formally Assigned',
         default=False,
@@ -68,19 +67,19 @@ class TicketHelpdeskHardware(models.Model):
     can_assign = fields.Boolean(compute='_compute_action_visibility', store=False)
     can_escalate = fields.Boolean(compute='_compute_action_visibility', store=False)
 
-    # User group membership (mirroring cloud)
+    # User group membership
     is_sales = fields.Boolean(compute='_compute_is_sales')
     is_maintenance = fields.Boolean(compute='_compute_is_maintenance')
     is_finance = fields.Boolean(compute='_compute_is_finance')
     is_hardware_manager = fields.Boolean(compute='_compute_is_hardware_manager')
     is_dceo = fields.Boolean(compute='_compute_is_dceo')
 
-    # Badge visibility (very similar to cloud)
+    # Badge visibility
     assigned_badge_visible = fields.Boolean(compute='_compute_badges')
     escalated_manager_badge_visible = fields.Boolean(compute='_compute_badges')
     escalated_dceo_badge_visible = fields.Boolean(compute='_compute_badges')
 
-    # Resolve visibility (similar to cloud)
+    # Resolve visibility 
     issue_fixed_visible = fields.Boolean(compute='_compute_issue_fixed_visible')
 
     # ─── COMPUTES ──────────────────────────────────────────────────────────────
