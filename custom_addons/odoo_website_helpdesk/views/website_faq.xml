@@ -22,8 +22,9 @@
                     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
 
                     <style>
-                        :root {
-                            --primary: #6366f1; --primary-light: #818cf8; --primary-dark: #4f46e5;
+                        /* Scoped styles for FAQ page only */
+                        .faq-scope-container {
+                            --primary: #0b0c17ff; --primary-light: #222434ff; --primary-dark: #24242eff;
                             --gray-100: #f8fafc; --gray-200: #e2e8f0; --gray-600: #475569; --gray-800: #1e293b;
                         }
                         body {font-family:'Inter',sans-serif;background:#f8fafc;color:var(--gray-800);}
@@ -57,7 +58,7 @@
                     </style>
                 </t>
 
-                <div id="wrap" class="oe_structure">
+                <div id="wrap" class="oe_structure faq-scope-container">
 
                     <!-- Hero -->
                     <section class="faq-hero" style="padding: 3rem 0;">
