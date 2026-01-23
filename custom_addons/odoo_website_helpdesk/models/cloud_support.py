@@ -75,7 +75,7 @@ class TicketHelpdeskCloud(models.Model):
         compute="_compute_is_financial_unassigned_visible",
         search="_search_is_financial_unassigned_visible"
     )
-        is_assignee = fields.Boolean(
+    is_assignee = fields.Boolean(
         string="Is Current Assignee",
         compute='_compute_is_assignee',
         search='_search_is_assignee',
