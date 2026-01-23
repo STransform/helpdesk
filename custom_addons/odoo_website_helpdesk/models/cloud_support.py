@@ -75,45 +75,7 @@ class TicketHelpdeskCloud(models.Model):
         compute="_compute_is_financial_unassigned_visible",
         search="_search_is_financial_unassigned_visible"
     )
-
-    @api.depends_context('uid')
-    @api.depends('issue_type', 'assigned_user_id')
-    def _compute_is_financial_unassigned_visible(self):
-        # We can't easily compute this for all records efficiently in Python for a search domain
-        # But we need it to be searchable. Thus we implement _search method.
-        # The compute is for form/view display if needed.
-        user = self.env.user
-        is_manager = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager') in user.groups_id
-        is_finance = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance') in user.groups_id
-        
-        for ticket in self:
-            if ticket.issue_type == 'financial' and not ticket.assigned_user_id:
-                ticket.is_financial_unassigned_visible = (is_manager or is_finance)
-            else:
-                ticket.is_financial_unassigned_visible = False
-
-    def _search_is_financial_unassigned_visible(self, operator, value):
-        if operator in ('=', '!=') and value in (True, False):
-             # Logic: Return domain that matches tickets where:
-             # Issue=Financial AND Assigned=False AND (User is in Group)
-             # If User NOT in group, then this returns Empty/False for all.
-             
-             user = self.env.user
-             is_allowed = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
-                          user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
-             
-             if not is_allowed:
-                 return [('id', '=', -1)] # Match nothing
-                 
-             op = '=' if (operator == '=' and value is True) or (operator == '!=' and value is False) else '!='
-             
-             if op == '=':
-                 return [('issue_type', '=', 'financial'), ('assigned_user_id', '=', False)]
-             else:
-                 return ['|', ('issue_type', '!=', 'financial'), ('assigned_user_id', '!=', False)]
-        return []
-
-    is_assignee = fields.Boolean(
+        is_assignee = fields.Boolean(
         string="Is Current Assignee",
         compute='_compute_is_assignee',
         search='_search_is_assignee',
@@ -171,6 +133,45 @@ class TicketHelpdeskCloud(models.Model):
     sla_deadline = fields.Datetime(string="Response Deadline", tracking=True)
     sla_remaining_time = fields.Char(string="Time Remaining", compute="_compute_sla_remaining_time")
     
+
+    @api.depends_context('uid')
+    @api.depends('issue_type', 'assigned_user_id')
+    def _compute_is_financial_unassigned_visible(self):
+        # We can't easily compute this for all records efficiently in Python for a search domain
+        # But we need it to be searchable. Thus we implement _search method.
+        # The compute is for form/view display if needed.
+        user = self.env.user
+        is_manager = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager') in user.groups_id
+        is_finance = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance') in user.groups_id
+        
+        for ticket in self:
+            if ticket.issue_type == 'financial' and not ticket.assigned_user_id:
+                ticket.is_financial_unassigned_visible = (is_manager or is_finance)
+            else:
+                ticket.is_financial_unassigned_visible = False
+
+    def _search_is_financial_unassigned_visible(self, operator, value):
+        if operator in ('=', '!=') and value in (True, False):
+             # Logic: Return domain that matches tickets where:
+             # Issue=Financial AND Assigned=False AND (User is in Group)
+             # If User NOT in group, then this returns Empty/False for all.
+             
+             user = self.env.user
+             is_allowed = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
+                          user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
+             
+             if not is_allowed:
+                 return [('id', '=', -1)] # Match nothing
+                 
+             op = '=' if (operator == '=' and value is True) or (operator == '!=' and value is False) else '!='
+             
+             if op == '=':
+                 return [('issue_type', '=', 'financial'), ('assigned_user_id', '=', False)]
+             else:
+                 return ['|', ('issue_type', '!=', 'financial'), ('assigned_user_id', '!=', False)]
+        return []
+
+
     @api.depends('sla_deadline', 'stage_id', 'issue_fixed')
     def _compute_sla_remaining_time(self):
         for ticket in self:
@@ -307,25 +308,14 @@ class TicketHelpdeskCloud(models.Model):
         """
         Find external user by login. If not found, create them.
         Ensures they have 'Internal User' and 'Project User' groups remote.
+        This updates GROUPS even if the user already exists.
         """
         if not local_user or not local_user.login:
              return False
 
         email = local_user.login
+        
         try:
-            # 1. Search
-            ext_user_ids = models.execute_kw(db, uid, password, 'res.users', 'search', [[['login', '=', email]]])
-            if ext_user_ids:
-                return ext_user_ids[0]
-            
-            # 2. Create if missing
-            _logger.info(f"External user not found for {email}. Creating...")
-            
-            # Find Group IDs on remote system (Internal & Project)
-            # We use ir.model.data to be safe about XML IDs
-            
-            groups_to_add = []
-            
             # Helper to find group ID by xml_id
             def get_group_id(xml_id):
                 module, name = xml_id.split('.')
@@ -337,11 +327,31 @@ class TicketHelpdeskCloud(models.Model):
             internal_group_id = get_group_id('base.group_user')
             project_group_id = get_group_id('project.group_project_user')
             
+            groups_to_add = []
             if internal_group_id:
                 groups_to_add.append(internal_group_id)
             if project_group_id:
                 groups_to_add.append(project_group_id)
-                
+
+            # 1. Search
+            ext_user_ids = models.execute_kw(db, uid, password, 'res.users', 'search', [[['login', '=', email]]])
+            
+            if ext_user_ids:
+                # USER EXISTS: Ensure they have the groups
+                ext_user_id = ext_user_ids[0]
+                if groups_to_add:
+                    # (4, id) = Link to existing record
+                    group_cmds = [(4, gid) for gid in groups_to_add]
+                    try:
+                        models.execute_kw(db, uid, password, 'res.users', 'write', [[ext_user_id], {'groups_id': group_cmds}])
+                        _logger.info(f"Updated groups for existing external user {email}")
+                    except Exception as e:
+                        _logger.warning(f"Failed to update groups for {email}: {e}")
+                return ext_user_id
+            
+            # 2. Create if missing
+            _logger.info(f"External user not found for {email}. Creating...")
+            
             user_vals = {
                 'name': local_user.name,
                 'login': email,

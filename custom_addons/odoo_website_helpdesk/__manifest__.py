@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 {
     'name': "Website Helpdesk Management",
-    'version': '18.0.1.0.21',  # Updated version
+    'version': '18.0.1.0.21',  
     'category': 'Website',
-    'summary': "Website Helpdesk Management with Cloud and Software Support",
-    'description': """Website Helpdesk Management for Odoo 18 - Full Cloud & Software Support""",
+    'summary': "Comprehensive Helpdesk Management System",
+    'description': """Helpdesk Management System for Odoo 18 - Full NID ,Cloud ,Software and Hardware Support""",
     'author': "Simon Temesgen",
     'website': "https://www.malkaa.com",
     'license': 'LGPL-3',

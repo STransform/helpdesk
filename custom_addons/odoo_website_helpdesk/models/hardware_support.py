@@ -184,8 +184,6 @@ class TicketHelpdeskHardware(models.Model):
 
             ticket.issue_fixed_visible = visible
 
-    # ─── CREATE ────────────────────────────────────────────────────────────────
-
     @api.model
     def create(self, vals):
         if vals.get('name', _('New')) == _('New'):
@@ -234,8 +232,6 @@ class TicketHelpdeskHardware(models.Model):
         ticket._create_or_update_external_hardware()
 
         return ticket
-
-    # ─── NOTIFICATIONS ─────────────────────────────────────────────────────────
 
     def _send_notification(self, title, message, user_ids=None):
         """Simple notification helper - similar to cloud"""
@@ -295,8 +291,6 @@ class TicketHelpdeskHardware(models.Model):
 
         return res
 
-    # ─── BUTTON ACTIONS ────────────────────────────────────────────────────────
-
     def action_assign_wizard(self):
         self.ensure_one()
         return {
@@ -350,7 +344,7 @@ class TicketHelpdeskHardware(models.Model):
 
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
-    # ─── REPORTING ─────────────────────────────────────────────────────────────
+    # ─── REPORTING ───
 
     def _get_report_data(self):
         """Helper to pass data from context to report template"""
@@ -404,7 +398,7 @@ class TicketHelpdeskHardware(models.Model):
             'datas': {'ids': tickets.ids}
         }
 
-    # ─── EXTERNAL INTEGRATION ──────────────────────────────────────────────────
+    # ─── EXTERNAL INTEGRATION ───────
 
     def _get_external_credentials(self):
         """Retrieve external connection details from settings"""

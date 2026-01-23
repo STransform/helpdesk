@@ -242,11 +242,6 @@ class TicketHelpdeskSoftware(models.Model):
                     # Use a temporary instance of the model to access the method
                     TicketModel = env['ticket.helpdesk.software']
                     
-                    # We need to construct a 'dummy' local user object or modify _ensure_external_user to take dict
-                    # Easier: Modify _ensure_external_user to accept data dict or just replicate logic here.
-                    # Let's call the method but we need to pass a recordset mock or fetch the record.
-                    # Fetching the record assumes it's committed.
-                    
                     # Retry fetching the user if not found immediately (race condition safety)
                     local_user = env['res.users'].browse(data['assigned_user_id'])
                     if local_user.exists():
@@ -294,10 +289,6 @@ class TicketHelpdeskSoftware(models.Model):
                             found = True
                             break
                         time.sleep(1) # Wait 1 second
-                        # Invalidate cache to see new record? 
-                        # New cursor should see committed data automatically after start, 
-                        # but if we browsed earlier it might be cached? 
-                        # Safest to browse inside loop or just rely on new cursor read.
                         ticket = Ticket.browse(data['ticket_id'])
                     
                     if found:
@@ -539,8 +530,6 @@ class TicketHelpdeskSoftware(models.Model):
             task_write = {}
             if done_stage:
                 task_write['stage_id'] = done_stage[0].id
-            # IMPORTANT: Do NOT remove the assignee here!
-            # task_write['user_ids'] = [(5, 0, 0)]  ← REMOVE or COMMENT this line
             if task_write:
                 self.project_task_id.write(task_write)
    
