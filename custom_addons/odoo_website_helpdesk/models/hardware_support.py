@@ -556,10 +556,12 @@ class TicketHelpdeskHardware(models.Model):
                 stage_ids = models.execute_kw(db, uid, password, 'project.task.type', 'search', [[['name', '=', target_stage_name], ['project_ids', 'in', [project_id]]]])
                 stage_id = stage_ids[0] if stage_ids else False
                 
+                # Use negative timestamp for sequence to ensure newest tasks appear first
                 task_vals = {
                     'name': data['subject'],
                     'project_id': project_id,
                     'description': data['description'],
+                    'sequence': -int(time.time()),  # Negative timestamp ensures descending order
                 }
                 if assignee_ids: task_vals['user_ids'] = [(6, 0, assignee_ids)]
                 if stage_id: task_vals['stage_id'] = stage_id
