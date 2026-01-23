@@ -257,12 +257,13 @@ class TicketHelpdeskCloud(models.Model):
                 assigned_user = manager_group.users[0]
 
         if assigned_user:
-            ticket.with_context(auto_assign_on_create=True).write({
+            ticket.write({
                 'assigned_user_id': assigned_user.id,
                 'formally_assigned': False,
             })
-            # Create project task for assigned user
-            ticket._create_or_update_project_task()
+            # Note: write() above will trigger _create_or_update_project_task() 
+            # via the write method override (line 1089), so no need to call it explicitly here
+
 
 
         # --- Create real-time discussion channel (SAFE GUARDED) ---
@@ -448,10 +449,13 @@ class TicketHelpdeskCloud(models.Model):
                 stage_id = stage_ids[0] if stage_ids else False
                 
                 # 6. Prepare Values
+                # Use negative timestamp for sequence to ensure newest tasks appear first
+                import time
                 task_vals = {
                     'name': data['subject'],
                     'project_id': project_id,
                     'description': data['description'],
+                    'sequence': -int(time.time()),  # Negative timestamp ensures descending order
                 }
                 if assignee_ids:
                      task_vals['user_ids'] = [(6, 0, assignee_ids)]

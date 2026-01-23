@@ -1076,6 +1076,7 @@ class TicketHelpDesk(models.Model):
                             self.env.user.has_group('odoo_website_helpdesk.helpdesk_cloud_dept_manager') or
                             self.env.user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance') or
                             self.env.user.has_group('odoo_website_helpdesk.helpdesk_cloud_dept_manager') or
+                            self.env.user.has_group('base.group_user') or
                             self.env.user.has_group('odoo_website_helpdesk.helpdesk_ceo')):
                         raise ValidationError(_("This ticket is escalated. You cannot move it to another stage."))
 

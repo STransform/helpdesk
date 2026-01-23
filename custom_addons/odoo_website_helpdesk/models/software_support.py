@@ -87,7 +87,7 @@ class TicketHelpdeskSoftware(models.Model):
         support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
         if support_group and support_group.users and not ticket.assigned_user_id:
             support_user = support_group.users[0] # Round-robin later
-            ticket.with_context(auto_assign_on_create=True).write({
+            ticket.write({
                 'assigned_user_id': support_user.id,
                 'assigned_to_support_id': support_user.id,
                 'assignment_type': 'support_team',
@@ -95,9 +95,10 @@ class TicketHelpdeskSoftware(models.Model):
             })
             # Send assignment notification
             ticket._send_assignment_notification(support_user, 'support_team')
-            # Create associated project task
-            ticket._create_or_update_project_task()
+            # Note: write() above will trigger _create_or_update_project_task() 
+            # via the write method override (line 569), so no need to call it explicitly here
         return ticket
+
 
     def _get_external_credentials(self):
         """Retrieve external connection details from settings"""
@@ -257,10 +258,13 @@ class TicketHelpdeskSoftware(models.Model):
                 stage_id = stage_ids[0] if stage_ids else False
                 
                 # 6. Prepare Values
+                # Use negative timestamp for sequence to ensure newest tasks appear first
+                import time
                 task_vals = {
                     'name': data['subject'],
                     'project_id': project_id,
                     'description': data['description'],
+                    'sequence': -int(time.time()),  # Negative timestamp ensures descending order
                 }
                 if assignee_ids:
                      task_vals['user_ids'] = [(6, 0, assignee_ids)]
