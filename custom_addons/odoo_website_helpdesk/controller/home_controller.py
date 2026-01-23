@@ -56,7 +56,7 @@ class HelpdeskHomeController(http.Controller):
                         customer_name = ticket.customer_name or ticket.customer_id.name or "Valued Customer"
                         role = ticket.customer_id.function if ticket.customer_id and ticket.customer_id.function else "Customer"
                         
-                        # Use avatar from partner if available
+                        # To Use avatar from partner if available
                         avatar_url = '/web/image/res.partner/%s/avatar_128' % ticket.customer_id.id if ticket.customer_id else None
 
                         testimonials.append({

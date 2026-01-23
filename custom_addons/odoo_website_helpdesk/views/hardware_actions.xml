@@ -3,8 +3,6 @@
         <field name="name">Hardware Dashboard</field>
         <field name="tag">hardware.portal.dashboard</field>
     </record>
-
-     <!-- Reporting (Re-use existing or new?) Let's add action for future reporting -->
     <record id="action_hardware_helpdesk_report_client" model="ir.actions.client">
         <field name="name">Hardware Ticket Report</field>
         <field name="tag">hardware_helpdesk.report</field>
