@@ -190,3 +190,13 @@
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
     color: white;
 }
+
+/* FIX: Force Signup Menu Item to be Black across all pages */
+header .navbar .nav-link[href*="signup"],
+header .navbar .nav-link[href*="web/login"] {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+    border-radius: 50px;
+    padding: 0.5rem 1.5rem !important;
+    margin-left: 10px;
+}

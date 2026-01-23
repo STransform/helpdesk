@@ -58,6 +58,28 @@ class ResConfigSettings(models.TransientModel):
         help='Helpdesk menu'
     )
 
+    # External Project Management Integration
+    external_project_url = fields.Char(
+        string="External Project URL",
+        config_parameter='odoo_website_helpdesk.external_project_url',
+        default='http://172.10.12.208:3335'
+    )
+    external_project_db = fields.Char(
+        string="External DB Name",
+        config_parameter='odoo_website_helpdesk.external_project_db',
+        default='otech_testing_3'
+    )
+    external_project_user = fields.Char(
+        string="External Username",
+        config_parameter='odoo_website_helpdesk.external_project_user',
+        default='admin'
+    )
+    external_project_password = fields.Char(
+        string="External Password",
+        config_parameter='odoo_website_helpdesk.external_project_password',
+        help="Password or API Key for external connection"
+    )
+
     @api.onchange('closed_stage_id')
     def _onchange_closed_stage_id(self):
         """Set only one stage as closing stage."""
