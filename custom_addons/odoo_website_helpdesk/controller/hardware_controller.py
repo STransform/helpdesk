@@ -3,22 +3,102 @@ from odoo import http
 from odoo.http import request
 import base64
 import logging
+import xmlrpc.client
+from odoo import http
+from odoo.http import request
 
 _logger = logging.getLogger(__name__)
 
 class HardwareSupportController(http.Controller):
+
+    def _get_external_connection(self):
+        """Helper to return models, db, uid, password for external connection"""
+        ICP = request.env['ir.config_parameter'].sudo()
+        url = ICP.get_param('odoo_website_helpdesk.external_project_url')
+        db = ICP.get_param('odoo_website_helpdesk.external_project_db')
+        username = ICP.get_param('odoo_website_helpdesk.external_project_user')
+        password = ICP.get_param('odoo_website_helpdesk.external_project_password')
+
+        if not all([url, db, username, password]):
+            return None, None, None, None
+
+        try:
+            common = xmlrpc.client.ServerProxy('{}/xmlrpc/2/common'.format(url))
+            uid = common.authenticate(db, username, password, {})
+            if not uid:
+                return None, None, None, None
+            models = xmlrpc.client.ServerProxy('{}/xmlrpc/2/object'.format(url))
+            return models, db, uid, password
+        except Exception as e:
+            _logger.error("External Connection Failed: %s", str(e))
+            return None, None, None, None
 
     @http.route('/helpdesk/hardware', type='http', auth="user", website=True, methods=['GET'])
     def hardware_form(self, **kw):
         # Optional: prefill logged-in user's partner
         partner = request.env.user.partner_id
         
-        # Fetch customers who have purchased items (Sales Orders in 'sale' or 'done' state)
-        sale_orders = request.env['sale.order'].sudo().search([
-            ('state', 'in', ['sale', 'done'])
-        ])
-        # Get unique partners from these orders
-        customers = sale_orders.mapped('partner_id')
+        # Prepare customers list (External First, then Local Fallback/Merge)
+        customers = request.env['res.partner']
+        
+        models, db, uid, password = self._get_external_connection()
+        if models:
+            try:
+                # 1. Externally Search for Confirmed Sales Orders
+                ext_so_ids = models.execute_kw(db, uid, password, 'sale.order', 'search', [
+                    [['state', 'in', ['sale', 'done']]]
+                ])
+                if ext_so_ids:
+                    # 2. Get their Partner IDs
+                    ext_sos = models.execute_kw(db, uid, password, 'sale.order', 'read', [ext_so_ids], {'fields': ['partner_id']})
+                    
+                    # unique external partner ids (tuples: [id, name])
+                    ext_partner_tuples = {} 
+                    for so in ext_sos:
+                        if so.get('partner_id'):
+                            # partner_id is [id, name]
+                            pid = so['partner_id'][0]
+                            pname = so['partner_id'][1]
+                            ext_partner_tuples[pid] = pname
+                    # email/phone to match effectively.
+                    if ext_partner_tuples:
+                        ext_pids = list(ext_partner_tuples.keys())
+                        ext_partners_data = models.execute_kw(db, uid, password, 'res.partner', 'read', [ext_pids], {'fields': ['name', 'email', 'phone']})
+                        
+                        # 4. Sync to Local odoo_website_helpdesk
+                        synced_ids = []
+                        for ext_p in ext_partners_data:
+                            # Match by email (precision) or name (fuzzy)
+                            domain = []
+                            if ext_p.get('email'):
+                                domain = [('email', '=', ext_p['email'])]
+                            elif ext_p.get('name'):
+                                domain = [('name', '=', ext_p['name'])]
+                            
+                            local_p = request.env['res.partner'].sudo().search(domain, limit=1)
+                            if local_p:
+                                synced_ids.append(local_p.id)
+                            else:
+                                # Create
+                                new_p = request.env['res.partner'].sudo().create({
+                                    'name': ext_p.get('name'),
+                                    'email': ext_p.get('email'),
+                                    'phone': ext_p.get('phone'),
+                                    # store external id reference if we had a field, but for now just sync is enough
+                                })
+                                synced_ids.append(new_p.id)
+                        
+                        if synced_ids:
+                            customers = request.env['res.partner'].sudo().browse(synced_ids)
+            except Exception as e:
+                _logger.error("Error fetching external customers: %s", e)
+        
+        # If external failed or returned nothing, fall back to local confirmed SOs (legacy behavior)
+        if not customers:
+             sale_orders = request.env['sale.order'].sudo().search([
+                ('state', 'in', ['sale', 'done'])
+            ])
+             customers = sale_orders.mapped('partner_id')
         
         values = {
             'partner': partner,
@@ -41,39 +121,83 @@ class HardwareSupportController(http.Controller):
             _logger.warning("Invalid customer_id: %s, error: %s", customer_id, str(e))
             return []
 
-        # Log the search for sale orders
-        sale_orders = request.env['sale.order'].sudo().search([
-            ('partner_id', '=', customer_id),
-            ('state', 'in', ['sale', 'done']),
-        ])
-        _logger.info("Found %d sale orders for customer %s", len(sale_orders), customer_id)
+        # 1. Identify Local Customer
+        local_customer = request.env['res.partner'].sudo().browse(customer_id)
+        if not local_customer.exists():
+            return []
 
+        models, db, uid, password = self._get_external_connection()
+        product_map = {}
+
+        if models:
+            try:
+                # 2. Find External Partner
+                ext_partner_id = False
+                if local_customer.email:
+                    res = models.execute_kw(db, uid, password, 'res.partner', 'search', [[['email', '=', local_customer.email]]])
+                    if res: ext_partner_id = res[0]
+                
+                if not ext_partner_id:
+                     res = models.execute_kw(db, uid, password, 'res.partner', 'search', [[['name', '=', local_customer.name]]])
+                     if res: ext_partner_id = res[0]
+                
+                if ext_partner_id:
+                     # 3. Fetch External Sale Lines for this partner
+                     # Optimisation: Search sale.order first to limit lines? Or directly lines.
+                     # Searching lines directly is easier.
+                     line_ids = models.execute_kw(db, uid, password, 'sale.order.line', 'search', [
+                         [['order_id.partner_id', '=', ext_partner_id], ['order_id.state', 'in', ['sale', 'done']]]
+                     ])
+                     
+                     if line_ids:
+                         lines_data = models.execute_kw(db, uid, password, 'sale.order.line', 'read', [line_ids], {'fields': ['product_id', 'price_unit', 'name']})
+                         
+                         # 4. Sync Products
+                         for line in lines_data:
+                             # product_id is [id, name]
+                             if not line.get('product_id'): continue
+                             
+                             ext_p_name = line['product_id'][1]
+                             price = line.get('price_unit', 0.0)
+                             
+                             # Check local existence
+                             local_product = request.env['product.product'].sudo().search([('name', '=', ext_p_name)], limit=1)
+                             if not local_product:
+                                 # Create minimal product
+                                 local_product = request.env['product.product'].sudo().create({
+                                     'name': ext_p_name,
+                                     'type': 'consu', # Default
+                                     'lst_price': price,
+                                 })
+                             
+                             if local_product.id not in product_map:
+                                 product_map[local_product.id] = {
+                                     'id': local_product.id,
+                                     'name': local_product.display_name,
+                                     'price': price, # Use price from SO line? or product price? Using SO line price approx
+                                     'serial': '',
+                                 }
+            except Exception as e:
+                _logger.error("External Product Sync Failed: %s", e)
+        
         lines = request.env['sale.order.line'].sudo().search([
             ('order_id.partner_id', '=', customer_id),
             ('order_id.state', 'in', ['sale', 'done']),
-            ('product_id.type', 'in', ['product', 'consu']),  # ← filter to relevant products
+            ('product_id.type', 'in', ['product', 'consu']),
         ])
-
-        if not lines:
-            _logger.info("No sale lines found for partner %s", customer_id)
-            return []
-
-        _logger.info("Found %d sale order lines for customer %s", len(lines), customer_id)
-
-        # Unique products + most recent / highest price or average – here we take last price_unit
-        product_map = {}
-        for line in lines.sorted('create_date', reverse=True):  # recent first
-            pid = line.product_id.id
-            if pid not in product_map:
-                product_map[pid] = {
-                    'id': pid,
-                    'name': line.product_id.display_name,
-                    'price': line.price_unit,
-                    'serial': '',  # ← to add real serial logic 
-                }
+        
+        for line in lines.sorted('create_date', reverse=True):
+             pid = line.product_id.id
+             if pid not in product_map:
+                 product_map[pid] = {
+                     'id': pid,
+                     'name': line.product_id.display_name,
+                     'price': line.price_unit,
+                     'serial': '',
+                 }
 
         result = list(product_map.values())
-        _logger.info("Returning %d unique products for customer %s: %s", len(result), customer_id, result)
+        _logger.info("Returning %d unique products for customer %s", len(result), customer_id)
         return result
 
     @http.route('/helpdesk/hardware/submit', type='http', auth="user", website=True, methods=['POST'], csrf=True)
@@ -103,7 +227,7 @@ class HardwareSupportController(http.Controller):
                 'user_id':          request.env.user.id,  # Add user_id like Cloud/Software
             }
 
-            # Optional: set default stage
+            # set default stage
             draft_stage = request.env.ref('odoo_website_helpdesk.stage_draft', raise_if_not_found=False)
             if draft_stage:
                 vals['stage_id'] = draft_stage.id
