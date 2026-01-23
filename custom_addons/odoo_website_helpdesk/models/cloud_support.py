@@ -1,8 +1,12 @@
-from odoo import api, fields, models, _
+from odoo import api, fields, models, _, registry, SUPERUSER_ID
 from odoo.exceptions import ValidationError
 from datetime import datetime,timedelta
 import pytz
 import logging
+import threading
+import xmlrpc.client
+import time
+
 _logger = logging.getLogger(__name__)
 
 class TicketHelpdeskCloud(models.Model):
@@ -52,7 +56,8 @@ class TicketHelpdeskCloud(models.Model):
     escalated_by = fields.Many2one('res.users', string="Escalated By")
     
     # Project Task Integration
-    project_task_id = fields.Many2one('project.task', string='Related Task', ondelete='set null', readonly=True)
+    external_task_id = fields.Integer(string='External Task ID', readonly=True, copy=False)
+    project_task_id = fields.Many2one('project.task', string='Local Task (Deprecated)', ondelete='set null', readonly=True)
 
 
     # Visibility flags
@@ -289,50 +294,193 @@ class TicketHelpdeskCloud(models.Model):
 
         return ticket
     
+    def _get_external_credentials(self):
+        """Retrieve external connection details from settings"""
+        ICP = self.env['ir.config_parameter'].sudo()
+        url = ICP.get_param('odoo_website_helpdesk.external_project_url')
+        db = ICP.get_param('odoo_website_helpdesk.external_project_db')
+        username = ICP.get_param('odoo_website_helpdesk.external_project_user')
+        password = ICP.get_param('odoo_website_helpdesk.external_project_password')
+        return url, db, username, password
+
+    def _ensure_external_user(self, models, db, uid, password, local_user):
+        """
+        Find external user by login. If not found, create them.
+        Ensures they have 'Internal User' and 'Project User' groups remote.
+        """
+        if not local_user or not local_user.login:
+             return False
+
+        email = local_user.login
+        try:
+            # 1. Search
+            ext_user_ids = models.execute_kw(db, uid, password, 'res.users', 'search', [[['login', '=', email]]])
+            if ext_user_ids:
+                return ext_user_ids[0]
+            
+            # 2. Create if missing
+            _logger.info(f"External user not found for {email}. Creating...")
+            
+            # Find Group IDs on remote system (Internal & Project)
+            # We use ir.model.data to be safe about XML IDs
+            
+            groups_to_add = []
+            
+            # Helper to find group ID by xml_id
+            def get_group_id(xml_id):
+                module, name = xml_id.split('.')
+                res = models.execute_kw(db, uid, password, 'ir.model.data', 'search_read', 
+                                      [[['module', '=', module], ['name', '=', name]]], 
+                                      {'fields': ['res_id'], 'limit': 1})
+                return res[0]['res_id'] if res else False
+
+            internal_group_id = get_group_id('base.group_user')
+            project_group_id = get_group_id('project.group_project_user')
+            
+            if internal_group_id:
+                groups_to_add.append(internal_group_id)
+            if project_group_id:
+                groups_to_add.append(project_group_id)
+                
+            user_vals = {
+                'name': local_user.name,
+                'login': email,
+                'email': email,
+                'password': 'password123', # Set a default password
+                'groups_id': [(6, 0, groups_to_add)] if groups_to_add else [],
+                'company_id': 1, # Default company
+            }
+            
+            new_user_id = models.execute_kw(db, uid, password, 'res.users', 'create', [user_vals])
+            _logger.info(f"Created external user {email} (ID: {new_user_id})")
+            return new_user_id
+
+        except Exception as e:
+            _logger.error("Failed to ensure external user: %s", str(e))
+            return False
+
     def _create_or_update_project_task(self):
-        """Create or update the associated project task based on current assignment/escalation."""
+        """
+        Trigger asynchronous task synchronization for Cloud Support.
+        Spawns a thread to handle the external XML-RPC call.
+        """
         self.ensure_one()
-
-        # If no assigned user, clear task assignees
-        if not self.assigned_user_id:
-            if self.project_task_id:
-                self.project_task_id.write({
-                    'user_ids': [(5, 0, 0)],  # To Clear assignees
-                })
-            return
-
-        # Find or create "Cloud Support" project
-        project = self.env['project.project'].search([('name', '=', 'Cloud Support')], limit=1)
-        if not project:
-            project = self.env['project.project'].create({
-                'name': 'Cloud Support',
-                'type_ids': [(0, 0, {'name': 'To Do'}), (0, 0, {'name': 'In Progress'}), (0, 0, {'name': 'Done'})],
-            })
-
-        # Determine task stage based on ticket status
-        in_progress_stage = project.type_ids.filtered(lambda s: s.name == 'In Progress')
-        done_stage = project.type_ids.filtered(lambda s: s.name == 'Done')
         
-        task_stage_id = done_stage.id if self.issue_fixed == 'yes' else (in_progress_stage.id or False)
-
-        # Prepare task values
-        # [(6, 0, ids)] replaces the list of linked records with the new list
-        task_vals = {
-            'name': self.subject or self.name,
-            'project_id': project.id,
-            'user_ids': [(6, 0, [self.assigned_user_id.id])],  # Force sync assignee
-            'description': self.description,
-            'cloud_ticket_id': self.id,
-            'stage_id': task_stage_id,
-            'active': True,
+        data = {
+            'ticket_id': self.id,
+            'subject': self.subject or self.name,
+            'description': self.description or '',
+            'issue_fixed': self.issue_fixed,
+            'assigned_user_id': self.assigned_user_id.id,
+            'assigned_user_name': self.assigned_user_id.name,
+            'assigned_user_login': self.assigned_user_id.login,
+            'external_task_id': self.external_task_id,
+            'db_name': self.env.cr.dbname,
         }
 
-        # Update existing task or create new one
-        if self.project_task_id:
-            self.project_task_id.write(task_vals)
-        else:
-            task = self.env['project.task'].create(task_vals)
-            self.write({'project_task_id': task.id})
+        thread = threading.Thread(target=self._sync_external_task_worker, args=(data,))
+        thread.start()
+
+    def _sync_external_task_worker(self, data):
+        """
+        Worker method running in a separate thread.
+        Establishes its own cursor and environment.
+        """
+        db_registry = registry(data['db_name'])
+        with db_registry.cursor() as cr:
+            env = api.Environment(cr, SUPERUSER_ID, {})
+            
+            try:
+                # 1. Get Credentials
+                ICP = env['ir.config_parameter'].sudo()
+                url = ICP.get_param('odoo_website_helpdesk.external_project_url')
+                db = ICP.get_param('odoo_website_helpdesk.external_project_db')
+                username = ICP.get_param('odoo_website_helpdesk.external_project_user')
+                password = ICP.get_param('odoo_website_helpdesk.external_project_password')
+                
+                if not all([url, db, username, password]):
+                    _logger.warning("External Project Integration not configured. Worker stopping.")
+                    return
+
+                # 2. Authenticate
+                common = xmlrpc.client.ServerProxy('{}/xmlrpc/2/common'.format(url))
+                uid = common.authenticate(db, username, password, {})
+                if not uid:
+                    _logger.error("External Authentication Failed in Worker.")
+                    return 
+
+                models = xmlrpc.client.ServerProxy('{}/xmlrpc/2/object'.format(url))
+
+                # 3. Resolve Project (Cloud Support)
+                project_name = 'Cloud Support'
+                project_ids = models.execute_kw(db, uid, password, 'project.project', 'search', [[['name', '=', project_name]]])
+                if project_ids:
+                    project_id = project_ids[0]
+                else:
+                    project_id = models.execute_kw(db, uid, password, 'project.project', 'create', [{'name': project_name}])
+
+                # 4. Resolve Assignee
+                assignee_ids = []
+                if data.get('assigned_user_id') and data.get('assigned_user_login'):
+                    TicketModel = env['ticket.helpdesk.cloud']
+                    # Retry fetching user
+                    local_user = env['res.users'].browse(data['assigned_user_id'])
+                    if local_user.exists():
+                         ext_user_id = TicketModel._ensure_external_user(models, db, uid, password, local_user)
+                         if ext_user_id:
+                             assignee_ids = [ext_user_id]
+                    else:
+                         _logger.warning(f"Local user {data['assigned_user_id']} not found in worker thread.")
+
+                # 5. Resolve Stage
+                target_stage_name = 'Done' if data.get('issue_fixed') == 'yes' else 'In Progress'
+                stage_ids = models.execute_kw(db, uid, password, 'project.task.type', 'search', [[['name', '=', target_stage_name], ['project_ids', 'in', [project_id]]]])
+                stage_id = stage_ids[0] if stage_ids else False
+                
+                # 6. Prepare Values
+                task_vals = {
+                    'name': data['subject'],
+                    'project_id': project_id,
+                    'description': data['description'],
+                }
+                if assignee_ids:
+                     task_vals['user_ids'] = [(6, 0, assignee_ids)]
+                
+                if stage_id:
+                    task_vals['stage_id'] = stage_id
+
+                # 7. Create or Update
+                new_task_id = False
+                if data.get('external_task_id'):
+                    # Update existing
+                     models.execute_kw(db, uid, password, 'project.task', 'write', [[data['external_task_id']], task_vals])
+                else:
+                    # Create new
+                    new_task_id = models.execute_kw(db, uid, password, 'project.task', 'create', [task_vals])
+                
+                # 8. Write back to local ticket
+                if new_task_id:
+                    Ticket = env['ticket.helpdesk.cloud']
+                    ticket = Ticket.browse(data['ticket_id'])
+                    
+                    found = False
+                    for i in range(5):
+                        if ticket.exists():
+                            found = True
+                            break
+                        time.sleep(1)
+                        ticket = Ticket.browse(data['ticket_id'])
+                    
+                    if found:
+                        ticket.write({'external_task_id': new_task_id})
+                        cr.commit()
+                        _logger.info(f"External Task {new_task_id} linked to Cloud Ticket {data['ticket_id']}")
+                    else:
+                        _logger.error(f"Cloud Ticket {data['ticket_id']} not found to link external task.")
+
+            except Exception as e:
+                _logger.error("Error in External Task Worker (Cloud): %s", str(e))
+                cr.rollback()
 
     
 
