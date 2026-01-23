@@ -23,7 +23,6 @@
                         </div>
                     </div>
                     <div groups="odoo_website_helpdesk.helpdesk_manager,base.group_system">
-
                         <h2>Ticket Settings</h2>
                         <div class="row mt16 o_settings_container">
                             <div class="col-lg-6 o_setting_box">
@@ -71,6 +70,7 @@
                             </div>
                         </div>
                     </div>
+                    
                     <h2>Stages</h2>
                     <div class="row mt16 o_settings_container">
                         <div class="col-lg-6 o_setting_box">
@@ -90,13 +90,45 @@
                             <div class="o_setting_right_pane">
                                 <label for="reply_template_id" string="Reply Template"/>
                                 <div class="text-muted">
-                                    Seat a Default Reply Template
+                                    Set a Default Reply Template
                                 </div>
                                 <div class="content-group">
                                     <div class="mt16">
                                         <field name="reply_template_id"/>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <h2>External Project Integration</h2>
+                    <div class="row mt16 o_settings_container">
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="external_project_url"/>
+                                <div class="text-muted">URL of the External Odoo Instance</div>
+                                <field name="external_project_url"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="external_project_db"/>
+                                <div class="text-muted">Database Name</div>
+                                <field name="external_project_db"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="external_project_user"/>
+                                <div class="text-muted">Username (Admin/Bot)</div>
+                                <field name="external_project_user"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box">
+                            <div class="o_setting_right_pane">
+                                <label for="external_project_password"/>
+                                <div class="text-muted">Password or API Key</div>
+                                <field name="external_project_password" password="True"/>
                             </div>
                         </div>
                     </div>

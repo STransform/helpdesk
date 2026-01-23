@@ -23,7 +23,6 @@
         <field name="perm_unlink" eval="True"/>
     </record>
 
-
     <!-- Record rule for stages leader -->
     <record id="help_desk_stage_rule_leader" model="ir.rule">
         <field name="name">Record Rule stages leader</field>
@@ -68,8 +67,6 @@
         <field name="perm_create" eval="True"/>
         <field name="perm_unlink" eval="True"/>
     </record>
-    
-
     <!-- Give Admin full Helpdesk access by default to admin user -->
     <record id="base.group_system" model="res.groups">
         <field name="implied_ids" eval="[
@@ -78,11 +75,5 @@
             (4, ref('odoo_website_helpdesk.helpdesk_manager')),
             (4, ref('odoo_website_helpdesk.helpdesk_ceo'))
         ]"/>
-    </record>
-
-
-
-
-
-        
+    </record>      
 </odoo>

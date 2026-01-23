@@ -2,6 +2,10 @@ from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 from datetime import datetime, timedelta
 import logging
+import threading
+import xmlrpc.client
+import time
+from odoo import registry, SUPERUSER_ID
 
 _logger = logging.getLogger(__name__)
 
@@ -54,6 +58,11 @@ class TicketHelpdeskHardware(models.Model):
         string="Escalated By",
         tracking=True
     )
+    
+    # External Integration Fields
+    external_task_id = fields.Integer(string='External Task ID', readonly=True, copy=False)
+    external_crm_id = fields.Integer(string='External CRM ID', readonly=True, copy=False)
+    external_sale_id = fields.Integer(string='External Sale ID', readonly=True, copy=False)
 
     # Computed visibility & permission flags
     can_assign = fields.Boolean(compute='_compute_action_visibility', store=False)
@@ -175,8 +184,6 @@ class TicketHelpdeskHardware(models.Model):
 
             ticket.issue_fixed_visible = visible
 
-    # ─── CREATE ────────────────────────────────────────────────────────────────
-
     @api.model
     def create(self, vals):
         if vals.get('name', _('New')) == _('New'):
@@ -221,9 +228,10 @@ class TicketHelpdeskHardware(models.Model):
                 user_ids=sales_group.users
             )
 
-        return ticket
+        # Trigger External Sync
+        ticket._create_or_update_external_hardware()
 
-    # ─── NOTIFICATIONS ─────────────────────────────────────────────────────────
+        return ticket
 
     def _send_notification(self, title, message, user_ids=None):
         """Simple notification helper - similar to cloud"""
@@ -274,9 +282,14 @@ class TicketHelpdeskHardware(models.Model):
                     user_ids=dceo_group.users
                 )
 
-        return res
+        # External Sync Trigger
+        # Check if we should sync (avoid double sync during creation if managed via context)
+        if not self.env.context.get('auto_assign_on_create'):
+             if any(k in vals for k in ['assigned_user_id', 'issue_fixed', 'stage_id', 'description', 'subject', 'escalated']):
+                 for ticket in self:
+                     ticket._create_or_update_external_hardware()
 
-    # ─── BUTTON ACTIONS ────────────────────────────────────────────────────────
+        return res
 
     def action_assign_wizard(self):
         self.ensure_one()
@@ -331,7 +344,7 @@ class TicketHelpdeskHardware(models.Model):
 
         return {'type': 'ir.actions.client', 'tag': 'reload'}
 
-    # ─── REPORTING ─────────────────────────────────────────────────────────────
+    # ─── REPORTING ───
 
     def _get_report_data(self):
         """Helper to pass data from context to report template"""
@@ -384,3 +397,266 @@ class TicketHelpdeskHardware(models.Model):
             },
             'datas': {'ids': tickets.ids}
         }
+
+    # ─── EXTERNAL INTEGRATION ───────
+
+    def _get_external_credentials(self):
+        """Retrieve external connection details from settings"""
+        ICP = self.env['ir.config_parameter'].sudo()
+        url = ICP.get_param('odoo_website_helpdesk.external_project_url')
+        db = ICP.get_param('odoo_website_helpdesk.external_project_db')
+        username = ICP.get_param('odoo_website_helpdesk.external_project_user')
+        password = ICP.get_param('odoo_website_helpdesk.external_project_password')
+        return url, db, username, password
+
+    def _ensure_external_user(self, models, db, uid, password, local_user):
+        """
+        Find external user by login. If not found, create them.
+        Ensures they have 'Internal User' and 'Project User' groups remote.
+        """
+        if not local_user or not local_user.login:
+             return False
+
+        email = local_user.login
+        try:
+            # Helper to find group ID by xml_id
+            def get_group_id(xml_id):
+                module, name = xml_id.split('.')
+                res = models.execute_kw(db, uid, password, 'ir.model.data', 'search_read', 
+                                      [[['module', '=', module], ['name', '=', name]]], 
+                                      {'fields': ['res_id'], 'limit': 1})
+                return res[0]['res_id'] if res else False
+
+            internal_group_id = get_group_id('base.group_user')
+            project_group_id = get_group_id('project.group_project_user')
+            
+            groups_to_add = []
+            if internal_group_id: groups_to_add.append(internal_group_id)
+            if project_group_id: groups_to_add.append(project_group_id)
+
+            # 1. Search
+            ext_user_ids = models.execute_kw(db, uid, password, 'res.users', 'search', [[['login', '=', email]]])
+            
+            if ext_user_ids:
+                # Update existing
+                ext_user_id = ext_user_ids[0]
+                if groups_to_add:
+                    group_cmds = [(4, gid) for gid in groups_to_add]
+                    try:
+                        models.execute_kw(db, uid, password, 'res.users', 'write', [[ext_user_id], {'groups_id': group_cmds}])
+                    except Exception:
+                        pass
+                return ext_user_id
+            
+            # 2. Create if missing
+            _logger.info(f"External user not found for {email}. Creating...")
+            user_vals = {
+                'name': local_user.name,
+                'login': email,
+                'email': email,
+                'password': 'password123',
+                'groups_id': [(6, 0, groups_to_add)] if groups_to_add else [],
+                'company_id': 1,
+            }
+            new_user_id = models.execute_kw(db, uid, password, 'res.users', 'create', [user_vals])
+            return new_user_id
+        except Exception as e:
+            _logger.error("Failed to ensure external user: %s", str(e))
+            return False
+
+    def _create_or_update_external_hardware(self):
+        """
+        Trigger asynchronous synchronization for Hardware Support.
+        Syncs Task, CRM Lead, and Sales Order.
+        """
+        self.ensure_one()
+        
+        # Prepare Product Data for Sales Order
+        product_data = []
+        for p in self.hardware_product_ids:
+            product_data.append({
+                'name': p.name,
+                'default_code': p.default_code, # To match on remote
+                'quantity': 1, # Default
+                'price_unit': p.lst_price,
+            })
+
+        data = {
+            'ticket_id': self.id,
+            'subject': self.subject or self.name,
+            'description': self.description or '',
+            'issue_fixed': self.issue_fixed,
+            'assigned_user_id': self.assigned_user_id.id,
+            'assigned_user_login': self.assigned_user_id.login if self.assigned_user_id else False,
+            'customer_email': self.email or self.customer_id.email,
+            'customer_name': self.customer_name or self.customer_id.name,
+            'customer_phone': self.phone or self.customer_id.phone,
+            'external_task_id': self.external_task_id,
+            'external_crm_id': self.external_crm_id,
+            'external_sale_id': self.external_sale_id,
+            'products': product_data,
+            'db_name': self.env.cr.dbname,
+        }
+
+        thread = threading.Thread(target=self._sync_external_hardware_worker, args=(data,))
+        thread.start()
+
+    def _sync_external_hardware_worker(self, data):
+        """
+        Worker method for Hardware Sync.
+        """
+        db_registry = registry(data['db_name'])
+        with db_registry.cursor() as cr:
+            env = api.Environment(cr, SUPERUSER_ID, {})
+            
+            try:
+                # 1. Credentials & Auth
+                ICP = env['ir.config_parameter'].sudo()
+                url = ICP.get_param('odoo_website_helpdesk.external_project_url')
+                db = ICP.get_param('odoo_website_helpdesk.external_project_db')
+                username = ICP.get_param('odoo_website_helpdesk.external_project_user')
+                password = ICP.get_param('odoo_website_helpdesk.external_project_password')
+                
+                if not all([url, db, username, password]):
+                    return
+
+                common = xmlrpc.client.ServerProxy('{}/xmlrpc/2/common'.format(url))
+                uid = common.authenticate(db, username, password, {})
+                if not uid: return 
+
+                models = xmlrpc.client.ServerProxy('{}/xmlrpc/2/object'.format(url))
+
+                # 2. Resolve Project (Hardware Support)
+                project_name = 'Hardware Support'
+                project_ids = models.execute_kw(db, uid, password, 'project.project', 'search', [[['name', '=', project_name]]])
+                if project_ids:
+                    project_id = project_ids[0]
+                    # Ensure visibility
+                    try:
+                        models.execute_kw(db, uid, password, 'project.project', 'write', [[project_id], {'privacy_visibility': 'employees'}])
+                    except: pass
+                else:
+                    project_id = models.execute_kw(db, uid, password, 'project.project', 'create', [{
+                        'name': project_name,
+                        'privacy_visibility': 'employees'
+                    }])
+
+                # 3. Resolve Assignee
+                assignee_ids = []
+                if data.get('assigned_user_id') and data.get('assigned_user_login'):
+                    TicketModel = env['ticket.helpdesk.hardware']
+                    local_user = env['res.users'].browse(data['assigned_user_id'])
+                    if local_user.exists():
+                        ext_user_id = TicketModel._ensure_external_user(models, db, uid, password, local_user)
+                        if ext_user_id:
+                            assignee_ids = [ext_user_id]
+
+                # 4. Create/Update Task
+                target_stage_name = 'Done' if data.get('issue_fixed') == 'yes' else 'In Progress'
+                stage_ids = models.execute_kw(db, uid, password, 'project.task.type', 'search', [[['name', '=', target_stage_name], ['project_ids', 'in', [project_id]]]])
+                stage_id = stage_ids[0] if stage_ids else False
+                
+                task_vals = {
+                    'name': data['subject'],
+                    'project_id': project_id,
+                    'description': data['description'],
+                }
+                if assignee_ids: task_vals['user_ids'] = [(6, 0, assignee_ids)]
+                if stage_id: task_vals['stage_id'] = stage_id
+
+                new_task_id = False
+                if data.get('external_task_id'):
+                     models.execute_kw(db, uid, password, 'project.task', 'write', [[data['external_task_id']], task_vals])
+                else:
+                    new_task_id = models.execute_kw(db, uid, password, 'project.task', 'create', [task_vals])
+
+                # 5. Connect to Partner (Customer)
+                partner_id = False
+                if data.get('customer_email'):
+                    partner_ids = models.execute_kw(db, uid, password, 'res.partner', 'search', [[['email', '=', data['customer_email']]]])
+                    if partner_ids:
+                        partner_id = partner_ids[0]
+                
+                if not partner_id and data.get('customer_name'):
+                    # Create Partner if not found
+                    partner_id = models.execute_kw(db, uid, password, 'res.partner', 'create', [{
+                        'name': data['customer_name'],
+                        'email': data.get('customer_email'),
+                        'phone': data.get('customer_phone')
+                    }])
+
+                # 6. CRM Opportunity (Only create if new)
+                new_crm_id = False
+                if not data.get('external_crm_id') and partner_id:
+                    crm_vals = {
+                        'name': data['subject'],
+                        'partner_id': partner_id,
+                        'description': data['description'],
+                        'type': 'opportunity',
+                        'user_id': assignee_ids[0] if assignee_ids else False
+                    }
+                    new_crm_id = models.execute_kw(db, uid, password, 'crm.lead', 'create', [crm_vals])
+
+                # 7. Sales Order (Only create if new and products exist)
+                new_sale_id = False
+                if not data.get('external_sale_id') and partner_id and data.get('products'):
+                    # Find products on remote by default_code or name
+                    order_lines = []
+                    for p in data['products']:
+                        # Try finding by code
+                        p_id = False
+                        if p.get('default_code'):
+                            p_ids = models.execute_kw(db, uid, password, 'product.product', 'search', [[['default_code', '=', p['default_code']]]])
+                            if p_ids: p_id = p_ids[0]
+                        
+                        if not p_id:
+                             # Try by name
+                             p_ids = models.execute_kw(db, uid, password, 'product.product', 'search', [[['name', '=', p['name']]]])
+                             if p_ids: p_id = p_ids[0]
+                        
+                        if p_id:
+                            order_lines.append((0, 0, {
+                                'product_id': p_id,
+                                'product_uom_qty': p['quantity'],
+                                'price_unit': p['price_unit']
+                            }))
+                    
+                    if order_lines:
+                        so_vals = {
+                            'partner_id': partner_id,
+                            'order_line': order_lines,
+                            'client_order_ref': data['subject'],
+                            'user_id': assignee_ids[0] if assignee_ids else False
+                        }
+                        if new_crm_id:
+                            so_vals['opportunity_id'] = new_crm_id
+                            
+                        new_sale_id = models.execute_kw(db, uid, password, 'sale.order', 'create', [so_vals])
+
+                # 8. Write back results
+                result = {}
+                if new_task_id: result['external_task_id'] = new_task_id
+                if new_crm_id: result['external_crm_id'] = new_crm_id
+                if new_sale_id: result['external_sale_id'] = new_sale_id
+                
+                if result:
+                    Ticket = env['ticket.helpdesk.hardware']
+                    ticket = Ticket.browse(data['ticket_id'])
+                    
+                    # Retry logic
+                    found = False
+                    for i in range(5):
+                        if ticket.exists():
+                            found = True
+                            break
+                        time.sleep(1)
+                        ticket = Ticket.browse(data['ticket_id'])
+                    
+                    if found:
+                        ticket.write(result)
+                        cr.commit()
+                        _logger.info(f"Updated Hardware Ticket {data['ticket_id']} with external IDs: {result}")
+
+            except Exception as e:
+                _logger.error(f"Hardware Sync Failed: {e}")
+                cr.rollback()
