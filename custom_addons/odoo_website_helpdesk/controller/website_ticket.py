@@ -102,21 +102,22 @@ class CloudAwareCustomerPortal(CustomerPortal):
         
         # Parse the URL path to determine which model to search
         request_path = request.httprequest.path
+        path_segments = request_path.split('/')
         
         # STRICT HANDLING: Type-specific URLs search ONLY their specific model
-        if '/my/tickets/software/' in request_path:
+        if 'software' in path_segments and 'tickets' in path_segments:
             # Software-specific URL - ONLY search software model
             model_search_order = ['ticket.helpdesk.software']
             
-        elif '/my/tickets/cloud/' in request_path:
+        elif 'cloud' in path_segments and 'tickets' in path_segments:
             # Cloud-specific URL - ONLY search cloud model
             model_search_order = ['ticket.helpdesk.cloud']
             
-        elif '/my/tickets/hardware/' in request_path:
+        elif 'hardware' in path_segments and 'tickets' in path_segments:
             # Hardware-specific URL - ONLY search hardware model
             model_search_order = ['ticket.helpdesk.hardware']
             
-        elif '/my/tickets/nid/' in request_path:
+        elif 'nid' in path_segments and 'tickets' in path_segments:
             # NID-specific URL - ONLY search base model
             model_search_order = ['ticket.helpdesk']
             
@@ -129,15 +130,15 @@ class CloudAwareCustomerPortal(CustomerPortal):
             if soft_ticket.exists() and soft_ticket.customer_id == partner:
                 return request.redirect(f'/my/tickets/software/{ticket_id}')
             
+            # Check Hardware (Moved up to prioritize over base/cloud if ID collision is ambiguous for generic URLs)
+            hard_ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
+            if hard_ticket.exists() and (hard_ticket.customer_id == partner or hard_ticket.user_id == user):
+                return request.redirect(f'/my/tickets/hardware/{ticket_id}')
+
             # Check Cloud
             cloud_ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
             if cloud_ticket.exists() and cloud_ticket.customer_id == partner:
                 return request.redirect(f'/my/tickets/cloud/{ticket_id}')
-            
-            # Check Hardware (with special user check)
-            hard_ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
-            if hard_ticket.exists() and (hard_ticket.customer_id == partner or hard_ticket.user_id == user):
-                return request.redirect(f'/my/tickets/hardware/{ticket_id}')
             
             # Check NID (base)
             nid_ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
