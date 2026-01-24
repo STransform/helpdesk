@@ -127,11 +127,6 @@ class TicketHelpdeskSoftware(models.Model):
             # 2. Create if missing
             _logger.info(f"External user not found for {email}. Creating...")
             
-            # Find Group IDs on remote system (Internal & Project)
-            # We use ir.model.data to be safe about XML IDs
-            # 'base.group_user' = Internal User
-            # 'project.group_project_user' = Project User
-            
             groups_to_add = []
             
             # Helper to find group ID by xml_id

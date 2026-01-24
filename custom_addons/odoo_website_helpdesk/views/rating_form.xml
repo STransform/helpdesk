@@ -38,14 +38,13 @@
 
                                         <div class="form-group text-left mb-4">
                                             <label for="review_message" class="form-label fw-semibold text-dark">
-                                                Your Review <span class="text-danger">*</span>
+                                                Your Review (Optional)
                                             </label>
                                             <textarea id="review_message"
                                                       name="message"
                                                       class="form-control rounded-3"
                                                       rows="5"
-                                                      placeholder="Share your experience in detail..."
-                                                      required="required"/>
+                                                      placeholder="Share your experience in detail..."/>
                                         </div>
 
                                         <button type="submit"

@@ -260,12 +260,7 @@ class TicketHelpdeskCloud(models.Model):
                 'assigned_user_id': assigned_user.id,
                 'formally_assigned': False,
             })
-            # Note: write() above will trigger _create_or_update_project_task() 
-            # via the write method override (line 1089), so no need to call it explicitly here
-
-
-
-        # --- Create real-time discussion channel (SAFE GUARDED) ---
+        # --- Create real-time discussion channel
         if 'mail.channel' in self.env:
             partner_ids = []
 
