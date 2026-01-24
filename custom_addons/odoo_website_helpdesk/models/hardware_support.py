@@ -203,7 +203,7 @@ class TicketHelpdeskHardware(models.Model):
         sales_group = self.env.ref('odoo_website_helpdesk.helpdesk_hardware_sales', raise_if_not_found=False)
         assigned_user = False
         if sales_group and sales_group.users:
-            assigned_user = sales_group.users[0]  # Simple round-robin or first available
+            assigned_user = ticket._get_next_available_user(sales_group)
 
         if assigned_user:
             ticket.with_context(auto_assign_on_create=True).write({

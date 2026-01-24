@@ -86,7 +86,7 @@ class TicketHelpdeskSoftware(models.Model):
         # Auto-assign to Support Team
         support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
         if support_group and support_group.users and not ticket.assigned_user_id:
-            support_user = support_group.users[0] # Round-robin later
+            support_user = ticket._get_next_available_user(support_group)
             ticket.write({
                 'assigned_user_id': support_user.id,
                 'assigned_to_support_id': support_user.id,

@@ -136,9 +136,6 @@ class TicketHelpdeskCloud(models.Model):
     @api.depends_context('uid')
     @api.depends('issue_type', 'assigned_user_id')
     def _compute_is_financial_unassigned_visible(self):
-        # We can't easily compute this for all records efficiently in Python for a search domain
-        # But we need it to be searchable. Thus we implement _search method.
-        # The compute is for form/view display if needed.
         user = self.env.user
         is_manager = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager') in user.groups_id
         is_finance = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_finance') in user.groups_id
@@ -151,10 +148,6 @@ class TicketHelpdeskCloud(models.Model):
 
     def _search_is_financial_unassigned_visible(self, operator, value):
         if operator in ('=', '!=') and value in (True, False):
-             # Logic: Return domain that matches tickets where:
-             # Issue=Financial AND Assigned=False AND (User is in Group)
-             # If User NOT in group, then this returns Empty/False for all.
-             
              user = self.env.user
              is_allowed = user.has_group('odoo_website_helpdesk.helpdesk_cloud_manager') or \
                           user.has_group('odoo_website_helpdesk.helpdesk_cloud_finance')
@@ -229,7 +222,17 @@ class TicketHelpdeskCloud(models.Model):
         if issue_type == 'technical':
             engineer_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_engineer', raise_if_not_found=False)
             if engineer_group and engineer_group.users:
-                assigned_user = engineer_group.users[0]
+                # Exclude Users with CEO or Cloud Manager roles (even if they are cloud engineers)
+                users_to_exclude = self.env['res.users']
+                ceo_group = self.env.ref('odoo_website_helpdesk.helpdesk_ceo', raise_if_not_found=False)
+                manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_cloud_manager', raise_if_not_found=False)
+                
+                if ceo_group:
+                    users_to_exclude |= ceo_group.users
+                if manager_group:
+                    users_to_exclude |= manager_group.users
+                    
+                assigned_user = ticket._get_next_available_user(engineer_group, exclude_users=users_to_exclude)
         
         elif issue_type == 'financial':
             # Notify BOTH Manager and Finance teams, but do NOT auto-assign
@@ -1080,10 +1083,6 @@ class TicketHelpdeskCloud(models.Model):
         # Update project task if assignment or relevant status changes
         if any(key in vals for key in ['assigned_user_id', 'escalated', 'escalated_to_ceo', 'issue_fixed']):
             for ticket in self:
-                # Avoid recursion if _create_or_update_project_task calls write (it creates task/updates task, but doesn't write to ticket except project_task_id)
-                # But wait, create_or_update writes to ticket to set project_task_id. 
-                # That write might trigger this again? 
-                # 'project_task_id' is NOT in the list of keys we check, so safe.
                 ticket._create_or_update_project_task()
 
         # Assignment notification only for manual assignments (not auto or escalation)
@@ -1120,9 +1119,6 @@ class TicketHelpdeskCloud(models.Model):
             if ticket.escalated and ticket.escalated_by:
                 new_partners |= ticket.escalated_by.partner_id
             if ticket.escalated_to_ceo:
-                # If you have ceo user reference → add here
-                # e.g. ceo = self.env.ref('base.user_admin', raise_if_not_found=False)
-                # if ceo: new_partners |= ceo.partner_id
                 pass
 
             if new_partners:
