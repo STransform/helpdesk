@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="0">
-        <!-- ========== ACTIONS ========== -->
         
         <!-- All Tickets Action -->
         <record id="action_ticket_helpdesk_software" model="ir.actions.act_window">
@@ -31,7 +30,6 @@
             <field name="domain">['|', ('escalated_to_cm_id', '=', uid), ('escalated_to_ceo_id', '=', uid)]</field>
         </record>
 
-        <!-- ========== MENUS ========== -->
         
         <!-- Root Menu: Software Support -->
         <menuitem id="menu_helpdesk_software_root"

@@ -15,10 +15,8 @@ class CloudAwareCustomerPortal(CustomerPortal):
         partner = user.partner_id
 
         if partner and partner.support_type == 'cloud':
-            # Redirect to Cloud Dashboard client action ONLY for internal users
             if user.has_group('base.group_user'):
                 return request.redirect('/web')
-            # Cloud Portal Users stay on /my/home (or we could redirect to /my/tickets)
             
         if partner and partner.support_type == 'software':
              if user.has_group('base.group_user'):
@@ -122,7 +120,6 @@ class CloudAwareCustomerPortal(CustomerPortal):
             model_search_order = ['ticket.helpdesk']
             
         else:
-            # Generic /my/tickets/<id> - REDIRECT to correct specific URL
             # Check each model and redirect to proper URL to avoid ambiguity
             
             # Check Software first

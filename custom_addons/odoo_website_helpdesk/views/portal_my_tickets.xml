@@ -457,8 +457,6 @@
                                             </div>
                                         </div>
                                     </t>
-
-                                    <!-- Rating already given -->
                                     <t t-if="ticket.rating and ticket.rating != '0'">
                                         <div class="card border-0 shadow-sm mb-4">
                                             <div class="card-header bg-warning text-dark fw-semibold">
@@ -496,8 +494,6 @@
                                             <i class="fa fa-arrow-left me-2"></i> Back to My Tickets
                                         </a>
                                     </div>
-                                    
-                                    <!-- INLINE CHAT REMOVED FROM HERE -->
 
                                 </div>
 
