@@ -41,7 +41,6 @@
         'data/activate_lang.xml',
         'data/mail_template_data.xml',
         'data/faq_demo.xml',
-        'data/cloud_data.xml',
         'data/ticket_stage_data.xml',
         'data/website_form_whitelist.xml',
 

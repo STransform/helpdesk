@@ -11,8 +11,6 @@ class HelpdeskCategory(models.Model):
         string='Code', required=True, size=8,
         help='Internal code used in workflow logic (TECH / ADMIN / FIN)'
     )
-
-    # Add this field to control website visibility
     website_published = fields.Boolean(
         string='Visible on Website',
         default=True,
@@ -36,10 +34,6 @@ class HelpdeskCategory(models.Model):
                 self.sudo().create(v)
             else:
                 rec.sudo().write(v)
-
-    # ------------------------------------------------------------------
-    # Helper: fast lookup by code
-    # ------------------------------------------------------------------
     @api.model
     def get_by_code(self, code):
         """Return category record by code (e.g. 'FIN')"""

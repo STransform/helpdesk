@@ -125,7 +125,7 @@
     </field>
 </record>
 
-    <!-- Helpdesk Ticket Form - Optimized Width & Spacing -->
+    <!-- Helpdesk Ticket Form - Width & Spacing -->
     <template id="ticket_form" name="Helpdesk Ticket">
         <t t-call="website.layout">
             <style>

@@ -637,7 +637,7 @@ class TicketHelpDesk(models.Model):
         Smart Round Robin Logic:
         1. Find the last assigned user for this specific Ticket Model.
         2. Cycle through the group's users starting from the next one.
-        3. Check if the candidate is 'Busy' (has 'In Progress' tickets).
+        3. Check if the candidate is 'Busy' (has 'Inbox' tickets).
         4. If free, assign to them.
         5. If all are busy, fall back to the next user in sequence (Standard Round Robin).
         

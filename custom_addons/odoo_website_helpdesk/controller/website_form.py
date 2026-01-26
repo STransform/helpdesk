@@ -65,9 +65,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
 
         return prefill
 
-    # ────────────────────────────────────────────────
     #  Normal / NID /  Helpdesk Ticket Form
-    # ────────────────────────────────────────────────
     @http.route(['/helpdesk/nid', '/helpdesk_ticket'], type='http', auth='user', website=True, sitemap=True)
     def helpdesk_nid_ticket_page(self, **kw):
         prefill = self._get_prefill_values()
@@ -182,9 +180,7 @@ class HelpdeskWebsiteForm(WebsiteForm):
         # Always normal form for NID/general support
         return request.render('odoo_website_helpdesk.ticket_form', values)
 
-    # ────────────────────────────────────────────────
     #  Logistics / Supervisor Ticket Form
-    # ────────────────────────────────────────────────
     @http.route('/helpdesk/logistics', type='http', auth='user', website=True, sitemap=True)
     def helpdesk_logistics_ticket_page(self, **kw):
         prefill = self._get_prefill_values()
@@ -707,7 +703,7 @@ class WebsiteFormInherit(WebsiteForm):
                 'severity': kwargs.get('severity', 'medium'),
                 'stage_id': lowest_stage.id,
 
-                # === LOGISTIC SUPPORT FIELDS  ===
+                # LOGISTIC SUPPORT FIELDS
                 'quantity': kwargs.get('quantity'),
                 'logistic_phone': kwargs.get('logistic_phone'),
                 'logistics_category': kwargs.get('logistics_category'),
@@ -724,7 +720,7 @@ class WebsiteFormInherit(WebsiteForm):
             # Convert empty strings to False (clean data)
             rec_val = {k: v or False for k, v in rec_val.items() if v != ''}
 
-            # === Supervisor Auto-Assign Logic ===
+            # Supervisor Auto-Assign Logic 
             if request.env.user.has_group('odoo_website_helpdesk.helpdesk_user'):
                 logistics_group = request.env.ref('odoo_website_helpdesk.helpdesk_logistics_personnel', raise_if_not_found=False)
                 if logistics_group and logistics_group.sudo().users:
@@ -751,12 +747,12 @@ class WebsiteFormInherit(WebsiteForm):
             request.session['ticket_id'] = ticket.id
             request.session['ticket_number'] = ticket.name
 
-            # === Save Cookie for 24h Persistence ===
+            # Save Cookie for 24h Persistence 
             if hasattr(request, 'future_response'):
                 request.future_response.set_cookie('helpdesk_last_ticket_id', str(ticket.id), max_age=86400)
 
 
-            # === Handle File Attachments ===
+            # Handle File Attachments
             attachments = []
             for file_field in request.httprequest.files.getlist('ticket_attachment'):
                 if file_field and file_field.filename:

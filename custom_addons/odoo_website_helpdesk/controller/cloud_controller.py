@@ -49,7 +49,6 @@ class CloudHelpdeskController(http.Controller):
             'email': partner.email or '',
             'phone': partner.phone or '',
             'company_name': partner.company_name or '',
-            # Use prefill values, fallback to partner, then empty string
             'project_name': prefill.get('project_name') or partner.company_name or '',
             'tenant_id': prefill.get('tenant_id') or getattr(partner, 'tenant_id', '') or '',
         }
