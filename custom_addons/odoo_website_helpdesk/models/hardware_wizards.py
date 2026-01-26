@@ -7,7 +7,6 @@ class HardwareAssignTicketWizard(models.TransientModel):
 
     ticket_id = fields.Many2one('ticket.helpdesk.hardware', required=True, ondelete='cascade')
 
-    # ─── Important: Add this line ───────────────────────────────────────
     issue_type = fields.Selection(
         related='ticket_id.issue_type',
         string="Issue Type",
@@ -47,8 +46,6 @@ class HardwareAssignTicketWizard(models.TransientModel):
             'formally_assigned': True,
             'reason': self.reason or False,
         }
-
-        # Optional: move to In Progress
         progress_stage = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
         if progress_stage and self.ticket_id.stage_id.name in ('Inbox', 'Draft'):
             vals['stage_id'] = progress_stage.id
@@ -85,7 +82,7 @@ class HardwareEscalateToCEOWizard(models.TransientModel):
     def action_escalate_to_ceo(self):
         self.ensure_one()
         self.ticket_id.write({
-            'escalated_to_dceo': True,  # or renamed to escalated_to_ceo
+            'escalated_to_dceo': True,
             'escalated_by': self.env.user.id,
             'reason': self.reason,
         })

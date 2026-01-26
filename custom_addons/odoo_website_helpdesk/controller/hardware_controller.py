@@ -35,7 +35,7 @@ class HardwareSupportController(http.Controller):
 
     @http.route('/helpdesk/hardware', type='http', auth="user", website=True, methods=['GET'])
     def hardware_form(self, **kw):
-        # Optional: prefill logged-in user's partner
+        # prefill logged-in user's partner
         partner = request.env.user.partner_id
         
         # Prepare customers list (External First, then Local Fallback/Merge)
@@ -142,9 +142,6 @@ class HardwareSupportController(http.Controller):
                      if res: ext_partner_id = res[0]
                 
                 if ext_partner_id:
-                     # 3. Fetch External Sale Lines for this partner
-                     # Optimisation: Search sale.order first to limit lines? Or directly lines.
-                     # Searching lines directly is easier.
                      line_ids = models.execute_kw(db, uid, password, 'sale.order.line', 'search', [
                          [['order_id.partner_id', '=', ext_partner_id], ['order_id.state', 'in', ['sale', 'done']]]
                      ])

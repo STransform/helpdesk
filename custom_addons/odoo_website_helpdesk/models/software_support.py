@@ -86,7 +86,7 @@ class TicketHelpdeskSoftware(models.Model):
         # Auto-assign to Support Team
         support_group = self.env.ref('odoo_website_helpdesk.helpdesk_support_team', raise_if_not_found=False)
         if support_group and support_group.users and not ticket.assigned_user_id:
-            support_user = support_group.users[0] # Round-robin later
+            support_user = ticket._get_next_available_user(support_group)
             ticket.write({
                 'assigned_user_id': support_user.id,
                 'assigned_to_support_id': support_user.id,
@@ -95,8 +95,6 @@ class TicketHelpdeskSoftware(models.Model):
             })
             # Send assignment notification
             ticket._send_assignment_notification(support_user, 'support_team')
-            # Note: write() above will trigger _create_or_update_project_task() 
-            # via the write method override (line 569), so no need to call it explicitly here
         return ticket
 
 
@@ -198,12 +196,8 @@ class TicketHelpdeskSoftware(models.Model):
         db_registry = registry(data['db_name'])
         with db_registry.cursor() as cr:
             env = api.Environment(cr, SUPERUSER_ID, {})
-            # We don't browse the ticket immediately to avoid "Record not found" if transaction is slow
-            # But eventually we need to write back.
             
             try:
-                # 1. Get Credentials (from System Parameters, available in new env)
-                # Note: We need to instantiate the model to call the method or just call via env
                 ICP = env['ir.config_parameter'].sudo()
                 url = ICP.get_param('odoo_website_helpdesk.external_project_url')
                 db = ICP.get_param('odoo_website_helpdesk.external_project_db')
@@ -234,8 +228,6 @@ class TicketHelpdeskSoftware(models.Model):
                 # 4. Resolve Assignee
                 assignee_ids = []
                 if data.get('assigned_user_id') and data.get('assigned_user_login'):
-                    # Reuse the _ensure_external_user logic. 
-                    # Use a temporary instance of the model to access the method
                     TicketModel = env['ticket.helpdesk.software']
                     
                     # Retry fetching the user if not found immediately (race condition safety)
@@ -415,7 +407,7 @@ class TicketHelpdeskSoftware(models.Model):
                 and not is_manually_assigned # ← key condition
                 and not_escalated
             )
-            # Escalate to CM → after any assignment (manual or auto)
+            # Escalate to CM → after any assignment 
             rec.can_escalate_cm = (
                 rec.is_support_team
                 and is_in_progress
@@ -555,7 +547,7 @@ class TicketHelpdeskSoftware(models.Model):
    
     def write(self, vals):
         result = super(TicketHelpdeskSoftware, self).write(vals)
-        # Auto-move to Done when issue_fixed is set to 'yes' (NEW WORKFLOW)
+        # Auto-move to Done when issue_fixed is set to 'yes' 
         if 'issue_fixed' in vals and vals.get('issue_fixed') == 'yes':
             done_stage = self.env.ref('odoo_website_helpdesk.stage_done', raise_if_not_found=False)
             if done_stage:
@@ -636,7 +628,7 @@ class TicketHelpdeskSoftware(models.Model):
             elif stage_name in ('Done', 'Closed'):
                 key = 'Resolved'
             else:
-                key = stage_name # keep others as-is (Cancelled, etc.)
+                key = stage_name 
             stage_count[key] = stage_count.get(key, 0) + 1
         by_stage = {
             'labels': list(stage_count.keys()),
@@ -767,7 +759,7 @@ class SoftwareAssignWizard(models.TransientModel):
         'res.users',
         string='Assign To',
         required=True,
-        domain="[('id','in',user_ids)]" # ← dynamic domain placeholder
+        domain="[('id','in',user_ids)]" # dynamic domain placeholder
     )
     reason = fields.Text(string='Reason', required=True)
     # Computed field for dynamic domain

@@ -82,7 +82,7 @@ class TicketHelpdeskHardware(models.Model):
     # Resolve visibility 
     issue_fixed_visible = fields.Boolean(compute='_compute_issue_fixed_visible')
 
-    # ─── COMPUTES ──────────────────────────────────────────────────────────────
+    # COMPUTES 
 
     @api.depends('hardware_product_ids.lst_price')
     def _compute_total_cost(self):
@@ -203,7 +203,7 @@ class TicketHelpdeskHardware(models.Model):
         sales_group = self.env.ref('odoo_website_helpdesk.helpdesk_hardware_sales', raise_if_not_found=False)
         assigned_user = False
         if sales_group and sales_group.users:
-            assigned_user = sales_group.users[0]  # Simple round-robin or first available
+            assigned_user = ticket._get_next_available_user(sales_group)
 
         if assigned_user:
             ticket.with_context(auto_assign_on_create=True).write({
@@ -217,8 +217,6 @@ class TicketHelpdeskHardware(models.Model):
                 user_ids=[assigned_user]
             )
         
-        # If no sales user found, maybe notify admin or just leave unassigned? 
-        # Existing code notified entire group. Modified to notify assignee if assigned.
         # If not assigned, fallback to notifying group?
         elif sales_group and sales_group.users:
              ticket._send_notification(
@@ -250,7 +248,7 @@ class TicketHelpdeskHardware(models.Model):
 
         res = super().write(vals)
 
-        # Assignment notification (only manual assignment)
+        # Assignment notification (manual assignment)
         if 'assigned_user_id' in vals:
             for ticket in self:
                 new = ticket.assigned_user_id
@@ -282,7 +280,6 @@ class TicketHelpdeskHardware(models.Model):
                 )
 
         # External Sync Trigger
-        # Check if we should sync (avoid double sync during creation if managed via context)
         if not self.env.context.get('auto_assign_on_create'):
              if any(k in vals for k in ['assigned_user_id', 'issue_fixed', 'stage_id', 'description', 'subject', 'escalated']):
                  for ticket in self:

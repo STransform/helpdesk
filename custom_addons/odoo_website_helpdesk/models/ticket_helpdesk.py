@@ -632,6 +632,79 @@ class TicketHelpDesk(models.Model):
             else:
                 ticket.resolved_by = False
 
+    def _get_next_available_user(self, group, exclude_users=None):
+        """
+        Smart Round Robin Logic:
+        1. Find the last assigned user for this specific Ticket Model.
+        2. Cycle through the group's users starting from the next one.
+        3. Check if the candidate is 'Busy' (has 'Inbox' tickets).
+        4. If free, assign to them.
+        5. If all are busy, fall back to the next user in sequence (Standard Round Robin).
+        
+        :param group: The res.groups record to pick users from
+        :param exclude_users: Optional recordset of res.users to explicitly exclude
+        """
+        if not group or not group.users:
+            return False
+
+        # 1. Get Sorted Candidates
+        # Filter out excluded users immediately
+        potential_users = group.users
+        if exclude_users:
+            potential_users = potential_users - exclude_users
+            
+        if not potential_users:
+            return False
+
+        candidates = potential_users.sorted(key=lambda u: u.id)
+        candidate_ids = candidates.ids
+        
+        # 2. Find Last Assigned User
+        # self.id is the current ticket (if created), so exclude it
+        domain = [
+            ('assigned_user_id', '!=', False),
+            ('assigned_user_id', 'in', candidate_ids) # Only consider users currently in the group
+        ]
+        if self.id:
+            domain.append(('id', '!=', self.id))
+            
+        last_ticket = self.search(domain, order='create_date desc, id desc', limit=1)
+        
+        start_index = 0
+        if last_ticket:
+            last_user = last_ticket.assigned_user_id
+            if last_user.id in candidate_ids:
+                current_index = candidate_ids.index(last_user.id)
+                start_index = (current_index + 1) % len(candidates)
+        
+        # 3. Iterate candidates to find a free one
+        # We try exactly len(candidates) times
+        available_candidate = False
+        fallback_candidate = candidates[start_index] # If everyone is busy, this is who it goes to (Next in line)
+
+        for i in range(len(candidates)):
+            index = (start_index + i) % len(candidates)
+            user = candidates[index]
+            
+            # Check if busy
+            # Busy = Has any ticket of this model in 'Inbox'
+            busy_count = self.search_count([
+                ('assigned_user_id', '=', user.id),
+                ('stage_id.name', '=', 'Inbox'),
+                ('issue_fixed', '!=', 'yes') # Ensure resolved tickets don't count if stage didn't update
+            ])
+            
+            if busy_count == 0:
+                available_candidate = user
+                break
+        
+        # 4. Return Result
+        if available_candidate:
+            return available_candidate
+        else:
+            # Everyone is busy, return the fallback (Round Robin next)
+            return fallback_candidate
+
     @api.model
     def send_notification(self, message, user, title, model, res_id):
         self.env['custom.notification'].sudo().create({
