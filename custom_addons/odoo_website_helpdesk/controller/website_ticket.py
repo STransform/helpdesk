@@ -85,81 +85,8 @@ class CloudAwareCustomerPortal(CustomerPortal):
         }
         return request.render("odoo_website_helpdesk.portal_my_tickets", values)
 
-    # Unified Ticket detail route for ALL ticket types
-    @http.route([
-        '/my/tickets/<int:ticket_id>',
-        '/my/tickets/nid/<int:ticket_id>',
-        '/my/tickets/cloud/<int:ticket_id>',
-        '/my/tickets/software/<int:ticket_id>',
-        '/my/tickets/hardware/<int:ticket_id>',  
-    ], type='http', auth="user", website=True)
-    def portal_ticket_detail_unified(self, ticket_id, **kw):
-        partner = request.env.user.partner_id
-        user = request.env.user
-        ticket = None
-        
-        # Parse the URL path to determine which model to search
-        request_path = request.httprequest.path
-        path_segments = request_path.split('/')
-        
-        # STRICT HANDLING: Type-specific URLs search ONLY their specific model
-        if 'software' in path_segments and 'tickets' in path_segments:
-            # Software-specific URL - ONLY search software model
-            model_search_order = ['ticket.helpdesk.software']
-            
-        elif 'cloud' in path_segments and 'tickets' in path_segments:
-            # Cloud-specific URL - ONLY search cloud model
-            model_search_order = ['ticket.helpdesk.cloud']
-            
-        elif 'hardware' in path_segments and 'tickets' in path_segments:
-            # Hardware-specific URL - ONLY search hardware model
-            model_search_order = ['ticket.helpdesk.hardware']
-            
-        elif 'nid' in path_segments and 'tickets' in path_segments:
-            # NID-specific URL - ONLY search base model
-            model_search_order = ['ticket.helpdesk']
-            
-        else:
-            # Check each model and redirect to proper URL to avoid ambiguity
-            
-            # Check Software first
-            soft_ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
-            if soft_ticket.exists() and soft_ticket.customer_id == partner:
-                return request.redirect(f'/my/tickets/software/{ticket_id}')
-            
-            # Check Hardware (Moved up to prioritize over base/cloud if ID collision is ambiguous for generic URLs)
-            hard_ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
-            if hard_ticket.exists() and (hard_ticket.customer_id == partner or hard_ticket.user_id == user):
-                return request.redirect(f'/my/tickets/hardware/{ticket_id}')
-
-            # Check Cloud
-            cloud_ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
-            if cloud_ticket.exists() and cloud_ticket.customer_id == partner:
-                return request.redirect(f'/my/tickets/cloud/{ticket_id}')
-            
-            # Check NID (base)
-            nid_ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
-            if nid_ticket.exists() and nid_ticket.customer_id == partner:
-                return request.redirect(f'/my/tickets/nid/{ticket_id}')
-            
-            # Not found in any model
-            return request.redirect('/my/tickets')
-        
-        # Search the determined model(s)
-        for model_name in model_search_order:
-            TicketModel = request.env[model_name].sudo()
-            candidate = TicketModel.browse(ticket_id)
-            if candidate.exists():
-                # Hardware tickets: Allow access if user is customer OR creator
-                if model_name == 'ticket.helpdesk.hardware':
-                    if candidate.customer_id == partner or candidate.user_id == user:
-                        ticket = candidate
-                        break
-                # Other tickets: Standard customer check
-                elif candidate.customer_id == partner:
-                    ticket = candidate
-                    break
-
+    # Helper for rendering
+    def _render_ticket_page(self, ticket):
         if not ticket:
             return request.redirect('/my/tickets')
         
@@ -173,6 +100,72 @@ class CloudAwareCustomerPortal(CustomerPortal):
             'details': ticket,
             'page_name': 'ticket',
         })
+
+    # 1. NID Ticket Detail
+    @http.route('/my/tickets/nid/<int:ticket_id>', type='http', auth="user", website=True)
+    def portal_ticket_detail_nid(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        ticket = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
+        if ticket.exists() and ticket.customer_id == partner:
+            return self._render_ticket_page(ticket)
+        return request.redirect('/my/tickets')
+
+    # 2. Cloud Ticket Detail
+    @http.route('/my/tickets/cloud/<int:ticket_id>', type='http', auth="user", website=True)
+    def portal_ticket_detail_cloud(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        ticket = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
+        if ticket.exists() and ticket.customer_id == partner:
+             return self._render_ticket_page(ticket)
+        return request.redirect('/my/tickets')
+
+    # 3. Software Ticket Detail
+    @http.route('/my/tickets/software/<int:ticket_id>', type='http', auth="user", website=True)
+    def portal_ticket_detail_software(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        ticket = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
+        if ticket.exists() and ticket.customer_id == partner:
+             return self._render_ticket_page(ticket)
+        return request.redirect('/my/tickets')
+
+    # 4. Hardware Ticket Detail
+    @http.route('/my/tickets/hardware/<int:ticket_id>', type='http', auth="user", website=True)
+    def portal_ticket_detail_hardware(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        user = request.env.user
+        ticket = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
+        # Hardware tickets: Allow access if user is customer OR creator
+        if ticket.exists() and (ticket.customer_id == partner or ticket.user_id == user):
+             return self._render_ticket_page(ticket)
+        return request.redirect('/my/tickets')
+
+    # 5. Generic / Legacy Fallback
+    @http.route('/my/tickets/<int:ticket_id>', type='http', auth="user", website=True)
+    def portal_ticket_detail_generic(self, ticket_id, **kw):
+        partner = request.env.user.partner_id
+        user = request.env.user
+        
+        # Check Cloud (Prioritize to avoid ID collision falling through to wrong type)
+        c = request.env['ticket.helpdesk.cloud'].sudo().browse(ticket_id)
+        if c.exists() and c.customer_id == partner:
+             return request.redirect(f'/my/tickets/cloud/{ticket_id}')
+
+        # Check Software
+        s = request.env['ticket.helpdesk.software'].sudo().browse(ticket_id)
+        if s.exists() and s.customer_id == partner:
+             return request.redirect(f'/my/tickets/software/{ticket_id}')
+             
+        # Check Hardware
+        h = request.env['ticket.helpdesk.hardware'].sudo().browse(ticket_id)
+        if h.exists() and (h.customer_id == partner or h.user_id == user):
+             return request.redirect(f'/my/tickets/hardware/{ticket_id}')
+             
+        # Check NID (base)
+        n = request.env['ticket.helpdesk'].sudo().browse(ticket_id)
+        if n.exists() and n.customer_id == partner:
+             return request.redirect(f'/my/tickets/nid/{ticket_id}')
+             
+        return request.redirect('/my/tickets')
     
     @http.route(['/faq'], type='http', auth="public", website=True, sitemap=True)
     def faq_page(self, search='', category_id=False, **kw):
