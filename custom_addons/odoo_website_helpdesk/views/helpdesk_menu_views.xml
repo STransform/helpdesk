@@ -58,7 +58,7 @@
         <field name="url">/web/signup</field>
         <field name="parent_id" ref="website.main_menu"/>
         <field name="sequence" eval="60"/>
-        <field name="group_ids" eval="[(6, 0, [ref('base.group_public')])]"/>
+        <field name="group_ids" eval="[(4, ref('base.group_public'))]"/>
     </record>
 
 
