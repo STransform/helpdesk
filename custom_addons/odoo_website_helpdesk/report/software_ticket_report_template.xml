@@ -28,7 +28,7 @@
                                     <th>Ticket #</th>
                                     <th>Subject</th>
                                     <th>Customer</th>
-                                    <th>Project Type</th>
+                                    <!-- <th>Project Type</th> -->
                                     <th>Stage</th>
                                     <th>Raised On</th>
                                     <th>Assigned To</th>
@@ -40,10 +40,10 @@
                                         <td><span t-esc="t.name"/></td>
                                         <td><span t-esc="t.subject"/></td>
                                         <td><span t-esc="t.customer_name or '-'"/></td>
-                                        <td>
+                                        <!-- <td>
                                             <t t-set="project_types" t-value="dict(t._fields['project_type'].selection)"/>
                                             <span t-esc="project_types.get(t.project_type) or '-'"/>
-                                        </td>
+                                        </td> -->
                                         <td><span t-esc="t.stage_id.name or '-'"/></td>
                                         <td><span t-esc="t.create_date and t.create_date.strftime('%Y-%m-%d') or '-'"/></td>
                                         <td><span t-esc="t.assigned_user_id.name or '-'"/></td>

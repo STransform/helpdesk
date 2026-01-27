@@ -57,11 +57,18 @@
                                                 <td class="ps-4">
                                                     <span class="ticket-id">
                                                         #<t t-esc="ticket.id"/>
-                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">CLOUD</span></t>
-                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">SOFT</span></t>
-                                                        <t t-elif="ticket._name == 'ticket.helpdesk.hardware'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">HARD</span></t>
+                                                        <t t-if="ticket.support_ticket_type == 'cloud' or ticket._name == 'ticket.helpdesk.cloud'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">CLOUD</span></t>
+                                                        <t t-elif="ticket.support_ticket_type == 'software' or ticket._name == 'ticket.helpdesk.software'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">SOFT</span></t>
+                                                        <t t-elif="ticket.support_ticket_type == 'hardware' or ticket._name == 'ticket.helpdesk.hardware'"><span class="badge bg-secondary ms-1" style="font-size:0.6em">HARD</span></t>
+                                                        <t t-else=""><span class="badge bg-secondary ms-1" style="font-size:0.6em">NID</span></t>
                                                     </span>
-                                                    <div class="ticket-subject"><t t-esc="ticket.name"/></div>
+                                                    <div class="ticket-subject">
+                                                        <t t-esc="ticket.name"/>
+                                                        <br/>
+                                                        <small class="text-danger" style="font-size: 0.7em;">
+                                                            DEBUG: Type=<t t-esc="ticket.support_ticket_type"/> | Model=<t t-esc="ticket._name"/>
+                                                        </small>
+                                                    </div>
                                                 </td>
 
                                                 <td>
@@ -111,13 +118,25 @@
                                                 </td>
 
                                                 <td class="text-end pe-4">
-                                                    <t t-set="detail_url">
-                                                        <t t-if="ticket._name == 'ticket.helpdesk.cloud'">/my/tickets/cloud/</t>
-                                                        <t t-elif="ticket._name == 'ticket.helpdesk.software'">/my/tickets/software/</t>
-                                                        <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">/my/tickets/hardware/</t>
-                                                        <t t-else="">/my/tickets/</t>
-                                                        <t t-esc="str(ticket.id)"/>
+                                                    <t t-set="type_fragment" t-value="'nid'"/>
+                                                    <t t-if="ticket.support_ticket_type">
+                                                        <t t-set="type_fragment" t-value="ticket.support_ticket_type"/>
                                                     </t>
+                                                    <t t-elif="ticket._name == 'ticket.helpdesk.cloud'">
+                                                        <t t-set="type_fragment" t-value="'cloud'"/>
+                                                    </t>
+                                                    <t t-elif="ticket._name == 'ticket.helpdesk.software'">
+                                                        <t t-set="type_fragment" t-value="'software'"/>
+                                                    </t>
+                                                    <t t-elif="ticket._name == 'ticket.helpdesk.hardware'">
+                                                        <t t-set="type_fragment" t-value="'hardware'"/>
+                                                    </t>
+
+                                                    <t t-set="detail_url" t-value="'/my/tickets/' + type_fragment + '/' + str(ticket.id)"/>
+
+                                                    <small class="text-danger d-block mb-1" style="font-size: 0.6em;">
+                                                        Link: <t t-esc="detail_url"/>
+                                                    </small>
 
                                                     <a t-att-href="detail_url" class="btn btn-action-view rounded-circle shadow-sm border-0">
                                                         <i class="fa fa-chevron-right" style="font-size: 0.8rem;"></i>

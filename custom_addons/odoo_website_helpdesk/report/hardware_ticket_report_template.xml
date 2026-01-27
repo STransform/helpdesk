@@ -1,75 +1,91 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <template id="report_ticket_helpdesk_hardware_template">
-        <t t-call="web.external_layout">
-            <!-- Reuse the first doc to get context data if available (Report Logic) -->
-            <!-- If docs are empty, qweb might fail accessing docs[0]. But dashboard usually sends ids. -->
-            <t t-set="doc" t-value="docs[0] if docs else None"/>
-            <t t-set="report_data" t-value="doc._get_report_data() if doc else {}"/>
-            
-            <div class="page">
-                <h2>Hardware Support Tickets Report</h2>
-                <p><strong>Period:</strong> <t t-esc="report_data.get('period_label', 'Selected Period')"/></p>
-                <p><strong>Date Range:</strong>
-                    <t t-if="report_data.get('date_from')">
-                        <t t-esc="report_data['date_from']"/> to <t t-esc="report_data.get('date_to', 'Today')"/>
-                    </t>
-                    <t t-else="">All Time</t>
-                </p>
+    <data noupdate="0">
 
-                <table class="table table-bordered table-sm mt-4">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Ticket #</th>
-                            <th>Subject</th>
-                            <th>Customer</th>
-                            <th>Issue Type</th>
-                            <th>Products</th>
-                            <th>Cost</th>
-                            <th>Stage</th>
-                            <th>Assigned To</th>
-                            <th>Created On</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <t t-foreach="docs" t-as="ticket">
-                            <tr>
-                                <td><t t-esc="ticket.name"/></td>
-                                <td><t t-esc="ticket.subject or '-'"/></td>
-                                <td><t t-esc="ticket.customer_name or ticket.customer_id.name or '-'"/></td>
-                                <td><t t-esc="ticket.issue_type and dict(ticket._fields['issue_type'].selection).get(ticket.issue_type) or '-'"/></td>
-                                
-                                <td>
-                                    <t t-if="ticket.hardware_product_ids">
-                                        <t t-foreach="ticket.hardware_product_ids" t-as="prod">
-                                            <div t-esc="prod.name"/>
-                                        </t>
-                                    </t>
-                                    <t t-else="">-</t>
-                                </td>
-                                
-                                <td><t t-esc="ticket.total_cost" t-options='{"widget": "monetary", "display_currency": ticket.currency_id or ticket.company_id.currency_id}'/></td>
-                                <td><t t-esc="ticket.stage_id.name"/></td>
-                                <td><t t-esc="ticket.assigned_user_id.name or '-'"/></td>
-                                <td><t t-esc="ticket.create_date.strftime('%Y-%m-%d') if ticket.create_date else '-'"/></td>
-                            </tr>
-                        </t>
-                        <t t-if="not docs">
-                            <tr>
-                                <td colspan="9" class="text-center">No tickets found for the selected period.</td>
-                            </tr>
-                        </t>
-                    </tbody>
-                </table>
-            </div>
-        </t>
-    </template>
+        <!-- Hardware Ticket PDF Report Template -->
+        <template id="report_ticket_helpdesk_hardware_template">
+            <t t-call="web.html_container">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Report Header -->
+                        <div style="text-align:center; margin-bottom:20px;">
+                            <h2 style="color:#2c3e50;">Hardware Support Ticket Report</h2>
+                            <p>
+                                <strong>Period:</strong>
+                                <span t-esc="context.get('report_data', {}).get('date_from')"/> –
+                                <span t-esc="context.get('report_data', {}).get('date_to')"/>
+                                (<span t-esc="context.get('report_data', {}).get('period_label')"/>)
+                            </p>
+                        </div>
 
-    <report
-        id="action_report_hardware_ticket"
-        model="ticket.helpdesk.hardware"
-        string="Hardware Tickets Report"
-        report_type="qweb-pdf"
-        name="odoo_website_helpdesk.report_ticket_helpdesk_hardware_template"
-        file="odoo_website_helpdesk.report_ticket_helpdesk_hardware_template"/>
+                        <!-- Tickets Table -->
+                        <t t-set="ticket_ids" t-value="context.get('report_data', {}).get('ticket_ids', [])"/>
+                        <t t-set="tickets" t-value="env['ticket.helpdesk.hardware'].sudo().browse(ticket_ids)"/>
+
+                        <table class="table table-bordered table-sm o_main_table">
+                            <thead class="thead-light">
+                                <tr>
+                                    <th>Ticket #</th>
+                                    <th>Subject</th>
+                                    <th>Customer</th>
+                                    <th>Issue Type</th>
+                                    <th>Products</th>
+                                    <!-- <th>Cost</th> -->
+                                    <th>Stage</th>
+                                    <th>Raised On</th>
+                                    <th>Assigned To</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="tickets" t-as="t">
+                                    <tr>
+                                        <td><span t-esc="t.name"/></td>
+                                        <td><span t-esc="t.subject or '-'"/></td>
+                                        <td><span t-esc="t.customer_name or t.customer_id.name or '-'"/></td>
+                                        <td>
+                                            <t t-set="issue_types" t-value="dict(t._fields['issue_type'].selection)"/>
+                                            <span t-esc="issue_types.get(t.issue_type) or '-'"/>
+                                        </td>
+                                        <td>
+                                            <t t-if="t.hardware_product_ids">
+                                                <t t-foreach="t.hardware_product_ids" t-as="prod">
+                                                    <div t-esc="prod.name or '-'"/>
+                                                </t>
+                                            </t>
+                                            <t t-else="">-</t>
+                                        </td>
+                                        <!-- <td>
+                                           <span t-esc="t.total_cost" t-options="{'widget': 'monetary', 'display_currency': t.company_id.currency_id}"/>
+                                        </td> -->
+                                        <td><span t-esc="t.stage_id.name or '-'"/></td>
+                                        <td><span t-esc="t.create_date and t.create_date.strftime('%Y-%m-%d') or '-'"/></td>
+                                        <td><span t-esc="t.assigned_user_id.name or '-'"/></td>
+                                    </tr>
+                                </t>
+                                <t t-if="not tickets">
+                                    <tr>
+                                        <td colspan="9" class="text-center text-muted py-3">
+                                            No hardware tickets found for the selected period.
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+                    </div>
+                </t>
+            </t>
+        </template>
+
+        <!-- PDF Report Action -->
+        <record id="action_report_ticket_helpdesk_hardware" model="ir.actions.report">
+            <field name="name">Hardware Ticket Report</field>
+            <field name="model">ticket.helpdesk.hardware</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">odoo_website_helpdesk.report_ticket_helpdesk_hardware_template</field>
+            <field name="report_file">odoo_website_helpdesk.report_ticket_helpdesk_hardware_template</field>
+            <field name="binding_model_id" ref="model_ticket_helpdesk_hardware"/>
+            <field name="binding_type">report</field>
+        </record>
+
+    </data>
 </odoo>
