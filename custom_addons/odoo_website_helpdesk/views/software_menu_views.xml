@@ -61,21 +61,21 @@
 
         <!-- Root Menu: Software Dashboard -->
         <menuitem id="menu_helpdesk_software_dashboard_root"
-                  name="Dashboard"
+                  name="Software support dashboard"
                   parent="odoo_website_helpdesk.menu_helpdesk"
                   sequence="35"
                   groups="odoo_website_helpdesk.helpdesk_support_team,odoo_website_helpdesk.helpdesk_subcontractor,odoo_website_helpdesk.helpdesk_change_management,odoo_website_helpdesk.helpdesk_ceo,base.group_system"/>
 
         <!-- Software Dashboard -->
         <menuitem id="menu_helpdesk_software_dashboard"
-                  name="Software Dashboard"
+                  name="Software support dashboard"
                   parent="menu_helpdesk_software_dashboard_root"
                   action="odoo_website_helpdesk.action_software_portal_dashboard"
                   sequence="10"/>
 
         <!-- Reports -->
         <menuitem id="menu_helpdesk_software_reports"
-                  name="Reports"
+                  name="Software support reports"
                   parent="menu_helpdesk_software_dashboard_root"
                   action="odoo_website_helpdesk.action_software_helpdesk_report_client"
                   sequence="20"/>

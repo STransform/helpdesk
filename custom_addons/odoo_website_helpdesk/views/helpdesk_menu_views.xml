@@ -53,6 +53,14 @@
         <field name="sequence" eval="56"/>
     </record>
 
+    <record id="menu_helpdesk_signup" model="website.menu">
+        <field name="name">Signup</field>
+        <field name="url">/web/signup</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" eval="60"/>
+        <field name="group_ids" eval="[(4, ref('base.group_public'))]"/>
+    </record>
+
 
     <menuitem id="menu_helpdesk" name="Helpdesk"
               web_icon="odoo_website_helpdesk,static/description/icon.png"
@@ -155,20 +163,20 @@
 
     <!-- ==== DASHBOARD ==== -->
     <menuitem id="menu_helpdesk_dashboard"
-              name="NID Dashboard"
+              name="NID support dashboard"
               parent="menu_helpdesk"
               sequence="1"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <menuitem id="menu_helpdesk_dashboard_charts"
-              name="NID Dashboard"
+              name="NID support dashboard"
               parent="menu_helpdesk_dashboard"
               action="helpdesk_dashboard_action"
               sequence="10"
               groups="odoo_website_helpdesk.helpdesk_manager,odoo_website_helpdesk.helpdesk_team_leader,odoo_website_helpdesk.helpdesk_user,odoo_website_helpdesk.helpdesk_ceo"/>
 
     <menuitem id="menu_helpdesk_report"
-              name="NID Report"
+              name="NID support report"
               parent="menu_helpdesk_dashboard"
               action="helpdesk_report_action"
               sequence="20"

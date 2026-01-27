@@ -152,10 +152,11 @@
             '/odoo_website_helpdesk/static/src/js/cloud_helpdesk_report.js',
             '/odoo_website_helpdesk/static/src/xml/software_report.xml',
             '/odoo_website_helpdesk/static/src/xml/cloud_report.xml',
+            '/odoo_website_helpdesk/static/src/xml/helpdesk_report.xml',
 
             # report
             '/odoo_website_helpdesk/static/src/js/helpdesk_report.js',
-
+             
             '/odoo_website_helpdesk/static/src/js/kanban_issue_fixed.js',
 
             '/odoo_website_helpdesk/static/src/css/helpdesk.css',
