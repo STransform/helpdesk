@@ -53,6 +53,14 @@
         <field name="sequence" eval="56"/>
     </record>
 
+    <record id="menu_helpdesk_signup" model="website.menu">
+        <field name="name">Signup</field>
+        <field name="url">/web/signup</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" eval="60"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_public')])]"/>
+    </record>
+
 
     <menuitem id="menu_helpdesk" name="Helpdesk"
               web_icon="odoo_website_helpdesk,static/description/icon.png"
