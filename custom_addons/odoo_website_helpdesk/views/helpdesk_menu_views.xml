@@ -57,8 +57,16 @@
         <field name="name">Signup</field>
         <field name="url">/web/signup</field>
         <field name="parent_id" ref="website.main_menu"/>
-        <field name="sequence" eval="60"/>
+        <field name="sequence" eval="100"/>
         <field name="group_ids" eval="[(4, ref('base.group_public'))]"/>
+    </record>
+
+    <record id="website_menu_external_system" model="website.menu">
+        <field name="name">External System</field>
+        <field name="url">/external_system/redirect</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" eval="58"/>
+        <field name="group_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
 
 
