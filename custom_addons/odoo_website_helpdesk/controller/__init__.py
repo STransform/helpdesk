@@ -9,3 +9,4 @@ from . import auth_signup
 from . import cloud_controller
 from . import hardware_controller
 from . import home_controller
+from . import external_link_controller

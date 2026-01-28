@@ -94,3 +94,5 @@ access_ticket_helpdesk_hardware_portal,access.ticket.helpdesk.hardware.portal,mo
 access_hardware_assign_wizard_sales,access.hardware.assign.wizard.sales,model_hardware_assign_ticket_wizard,odoo_website_helpdesk.helpdesk_hardware_sales,1,1,1,1
 access_hardware_escalate_wizard_sales,access.hardware.escalate.wizard.sales,model_hardware_escalate_wizard,odoo_website_helpdesk.helpdesk_hardware_sales,1,1,1,1
 access_hardware_escalate_ceo_wizard_mgr,access.hardware.escalate.ceo.wizard.mgr,model_hardware_escalate_ceo_wizard,odoo_website_helpdesk.helpdesk_hardware_manager,1,1,1,1
+access_external_user_sync_wizard_manager,access.external.user.sync.wizard.manager,model_external_user_sync_wizard,odoo_website_helpdesk.helpdesk_manager,1,1,1,1
+access_external_user_sync_wizard_admin,access.external.user.sync.wizard.admin,model_external_user_sync_wizard,base.group_system,1,1,1,1
