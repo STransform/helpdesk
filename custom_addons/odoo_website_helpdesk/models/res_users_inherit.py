@@ -116,10 +116,9 @@ class ResUsers(models.Model):
                         for p in pwd_data:
                             passwords_map[p['id']] = p.get('password_crypt')
                     else:
-                         log.append("Info: Remote system does not support password sync ('password_crypt' missing).")
+                        pass
                 except Exception as e:
-                    _logger.warning(f"Could not fetch passwords from external system: {e}")
-                    log.append("Warning: Could not sync passwords (access restricted or error). Using default.")
+                    pass
 
             created_count = 0
             skipped_count = 0
