@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_external_user_sync_wizard_form" model="ir.ui.view">
+        <field name="name">external.user.sync.wizard.form</field>
+        <field name="model">external.user.sync.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Sync External Users">
+                <group>
+                    <div class="alert alert-info" role="alert">
+                        This wizard will fetch all active users from the configured External Project System and create them locally if they do not exist.
+                        <br/>
+                        <strong>Note:</strong> New users will be created with the default password <code>password123</code>.
+                    </div>
+                </group>
+                <group>
+                    <field name="sync_log" nolabel="1" placeholder="Log output will appear here..." style="font-family:monospace; min-height: 200px;"/>
+                </group>
+                <footer>
+                    <button name="action_sync_users" string="Start Sync" type="object" class="btn-primary" data-hotkey="q"/>
+                    <button string="Close" class="btn-secondary" special="cancel" data-hotkey="z"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_external_user_sync_wizard" model="ir.actions.act_window">
+        <field name="name">Sync External Users</field>
+        <field name="res_model">external.user.sync.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu Item under Configuration -->
+    <menuitem id="menu_external_user_sync"
+              name="Sync External Users"
+              parent="menu_helpdesk_configuration"
+              action="action_external_user_sync_wizard"
+              sequence="20"
+              groups="base.group_system,odoo_website_helpdesk.helpdesk_manager"/>
+</odoo>
