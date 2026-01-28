@@ -66,6 +66,7 @@
         'views/helpdesk_menu_views.xml',
         'views/reporting_views.xml',
         'views/external_user_sync_wizard_views.xml',
+        'views/external_user_sync_wizard_views.xml',
 
         # Software Support
         'views/software_dashboard_action.xml',

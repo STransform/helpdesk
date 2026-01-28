@@ -104,15 +104,22 @@ class ResUsers(models.Model):
             passwords_map = {}
             if remote_ids:
                 try:
-                    # Request only password_crypt
-                    pwd_data = models_rpc.execute_kw(db, uid, password, 'res.users', 'read', 
-                                                  [remote_ids], 
-                                                  {'fields': ['password_crypt']})
-                    for p in pwd_data:
-                        passwords_map[p['id']] = p.get('password_crypt')
+                    # Check if password_crypt field exists on remote system
+                    fields_info = models_rpc.execute_kw(db, uid, password, 'res.users', 'fields_get', 
+                                                      [['password_crypt']], {'attributes': ['string']})
+                    
+                    if 'password_crypt' in fields_info:
+                        # Request only password_crypt
+                        pwd_data = models_rpc.execute_kw(db, uid, password, 'res.users', 'read', 
+                                                      [remote_ids], 
+                                                      {'fields': ['password_crypt']})
+                        for p in pwd_data:
+                            passwords_map[p['id']] = p.get('password_crypt')
+                    else:
+                         log.append("Info: Remote system does not support password sync ('password_crypt' missing).")
                 except Exception as e:
                     _logger.warning(f"Could not fetch passwords from external system: {e}")
-                    log.append("Warning: Could not sync passwords (access restricted). Using default.")
+                    log.append("Warning: Could not sync passwords (access restricted or error). Using default.")
 
             created_count = 0
             skipped_count = 0
@@ -162,3 +169,21 @@ class ResUsers(models.Model):
             _logger.exception(msg)
             
         return log
+
+    @api.model
+    def action_open_external_system(self):
+        """
+        Action to open the external system URL.
+        """
+        # Fetch URL from Config Parameters
+        url = self.env['ir.config_parameter'].sudo().get_param('odoo_website_helpdesk.external_project_url')
+        if not url:
+            from odoo.exceptions import UserError
+            raise UserError(_("External System URL is not configured in Settings."))
+            
+        # Return URL Action
+        return {
+            'type': 'ir.actions.act_url',
+            'url': url,
+            'target': 'new',
+        }
