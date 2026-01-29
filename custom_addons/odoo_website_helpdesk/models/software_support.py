@@ -811,7 +811,14 @@ class SoftwareAssignWizard(models.TransientModel):
         ticket._send_assignment_notification(self.user_id, self.assignment_type)
         # Update or create project task
         ticket._create_or_update_project_task()
-        return {'type': 'ir.actions.act_window_close'}
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Assigned!'),
+                'type': 'rainbow_man',
+            }
+        }
 class SoftwareEscalateCMWizard(models.TransientModel):
     _name = 'software.escalate.cm.wizard'
     _description = 'Escalate to Change Management'
@@ -841,7 +848,14 @@ class SoftwareEscalateCMWizard(models.TransientModel):
         # Update or create project task
         ticket._create_or_update_project_task()
        
-        return {'type': 'ir.actions.act_window_close'}
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Escalated to Change Management!'),
+                'type': 'rainbow_man',
+            }
+        }
 class SoftwareEscalateCEOWizard(models.TransientModel):
     _name = 'software.escalate.ceo.wizard'
     _description = 'Escalate to CEO'
@@ -871,7 +885,14 @@ class SoftwareEscalateCEOWizard(models.TransientModel):
         # Update or create project task
         ticket._create_or_update_project_task()
        
-        return {'type': 'ir.actions.act_window_close'}
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Escalated to CEO!'),
+                'type': 'rainbow_man',
+            }
+        }
 class ProjectTask(models.Model):
     _inherit = 'project.task'
     ticket_id = fields.Many2one(

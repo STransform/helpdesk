@@ -52,7 +52,14 @@ class HardwareAssignTicketWizard(models.TransientModel):
 
         self.ticket_id.with_context(from_assignment=True).write(vals)
 
-        return {'type': 'ir.actions.act_window_close'}
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Assigned!'),
+                'type': 'rainbow_man',
+            }
+        }
 
 
 # Wizard 1: Sales → Manager/DCEO
@@ -70,6 +77,14 @@ class HardwareEscalateWizard(models.TransientModel):
             'escalated_by': self.env.user.id,
             'reason': self.reason,
         })
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Escalated!'),
+                'type': 'rainbow_man',
+            }
+        }
 
 # Wizard 2: Manager/DCEO → CEO
 class HardwareEscalateToCEOWizard(models.TransientModel):
@@ -86,4 +101,11 @@ class HardwareEscalateToCEOWizard(models.TransientModel):
             'escalated_by': self.env.user.id,
             'reason': self.reason,
         })
-        return {'type': 'ir.actions.act_window_close'}
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Escalated to CEO!'),
+                'type': 'rainbow_man',
+            }
+        }
