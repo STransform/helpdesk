@@ -1331,7 +1331,14 @@ class CloudAssignTicketWizard(models.TransientModel):
             ticket._send_assignment_notification(old_assignee_id)
 
         # Force reload so buttons/badges update instantly
-        return {'type': 'ir.actions.act_window_close'}
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Assigned!'),
+                'type': 'rainbow_man',
+            }
+        }
 
 class CloudEscalateWizard(models.TransientModel):
     _name = 'cloud.escalate.wizard'
@@ -1380,7 +1387,14 @@ class CloudEscalateWizard(models.TransientModel):
         if old_assignee_id != self.manager_id.id:
             ticket._send_assignment_notification(old_assignee_id)
 
-        return {'type': 'ir.actions.act_window_close'}
+        return {
+            'type': 'ir.actions.act_window_close',
+            'effect': {
+                'fadeout': 'slow',
+                'message': _('Ticket Successfully Escalated to Manager!'),
+                'type': 'rainbow_man',
+            }
+        }
 
 class CloudEscalateToCeoWizard(models.TransientModel):
     _name = 'cloud.escalate.to.ceo.wizard'
