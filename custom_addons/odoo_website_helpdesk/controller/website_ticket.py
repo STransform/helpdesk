@@ -83,7 +83,7 @@ class CloudAwareCustomerPortal(CustomerPortal):
             'page_name': 'ticket',
             'default_url': '/my/tickets',
         }
-        return request.render("odoo_website_helpdesk.portal_my_tickets", values)
+        return request.render("odoo_website_helpdesk.portal_my_tickets_new", values)
 
     # Helper for rendering
     def _render_ticket_page(self, ticket):
