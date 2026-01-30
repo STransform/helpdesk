@@ -323,13 +323,12 @@ class TicketHelpDesk(models.Model):
         compute='_compute_issue_fixed_visible',
         store=False
     )
-    
+    portal_url = fields.Char(string='Portal URL', compute='_compute_portal_url')
     SEVERITY = [
         ('low', 'Low'),
         ('medium', 'Medium'),
         ('high', 'High'),
     ]
-
     severity = fields.Selection(
         selection=SEVERITY,
         string='Severity',
@@ -443,7 +442,17 @@ class TicketHelpDesk(models.Model):
         store=False,
         help="True if the current user belongs to the Helpdesk Finance Officer group."
     )
-
+    #This is added to compute the ticket details page url,software displays only software tickets details,cloud displays only cloud tickets details,hardware displays only hardware tickets details,nid displays only nid tickets details
+    def _compute_portal_url(self):
+        for ticket in self:
+            if ticket._name == 'ticket.helpdesk.software':
+                ticket.portal_url = '/my/tickets/software/%s' % ticket.id
+            elif ticket._name == 'ticket.helpdesk.hardware':
+                ticket.portal_url = '/my/tickets/hardware/%s' % ticket.id
+            elif ticket._name == 'ticket.helpdesk.cloud':
+                ticket.portal_url = '/my/tickets/cloud/%s' % ticket.id
+            else:
+                ticket.portal_url = '/my/tickets/nid/%s' % ticket.id
     @api.depends_context('uid')
     def _compute_is_manager(self):
         manager_group = self.env.ref('odoo_website_helpdesk.helpdesk_manager')
