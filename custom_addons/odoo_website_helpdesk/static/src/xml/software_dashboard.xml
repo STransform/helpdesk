@@ -65,15 +65,14 @@
                             <div class="card shadow-lg border-0 rounded-4">
                                 <div class="card-header bg-gradient text-white py-4" style="background-color: #3c4454;">
                                     <h5 class="mb-0 fw-bold text-white fs-4">
-                                        <t t-if="state.dashboard_mode === 'manager'">Tickets by Project Type</t>
-                                        <t t-else="">Tickets by Stage</t>
+                                        Tickets by Stage
                                     </h5>
                                 </div>
                                 <div class="card-body p-5 bg-white">
                                     <div class="chart-container mx-auto" style="height: 420px; max-width: 600px;">
                                         <ChartRenderer 
                                             type="'pie'" 
-                                            config="state.dashboard_mode === 'manager' ? state.by_project_type : state.by_stage"/>
+                                            config="state.by_stage"/>
                                     </div>
                                 </div>
                             </div>

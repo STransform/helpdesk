@@ -395,7 +395,6 @@ class TicketHelpdeskHardware(models.Model):
         }
 
     # ─── EXTERNAL INTEGRATION ───────
-
     def _get_external_credentials(self):
         """Retrieve external connection details from settings"""
         ICP = self.env['ir.config_parameter'].sudo()

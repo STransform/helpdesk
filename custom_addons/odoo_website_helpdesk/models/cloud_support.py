@@ -205,7 +205,7 @@ class TicketHelpdeskCloud(models.Model):
         elif severity == 'high':
             sla_hours = 4
         
-        #To Calculate deadline from NOW (since create_date isn't set yet, use fields.Datetime.now())
+        #To Calculate deadline from NOW
         vals['sla_deadline'] = fields.Datetime.now() + timedelta(hours=sla_hours)
 
         # 2.To Create the ticket record FIRST
@@ -244,7 +244,6 @@ class TicketHelpdeskCloud(models.Model):
             if finance_group: recipients += finance_group.users.ids
             
             if recipients:
-                # Deduplicate
                 recipients = list(set(recipients))
                 ticket._send_notification(
                     title="New Financial Support Ticket",
@@ -507,14 +506,6 @@ class TicketHelpdeskCloud(models.Model):
                 and not ticket.escalated
                 and not ticket.escalated_to_ceo
             )
-    
-    # @api.depends('escalated', 'escalated_to_ceo', 'stage_id.name')
-    # def _compute_escalated_badge_visible(self):
-    #     for ticket in self:
-    #         in_progress = ticket.stage_id.name == 'In Progress' if ticket.stage_id else False
-    #         ticket.escalated_badge_visible = (
-    #             in_progress and (ticket.escalated or ticket.escalated_to_ceo)
-    #         )
     @api.depends('escalated', 'escalated_to_ceo', 'stage_id.name')
     def _compute_escalated_badges(self):
         for ticket in self:
@@ -606,7 +597,7 @@ class TicketHelpdeskCloud(models.Model):
         """Mark ticket as resolved - prompt for comment if Management ticket."""
         self.ensure_one()
         
-        # If Management Ticket (likely resolved by CEO), ask for comment
+        # If Management Ticket
         if self.issue_type == 'management':
             return {
                 'name': _('Resolve Ticket'),
@@ -620,7 +611,7 @@ class TicketHelpdeskCloud(models.Model):
         # Standard resolution for others
         self._resolve_ticket_internal()
         
-        # Optional: post a message in chatter
+        # post a message in chatter
         self.message_post(
             body=_("Ticket marked as resolved by %s") % self.env.user.name,
             subject=_("Resolved")
@@ -841,6 +832,7 @@ class TicketHelpdeskCloud(models.Model):
                     stage_map.get('Closed', 0),
                 ],
                 'backgroundColor': ['#ff6b6b', '#ffd60a', '#4cc9f0', '#06d6a0']
+                
             }]
         }
 
@@ -1144,7 +1136,7 @@ class TicketHelpdeskCloud(models.Model):
         if partner not in channel.channel_partner_ids:
             channel.sudo().channel_partner_ids += partner
 
-        # For portal users: open with token (works even if not member, but we add them anyway)
+        # For portal users
         if self.env.user.has_group('base.group_portal'):
             token = channel.access_token or ''
             portal_url = f"/mail/channel/{channel.id}/{token}"
@@ -1169,7 +1161,7 @@ class TicketHelpdeskCloud(models.Model):
         if self.issue_fixed == 'yes' or self.stage_id.name in ('Done', 'Closed'):
             return
 
-        # Find Done stage (same logic as internal resolve)
+        # Find Done stage
         done_stage = self.env['ticket.stage'].search([('name', '=', 'Done')], limit=1)
         if not done_stage:
             done_stage = self.env['ticket.stage'].search([('closing_stage', '=', True)], limit=1)
@@ -1241,7 +1233,7 @@ class TicketHelpdeskCloud(models.Model):
                     'context': {'default_ticket_id': ticket.id}
                 }
 
-            # Special case: Financial escalated ticket resolved by Finance user
+            #Financial escalated ticket resolved by Finance user
             if (ticket.issue_type == 'financial' and
                 ticket.escalated and
                 new_value == 'yes' and
@@ -1325,8 +1317,6 @@ class CloudAssignTicketWizard(models.TransientModel):
             'formally_assigned': True,
             'reason': self.reason or False,
         })
-
-        # === SEND NOTIFICATION MANUALLY (Most Reliable) ===
         if old_assignee_id != self.assigned_user_id.id:
             ticket._send_assignment_notification(old_assignee_id)
 
@@ -1370,7 +1360,7 @@ class CloudEscalateWizard(models.TransientModel):
 
         old_assignee_id = ticket.assigned_user_id.id if ticket.assigned_user_id else None
 
-        # Move to In Progress if needed
+        # Move to In Progress
         progress_stage = self.env.ref('odoo_website_helpdesk.stage_progress', raise_if_not_found=False)
         if progress_stage and ticket.stage_id.name in ('Inbox', 'Draft'):
             ticket.stage_id = progress_stage.id
@@ -1457,7 +1447,7 @@ class CloudResolveTicketWizard(models.TransientModel):
         self.ensure_one()
         ticket = self.ticket_id
 
-        # 1. Update ticket status (Internal Logic)
+        # 1. Update ticket status
         ticket._resolve_ticket_internal()
 
         # 2. Post Comment to Chatter

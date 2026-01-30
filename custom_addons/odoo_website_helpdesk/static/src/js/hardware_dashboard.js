@@ -54,7 +54,8 @@ export class HardwareDashboard extends Component {
             datasets: [{
                 label: 'Tickets',
                 data: Object.values(stages),
-                backgroundColor: ['#6f42c1', '#007bff', '#28a745', '#ffc107', '#dc3545']
+                backgroundColor: ['#dc3545', '#3c4454', '#008080', '#4cc9f0', '#06d6a0']
+
             }]
         };
     }
