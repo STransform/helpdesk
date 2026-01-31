@@ -169,7 +169,7 @@ class TicketHelpdeskSoftware(models.Model):
         self.ensure_one()
         
         # Gather data needed for the thread
-        # We pass simple data types, not recordsets, to be thread-safe
+        # pass simple data types, not recordsets, to be thread-safe
         data = {
             'ticket_id': self.id,
             'subject': self.subject or self.name,
@@ -645,15 +645,7 @@ class TicketHelpdeskSoftware(models.Model):
         }
         # By Project Type (only relevant for manager)
         by_project_type = {'labels': [], 'datasets': [{'data': [], 'label': 'Tickets'}]}
-        if dashboard_mode == 'manager':
-            project_type_dict = {}
-            for t in tickets:
-                p_type = dict(self._fields['project_type'].selection).get(t.project_type, 'Unknown')
-                project_type_dict[p_type] = project_type_dict.get(p_type, 0) + 1
-            by_project_type = {
-                'labels': list(project_type_dict.keys()),
-                'datasets': [{'label': 'Tickets', 'data': list(project_type_dict.values())}]
-            }
+
         # By Severity
         by_severity = {'Low': 0, 'Medium': 0, 'High': 0}
         for t in tickets:
@@ -780,7 +772,6 @@ class SoftwareAssignWizard(models.TransientModel):
     def _onchange_assignment_type(self):
         """Optional: Force UI refresh + clear previous selection when type changes"""
         self.user_id = False # Clear previous user when type changes
-        # The domain is already handled by the computed field user_ids
     def action_assign(self):
         self.ensure_one()
         if self.assignment_type == 'support_team':

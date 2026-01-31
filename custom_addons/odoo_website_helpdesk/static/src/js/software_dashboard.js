@@ -18,7 +18,7 @@ export class SoftwarePortalDashboard extends Component {
             total_tickets: 0,
             in_progress: 0,
             resolved: 0,
-            pending: 0,  // ← NEW: Pending tickets
+            pending: 0,  // Pending tickets
 
             show_pie: true,
             show_bar: true,
@@ -90,7 +90,7 @@ export class SoftwarePortalDashboard extends Component {
             };
         }
 
-        const colors = ['#06d6a0', '#4cc9f0', '#ffd60a', '#ff9f1c', '#ff6b6b'];
+        const colors = ['#dc3545', '#3c4454', '#008080', '#4cc9f0', '#06d6a0'];
 
         return {
             labels: labels,
@@ -121,7 +121,7 @@ export class SoftwarePortalDashboard extends Component {
         }
 
         const dataset = config.datasets[0];
-        const colors = ['#dc3545', '#3c4454', '#dc3545', '#4cc9f0', '#06d6a0', '#ffd60a'];
+        const colors = ['#dc3545', '#3c4454', '#008080', '#4cc9f0', '#06d6a0', '#ffd60a'];
 
         let bg = [];
         for (let i = 0; i < config.labels.length; i++) {

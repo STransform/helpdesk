@@ -93,7 +93,7 @@ class HardwareSupportController(http.Controller):
             except Exception as e:
                 _logger.error("Error fetching external customers: %s", e)
         
-        # If external failed or returned nothing, fall back to local confirmed SOs (legacy behavior)
+        # If external failed or returned nothing, fall back to local confirmed SOs
         if not customers:
              sale_orders = request.env['sale.order'].sudo().search([
                 ('state', 'in', ['sale', 'done'])
@@ -221,7 +221,7 @@ class HardwareSupportController(http.Controller):
                 'subject':          subject,
                 'description':      description,
                 'hardware_product_ids': [(6, 0, [int(pid) for pid in product_ids if pid.isdigit()])],
-                'user_id':          request.env.user.id,  # Add user_id like Cloud/Software
+                'user_id':          request.env.user.id,  # Add user_id
             }
 
             # set default stage

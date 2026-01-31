@@ -9,20 +9,16 @@ class CloudAwareCustomerPortal(CustomerPortal):
     def home(self, **kw):
         """
         Override the default portal home page.
-        Redirect cloud users directly to their dashboard.
+        Redirect cloud, software, and hardware support users directly to their dashboard.
         """
         user = request.env.user
         partner = user.partner_id
 
-        if partner and partner.support_type == 'cloud':
+        if partner and partner.support_type in ['cloud', 'software', 'hardware']:
             if user.has_group('base.group_user'):
                 return request.redirect('/web')
-            
-        if partner and partner.support_type == 'software':
-             if user.has_group('base.group_user'):
-                return request.redirect('/web')
 
-        # For non-cloud users, show normal portal home
+        # For non-cloud/software/hardware users, show normal portal home
         return super(CloudAwareCustomerPortal, self).home(**kw)
 
     # Combined fetch for all ticket types
@@ -49,12 +45,31 @@ class CloudAwareCustomerPortal(CustomerPortal):
         all_tickets = list(t1) + list(t2) + list(t3) + list(t4)
         return sorted(all_tickets, key=lambda x: x.create_date or '', reverse=True)
 
+    def _count_all_tickets(self, partner):
+        """
+        Efficiently count tickets using search_count instead of fetching records.
+        """
+        Tickets = request.env['ticket.helpdesk'].sudo()
+        Cloud = request.env['ticket.helpdesk.cloud'].sudo()
+        Software = request.env['ticket.helpdesk.software'].sudo()
+        Hardware = request.env['ticket.helpdesk.hardware'].sudo()
+
+        c1 = Tickets.search_count([('customer_id', '=', partner.id)])
+        c2 = Cloud.search_count([('customer_id', '=', partner.id)])
+        c3 = Software.search_count([('customer_id', '=', partner.id)])
+        
+        if request.env.user.partner_id.id == partner.id:
+            c4 = Hardware.search_count(['|', ('customer_id', '=', partner.id), ('user_id', '=', request.env.user.id)])
+        else:
+            c4 = Hardware.search_count([('customer_id', '=', partner.id)])
+
+        return c1 + c2 + c3 + c4
+
     def _prepare_home_portal_values(self, counters):
         values = super()._prepare_home_portal_values(counters)
         if 'ticket_count' in counters:
             partner = request.env.user.partner_id
-            tickets = self._fetch_all_tickets(partner)
-            values['ticket_count'] = len(tickets)
+            values['ticket_count'] = self._count_all_tickets(partner)
         return values
 
     @http.route(['/my/tickets', '/my/tickets/page/<int:page>'], type='http', auth="user", website=True)
