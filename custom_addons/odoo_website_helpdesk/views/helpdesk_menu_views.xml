@@ -53,13 +53,6 @@
         <field name="sequence" eval="56"/>
     </record>
 
-    <record id="menu_helpdesk_signup" model="website.menu">
-        <field name="name">Signup</field>
-        <field name="url">/web/signup</field>
-        <field name="parent_id" ref="website.main_menu"/>
-        <field name="sequence" eval="100"/>
-        <field name="group_ids" eval="[(4, ref('base.group_public'))]"/>
-    </record>
 
     <record id="website_menu_external_system" model="website.menu">
         <field name="name">External System</field>
