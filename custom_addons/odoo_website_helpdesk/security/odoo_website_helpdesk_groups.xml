@@ -105,4 +105,11 @@
         <field name="implied_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_hardware_sales'))]"/>
     </record>
 
+    <!-- Client User Group for Cloud & Software Support Access -->
+    <record id="odoo_website_helpdesk.helpdesk_client" model="res.groups">
+        <field name="name">Client</field>
+        <field name="category_id" ref="odoo_website_helpdesk.module_category_helpdesk"/>
+        <field name="implied_ids" eval="[(6, 0, [])]"/>
+    </record>
+
 </odoo>

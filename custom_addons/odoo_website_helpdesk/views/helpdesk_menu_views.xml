@@ -29,6 +29,8 @@
         <field name="url">/helpdesk/cloud</field>
         <field name="parent_id" ref="menu_helpdesk_create_ticket"/>
         <field name="sequence">2</field>
+         <!-- For client group access cloud support -->
+        <!-- <field name="group_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_client'))]"/> -->
     </record>
 
     <record id="menu_helpdesk_create_ticket_software" model="website.menu">
@@ -36,6 +38,8 @@
         <field name="url">/helpdesk/software</field>
         <field name="parent_id" ref="menu_helpdesk_create_ticket"/>
         <field name="sequence">3</field>
+        <!-- For client group access software support -->
+        <!-- <field name="group_ids" eval="[(4, ref('odoo_website_helpdesk.helpdesk_client'))]"/> -->
     </record>
 
     <record id="menu_helpdesk_create_ticket_hardware" model="website.menu">
