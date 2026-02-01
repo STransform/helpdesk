@@ -58,13 +58,19 @@
     </record>
 
 
-    <record id="website_menu_external_system" model="website.menu">
+    <!-- External System URL Action for Backend Menu -->
+    <record id="action_external_system_url" model="ir.actions.act_url">
         <field name="name">External System</field>
         <field name="url">/external_system/redirect</field>
-        <field name="parent_id" ref="website.main_menu"/>
-        <field name="sequence" eval="58"/>
-        <field name="group_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="target">new</field>
     </record>
+
+    <menuitem id="menu_external_system"
+              name="External System"
+              parent="menu_helpdesk"
+              action="action_external_system_url"
+              sequence="60"
+              groups="odoo_website_helpdesk.helpdesk_cloud_engineer,odoo_website_helpdesk.helpdesk_support_team,odoo_website_helpdesk.helpdesk_cloud_manager,odoo_website_helpdesk.helpdesk_change_management,odoo_website_helpdesk.helpdesk_subcontractor,odoo_website_helpdesk.helpdesk_hardware_sales,odoo_website_helpdesk.helpdesk_cloud_finance"/>
 
 
     <menuitem id="menu_helpdesk" name="Helpdesk"
@@ -81,7 +87,7 @@
     <field name="name">Create Logistic Ticket</field>
     <field name="url">/helpdesk/logistics</field>  <!-- logistics form -->
     <field name="target">self</field>
-</record>
+    </record>
     <menuitem id="menu_helpdesk_create_ticket_backend"
               name="Create Logistic Ticket"
               parent="menu_helpdesk"

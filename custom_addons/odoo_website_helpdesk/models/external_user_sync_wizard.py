@@ -13,7 +13,7 @@ class ExternalUserSyncWizard(models.TransientModel):
         # Call the logic on res.users
         log_lines = self.env['res.users'].sync_external_users()
         
-        # Add success/error header to log
+        #To Add success/error header to log
         has_errors = any("Error" in line or "Failed" in line for line in log_lines)
         
         if has_errors:
@@ -25,7 +25,7 @@ class ExternalUserSyncWizard(models.TransientModel):
         self.sync_log = joined_log
         self.sync_complete = True
         
-        # Keep wizard open to show log
+        # To Keep wizard open to show log
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'external.user.sync.wizard',
