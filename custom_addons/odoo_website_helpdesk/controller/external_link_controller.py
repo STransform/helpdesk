@@ -15,7 +15,7 @@ class ExternalLinkController(http.Controller):
             # Fallback if no URL is set
             return request.render('http_routing.404')
         
-        # Use JavaScript to redirect the top-level window (breaks out of iframe)
+        # To Use JavaScript to redirect the top-level window
         return request.make_response(
             f"""
             <!DOCTYPE html>

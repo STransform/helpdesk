@@ -25,7 +25,21 @@
             </xpath>
         </template>
         
-        
+        <!-- Add "Signup" link next to "Sign in" in user dropdown -->
+        <template id="portal_add_signup_link"
+                  inherit_id="portal.user_sign_in"
+                  name="Portal: Add Signup to User Menu"
+                  priority="50">
+            <!-- Add Signup after Sign in link -->
+            <xpath expr="//li[@groups='base.group_public']" position="after">
+                <li t-nocache="Profile session and user group can change unrelated to parent caches."
+                    t-nocache-_item_class="_item_class"
+                    t-nocache-_link_class="_link_class"
+                    groups="base.group_public" t-attf-class="#{_item_class} o_no_autohide_item">
+                    <a t-attf-href="/web/signup" t-attf-class="#{_link_class}">Sign up</a>
+                </li>
+            </xpath>
+        </template>
 
     </data>
 </odoo>
